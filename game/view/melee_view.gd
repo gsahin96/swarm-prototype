@@ -1,0 +1,50 @@
+class_name MeleeView
+extends Node3D
+## The warrior's sword trails, and the ring of his challenge.
+
+const TRAILS := 6
+const SECONDS := 0.3
+
+var trails: Array[Dictionary] = []      ## node, age, slot
+var at := 0
+
+
+func _ready() -> void:
+	var flat := PlaneMesh.new()
+	flat.size = Vector2(2, 2)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://view/shaders/slash.gdshader")
+	for i in TRAILS:
+		var m := MeshInstance3D.new()
+		m.mesh = flat
+		m.material_override = mat
+		m.visible = false
+		add_child(m)
+		trails.append({"node": m, "age": 99.0, "slot": 0})
+
+
+func after_tick(sim: RunSim, heroes: Array[HeroView]) -> void:
+	for s in sim.swings:
+		var t := trails[at]
+		var m: MeshInstance3D = t["node"]
+		var p := sim.players[s["slot"]]
+		at = (at + 1) % TRAILS
+		t["age"] = 0.0
+		t["slot"] = s["slot"]
+		var r: float = s["reach"]
+		m.transform = Transform3D(Basis(Vector3.UP, p.facing) * Basis.from_scale(Vector3(r, 1, r)), Vector3.ZERO)
+		m.set_instance_shader_parameter("arc", deg_to_rad(s["arc"]))
+		m.set_instance_shader_parameter("side", 1.0 if heroes[s["slot"]].motion.shots % 2 == 0 else -1.0)
+		m.set_instance_shader_parameter("tint", Color(1.0, 0.25, 0.12) if s["raging"] else Color(1.0, 0.86, 0.62))
+		m.visible = true
+
+
+func render(heroes: Array[HeroView], dt: float) -> void:
+	for t in trails:
+		var m: MeshInstance3D = t["node"]
+		if not m.visible:
+			continue
+		t["age"] = float(t["age"]) + dt
+		m.position = heroes[t["slot"]].position + Vector3(0, 1.0, 0)
+		m.set_instance_shader_parameter("progress", float(t["age"]) / SECONDS)
+		m.visible = float(t["age"]) < SECONDS

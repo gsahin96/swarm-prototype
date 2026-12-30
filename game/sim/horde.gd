@@ -1,0 +1,493 @@
+class_name Horde
+extends RefCounted
+## Every common enemy as packed arrays: no nodes, no physics bodies.
+## Each type owns one contiguous segment, so a MultiMesh per type can take its buffer as it is.
+## Thinks at 30 Hz; the vertex shader fills in the frames between.
+
+const TYPES := EnemyTypes.COUNT
+const SEG := 1024
+const CAP := TYPES * SEG
+const STRIDE := 20              ## 12 transform + 4 colour + 4 custom
+const HALF := 57.6
+const CELL := 1.8
+const GRID := 64
+const LIMIT := 50.8             ## just inside the arena wall
+const ALIVE := 0
+const DYING := 1
+const WALK := 0
+const ATTACK := 1
+const DIE := 2
+const SWING := 0.8
+const DEATH_TIME := 0.65
+const BOSS_DEATH_TIME := 3.0
+
+var count: Array[int] = [0, 0, 0, 0, 0]
+var px := PackedFloat32Array()
+var pz := PackedFloat32Array()
+var kx := PackedFloat32Array()
+var kz := PackedFloat32Array()
+var hp := PackedFloat32Array()
+var until := PackedFloat32Array()   ## next swing lands, or corpse disappears
+var slowed := PackedFloat32Array()  ## walks slowly until this time
+var frozen := PackedFloat32Array()  ## thaws at this time
+var rad := PackedFloat32Array()
+var state := PackedByteArray()
+var clip := PackedByteArray()
+var uid := PackedInt32Array()       ## stable id for co-op
+var head := PackedInt32Array()
+var next := PackedInt32Array()
+var buffers: Array[PackedFloat32Array] = []
+var clip_row: Array[float] = []
+var clip_len: Array[float] = []
+var now := 0.0
+var prev_now := 0.0
+var alive := 0
+var dying := 0
+var boss_holds := false             ## he stands still while a special move is under way
+var haste := 1.0                    ## speed multiplier, grows during a run
+var next_uid := 1
+var dealt := 0.0                    ## health removed this tick, overkill not counted
+var rng := RandomNumberGenerator.new()
+# Cleared by RunSim every tick; the view and the rules read them in between.
+var hits := PackedFloat32Array()    ## x, z, amount
+var deaths := PackedFloat32Array()  ## x, z, type, killer
+var attacks := PackedInt32Array()   ## player slot, type
+
+
+func _init(seed_value := 0) -> void:
+	rng.seed = seed_value
+	for a: PackedFloat32Array in [px, pz, kx, kz, hp, until, frozen, slowed, rad]:
+		a.resize(CAP)
+	state.resize(CAP)
+	clip.resize(CAP)
+	uid.resize(CAP)
+	next.resize(CAP)
+	head.resize(GRID * GRID)
+	head.fill(-1)
+	for t in TYPES:
+		var b := PackedFloat32Array()
+		b.resize(SEG * STRIDE)
+		buffers.append(b)
+		for i in SEG:
+			rad[t * SEG + i] = 0.45 * EnemyTypes.SCALE[t]
+	var row := 0
+	for c: Array in CharacterRig.MONSTER_CLIPS:
+		clip_row.append(float(row))
+		clip_len.append(-float(c[1]) if c[2] else float(c[1]))
+		row += c[1]
+
+
+func spawn(t: int, at: Vector2, health: float) -> int:
+	if count[t] >= SEG:
+		return -1
+	var i := t * SEG + count[t]
+	count[t] += 1
+	alive += 1
+	hp[i] = health
+	state[i] = ALIVE
+	uid[i] = next_uid
+	next_uid += 1
+	var b := buffers[t]
+	var k := (i - t * SEG) * STRIDE
+	b[k + 5] = EnemyTypes.SCALE[t]
+	frozen[i] = 0.0
+	slowed[i] = 0.0
+	b[k + 14] = 0.0
+	b[k + 15] = 0.0
+	b[k + 19] = -10.0
+	place(i, at)
+	_set_clip(t, i, WALK, now - rng.randf())
+	return i
+
+
+## Puts an enemy somewhere else without a visible slide.
+func place(i: int, at: Vector2) -> void:
+	var t := i / SEG
+	px[i] = clampf(at.x, -LIMIT, LIMIT)
+	pz[i] = clampf(at.y, -LIMIT, LIMIT)
+	kx[i] = 0.0
+	kz[i] = 0.0
+	var b := buffers[t]
+	var k := (i - t * SEG) * STRIDE
+	b[k + 3] = px[i]
+	b[k + 11] = pz[i]
+	b[k + 12] = 0.0
+	b[k + 13] = 0.0
+
+
+func _set_clip(t: int, i: int, c: int, start: float) -> void:
+	clip[i] = c
+	var b := buffers[t]
+	var k := (i - t * SEG) * STRIDE
+	b[k + 16] = clip_row[c]
+	b[k + 17] = clip_len[c]
+	b[k + 18] = start
+
+
+## The only place enemies lose health.
+func damage(i: int, amount: float, push: Vector2, by: int) -> void:
+	if state[i] != ALIVE:
+		return
+	var t := i / SEG
+	dealt += minf(amount, hp[i])
+	hp[i] -= amount
+	kx[i] += push.x * EnemyTypes.PUSH[t]
+	kz[i] += push.y * EnemyTypes.PUSH[t]
+	buffers[t][(i - t * SEG) * STRIDE + 19] = now
+	hits.append_array([px[i], pz[i], amount])
+	if hp[i] <= 0.0:
+		_start_dying(t, i)
+		deaths.append_array([px[i], pz[i], float(t), float(by)])
+
+
+func _start_dying(t: int, i: int) -> void:
+	state[i] = DYING
+	until[i] = now + (BOSS_DEATH_TIME if t == EnemyTypes.BOSS else DEATH_TIME)
+	buffers[t][(i - t * SEG) * STRIDE + 15] = 0.0
+	_set_clip(t, i, DIE, now)
+	alive -= 1
+	dying += 1
+
+
+## Everyone but the boss drops dead without loot or credit: he arrives, or he falls.
+func scatter() -> void:
+	for t in TYPES:
+		if t == EnemyTypes.BOSS:
+			continue
+		for i in range(t * SEG, t * SEG + count[t]):
+			if state[i] == ALIVE:
+				_start_dying(t, i)
+
+
+## Stops everyone inside the circle. The boss is only slowed.
+func freeze_area(at: Vector2, radius: float, seconds: float) -> void:
+	for t in TYPES:
+		var b := buffers[t]
+		for i in range(t * SEG, t * SEG + count[t]):
+			if state[i] != ALIVE or Vector2(px[i], pz[i]).distance_to(at) > radius + rad[i]:
+				continue
+			frozen[i] = now + seconds
+			until[i] = frozen[i] + EnemyTypes.WINDUP[t]     # a swing starts over after thawing
+			var k := (i - t * SEG) * STRIDE
+			b[k + 14] = -1.0 if t == EnemyTypes.BOSS else now
+			b[k + 15] = frozen[i]
+
+
+func slow_area(at: Vector2, radius: float, seconds: float) -> void:
+	for t in TYPES:
+		for i in range(t * SEG, t * SEG + count[t]):
+			if state[i] == ALIVE and Vector2(px[i], pz[i]).distance_to(at) < radius + rad[i]:
+				slowed[i] = now + seconds
+
+
+## Shows the boss raising his weapon for a special move.
+func boss_swing() -> void:
+	_set_clip(EnemyTypes.BOSS, EnemyTypes.BOSS * SEG, ATTACK, now)
+
+
+func damage_area(at: Vector2, radius: float, amount: float, push: float, by: int, skip_uid := -1) -> int:
+	var reach := radius + 0.45 * EnemyTypes.SCALE[TYPES - 1]
+	var x0 := clampi(int((at.x - reach + HALF) / CELL), 0, GRID - 1)
+	var x1 := clampi(int((at.x + reach + HALF) / CELL), 0, GRID - 1)
+	var z0 := clampi(int((at.y - reach + HALF) / CELL), 0, GRID - 1)
+	var z1 := clampi(int((at.y + reach + HALF) / CELL), 0, GRID - 1)
+	var struck := 0
+	for cz in range(z0, z1 + 1):
+		for cx in range(x0, x1 + 1):
+			var j := head[cz * GRID + cx]
+			while j >= 0:
+				var d := Vector2(px[j] - at.x, pz[j] - at.y)
+				if state[j] == ALIVE and uid[j] != skip_uid and d.length() < radius + rad[j]:
+					damage(j, amount, d.normalized() * push, by)
+					struck += 1
+				j = next[j]
+	return struck
+
+
+## Every enemy in front within `arc` radians. Elites and the boss take `amount` times `big`.
+## Returns how many were hit.
+func damage_arc(at: Vector2, facing: float, arc: float, reach: float, amount: float, big: float, push: float, by: int) -> int:
+	var ahead := Exact.facing(facing)
+	var hit := 0
+	for j in _around(at, reach):
+		var d := Vector2(px[j] - at.x, pz[j] - at.y)
+		var far := d.length()
+		if far > reach + rad[j]:
+			continue
+		# Someone standing on your toes is hit whatever the angle.
+		if far > 0.9 and Exact.angle_between(ahead, d) > arc * 0.5 + rad[j] / far:
+			continue
+		damage(j, amount * (big if j / SEG >= EnemyTypes.ELITE else 1.0), d.normalized() * push, by)
+		hit += 1
+	return hit
+
+
+## Someone running through: each enemy is hit once, thrown to the side and slowed.
+func damage_charge(at: Vector2, dir: Vector2, width: float, amount: float, struck: PackedInt32Array, by: int) -> void:
+	for j in _around(at, width):
+		var d := Vector2(px[j] - at.x, pz[j] - at.y)
+		if d.length() > width + rad[j] or struck.has(uid[j]):
+			continue
+		struck.append(uid[j])
+		slowed[j] = now + 1.5
+		var side := dir.orthogonal() * (1.0 if dir.orthogonal().dot(d) >= 0.0 else -1.0)
+		damage(j, amount, side * 26.0 + dir * 8.0, by)
+
+
+## Drags everyone inside the circle to about two metres from its centre.
+func pull_area(at: Vector2, radius: float) -> void:
+	for j in _around(at, radius):
+		var d := at - Vector2(px[j], pz[j])
+		var far := d.length()
+		if far < radius + rad[j] and far > 2.0:
+			# A shove fades by a quarter every 1/30 s, so it carries 2/15 of its speed in metres.
+			var pull := d / far * (far - 2.0) * 7.5 * minf(EnemyTypes.PUSH[j / SEG], 1.0)
+			kx[j] = pull.x
+			kz[j] = pull.y
+
+
+## Living enemies in the grid cells that a circle (plus the largest body) can touch.
+func _around(at: Vector2, radius: float) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var span := radius + 0.45 * EnemyTypes.SCALE[TYPES - 1]
+	var x0 := clampi(int((at.x - span + HALF) / CELL), 0, GRID - 1)
+	var x1 := clampi(int((at.x + span + HALF) / CELL), 0, GRID - 1)
+	var z0 := clampi(int((at.y - span + HALF) / CELL), 0, GRID - 1)
+	var z1 := clampi(int((at.y + span + HALF) / CELL), 0, GRID - 1)
+	for cz in range(z0, z1 + 1):
+		for cx in range(x0, x1 + 1):
+			var j := head[cz * GRID + cx]
+			while j >= 0:
+				if state[j] == ALIVE:
+					out.append(j)
+				j = next[j]
+	return out
+
+
+## First living enemy touching the circle and not in `ignore`, or -1.
+func first_hit(x: float, z: float, radius: float, ignore: PackedInt32Array) -> int:
+	var cx := int((x + HALF) / CELL)
+	var cz := int((z + HALF) / CELL)
+	if cx < 1 or cz < 1 or cx >= GRID - 1 or cz >= GRID - 1:
+		return -1
+	for gz in range(cz - 1, cz + 2):
+		for gx in range(cx - 1, cx + 2):
+			var j := head[gz * GRID + gx]
+			while j >= 0:
+				var dx := px[j] - x
+				var dz := pz[j] - z
+				var r := radius + rad[j]
+				if dx * dx + dz * dz < r * r and state[j] == ALIVE and not ignore.has(uid[j]):
+					return j
+				j = next[j]
+	return -1
+
+
+## Closest living enemy within max_range, or -1. Searches outward ring by ring.
+func nearest(at: Vector2, max_range: float) -> int:
+	var cx := clampi(int((at.x + HALF) / CELL), 0, GRID - 1)
+	var cz := clampi(int((at.y + HALF) / CELL), 0, GRID - 1)
+	var best := -1
+	var best_d := max_range * max_range
+	var rings := int(max_range / CELL) + 1
+	for ring in rings + 1:
+		if best >= 0 and (ring - 1) * CELL * (ring - 1) * CELL > best_d:
+			break
+		for gz in range(maxi(cz - ring, 0), mini(cz + ring, GRID - 1) + 1):
+			var edge := absi(gz - cz) == ring
+			for gx in range(cx - ring, cx + ring + 1, 1 if edge else maxi(ring * 2, 1)):
+				if gx < 0 or gx >= GRID:
+					continue
+				var j := head[gz * GRID + gx]
+				while j >= 0:
+					var dx := px[j] - at.x
+					var dz := pz[j] - at.y
+					var d := dx * dx + dz * dz
+					if d < best_d and state[j] == ALIVE:
+						best_d = d
+						best = j
+					j = next[j]
+	return best
+
+
+func tick(dt: float, targets: PackedVector2Array, slots: PackedInt32Array) -> void:
+	prev_now = now
+	now += dt
+	if dying > 0:
+		_remove_dead()
+	_build_grid()
+	if targets.is_empty():
+		return
+	for t in TYPES:
+		_move_type(t, dt, targets, slots)
+
+
+func _remove_dead() -> void:
+	for t in TYPES:
+		var s := t * SEG
+		var b := buffers[t]
+		var i := s + count[t] - 1
+		while i >= s:
+			if state[i] == DYING and until[i] <= now:
+				var last := s + count[t] - 1
+				if i != last:
+					px[i] = px[last]
+					pz[i] = pz[last]
+					kx[i] = kx[last]
+					kz[i] = kz[last]
+					hp[i] = hp[last]
+					until[i] = until[last]
+					frozen[i] = frozen[last]
+					slowed[i] = slowed[last]
+					state[i] = state[last]
+					clip[i] = clip[last]
+					uid[i] = uid[last]
+					var ka := (i - s) * STRIDE
+					var kb := (last - s) * STRIDE
+					for o in STRIDE:
+						b[ka + o] = b[kb + o]
+				count[t] -= 1
+				dying -= 1
+			i -= 1
+
+
+func _build_grid() -> void:
+	var lx := px
+	var lz := pz
+	var h := head
+	var nx := next
+	var st := state
+	h.fill(-1)
+	for t in TYPES:
+		var s := t * SEG
+		for i in range(s, s + count[t]):
+			if st[i] != ALIVE:
+				continue
+			var c := int((lz[i] + HALF) / CELL) * GRID + int((lx[i] + HALF) / CELL)
+			nx[i] = h[c]
+			h[c] = i
+
+
+func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt32Array) -> void:
+	var s := t * SEG
+	var b := buffers[t]
+	var lx := px
+	var lz := pz
+	var lkx := kx
+	var lkz := kz
+	var st := state
+	var cl := clip
+	var h := head
+	var nx := next
+	var lr := rad
+	var speed := EnemyTypes.SPEED[t] * haste
+	var windup := EnemyTypes.WINDUP[t]
+	var ice := frozen
+	var mud := slowed
+	var boss := t == EnemyTypes.BOSS
+	var scale := EnemyTypes.SCALE[t]
+	var my_rad := 0.45 * scale
+	var reach := PlayerState.RADIUS + my_rad + 0.5
+	var reach2 := reach * reach
+	var pcount := targets.size()
+	var k := -STRIDE
+	for i in range(s, s + count[t]):
+		k += STRIDE
+		var x := lx[i]
+		var z := lz[i]
+		if st[i] != ALIVE:
+			b[k + 12] = 0.0
+			b[k + 13] = 0.0
+			continue
+		if ice[i] > now and not boss:
+			lkx[i] = 0.0
+			lkz[i] = 0.0
+			b[k + 12] = 0.0
+			b[k + 13] = 0.0
+			continue
+		var slot := 0
+		var dx := targets[0].x - x
+		var dz := targets[0].y - z
+		var d2 := dx * dx + dz * dz + 0.0001
+		for p in range(1, pcount):
+			var ex := targets[p].x - x
+			var ez := targets[p].y - z
+			var e2 := ex * ex + ez * ez + 0.0001
+			if e2 < d2:
+				d2 = e2
+				dx = ex
+				dz = ez
+				slot = p
+		var inv := 1.0 / sqrt(d2)
+		dx *= inv
+		dz *= inv
+		var vx := lkx[i]
+		var vz := lkz[i]
+		lkx[i] = vx * 0.75
+		lkz[i] = vz * 0.75
+		var seek := 0.0
+		if boss and boss_holds:
+			pass
+		elif d2 > reach2:
+			seek = speed * (0.4 if ice[i] > now else (0.5 if mud[i] > now else 1.0))
+			if cl[i] != WALK:
+				_set_clip(t, i, WALK, now)
+		elif cl[i] != ATTACK:
+			_set_clip(t, i, ATTACK, now)
+			until[i] = now + windup
+		elif now >= until[i]:
+			attacks.append(slots[slot])
+			attacks.append(t)
+			until[i] = now + SWING
+		# Separation: the four cells nearest to this enemy, at most 12 neighbours from each.
+		# An enemy touching someone ahead of it queues instead of pushing, so crowds do not collapse.
+		var sx := 0.0
+		var sz := 0.0
+		var gx := (x + HALF) / CELL
+		var gz := (z + HALF) / CELL
+		var cx := int(gx)
+		var cz := int(gz)
+		var ox := 1 if gx - cx > 0.5 else -1
+		var row := cz * GRID
+		var row2 := row + (GRID if gz - cz > 0.5 else -GRID)
+		for q in 4:
+			var budget := 12
+			var j := h[(row if q < 2 else row2) + cx + (ox if q & 1 else 0)]
+			while j >= 0 and budget > 0:
+				if j != i:
+					var ax := x - lx[j]
+					var az := z - lz[j]
+					var a2 := ax * ax + az * az
+					var sep := my_rad + lr[j]
+					if a2 < sep * sep:
+						var dist := sqrt(a2) + 0.02
+						# Bigger bodies push smaller ones aside, not the other way round.
+						var push := (sep - dist) * 9.0 / dist * minf(1.0, lr[j] / my_rad)
+						sx += ax * push
+						sz += az * push
+						if ax * dx + az * dz < -0.5 * dist and lr[j] >= my_rad * 0.9:
+							seek = 0.0
+					budget -= 1
+				j = nx[j]
+		if boss:                                   # nobody shoves the king
+			sx = 0.0
+			sz = 0.0
+		var s2 := sx * sx + sz * sz
+		if s2 > 49.0:
+			var cap := 7.0 / sqrt(s2)
+			sx *= cap
+			sz *= cap
+		vx += sx + dx * seek
+		vz += sz + dz * seek
+		var x2 := clampf(x + vx * dt, -LIMIT, LIMIT)
+		var z2 := clampf(z + vz * dt, -LIMIT, LIMIT)
+		lx[i] = x2
+		lz[i] = z2
+		b[k] = dz * scale
+		b[k + 2] = dx * scale
+		b[k + 3] = x2
+		b[k + 8] = -dx * scale
+		b[k + 10] = dz * scale
+		b[k + 11] = z2
+		b[k + 12] = x - x2
+		b[k + 13] = z - z2

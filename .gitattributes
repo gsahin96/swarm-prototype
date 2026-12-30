@@ -1,0 +1,4 @@
+# Same line endings everywhere; shell scripts break with Windows ones.
+* text=auto eol=lf
+*.res binary
+*.png binary

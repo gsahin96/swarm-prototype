@@ -1,0 +1,14 @@
+# Godot's own cache, rebuilt with --import
+.godot/
+
+# Builds are too big for GitHub and can be made again
+build/
+*.exe
+*.zip
+
+# Raw Mixamo files may not be passed on
+*.fbx
+
+# Local settings
+.claude/settings.local.json
+*.log

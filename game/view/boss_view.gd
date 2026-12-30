@@ -1,0 +1,155 @@
+class_name BossView
+extends Node3D
+## The Bone King's warnings on the ground, spikes and flying shards. His body is drawn with the horde.
+
+const SPIKES := 256
+const MARKS := 8
+
+var marks: Array[Dictionary] = []       ## {circle, line, id}
+var spikes: MultiMesh
+var shards: MultiMesh
+var spike_buf := PackedFloat32Array()
+var spike_at := 0
+var dirty := false
+
+
+func _ready() -> void:
+	var flat := PlaneMesh.new()
+	flat.size = Vector2(2, 2)
+	for i in MARKS:
+		marks.append({"circle": _mark(flat, "warning"), "line": _mark(flat, "danger_line"), "id": 0})
+	var cone := CylinderMesh.new()
+	cone.bottom_radius = 0.3
+	cone.top_radius = 0.0
+	cone.height = 2.2
+	cone.radial_segments = 6
+	cone.rings = 1
+	spikes = Multi.make(self, cone, SPIKES, false, true, "spike", true)
+	spike_buf.resize(SPIKES * 16)
+	for i in SPIKES:
+		spike_buf[i * 16 + 12] = -100.0
+		spike_buf[i * 16 + 13] = 1.0
+	spikes.buffer = spike_buf
+	spikes.visible_instance_count = SPIKES
+	var bone := CapsuleMesh.new()
+	bone.radius = 0.2
+	bone.height = 1.0
+	bone.radial_segments = 6
+	bone.rings = 1
+	shards = Multi.make(self, bone, Boss.MAX_SHARDS, true, false, "shard")
+
+
+func _mark(mesh: Mesh, shader: String) -> MeshInstance3D:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://view/shaders/%s.gdshader" % shader)
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = mat
+	m.visible = false
+	add_child(m)
+	if shader == "warning":
+		m.set_instance_shader_parameter("tint", Color(1.0, 0.04, 0.14))
+	return m
+
+
+## Returns how hard the camera should shake, 0..1.
+func after_tick(sim: RunSim) -> float:
+	var shake := 0.0
+	for d in sim.dangers:
+		_show(d)
+	for d in sim.landed:
+		_hide(d["id"])
+		_erupt(d, sim.horde.now)
+		shake = 0.7
+	if sim.news.has(&"boss_here"):
+		var at := Vector2(sim.horde.px[Boss.INDEX], sim.horde.pz[Boss.INDEX])
+		for n in 26:
+			_spike(at + Vector2.from_angle(n * TAU / 26.0) * randf_range(2.6, 4.4), sim.horde.now, 1.3)
+		shake = 1.0
+	if sim.news.has(&"boss_dead"):
+		for m in marks:
+			_hide(m["id"])
+		shake = 1.0
+	if sim.boss:
+		shards.buffer = sim.boss.shard_buffer
+		shards.visible_instance_count = sim.boss.shards
+	if dirty:
+		spikes.buffer = spike_buf
+		dirty = false
+	return shake
+
+
+func render(sim: RunSim, time: float) -> void:
+	if sim.boss == null:
+		return
+	for d in sim.boss.strikes:
+		for m in marks:
+			if m["id"] == d["id"]:
+				var total := Boss.SPIKE_WARNING if d["line"] else Boss.SLAM_WARNING
+				var node: MeshInstance3D = m["line"] if d["line"] else m["circle"]
+				node.set_instance_shader_parameter("progress", clampf(1.0 - (float(d["lands"]) - time) / total, 0.0, 1.0))
+
+
+func _show(d: Dictionary) -> void:
+	var at: Vector2 = d["at"]
+	for i in MARKS:
+		var m := marks[i]
+		if m["id"] != 0:
+			continue
+		m["id"] = d["id"]
+		var height := 0.09 + 0.01 * i
+		var r: float = d["radius"]
+		if d["line"]:
+			var dir: Vector2 = d["dir"]
+			var mid := at + dir * Boss.SPIKE_LENGTH * 0.5
+			var node: MeshInstance3D = m["line"]
+			node.transform = Transform3D(Basis(Vector3(dir.y, 0, -dir.x) * r, Vector3.UP,
+					Vector3(dir.x, 0, dir.y) * Boss.SPIKE_LENGTH * 0.5), Vector3(mid.x, height, mid.y))
+			node.visible = true
+		else:
+			var node: MeshInstance3D = m["circle"]
+			node.transform = Transform3D(Basis.from_scale(Vector3(r, 1, r)), Vector3(at.x, height, at.y))
+			node.visible = true
+		return
+
+
+func _hide(id: int) -> void:
+	for m in marks:
+		if m["id"] == id:
+			m["id"] = 0
+			(m["line"] as MeshInstance3D).visible = false
+			(m["circle"] as MeshInstance3D).visible = false
+
+
+func _erupt(d: Dictionary, now: float) -> void:
+	var at: Vector2 = d["at"]
+	var r: float = d["radius"]
+	if d["line"]:
+		var dir: Vector2 = d["dir"]
+		for n in 18:
+			var side := dir.orthogonal() * randf_range(-r, r) * 0.7
+			_spike(at + dir * (1.5 + n * (Boss.SPIKE_LENGTH - 2.0) / 18.0) + side, now + n * 0.008, 0.75)
+	else:
+		for n in 16:
+			_spike(at + Vector2.from_angle(randf() * TAU) * r * sqrt(randf()) * 0.95, now, 0.75)
+
+
+func _spike(at: Vector2, birth: float, life: float) -> void:
+	var k := spike_at * 16
+	spike_at = (spike_at + 1) % SPIKES
+	var tilt := Basis.from_euler(Vector3(randf_range(-0.35, 0.35), randf() * TAU, randf_range(-0.35, 0.35))) * randf_range(0.8, 1.35)
+	spike_buf[k] = tilt.x.x
+	spike_buf[k + 1] = tilt.y.x
+	spike_buf[k + 2] = tilt.z.x
+	spike_buf[k + 3] = at.x
+	spike_buf[k + 4] = tilt.x.y
+	spike_buf[k + 5] = tilt.y.y
+	spike_buf[k + 6] = tilt.z.y
+	spike_buf[k + 7] = 0.8
+	spike_buf[k + 8] = tilt.x.z
+	spike_buf[k + 9] = tilt.y.z
+	spike_buf[k + 10] = tilt.z.z
+	spike_buf[k + 11] = at.y
+	spike_buf[k + 12] = birth
+	spike_buf[k + 13] = life
+	dirty = true

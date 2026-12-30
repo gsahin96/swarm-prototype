@@ -1,0 +1,138 @@
+extends SceneTree
+## Does what you see match the rules? godot --headless --path . --script res://tests/test_motion.gd
+
+const STEP := 1.0 / 60.0
+
+var failed := 0
+var checks := 0
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		failed += 1
+		print("FAIL  ", what)
+
+
+func _initialize() -> void:
+	archer_cycle()
+	warrior_blow()
+	mage_meteor()
+	for hero in Hero.COUNT:
+		sane_poses(hero)
+	print("%d checks, %d failed" % [checks, failed])
+	quit(1 if failed else 0)
+
+
+func start(hero: int) -> Array:
+	var sim := RunSim.new(3, [hero])
+	sim.next_elite = INF
+	return [sim, HeroMotion.of(hero)]
+
+
+## Runs game and motion together; `watch` sees every frame and whether a shot left in it.
+func play(sim: RunSim, m: HeroMotion, c: PlayerCommand, seconds: float, watch: Callable) -> void:
+	var list: Array[PlayerCommand] = [c]
+	for k in int(seconds / STEP):
+		sim.players[0].hp = sim.players[0].max_hp
+		var before := m.shots
+		sim.tick(list)
+		if sim.phase == RunSim.Phase.CHOOSING:
+			sim.choose(0, 0)
+		m.after_tick(sim.players[0])
+		watch.call(m.shots > before)
+		m.update(sim.players[0], sim.players[0].facing, true, STEP)
+
+
+func archer_cycle() -> void:
+	var s := start(Hero.ARCHER)
+	var m: ArcherMotion = s[1]
+	var c := PlayerCommand.new()
+	c.auto_aim = false
+	c.aim = Vector2(0, 20)
+	var drawn := []
+	var reached := [9.0]
+	var gripped := [true]
+	play(s[0], m, c, 6.0, func(shot: bool) -> void:
+		if shot and m.shots > 1:
+			drawn.append(m.holding and m.string_pull == 1.0 and m.cycle > 0.9)
+		var mouth: Vector3 = m.bone_place(2) + m.pose[2] * ArcherMotion.QUIVER
+		reached[0] = minf(reached[0], m.bone_place(12).distance_to(mouth))
+		if m.cycle < ArcherMotion.REACH and m.holding:
+			gripped[0] = false)
+	check(drawn.size() >= 5 and not drawn.has(false), "every arrow leaves from a fully drawn bow (%d shots)" % drawn.size())
+	check(reached[0] < 0.08, "the hand really gets to the quiver (%.2f m)" % reached[0])
+	check(gripped[0], "the hand is empty right after a shot")
+	m.facing = 0.0
+	check(m._dodge(Vector2(0, -1)) == &"dodge_back" and m._dodge(Vector2(1, 0.2)) == &"dodge_left", "the leap fits its direction")
+
+
+func warrior_blow() -> void:
+	var s := start(Hero.WARRIOR)
+	var m: HeroMotion = s[1]
+	var c := PlayerCommand.new()
+	c.auto_aim = false
+	c.aim = Vector2(0, 20)
+	var path: Array[Vector3] = []
+	var moments: Array[int] = []
+	play(s[0], m, c, 6.0, func(shot: bool) -> void:
+		if shot and m.shots > 1:
+			moments.append(path.size())
+		path.append(m.bone_frame(12) * Vector3(0, 0, 1.3)))
+	# The blade is fastest around the blow, not somewhere else in the cycle.
+	var good := 0
+	for at in moments:
+		var peak := 0.0
+		var when := 0
+		for k in range(maxi(at - 28, 1), mini(at + 28, path.size())):
+			var fast := path[k].distance_to(path[k - 1])
+			if fast > peak:
+				peak = fast
+				when = k
+		good += 1 if absi(when - at) <= 9 else 0
+	check(moments.size() >= 4 and good >= moments.size() - 1, "the sword is at full speed when the blow counts (%d of %d)" % [good, moments.size()])
+
+
+func mage_meteor() -> void:
+	var s := start(Hero.MAGE)
+	var sim: RunSim = s[0]
+	var m: HeroMotion = s[1]
+	var c := PlayerCommand.new()
+	c.auto_aim = false
+	c.aim = Vector2(0, 9)
+	c.cast = true
+	var raised := [0.0]
+	var at_impact := [99.0]
+	play(sim, m, c, 1.0, func(_shot: bool) -> void:
+		var crystal: float = (m.bone_frame(12) * Vector3(0, 0, 1.08)).y
+		raised[0] = maxf(raised[0], crystal)
+		if not sim.impacts.is_empty():
+			at_impact[0] = crystal)
+	check(raised[0] > 1.9, "the staff goes up for the meteor (%.2f m)" % raised[0])
+	check(at_impact[0] < raised[0] - 0.8, "and is down when it lands (%.2f m)" % at_impact[0])
+
+
+func sane_poses(hero: int) -> void:
+	var s := start(hero)
+	var sim: RunSim = s[0]
+	var m: HeroMotion = s[1]
+	sim.players[0].level = PlayerState.ULT_LEVEL
+	var c := PlayerCommand.new()
+	c.auto_aim = false
+	c.cast = true
+	c.ultimate = true
+	var fine := [true]
+	var above := [true]
+	for way: Vector2 in [Vector2.UP, Vector2.LEFT, Vector2(1, 1), Vector2.ZERO]:
+		c.move = way
+		c.aim = sim.players[0].pos + Vector2(5, 5)
+		play(sim, m, c, 2.5, func(_shot: bool) -> void:
+			for q in m.pose:
+				fine[0] = fine[0] and q.is_finite() and absf(q.length() - 1.0) < 0.01
+			for foot: int in [14, 15]:
+				above[0] = above[0] and m.bone_place(foot).y > -0.12)
+	check(fine[0], "%s: every pose is valid" % HeroInfo.LIST[hero]["name"])
+	check(above[0], "%s: feet stay above the ground" % HeroInfo.LIST[hero]["name"])
+	var still: Array = m.pose.duplicate()
+	m.update(sim.players[0], 0.0, true, 0.0)
+	check(still == Array(m.pose), "%s: nothing moves while the game is paused" % HeroInfo.LIST[hero]["name"])
