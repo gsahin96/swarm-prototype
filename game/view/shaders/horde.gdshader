@@ -15,6 +15,8 @@ uniform float rim = 0.0;
 uniform float hit_flash = 1.0;       // big enemies are hit all the time, so they flash less
 uniform vec3 map_tint = vec3(1.0);     // everyone looks a little like the place they come from
 uniform vec3 rim_tint = vec3(0.8, 0.4, 1.0);
+uniform float arrived = -100.0;        // when the king came, and how: 0 out of the sky, 1 out of the sand, 2 out of thin air, 3 swooping in
+uniform int manner = -1;
 varying float ice;
 varying float flash;
 varying float shine;
@@ -81,6 +83,27 @@ void vertex() {
 	}
 	vec3 back = vec3(COLOR.x, 0.0, COLOR.y) * (1.0 - horde_alpha);
 	VERTEX += (transpose(m) * back) / dot(m[0], m[0]);
+	if (manner >= 0 && horde_time - arrived < 1.3) {
+		float came = max(horde_time - arrived, 0.0);
+		float fall = clamp(came / 0.45, 0.0, 1.0);
+		float land = came > 0.45 ? exp(-(came - 0.45) * 9.0) * sin((came - 0.45) * 22.0) : 0.0;
+		if (manner == 0) {
+			VERTEX.y += (1.0 - fall * fall) * 5.0;
+			VERTEX.y *= 1.0 - 0.22 * land;
+			VERTEX.xz *= 1.0 + 0.14 * land;
+		} else if (manner == 1) {
+			float up = smoothstep(0.0, 1.1, came);
+			VERTEX.y -= (1.0 - up) * 2.5;
+			VERTEX.x += sin(came * 60.0) * 0.03 * (1.0 - up);
+		} else if (manner == 2) {
+			gone = max(gone, 1.0 - smoothstep(0.0, 1.15, came));
+		} else {
+			float in_ = 1.0 - pow(1.0 - fall, 2.0);
+			VERTEX.y += (1.0 - in_) * 4.5;
+			VERTEX.z -= (1.0 - in_) * 6.0;
+			VERTEX.y *= 1.0 - 0.16 * land;
+		}
+	}
 	flash = clamp(1.0 - (horde_time - INSTANCE_CUSTOM.w) * 7.0, 0.0, 1.0) * hit_flash;
 	// A blow bends them back and squeezes them a little.
 	float jolt = flash * step(INSTANCE_CUSTOM.x, death_row - 0.5);

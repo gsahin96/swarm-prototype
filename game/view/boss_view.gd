@@ -11,7 +11,11 @@ const STUFF: Array[Array] = [
 	[Color(0.42, 0.72, 0.95), Color(0.9, 0.99, 1.0), Color(0.1, 0.4, 0.75), Color(0.8, 0.97, 1.0), Blasts.FROST],
 	[Color(0.2, 0.15, 0.17), Color(0.42, 0.3, 0.3), Color(1.0, 0.42, 0.08), Color(1.0, 0.6, 0.25), Blasts.FIRE]]
 
+## Seconds from the news of a king to the moment he stands: out of the sky, the sand, thin air, or swooping in.
+const LANDING: Array[float] = [0.45, 0.1, 0.35, 0.42]
+
 var map := 0
+var lands_at := INF
 
 var marks: Array[Dictionary] = []       ## {circle, line, id}
 var spikes: MultiMesh
@@ -77,9 +81,10 @@ func after_tick(sim: RunSim) -> float:
 			_erupt(d, sim.horde.now)
 			shake = 0.7
 	if sim.news.has(&"boss_here"):
-		var at := Vector2(sim.horde.px[Boss.INDEX], sim.horde.pz[Boss.INDEX])
-		for n in 26:
-			_spike(at + Vector2.from_angle(n * TAU / 26.0) * randf_range(2.6, 4.4), sim.horde.now, 1.3)
+		lands_at = sim.horde.now + LANDING[map]
+	if sim.boss and sim.horde.now >= lands_at:
+		lands_at = INF
+		_land(Vector2(sim.horde.px[Boss.INDEX], sim.horde.pz[Boss.INDEX]), sim.horde.now)
 		shake = 1.0
 	if sim.news.has(&"boss_dead"):
 		for m in marks:
@@ -91,6 +96,20 @@ func after_tick(sim: RunSim) -> float:
 		spikes.buffer = spike_buf
 		dirty = false
 	return shake
+
+
+## He sets foot on the ground, however he came (horde.gdshader, `manner`).
+func _land(at: Vector2, now: float) -> void:
+	for n in 26:
+		_spike(at + Vector2.from_angle(n * TAU / 26.0) * randf_range(2.8, 4.8), now + randf() * 0.08, 1.3)
+	blasts.ring(at, 1.5, 7.5, STUFF[map][4], 26)
+	if map == Maps.KEEP:
+		blasts.tower(at, 5.0, Blasts.FIRE)
+	elif map == Maps.DESERT:                              # the sand he came out of falls back
+		for n in 30:
+			var way := Vector2.from_angle(n * 2.4) * randf_range(0.8, 3.2)
+			blasts.puff(Vector3(at.x + way.x, 0.2, at.y + way.y), Vector3(way.x * 0.8, randf_range(5.0, 12.0), way.y * 0.8), 0.5, randf_range(0.9, 1.6), randf_range(0.9, 1.4), Blasts.DUST, 24.0, randf() * 0.5)
+	blasts.scar(at, 5.5, 6.0, STUFF[map][4])
 
 
 func render(sim: RunSim, time: float) -> void:

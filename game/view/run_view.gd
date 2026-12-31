@@ -172,6 +172,10 @@ func after_tick() -> void:
 	loot.after_tick(sim, effects, gear)
 	effects.shake = maxf(effects.shake, maxf(boss_view.after_tick(sim), ice.after_tick(sim)))
 	blasts.flush()
+	if sim.news.has(&"boss_here"):
+		var king: ShaderMaterial = horde[EnemyTypes.BOSS].get_meta("material")
+		king.set_shader_parameter("arrived", sim.horde.now)
+		king.set_shader_parameter("manner", sim.map)
 	if sim.news.has(&"boss_furious"):
 		(horde[EnemyTypes.BOSS].get_meta("material") as ShaderMaterial).set_shader_parameter("rim", 0.9)
 
