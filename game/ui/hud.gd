@@ -385,6 +385,18 @@ func _hero_panel(foot: Vector2, p: PlayerState) -> void:
 
 func _ability(r: Rect2, key: String, id: StringName, p: PlayerState, wait: float, cooldown: float, open: bool) -> void:
 	Look.slot(self, r, id, p.rank(id), false)
+	if key == "E" and p.charge_top > 1:
+		# Several uses are saved up: a light for each; the shade is only for the next one.
+		if p.charges < p.charge_top:
+			draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * clampf(wait / cooldown, 0.0, 1.0))), Color(0, 0, 0, 0.72 if p.charges == 0 else 0.45))
+		if p.charges > 0:
+			draw_rect(r, Color(GOLD, 0.6 + 0.4 * sin(age * 5.0)), false, 3.0)
+		for n in p.charge_top:
+			var at := Vector2(r.end.x - 9 - 13.0 * (p.charge_top - 1 - n), r.end.y - 9)
+			draw_circle(at, 6.5, Color(0, 0, 0, 0.8))
+			draw_circle(at, 4.5, GOLD if n < p.charges else Color(0.3, 0.28, 0.25))
+		_text(r.position + Vector2(11, 17), key, 17, TEXT)
+		return
 	if not open:
 		draw_rect(r, Color(0, 0, 0, 0.75))
 		draw_texture_rect(Look.icon("locked"), r.grow(-16), false, DIM)

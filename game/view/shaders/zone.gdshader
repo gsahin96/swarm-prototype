@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, shadows_disabled, depth_draw_never;
-// Areas on the ground. kind: 0 poison, 1 fire, 2 holy ground, 3 shadow, 4 halo around a player, 5 the plague trail, 6 vines.
+// Areas on the ground. kind: 0 poison, 1 fire, 2 holy ground, 3 shadow, 4 halo around a player, 5 the plague trail, 6 vines,
+// 7 the floor of the fortress of light, 8 a whirlwind.
 global uniform float horde_time;
 instance uniform float kind = 0.0;
 instance uniform float evolved = 0.0;
@@ -22,7 +23,25 @@ void fragment() {
 	float wobble = r + (noise(vec2(a * 2.0, t * 0.7)) - 0.5) * 0.16;
 	vec3 c = vec3(1.0);
 	float alpha = 0.0;
-	if (kind > 5.5) {
+	if (kind > 7.5) {
+		// Torn arms of wind running inwards.
+		float n = texture(clouds, vec2(a / 6.2832 * 2.0 + r * 0.7 - t * 0.55, r * 0.5 + t * 0.35)).r;
+		float arm = 0.5 + 0.5 * sin(a * 3.0 + r * 7.0 - t * 15.0);
+		float dust = smoothstep(0.42, 0.5, n * 0.75 + arm * 0.4 - r * 0.16);
+		c = mix(vec3(0.12, 0.5, 0.45), vec3(0.75, 1.0, 0.92), smoothstep(0.6, 0.66, n * 0.6 + arm * 0.45));
+		alpha = dust * smoothstep(1.0, 0.85, r) * 0.75;
+	} else if (kind > 6.5) {
+		// A sun laid in light: rings, twelve rays, small triangles between them.
+		float ring = smoothstep(0.022, 0.008, abs(r - 0.965)) + smoothstep(0.014, 0.005, abs(r - 0.9)) + smoothstep(0.014, 0.005, abs(r - 0.42));
+		float s = abs(fract(a / 6.2832 * 12.0 + t * 0.03) - 0.5) * 2.0;
+		float ray = smoothstep(0.05, 0.0, s - (1.0 - smoothstep(0.42, 0.88, r)) * 0.62) * step(0.42, r) * step(r, 0.88);
+		float s2 = abs(fract(a / 6.2832 * 12.0 + 0.5 - t * 0.02) - 0.5) * 2.0;
+		float tri = smoothstep(0.05, 0.0, s2 - (r - 0.68) * 2.2) * step(0.68, r) * step(r, 0.88);
+		float heart = smoothstep(0.36, 0.34, r) * (0.35 + 0.65 * smoothstep(0.0, 0.08, sin(a * 8.0 + t * 0.6)));
+		float breath = 0.75 + 0.25 * sin(t * 4.0 - r * 9.0);
+		c = mix(vec3(1.0, 0.55, 0.12), vec3(1.0, 0.86, 0.5), clamp(ring + heart * 0.4, 0.0, 1.0)) * (1.15 + 0.35 * evolved);
+		alpha = clamp(ring * 0.9 + (ray * 0.42 + tri * 0.32 + heart * 0.26) * breath + 0.07, 0.0, 0.92) * step(r, 1.0);
+	} else if (kind > 5.5) {
 		// Twisted roots: thin lines where two fields of noise cross, growing out from the middle.
 		vec2 q = at * 0.9 + vec2(noise(at * 1.3), noise(at * 1.3 + vec2(9.0))) * 1.6;
 		float strand = smoothstep(0.075, 0.015, abs(noise(q) - 0.5)) + smoothstep(0.06, 0.01, abs(noise(q * 1.7 + vec2(4.0)) - 0.5));

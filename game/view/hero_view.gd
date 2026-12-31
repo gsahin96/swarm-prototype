@@ -14,6 +14,8 @@ var help: MeshInstance3D        ## where friends must stand to lift this one up
 var guard: MeshInstance3D       ## shell of the challenge, a miracle or the first moments back on one's feet
 
 var bear: BearView              ## the druid's other shape
+var unarmed := false            ## the paladin's shield is flying about
+var _shield := 1.0
 var _before := Vector3.ZERO
 
 var rig := Node3D.new()
@@ -54,7 +56,7 @@ func _ready() -> void:
 	light.omni_range = 7.0
 	light.position = Vector3(0.4, 2.2, 0.3)
 	rig.add_child(light)
-	if hero in [Hero.ARCHER, Hero.WARRIOR, Hero.ROGUE, Hero.BARBARIAN]:
+	if hero in [Hero.ARCHER, Hero.WARRIOR, Hero.ROGUE, Hero.BARBARIAN, Hero.MONK]:
 		_build_streak()
 	if hero == Hero.ARCHER:
 		_build_arrow()
@@ -81,6 +83,7 @@ func _ready() -> void:
 func after_tick(p: PlayerState, hurt: float) -> void:
 	if hurt > 0.0:
 		hurt_glow = 1.0
+		motion.flinch = maxf(motion.flinch, clampf(hurt / p.max_hp * 9.0, 0.0, 1.0))
 	motion.after_tick(p)
 
 
@@ -102,6 +105,8 @@ func render(p: PlayerState, alpha: float, ready: bool, dt: float) -> void:
 	motion.update(p, rig.rotation.y, ready, dt)
 	cape.update(position, rig.rotation.y, dt)
 	CharacterRig.apply_pose(skeleton, motion.pose, motion.hip, cape.cape, cape.hem)
+	if hero == Hero.PALADIN:
+		_carry_shield(dt)
 	material.set_shader_parameter("stain", Color(0.9, 0.06, 0.05) * hurt_glow)
 	if streak:
 		streak.emitting = p.dash_left > 0.0 or p.dance_left > 0.0 or p.wrath_left > 0.0
@@ -121,6 +126,15 @@ func render(p: PlayerState, alpha: float, ready: bool, dt: float) -> void:
 		guard.set_instance_shader_parameter("tint", Color(0.7, 0.2, 1.0) if p.dance_left > 0.0 else Color(1.0, 0.1, 0.08) if p.wrath_left > 0.0 else (Color(1.0, 0.55, 0.18) if p.guard_left > p.safe_left else Color(1.0, 0.9, 0.55)))
 		guard.visible = left > 0.0
 		guard.set_instance_shader_parameter("strength", left)
+
+
+## The shield sits on a spare bone that follows the left arm; without it the bone shrinks to nothing.
+func _carry_shield(dt: float) -> void:
+	_shield = move_toward(_shield, 0.001 if unarmed else 1.0, dt * (30.0 if unarmed else 9.0))
+	var arm := skeleton.get_bone_global_rest(7)
+	var grip := arm.origin + Vector3(0.12, -0.17, 0.03)
+	var size := Transform3D(Basis.from_scale(Vector3.ONE * _shield), grip - grip * _shield)
+	skeleton.set_bone_global_pose(CharacterRig.WING_L, skeleton.get_bone_global_pose(7) * arm.affine_inverse() * size * skeleton.get_bone_global_rest(CharacterRig.WING_L))
 
 
 ## The circle around a fallen player; it fills while a friend stands in it.

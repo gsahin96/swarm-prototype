@@ -12,7 +12,7 @@ func _ready() -> void:
 	var paint := Models.painted()
 	var shiny := Models.painted(0.35)
 	for made: Array in [[Models.coin(), shiny], [Models.purse(), paint], [CharacterRig.model("potion"), shiny], [Models.magnet(), shiny],
-			[Models.dragon_flame(), Models.painted(0.9)], [Models.chest(), shiny], [Models.crate(), paint], [Models.soul(), Models.painted(1.1)], [Models.keg(), shiny], [Models.flower(), Models.painted(0.45)]]:
+			[Models.dragon_flame(), Models.painted(0.35)], [Models.chest(), shiny], [Models.crate(), paint], [Models.soul(), Models.painted(0.35)], [Models.keg(), shiny], [Models.flower(), Models.painted(0.25)]]:
 		kinds.append(Models.crowd(self, made[0], Loot.CAP + 40, made[1]))
 	var stone := Models.fountain()
 	var water := CylinderMesh.new()

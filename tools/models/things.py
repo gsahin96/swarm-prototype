@@ -399,4 +399,285 @@ def rib():
     return _done(m, ground=0.95, top=1.05)
 
 
-ALL = [rib, axe, hammer, keg, flask_red, coin, purse, chest, crate, fountain, great_fountain, towers, trebuchet, rune_stone, banner, boulder_ball, sack, brazier, golem, soldier, totem, bear, bird]
+def flying_shield():
+    """The paladin's shield as it flies: lying flat, its point ahead. The shader spins it."""
+    from heroes import kite
+    m = Model("flying_shield")
+    kite(m, np.zeros(3), 0, col("e4e9f4"), col("f4b83a"), col("2f5ad0"))
+    lay = np.array([[0, 0, 1.0], [1.0, 0, 0], [0, 1.0, 0]])         # the face up, the point behind
+    m.v = [(v * 0.8) @ lay.T for v in m.v]
+    m.n = [n @ lay.T for n in m.n]
+    return _done(m, ground=0.95, top=1.0)
+
+
+def note():
+    """Two quavers under one beam, seen from above and from the front alike."""
+    m = Model("note")
+    ink = col("ffffff")
+    for x, y in ((-0.17, -0.2), (0.17, -0.12)):
+        m.solid(move(lathe([(0, -0.07), (0.1, -0.045), (0.125, 0), (0.1, 0.045), (0, 0.07)], 9, (1.25, 0.9)), (x, 0.3 + y, 0), turn(0, 0, 22)), ink, 0, angle=60)
+        m.solid(tube([(x + 0.12, 0.3 + y, 0), (x + 0.12, 0.72 + y * 0.6, 0)], 0.03, 5), ink, 0, angle=60)
+    m.solid(move(chunk((0.42, 0.12, 0.09), 0.02), (0.12, 0.62, 0), turn(0, 0, 8)), ink, 0, angle=30)
+    return _done(m, ground=1.0, top=1.0, shade=0.2)
+
+
+def dragon_parts(m, jade, gold, at=(0, 0, 0), s=1.0):
+    """A long-snouted head with a mane and antlers, looking along +Z."""
+    a = np.asarray(at, float)
+
+    def p(x, y, z):
+        return a + np.array((x, y, z)) * s
+    m.blob([ball(p(0, 0.03, -0.05), np.array((0.21, 0.19, 0.25)) * s), cap(p(0, 0.02, 0.1), p(0, -0.01, 0.46), 0.15 * s, 0.095 * s), ball(p(0.075, 0.06, 0.5), 0.05 * s), ball(p(-0.075, 0.06, 0.5), 0.05 * s),
+            cap(p(0.12, 0.14, 0.12), p(0.06, 0.13, 0.24), 0.055 * s), cap(p(-0.12, 0.14, 0.12), p(-0.06, 0.13, 0.24), 0.055 * s)], jade, 0, k=0.06 * s, voxel=0.018 * s, tris=260)
+    m.blob([cap(p(0, -0.14, 0.02), p(0, -0.2, 0.36), 0.095 * s, 0.05 * s)], light(jade, 0.35), 0, k=0.02, voxel=0.018 * s, tris=70)
+    for side in (-1, 1):
+        m.solid(move(lathe([(0, -0.045), (0.05, 0), (0, 0.045)], 7), p(0.115 * side, 0.1, 0.2), None, s), col("fff6b0"), 0, glow=1.0)
+        m.solid(tube([p(0.1 * side, 0.18, -0.05), p(0.17 * side, 0.34, -0.2), p(0.16 * side, 0.46, -0.42), p(0.24 * side, 0.6, -0.52)], [0.045 * s, 0.036 * s, 0.026 * s, 0], 6), gold, 0, angle=60, glow=0.3)
+        m.solid(horn([p(0.17 * side, 0.36, -0.22), p(0.28 * side, 0.44, -0.18), p(0.34 * side, 0.54, -0.2)], 0.03 * s, 5), gold, 0, angle=60, glow=0.3)
+        m.solid(tube([p(0.09 * side, 0.02, 0.46), p(0.26 * side, 0.0, 0.44), p(0.4 * side, 0.08, 0.22), p(0.5 * side, 0.03, -0.06)], [0.02 * s, 0.016 * s, 0.012 * s, 0], 4), gold, 0, angle=60, glow=0.5)
+        for n in range(3):
+            m.solid(horn([p(0.05 * side, -0.06, 0.18 + 0.1 * n), p(0.055 * side, -0.12, 0.19 + 0.1 * n), p(0.05 * side, -0.16, 0.19 + 0.1 * n)], 0.02 * s, 4), col("ffffff"), 0)
+    for n in range(9):
+        ang = (n - 4) * 34
+        r = turn(0, 0, ang)
+        m.solid(move(blade([(0, 0.1, 0.0), (0, 0.24, -0.16), (0, 0.27, -0.42)], [0.05, 0.075, 0.0], None, 0.02, (0, 1, 0.5)), p(0, 0.02, -0.08), r, s), gold if n % 2 else light(gold, 0.35), 0, angle=40, glow=0.35)
+
+
+def spirit_dragon():
+    """Head, one ring of the body and the tail; GearView threads them along the dragon's path."""
+    jade, gold = col("35e0b0"), col("ffd45a")
+    head = Model("wyrm_head")
+    dragon_parts(head, jade, gold, (0, 0, 0), 1.5)
+    body = Model("wyrm_body")
+    body.solid(move(lathe([(0.2, -0.3), (0.27, -0.12), (0.27, 0.12), (0.2, 0.3)], 9, (1, 0.9)), (0, 0, 0), ALONG_Z), lambda v: np.where((v[:, 1] < -0.1)[:, None], light(jade, 0.5), jade), 0, angle=60, glow=0.15)
+    body.solid(blade([(0, 0.2, 0.26), (0, 0.33, 0.05), (0, 0.44, -0.28)], [0.0, 0.09, 0.0], None, 0.05, (1, 0, 0)), gold, 0, angle=30, glow=0.4)
+    for side in (-1, 1):
+        body.solid(blade([(0.2 * side, -0.02, 0.1), (0.36 * side, 0.02, -0.08), (0.42 * side, 0.05, -0.34)], [0.04, 0.07, 0.0], None, 0.018, (0, 1, 0)), light(gold, 0.2), 0, angle=30, glow=0.3)
+    tail = Model("wyrm_tail")
+    tail.solid(tube([(0, 0, 0.35), (0, 0, 0.0), (0, 0.02, -0.4), (0, 0.05, -0.8)], [0.2, 0.17, 0.1, 0.0], 8), jade, 0, angle=60, glow=0.15)
+    for n in range(5):
+        r = turn(0, 0, n * 72)
+        tail.solid(move(blade([(0, 0.02, -0.5), (0, 0.16, -0.85), (0, 0.13, -1.25)], [0.03, 0.09, 0.0], None, 0.016, (0, 1, 0.4)), (0, 0, 0), r), gold, 0, angle=30, glow=0.45)
+    return [_done(x, ground=0.9, top=1.05) for x in (head, body, tail)]
+
+
+def palm():
+    """What the evolved fist sends ahead: a dragon's head of light with a tail the shader draws out."""
+    m = Model("palm")
+    dragon_parts(m, col("4affc8"), col("fff0a0"), (0, 0, 0.05), 0.9)
+    m.solid(tube([(0, 0, -0.05), (0, 0, -0.3), (0, 0, -0.6)], [0.17, 0.11, 0.0], 8), col("35e0b0"), 0, angle=70)
+    return _done(m, ground=1.0, top=1.0, shade=0.3)
+
+
+def dagger():
+    m = Model("dagger")
+    spine = [(0, 0, -0.02), (0, 0, 0.18), (0, 0, 0.4), (0, 0, 0.62)]
+    m.solid(blade(spine, [0.055, 0.085, 0.07, 0.0], None, 0.03, (0, 1, 0)), lambda v: np.where((np.abs(v[:, 0]) > 0.012)[:, None], col("ffffff"), STEEL), 0, angle=20)
+    m.solid(tube([(-0.15, 0, 0.0), (-0.07, 0, -0.045), (0.07, 0, -0.045), (0.15, 0, 0.0)], [0.012, 0.034, 0.034, 0.012], 6), GOLD, 0, angle=60)
+    m.solid(tube([(0, 0, -0.27), (0, 0, -0.05)], [0.03, 0.036], 7), col("6a2a22"), 0, angle=60)
+    m.solid(move(lathe([(0, -0.045), (0.045, 0), (0, 0.045)], 7), (0, 0, -0.3), ALONG_Z), GOLD, 0)
+    return _done(m, ground=1.0, top=1.0)
+
+
+def warblade():
+    """The boomerang: two curved wings of steel around a golden hub."""
+    m = Model("warblade")
+    for side in (-1, 1):
+        spine = [(0.02 * side, 0, 0.42), (0.2 * side, 0, 0.36), (0.42 * side, 0, 0.12), (0.52 * side, 0, -0.2), (0.44 * side, 0, -0.48)]
+        m.solid(blade(spine, [0.11, 0.13, 0.12, 0.09, 0.0], [0.07, 0.07, 0.06, 0.045, 0.0], 0.045, (0, 1, 0)), lambda v: np.where((np.hypot(v[:, 0], v[:, 2] + 0.05) > 0.49)[:, None], col("ffffff"), STEEL), 0, angle=22)
+        m.solid(move(chunk((0.05, 0.1, 0.2), 0.02), (0.26 * side, 0, 0.27), turn(0, -50 * side)), col("8a2c22"), 0)
+    m.solid(lathe([(0, -0.075), (0.1, -0.06), (0.13, 0), (0.1, 0.06), (0, 0.075)], 10), GOLD, 0, angle=40)
+    m.v[-1] = m.v[-1] + np.array((0, 0, 0.4))
+    m.solid(move(lathe([(0, 0.0), (0.05, -0.01), (0, 0.03)], 8), (0, 0.07, 0.4)), col("ff5a3a"), 0, glow=0.8)
+    return _done(m, ground=1.0, top=1.0)
+
+
+def half_moon():
+    m = Model("half_moon")
+    pts, w = [], []
+    for t in np.linspace(-1, 1, 13):
+        a = t * 1.35
+        pts.append((math.sin(a) * 0.95, 0, math.cos(a) - 0.8))
+        w.append(0.24 * math.cos(t * math.pi / 2) ** 0.8)
+    m.solid(blade(pts, [x * 0.5 for x in w], w, 0.05, (0, 1, 0)), lambda v: np.where((np.hypot(v[:, 0], v[:, 2] + 0.8) > 1.0)[:, None], col("ffffff"), col("ffe9b0")), 0, angle=25)
+    return _done(m, ground=1.0, top=1.0, shade=0.2)
+
+
+def horseman():
+    """A knight of the dead at full gallop, lance lowered. Looks towards +Z."""
+    m = Model("horseman")
+    coat, steel, cloth = col("a8c8e0"), col("dcecf8"), col("5a86b8")
+    legs = []
+    for x, z, a, b, bone in ((-0.17, 0.55, (0.0, 0.55, 1.05), (0.0, 0.62, 1.5), 0), (0.17, 0.5, (0.0, 0.62, 0.88), (0.0, 0.36, 1.14), 0), (-0.17, -0.55, (0.0, 0.62, -0.86), (0.0, 0.42, -1.3), 0), (0.17, -0.5, (0.0, 0.58, -0.78), (0.0, 0.2, -1.12), 0)):
+        top = np.array((x, 1.05, z))
+        k, h = np.array((x, a[1], a[2])), np.array((x, b[1], b[2]))
+        legs += [cap(top, k, 0.13, 0.075), cap(k, h, 0.07, 0.05), cap(h, h + (0, -0.06, 0.05), 0.065, 0.075)]
+    m.blob([ball((0, 1.18, 0.45), (0.27, 0.33, 0.36)), ball((0, 1.16, -0.42), (0.28, 0.32, 0.36)), cap((0, 1.14, -0.35), (0, 1.14, 0.35), 0.27),
+            cap((0, 1.3, 0.6), (0, 1.75, 1.0), 0.2, 0.13), cap((0, 1.82, 1.02), (0, 1.6, 1.42), 0.14, 0.09), ball((0, 1.58, 1.42), (0.085, 0.08, 0.1))] + legs, coat, 0, k=0.1, voxel=0.03, tris=620)
+    for side in (-1, 1):
+        m.solid(horn([(0.07 * side, 1.92, 0.98), (0.09 * side, 2.04, 0.97), (0.09 * side, 2.12, 0.99)], 0.045, 5), coat, 0)
+        m.solid(move(lathe([(0, -0.02), (0.03, 0), (0, 0.02)], 6), (0.115 * side, 1.8, 1.14)), col("ffffff"), 0, glow=1.0)
+    for n in range(7):                                      # mane and tail stream back
+        t = n / 6
+        base = np.array((0, 1.95 - 0.55 * t, 0.98 - 0.4 * t))
+        m.solid(blade([base, base + (0.02, 0.12, -0.2), base + (0.03, 0.06, -0.48)], [0.05, 0.075, 0.0], None, 0.02, (1, 0, 0)), steel, 0, angle=60)
+    m.solid(tube([(0, 1.32, -0.74), (0, 1.42, -1.05), (0.02, 1.3, -1.45), (0.04, 1.05, -1.8)], [0.06, 0.12, 0.1, 0.0], 7, 0.6), steel, 0, angle=60)
+    # Cloth over the horse's back, then the rider.
+    g = np.array([[(x, 1.52 - 0.42 * abs(x / 0.42) ** 1.6 - 0.06 * math.sin(z * 9), z) for z in np.linspace(-0.75, 0.45, 6)] for x in np.linspace(-0.42, 0.42, 7)])
+    m.solid(sheet(g, 0.025), cloth, 0, angle=70)
+    m.blob([ball((0, 1.95, -0.05), (0.2, 0.26, 0.16)), cap((0, 1.6, -0.05), (0, 1.9, -0.05), 0.16), cap((-0.2, 2.1, -0.05), (-0.34, 1.86, 0.14), 0.085, 0.07), cap((-0.34, 1.86, 0.14), (-0.3, 1.82, 0.42), 0.07, 0.065),
+            cap((0.2, 2.1, -0.05), (0.32, 1.86, 0.1), 0.085, 0.07), cap((0.32, 1.86, 0.1), (0.12, 1.78, 0.36), 0.07, 0.06), cap((0.15, 1.6, 0.0), (0.33, 1.25, 0.22), 0.11, 0.08), cap((-0.15, 1.6, 0.0), (-0.33, 1.25, 0.22), 0.11, 0.08),
+            cap((0.33, 1.25, 0.22), (0.33, 0.9, 0.05), 0.075, 0.07), cap((-0.33, 1.25, 0.22), (-0.33, 0.9, 0.05), 0.075, 0.07)], steel, 0, k=0.05, voxel=0.024, tris=380)
+    m.blob([ball((0, 2.34, 0.0), (0.145, 0.165, 0.16)), slab((0, 2.26, 0.08), (0.09, 0.08, 0.08), 0.03)], steel, 0, k=0.03, voxel=0.018, tris=110)
+    m.solid(move(chunk((0.19, 0.035, 0.05), 0.01), (0, 2.34, 0.145)), col("ffffff"), 0, glow=1.0)
+    m.solid(tube([(0, 2.5, 0.05), (0, 2.64, -0.08), (0, 2.6, -0.3), (0, 2.42, -0.52)], [0.03, 0.075, 0.07, 0.0], 6, 0.5, (1, 0, 0)), cloth, 0, angle=60)
+    m.solid(tube([(-0.32, 1.78, -0.55), (-0.32, 1.84, 0.3), (-0.3, 1.98, 1.6), (-0.29, 2.04, 2.2)], [0.045, 0.06, 0.04, 0.0], 7), steel, 0, angle=60)
+    m.solid(move(lathe([(0.05, -0.05), (0.14, -0.02), (0.05, 0.06)], 9), (-0.32, 1.84, 0.5), ALONG_Z), GOLD, 0)
+    g = np.array([[(-0.3 + 0.03 * math.sin(z * 9), 1.97 - y * (0.3 - 0.12 * (1.75 - z)), z) for z in np.linspace(1.15, 1.75, 5)] for y in np.linspace(0, 1, 4)])
+    m.solid(sheet(g, 0.02), cloth, 0, angle=60)
+    return _done(m, ground=0.8)
+
+
+def pixie():
+    """The forest fairy: a leaf for a dress, four wings. Her middle is at the origin."""
+    m = Model("pixie")
+    skin, leaf, hair_ = col("c8ffd0"), col("58d85a"), col("ffe68a")
+    m.blob([ball((0, 0.17, 0), (0.105, 0.11, 0.105)), cap((0, 0.02, 0), (0, 0.08, 0), 0.055, 0.04), cap((0, -0.05, 0), (0, 0.03, 0), 0.06, 0.066), cap((0.05, 0.02, 0), (0.15, -0.05, 0.08), 0.026, 0.02), cap((-0.05, 0.02, 0), (-0.15, -0.05, 0.08), 0.026, 0.02),
+            cap((0.03, -0.12, 0), (0.05, -0.33, -0.06), 0.032, 0.02), cap((-0.03, -0.12, 0), (-0.04, -0.3, -0.12), 0.032, 0.02)], skin, 0, k=0.03, voxel=0.011, tris=300)
+    for n in range(7):
+        r = turn(0, n * 360 / 7)
+        m.solid(move(blade([(0, 0.02, 0.05), (0, -0.09, 0.1), (0, -0.21, 0.13)], [0.03, 0.055, 0.0], None, 0.01, (0, 0.4, 1)), (0, 0, 0), r), leaf if n % 2 else light(leaf, 0.3), 0, angle=40)
+    m.blob([ball((0, 0.21, -0.02), (0.118, 0.105, 0.115)), cap((0, 0.2, -0.09), (0, 0.02, -0.15), 0.075, 0.02)], hair_, 0, k=0.03, voxel=0.012, tris=120, cuts=[ball((0, 0.15, 0.1), (0.085, 0.085, 0.08))])
+    for side in (-1, 1):
+        m.solid(move(lathe([(0, -0.012), (0.017, 0), (0, 0.012)], 6), (0.038 * side, 0.165, 0.1)), col("204030"), 0, ao=False)
+        for y, long, wide in ((0.1, 0.5, 0.13), (-0.02, 0.34, 0.09)):
+            up = 0.34 if y > 0 else -0.24
+            m.solid(blade([(0.02 * side, y * 0.6, -0.06), (0.24 * side * long / 0.5, y + up * 0.55, -0.12), (long * side, y + up, -0.16)], [0.02, wide, 0.02], None, 0.008, (0, 0, 1)), col("e8fff4"), 0, angle=70, glow=0.45)
+    return _done(m, ground=0.95, top=1.05)
+
+
+def bramble():
+    """A thorn a metre and a half high that has twisted its way out of the ground."""
+    m = Model("bramble")
+    bark, tip = col("6a5228"), col("b4d23a")
+    pts, rad = [], []
+    for t in np.linspace(0, 1, 8):
+        pts.append((0.13 * math.sin(t * 5.2) * (1 - t * 0.5), 1.5 * t, 0.11 * math.cos(t * 5.2) * (1 - t * 0.5) - 0.11 * (1 - t)))
+        rad.append(0.225 * (1 - t) ** 0.75)
+    rad[-1] = 0
+    m.solid(tube(pts, rad, 8), lambda v: mix(np.tile(bark, (len(v), 1)), np.tile(tip, (len(v), 1)), ease(0.45, 1.25, v[:, 1])[:, None]), 0, angle=50)
+    for n, (y, a, s) in enumerate(((0.32, 20, 0.34), (0.5, 160, 0.3), (0.68, 275, 0.27), (0.86, 75, 0.22), (1.02, 205, 0.18))):
+        r = turn(0, a)
+        c = np.array((np.interp(y / 1.5, np.linspace(0, 1, 8), [p[0] for p in pts]), y, np.interp(y / 1.5, np.linspace(0, 1, 8), [p[2] for p in pts])))
+        m.solid(move(horn([(0, -0.05, 0.03), (0, 0.06, s * 0.55), (0, s * 0.62, s * 0.85)], 0.062, 6), c, r), mix(bark, tip, 0.35 + 0.12 * n), 0, angle=60)
+    for n in range(5):                                      # broken earth around its foot
+        r = turn(0, n * 72 + 20)
+        m.solid(move(chunk((0.2, 0.13, 0.15), 0.03, 0.6, 1, 0.02, n), r @ np.array((0, 0.03, 0.25)), r @ turn(-25)), col("5a4530"), 0, angle=30)
+    return _done(m, floor=True)
+
+
+def blossom():
+    """The druid's flower: two rings of petals around a heart that glows."""
+    m = Model("blossom")
+    green = col("4c9a36")
+    m.solid(tube([(0, 0, 0), (0.03, 0.16, 0), (0, 0.36, 0.02)], [0.04, 0.03, 0.035], 6), green, 0, angle=60)
+    for n in range(4):
+        r = turn(0, n * 90 + 25)
+        m.solid(move(blade([(0, 0.02, 0.03), (0, 0.11, 0.2), (0, 0.04, 0.44)], [0.03, 0.09, 0.0], None, 0.014, (0, 1, 0.2)), (0, 0, 0), r), mix(green, col("a8dc3c"), 0.3 * (n % 2)), 0, angle=40)
+    for ring_, (count, long, tall, tone) in enumerate(((8, 0.36, 0.06, col("ff6aa8")), (6, 0.24, 0.16, col("ffb0d4")))):
+        for n in range(count):
+            r = turn(0, n * 360 / count + 20 * ring_)
+            m.solid(move(blade([(0, 0.0, 0.04), (0, tall * 0.6, long * 0.55), (0, tall, long)], [0.04, 0.1 - 0.02 * ring_, 0.02], None, 0.016, (0, 1, -0.3)), (0, 0.4 + 0.02 * ring_, 0.02), r), lambda v, c=tone: mix(np.tile(col("fff0c0"), (len(v), 1)), np.tile(c, (len(v), 1)), ease(0.04, 0.2, np.hypot(v[:, 0], v[:, 2]))[:, None]), 0, angle=50, glow=0.12)
+    m.solid(move(lathe([(0, -0.03), (0.075, 0.0), (0.06, 0.05), (0, 0.08)], 9), (0, 0.44, 0.02)), col("fff08a"), 0, angle=60, glow=0.9)
+    return _done(m, ground=0.85, floor=True)
+
+
+def soul_skull():
+    """A hunting soul: a small skull, jaw open. What lies behind the middle is drawn out into a tail by the shader."""
+    m = Model("soul_skull")
+    skull(m, col("d8ffe4"), 0.92, (0, -m.at[HEAD][1] + 0.03, 0.03), eye=col("0a5a38"), tris=170, glow=0.0, bone_id=HEAD, socket=col("06301e"))
+    m.v = [v - np.array((m.at[HEAD][0], 0, m.at[HEAD][2])) * 0 for v in m.v]
+    for n in range(5):
+        a = n * math.tau / 5
+        m.solid(horn([(math.sin(a) * 0.1, 0.05 + math.cos(a) * 0.1, -0.06), (math.sin(a) * 0.13, 0.05 + math.cos(a) * 0.13, -0.2), (math.sin(a + 0.6) * 0.06, 0.05 + math.cos(a + 0.6) * 0.06, -0.42)], 0.07, 5), col("4df0a0"), 0, angle=70)
+    return _done(m, ground=1.0, top=1.0, shade=0.45)
+
+
+def bone_lance():
+    m = Model("bone_lance")
+    bone = col("efe8cc")
+    pts = [(0.03 * math.sin(z * 4), 0.02 * math.cos(z * 5), z) for z in np.linspace(-0.9, 0.7, 7)]
+    m.solid(tube(pts, [0.03, 0.07, 0.085, 0.075, 0.09, 0.1, 0.12], 8), lambda v: np.outer(0.9 + 0.12 * np.sin(v[:, 2] * 14), bone), 0, angle=50)
+    m.solid(blade([(0, 0, 0.62), (0, 0, 0.9), (0, 0, 1.45)], [0.11, 0.2, 0.0], None, 0.09, (0, 1, 0)), light(bone, 0.35), 0, angle=20)
+    for n in range(6):
+        r = turn(0, 0, n * 60 + 30 * (n % 2))
+        m.solid(move(horn([(0, 0.06, 0.0), (0, 0.2, -0.1), (0, 0.27, -0.34)], 0.05, 5), (0, 0, 0.5 - 0.34 * (n % 3)), r), dark(bone, 0.1), 0, angle=60)
+    m.solid(move(lathe([(0, -0.1), (0.1, -0.04), (0.1, 0.04), (0, 0.1)], 8), (0, 0, -0.86), ALONG_Z), bone, 0, angle=60)
+    return _done(m, ground=1.0, top=1.0)
+
+
+def lodestone():
+    m = Model("lodestone")
+    red, white = col("d8261e"), col("f4f6fa")
+    pts = [(math.sin(a) * 0.25, 0.42 - math.cos(a) * 0.25, 0) for a in np.linspace(-math.pi / 2, math.pi / 2, 9)]
+    pts = [(-0.25, 0.68, 0)] + pts + [(0.25, 0.68, 0)]
+    m.solid(tube(pts, 0.1, 8, 1.0, (0, 0, 1)), red, 0, angle=50)
+    for side in (-1, 1):
+        m.solid(move(lathe([(0.1, -0.09), (0.112, -0.07), (0.112, 0.07), (0.09, 0.1), (0, 0.105)], 10), (0.25 * side, 0.74, 0)), white, 0, angle=40, glow=0.15)
+        m.solid(tube([(0.25 * side, 0.9, 0), (0.17 * side, 0.98, 0), (0.24 * side, 1.05, 0), (0.12 * side, 1.16, 0)], [0.022, 0.018, 0.014, 0.0], 4), col("8ae8ff"), 0, glow=1.0, ao=False)
+    return _done(m)
+
+
+def dragon_flame():
+    """Dragon fire in the hand's reach: five tongues of flame around a white heart."""
+    m = Model("dragon_flame")
+    m.solid(move(lathe([(0, -0.24), (0.2, -0.12), (0.24, 0.04), (0.14, 0.24), (0, 0.4)], 10), (0, 0.38, 0)), col("fff2b0"), 0, angle=70, glow=0.9)
+    for n in range(7):
+        a = n * 360 / 7
+        r = turn(0, a)
+        tall = 0.62 + 0.28 * ((n * 3) % 7) / 7
+        m.solid(move(blade([(0, 0.02, 0.12), (0, 0.24, 0.29), (0.05, 0.24 + tall * 0.5, 0.2), (0.0, 0.3 + tall, 0.06)], [0.06, 0.16, 0.1, 0.0], None, 0.05, (0, 0.2, 1)), (0, 0.04, 0), r), lambda v: mix(np.tile(col("ff4a10"), (len(v), 1)), np.tile(col("ffd23a"), (len(v), 1)), ease(0.2, 1.0, v[:, 1])[:, None]), 0, angle=50, glow=0.6)
+    return _done(m)
+
+
+def poison_flask():
+    m = Model("poison_flask")
+    glass = col("6ad82a")
+    m.solid(lathe([(0, 0.0), (0.2, 0.03), (0.285, 0.2), (0.25, 0.4), (0.1, 0.52), (0.085, 0.68), (0.12, 0.72)], 12), lambda v: mix(np.tile(glass, (len(v), 1)), np.tile(col("e4ffd0"), (len(v), 1)), ease(0.36, 0.62, v[:, 1])[:, None]), 0, angle=60, glow=0.3)
+    m.solid(move(lathe([(0.08, 0), (0.095, 0.1), (0, 0.13)], 8), (0, 0.7, 0)), WOOD, 0)
+    skull(m, col("f4f0dc"), 0.62, (0, 0.21 - m.at[HEAD][1], 0.24), eye=col("204010"), jaw=False, tris=90, glow=0.0, bone_id=HEAD)
+    for n in range(5):
+        a = n * 1.26
+        m.solid(move(lathe([(0, -0.03), (0.03, 0), (0, 0.03)], 6), (math.sin(a) * 0.23, 0.14 + 0.07 * (n % 3), math.cos(a) * 0.23 - 0.03)), col("d8ff8a"), 0, glow=0.8)
+    return _done(m)
+
+
+def soul_stone():
+    """The reward of a trial: a crystal hanging in a golden cage."""
+    m = Model("soul_stone")
+    m.solid(move(lathe([(0, -0.55), (0.27, -0.16), (0.32, 0.08), (0, 0.55)], 6), (0, 0.78, 0)), col("8a6aff"), 0, angle=8, glow=0.8)
+    for n in range(3):
+        r = turn(0, n * 120)
+        m.solid(move(tube([(0, 0.16, 0.05), (0, 0.4, 0.4), (0, 0.8, 0.5), (0, 1.2, 0.36), (0, 1.42, 0.05)], [0.0, 0.03, 0.036, 0.03, 0.0], 5), (0, 0, 0), r), GOLD, 0, angle=60)
+        m.solid(move(lathe([(0, -0.06), (0.05, 0), (0, 0.06)], 6), r @ np.array((0, 0.8, 0.5))), col("e8dcff"), 0, glow=1.0)
+    return _done(m)
+
+
+def crystals():
+    """The three sizes of experience: a splinter, a cut stone, a star-shaped cluster."""
+    out = []
+    a = Model("gem_0")
+    a.solid(lathe([(0, -0.24), (0.115, -0.05), (0.135, 0.06), (0, 0.27)], 5, (1, 0.8)), col("ffffff"), 0, angle=4)
+    b = Model("gem_1")
+    b.solid(lathe([(0, -0.26), (0.18, 0.02), (0.18, 0.09), (0.11, 0.19), (0, 0.2)], 7), col("ffffff"), 0, angle=4)
+    c = Model("gem_2")
+    c.solid(lathe([(0, -0.24), (0.12, 0.0), (0, 0.36)], 5), col("ffffff"), 0, angle=4)
+    for n in range(4):
+        r = turn(0, n * 90 + 45) @ turn(48)
+        c.solid(move(lathe([(0, -0.1), (0.075, 0.06), (0, 0.29)], 5), (0, -0.02, 0), r), col("ffffff"), 0, angle=4)
+    for x in (a, b, c):
+        out.append(_done(x, ground=1.0, top=1.0, shade=0.1, noise=0.0))
+    return out
+
+
+ALL = [flying_shield, note, spirit_dragon, palm, dagger, warblade, half_moon, horseman, pixie, bramble, blossom, soul_skull, bone_lance, lodestone, dragon_flame, poison_flask, soul_stone, crystals, rib, axe, hammer, keg, flask_red, coin, purse, chest, crate, fountain, great_fountain, towers, trebuchet, rune_stone, banner, boulder_ball, sack, brazier, golem, soldier, totem, bear, bird]

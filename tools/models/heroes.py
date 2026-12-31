@@ -1,4 +1,4 @@
-"""The nine heroes and the commander. All share the rig of CharacterRig.offsets, because every motion was made for it.
+"""The twelve heroes and the commander. All share the rig of CharacterRig.offsets, because every motion was made for it.
 Weapons sit in the fists and point along +Z; the archer's bow must keep its tips where HeroView ties the string."""
 from sculpt import *
 from monsters import (ease, skirt_weights, cape_weights, robe, flap, feet, fists, horn, arc3, sword, staff, humanoid, skull, SIDES, BONE, IRON, WOOD, LEATHER, GOLD)
@@ -492,6 +492,205 @@ def druid():
     return m.finish()
 
 
+def kite(m, k, bone, white, gold, blue):
+    """A tall shield seen from +X. The paladin's hangs on a bone of its own, so that HeroView can hide it while it flies."""
+    shape = [(0.0, 0.55), (0.17, 0.52), (0.31, 0.42), (0.37, 0.18), (0.35, -0.08), (0.24, -0.36), (0.0, -0.66), (-0.24, -0.36), (-0.35, -0.08), (-0.37, 0.18), (-0.31, 0.42), (-0.17, 0.52)]
+    n = len(shape)
+
+    def plate_(rows, last=None):
+        v, f = [], []
+        for grow, out in rows:
+            for x, y in shape:
+                v.append((out - 0.055 * (x * grow) ** 2 * 4, y * grow, x * grow))
+        for r in range(len(rows) - 1):
+            for i in range(n):
+                q = (i + 1) % n
+                f.append((r * n + i, r * n + q, (r + 1) * n + q, (r + 1) * n + i))
+        f.append(tuple(range(n)))
+        f.append(tuple((len(rows) - 1) * n + i for i in reversed(range(n))))
+        return np.array(v, float) + k, f
+    m.solid(plate_([(1.0, -0.04), (1.03, -0.01), (1.0, 0.025), (0.9, 0.03)]), gold, bone, angle=35)
+    m.solid(plate_([(0.9, -0.01), (0.9, 0.03), (0.55, 0.062), (0.12, 0.08)]), lambda v: np.where((v[:, 1] < k[1] - 0.12)[:, None], blue, white), bone, angle=60)
+    m.solid(move(blade([(0, -0.52, 0), (0, 0.1, 0.0), (0, 0.44, 0)], [0.0, 0.052, 0.036], None, 0.022, (1, 0, 0)), k + (0.074, 0, 0)), gold, bone, angle=20, glow=0.1)
+    m.solid(move(blade([(0, 0.13, -0.29), (0, 0.13, 0), (0, 0.13, 0.29)], [0.03, 0.045, 0.03], None, 0.022, (1, 0, 0)), k + (0.066, 0, 0)), gold, bone, angle=20, glow=0.1)
+    m.solid(move(lathe([(0.075, 0.0), (0.062, 0.04), (0, 0.062)], 10), k + (0.085, 0.13, 0), turn(0, 0, -90)), col("ffe9a0"), bone, angle=50, glow=0.45)
+
+
+def paladin():
+    m = Model("paladin")
+    white, gold, blue, dim = col("cfd5e2"), col("eaa92e"), col("2a52c8"), col("454860")
+    humanoid(m, dim, dim, dim, arm=(0.092, 0.078, 0.072), leg=(0.11, 0.088, 0.072), torso=(0.24, 0.2, 0.155), tris=520)
+    plate(m, white, gold, 0.265)
+    c, h, hp = m.at[CHEST], m.at[HEAD], m.at[HIPS]
+    # A sun on the breastplate.
+    m.solid(move(lathe([(0, 0.05), (0.05, 0.045), (0.062, 0.0)], 12), c + (0, 0.05, 0.19), ALONG_Z), col("fff0a8"), CHEST, glow=0.5)
+    for n in range(8):
+        r = turn(0, 0, n * 45)
+        m.solid(move(blade([(0, 0.06, 0), (0, 0.085, 0), (0, 0.125 if n % 2 else 0.15, 0)], [0.022, 0.018, 0], None, 0.02, (0, 0, 1)), c + (0, 0.05, 0.215), r), gold, CHEST, angle=20, glow=0.15)
+    # Shoulders like the wings of a gate: three plates each, the top one swept up.
+    pauldron(m, white, gold, 0.2, 3, 0.06, 0.03)
+    for side, part in ((-1, R_ARM), (1, L_ARM)):
+        j = m.at[part]
+        m.solid(blade([j + (0.02 * side, 0.1, 0.1), j + (0.09 * side, 0.27, 0.04), j + (0.2 * side, 0.36, -0.1)], [0.05, 0.075, 0], None, 0.024, (1, 0.4 * side, 0.2)), gold, part, angle=25)
+    bracers(m, white, gold, 0.08)
+    greaves(m, white, gold)
+    fists(m, dark(gold, 0.25), 0.076, 60)
+    belt(m, dark(LEATHER, 0.1), gold, 0.2)
+    robe(m, blue, hp[1] + 0.05, 0.4, 0.185, 0.34, folds=8, depth=0.08, seg=26, rows=5, hem=gold, hold=0.35)
+    # A long tabard in front with the same sun.
+    flap(m, white, 0, 0.215, 0.26, hp[1] + 0.05, 0.3, 0.0, 1, 0.12, gold)
+    m.solid(move(lathe([(0, 0.02), (0.045, 0.015), (0.05, 0)], 10), hp + (0, -0.2, 0.31), turn(80)), gold, HIPS, weights=skirt_weights(m, 0.3), glow=0.3)
+    cape(m, blue, 0.56, 0.98, 0.14, 0.44, 0.0, 4, edge=gold, seed=15)
+    # Open helmet with two short wings and a halo behind the head.
+    face(m, eye=col("2a4a9a"))
+    beard(m, col("c98f4a"), 0.06, 0.125, 120)
+    m.blob([ball(h + (0, 0.19, -0.03), (0.205, 0.205, 0.22)), ball(h + (0, 0.02, -0.08), (0.185, 0.13, 0.13))], white, HEAD, k=0.05, voxel=0.015, tris=280, cuts=[ball(h + (0, 0.09, 0.2), (0.135, 0.135, 0.14))], cut_color=gold)
+    m.solid(move(lathe([(0.206, -0.024), (0.222, 0), (0.206, 0.024)], 16, (1, 1.06)), h + (0, 0.25, -0.03), turn(-8)), gold, HEAD)
+    m.solid(blade([h + (0, 0.42, -0.12), h + (0, 0.41, 0.06), h + (0, 0.27, 0.2)], [0.02, 0.034, 0.022], None, 0.026, (0, 1, 0.6)), gold, HEAD)
+    for side in (-1, 1):
+        for n in range(3):
+            a = h + (0.2 * side, 0.2 + 0.035 * n, 0.0)
+            m.solid(blade([a, a + ((0.06 + 0.02 * n) * side, 0.1 + 0.04 * n, -0.07), a + ((0.07 + 0.035 * n) * side, 0.17 + 0.085 * n, -0.2)], [0.02, 0.045, 0], None, 0.014, (1, 0.2, 0.3 * side)), light(gold, 0.25 * n), HEAD, angle=30)
+    ringed = [h + (math.sin(a) * 0.3, 0.27 + math.cos(a) * 0.3, -0.2) for a in np.linspace(0, math.tau, 25)]
+    m.solid(tube(ringed, 0.013, 5), col("f6cf6a"), HEAD, angle=60, glow=0.45)
+    # The mace: eight flanges around a burning core.
+    j = m.at[R_HAND]
+    staff(m, R_HAND, -0.24, 0.72, 0.032, dark(LEATHER, 0.15))
+    top = j + (0, 0, 0.86)
+    m.solid(move(lathe([(0.05, -0.2), (0.075, -0.17), (0.05, -0.13)], 10), top, ALONG_Z), gold, R_HAND)
+    m.solid(move(lathe([(0, -0.13), (0.085, -0.07), (0.095, 0.03), (0.06, 0.11), (0, 0.15)], 10), top, ALONG_Z), col("ffdf80"), R_HAND, angle=60, glow=0.7)
+    for n in range(8):
+        r = turn(0, 0, n * 45)
+        m.solid(move(blade([(0, 0.05, -0.17), (0, 0.13, -0.09), (0, 0.175, 0.02), (0, 0.13, 0.1), (0, 0.03, 0.2)], [0.02, 0.055, 0.075, 0.05, 0.0], None, 0.018, (1, 0, 0)), top, r), white if n % 2 else gold, R_HAND, angle=25)
+    m.solid(move(lathe([(0, -0.05), (0.045, 0), (0, 0.04)], 8), j + (0, 0, -0.27), ALONG_Z), gold, R_HAND)
+    kite(m, m.at[L_FORE] + (0.12, -0.17, 0.03), L_WING, white, gold, blue)
+    return m.finish()
+
+
+def monk():
+    m = Model("monk")
+    skin, saffron, red, dim, bead = col("d99a68"), col("f08a1e"), col("a3261c"), col("4a3428"), col("5a3018")
+    c, h, hp = m.at[CHEST], m.at[HEAD], m.at[HIPS]
+    extra = [ball(c + (0.085, 0.05, 0.09), (0.11, 0.09, 0.07), CHEST, skin), ball(c + (-0.085, 0.05, 0.09), (0.11, 0.09, 0.07), CHEST, skin)]
+    humanoid(m, skin, skin, saffron, arm=(0.092, 0.076, 0.062), leg=(0.125, 0.11, 0.07), torso=(0.225, 0.2, 0.145), waist=(0.165, 0.135), shin=saffron, tris=760, extra=extra)
+    # A robe over one shoulder, crossing the chest.
+    v = []
+    for t in np.linspace(0, 1, 9):
+        a = math.radians(-60 + 300 * t)
+        v.append(c + (0.235 * math.sin(a) * (1 - 0.1 * math.cos(a)), 0.13 - 0.17 * (1 - math.cos(a - 0.9)) * 0.9, 0.185 * math.cos(a)))
+    m.solid(tube(v, [0.075, 0.09, 0.1, 0.1, 0.1, 0.1, 0.1, 0.09, 0.075], 7, 0.42, (0, 1, 0)), lambda q: np.outer(0.92 + 0.12 * np.sin(q[:, 1] * 50), saffron), CHEST, angle=70)
+    m.solid(tube([c + (0.2, 0.16, 0.05), c + (0.22, 0.2, -0.03), c + (0.17, 0.12, -0.16)], [0.08, 0.1, 0.08], 7, 0.6), saffron, CHEST, angle=70)
+    m.solid(move(lathe([(0.02, -0.012), (0.055, 0), (0.02, 0.012)], 9), c + (0.17, 0.12, 0.17), turn(75, 30)), GOLD, CHEST)
+    robe(m, saffron, hp[1] + 0.07, 0.5, 0.18, 0.33, folds=7, depth=0.11, seg=24, rows=5, hem=red, hold=0.25)
+    # A broad red sash with two long ends that fly behind him.
+    m.solid(move(lathe([(0.175, -0.07), (0.197, 0), (0.175, 0.075)], 16, (1, 0.84)), hp + (0, 0.09, 0)), red, HIPS, angle=60)
+    m.solid(move(chunk((0.1, 0.1, 0.06), 0.025), hp + (0.12, 0.09, 0.13), turn(0, 35)), red, HIPS)
+    for side in (-1, 1):
+        g = cloak(0.12, 0.17, hp[1] + 0.1, 0.32 + 0.08 * side, -0.15, -0.34, rows=6, cols=4, folds=1, depth=0.05, curl=0.04, ragged=0.05, seed=20 + side)
+        g[:, :, 0] += 0.07 * side + 0.1 * side * np.linspace(0, 1, 6)[:, None]
+        m.solid(sheet(g, 0.022), lambda q: np.where((q[:, 1] < 0.45)[:, None], GOLD, red), HIPS, angle=60, weights=cape_weights(m))
+    # Prayer beads as big as walnuts.
+    for n in range(17):
+        a = math.tau * n / 17
+        p = c + (0.19 * math.sin(a), 0.155 - 0.075 * (1 + math.cos(a)) * 0.9, 0.02 + 0.175 * math.cos(a))
+        big = n == 0
+        m.solid(move(lathe([(0, -0.04), (0.036, -0.02), (0.036, 0.02), (0, 0.04)], 7), p, None, 1.35 if big else 0.95), GOLD if big else light(bead, 0.1 * (n % 2)), CHEST, angle=70)
+    # Bound forearms and shins, iron knuckles, bare toes.
+    for a in (R_FORE, L_FORE):
+        y = m.at[a]
+        for n in range(4):
+            m.solid(move(lathe([(0.071 - 0.004 * n, -0.024), (0.083 - 0.004 * n, 0), (0.071 - 0.004 * n, 0.024)], 9), y + (0, -0.08 - 0.047 * n, 0), turn(0, 0, 8 * (-1) ** n)), col("efe3c8"), a)
+    fists(m, skin, 0.074, 60)
+    for hand, side in ((R_HAND, -1), (L_HAND, 1)):
+        j = m.at[hand]
+        m.solid(move(lathe([(0.066, -0.032), (0.088, 0), (0.066, 0.032)], 10, (0.95, 1.05)), j + (0, -0.02, 0.012), turn(80)), GOLD, hand)
+        for n in range(4):
+            m.solid(move(lathe([(0.02, 0), (0.017, 0.03), (0, 0.05)], 6), j + (0, 0.045 - 0.032 * n, 0.07), ALONG_Z), light(GOLD, 0.3), hand, glow=0.35)
+    for sh in (R_SHIN, L_SHIN):
+        for n in range(4):
+            m.solid(move(lathe([(0.086 - 0.005 * n, -0.03), (0.1 - 0.005 * n, 0), (0.086 - 0.005 * n, 0.03)], 9), m.at[sh] + (0, -0.15 - 0.058 * n, 0), turn(0, 0, 7 * (-1) ** n)), col("efe3c8"), sh)
+    feet(m, skin, 0.07, 0.2, 60)
+    # Shaven head, long ears, a red mark between the brows, a braid from the crown.
+    face(m, skin, 1.0, tris=300)
+    hair(m, [ball(h + (0, 0.185, -0.015), (0.178, 0.182, 0.188))], light(skin, 0.06), 150)
+    for side in (-1, 1):
+        m.solid(blade([h + (0.17 * side, 0.19, -0.01), h + (0.195 * side, 0.12, 0.0), h + (0.175 * side, 0.03, 0.02)], [0.03, 0.036, 0.012], None, 0.02, (1, 0, 0.3 * side)), dark(skin, 0.06), HEAD, angle=60)
+        m.solid(move(lathe([(0.016, -0.01), (0.026, 0), (0.016, 0.01)], 7), h + (0.18 * side, 0.02, 0.02)), GOLD, HEAD)
+        m.solid(blade([h + (0.03 * side, 0.215, 0.168), h + (0.08 * side, 0.238, 0.158), h + (0.135 * side, 0.225, 0.12)], [0.012, 0.018, 0.0], None, 0.018, (0, 0, 1)), col("30221c"), HEAD, ao=False)
+    m.solid(move(lathe([(0, -0.01), (0.022, 0), (0, 0.01)], 8), h + (0, 0.27, 0.168), turn(75)), col("ff4a24"), HEAD, glow=0.8)
+    m.solid(tube([h + (0, 0.35, -0.06), h + (0, 0.42, -0.13), h + (0, 0.37, -0.25), h + (0, 0.17, -0.3), h + (0.02, -0.07, -0.29)], [0.05, 0.047, 0.042, 0.034, 0.0], 7), col("241a18"), HEAD, angle=60)
+    for y, z in ((0.405, -0.115), (0.1, -0.297)):
+        m.solid(move(lathe([(0.042, -0.02), (0.055, 0), (0.042, 0.02)], 8), h + (0, y, z), turn(35 if y > 0.2 else 0)), red, HEAD)
+    return m.finish()
+
+
+def bard():
+    m = Model("bard")
+    rose, plum, cream, teal, gold = col("d83a78"), col("5a2350"), col("f4e6c8"), col("1f9a94"), col("f6c04a")
+    c, h, hp = m.at[CHEST], m.at[HEAD], m.at[HIPS]
+    humanoid(m, rose, cream, plum, arm=(0.085, 0.08, 0.066), leg=(0.1, 0.078, 0.064), torso=(0.212, 0.19, 0.145), waist=(0.158, 0.13), tris=600)
+    # Doublet: slashed puffed sleeves, a laced front, a short skirt in two colours.
+    m.solid(move(lathe([(0.168, -0.22), (0.22, -0.04), (0.23, 0.08), (0.165, 0.165)], 14, (1, 0.74)), c + (0, 0.02, 0)), lambda v: np.where((v[:, 0] > c[0])[:, None], rose, dark(rose, 0.18)), CHEST, angle=50)
+    m.solid(blade([c + (0, 0.17, 0.155), c + (0, 0.02, 0.182), c + (0, -0.2, 0.135)], [0.05, 0.055, 0.03], None, 0.018, (0, 0, 1)), cream, CHEST, angle=20)
+    for n in range(4):
+        m.solid(tube([c + (-0.045, 0.12 - 0.075 * n, 0.187 - 0.01 * n), c + (0.045, 0.085 - 0.075 * n, 0.187 - 0.01 * n)], 0.01, 4), gold, CHEST)
+    for side, part in ((-1, R_ARM), (1, L_ARM)):
+        j = m.at[part]
+        m.solid(move(lathe([(0.09, -0.19), (0.135, -0.12), (0.155, -0.02), (0.13, 0.07), (0, 0.13)], 12), j + (0.012 * side, 0, 0)), lambda v, q=j: np.where((np.sin(np.arctan2(v[:, 0] - q[0], v[:, 2] - q[2]) * 6) > 0)[:, None], rose, cream), part, angle=40)
+        m.solid(move(lathe([(0.095, -0.02), (0.112, 0), (0.095, 0.02)], 10), j + (0.012 * side, -0.19, 0)), gold, part)
+    robe(m, rose, hp[1] + 0.07, 0.58, 0.17, 0.32, folds=9, depth=0.12, seg=27, rows=4, hem=gold, hold=0.35)
+    belt(m, plum, gold, 0.172)
+    bracers(m, plum, gold, 0.062)
+    boots(m, plum, cream, 0.074, 0.42)
+    fists(m, FACE, 0.064, 50)
+    # Ruffled collar, a short teal cape over one shoulder.
+    seg = 26
+    v, f = [], []
+    for row, (r, y) in enumerate(((0.1, 0.02), (0.235, 0.035), (0.1, 0.055))):
+        for i in range(seg):
+            a = math.tau * i / seg
+            v.append((math.sin(a) * r, y + (0.028 * math.cos(a * 13) if row == 1 else 0), math.cos(a) * r * 0.9))
+    for row in range(2):
+        for i in range(seg):
+            n = (i + 1) % seg
+            f.append((row * seg + i, row * seg + n, (row + 1) * seg + n, (row + 1) * seg + i))
+    m.solid(move((np.array(v), f), c + (0, 0.19, 0.0)), cream, CHEST, angle=50)
+    cape(m, teal, 0.5, 0.8, 0.36, 0.38, 0.0, 4, edge=gold, seed=23)
+    m.solid(move(lathe([(0.33, -0.1), (0.31, 0.0), (0.2, 0.09)], 12, (1, 0.8), 200, 20), c + (0, 0.14, -0.01)), teal, CHEST, angle=60)
+    m.solid(move(lathe([(0, -0.012), (0.042, 0), (0, 0.02)], 8), c + (0.13, 0.13, 0.19), turn(72)), gold, CHEST, glow=0.2)
+    # Friendly face, curled moustache, a chin beard, wavy auburn hair.
+    face(m, eye=col("2a6a70"))
+    auburn = col("8a3f22")
+    hair(m, [ball(h + (0, 0.15, -0.06), (0.187, 0.18, 0.15)), ball(h + (0.14, 0.03, -0.03), (0.062, 0.12, 0.085)), ball(h + (-0.14, 0.03, -0.03), (0.062, 0.12, 0.085)), ball(h + (0, 0.0, -0.13), (0.15, 0.1, 0.07)), ball(h + (0.09, 0.245, 0.11), (0.09, 0.05, 0.06))], auburn, 210)
+    for side in (-1, 1):
+        m.solid(tube([h + (0.008 * side, 0.082, 0.182), h + (0.06 * side, 0.066, 0.178), h + (0.105 * side, 0.082, 0.15), h + (0.118 * side, 0.115, 0.142)], [0.02, 0.022, 0.013, 0.0], 5), auburn, HEAD, ao=False)
+        m.solid(blade([h + (0.03 * side, 0.225, 0.172), h + (0.075 * side, 0.243, 0.163), h + (0.12 * side, 0.225, 0.13)], [0.01, 0.015, 0.0], None, 0.016, (0, 0, 1)), auburn, HEAD, ao=False)
+    m.solid(horn([h + (0, 0.02, 0.155), h + (0, -0.035, 0.17), h + (0, -0.085, 0.165)], 0.034, 6), auburn, HEAD, angle=60)
+    # A big soft hat worn at a slant, with an enormous feather.
+    slant = turn(-6, 0, 14)
+    crown = h + (0.01, 0.28, -0.03)
+    m.solid(move(lathe([(0.185, -0.03), (0.205, 0.0), (0.27, 0.05), (0.285, 0.09), (0.22, 0.15), (0, 0.175)], 18), crown, slant), rose, HEAD, angle=60)
+    m.solid(move(lathe([(0.19, -0.035), (0.207, -0.005), (0.192, 0.025)], 16), crown, slant), gold, HEAD)
+    quill = [crown + slant @ np.array(p) for p in ((-0.19, 0.02, 0.05), (-0.31, 0.2, -0.02), (-0.33, 0.37, -0.17), (-0.25, 0.46, -0.36), (-0.12, 0.42, -0.52))]
+    m.solid(blade(quill, [0.015, 0.06, 0.085, 0.075, 0.0], None, 0.014, (1, 0.35, 0.1)), lambda q: np.outer(0.9 + 0.14 * np.sin(q[:, 2] * 45), cream), HEAD, angle=60)
+    m.solid(blade([p + (0.02, -0.03, 0.01) for p in quill[:4]], [0.012, 0.045, 0.05, 0.0], None, 0.012, (1, 0.35, 0.1)), teal, HEAD, angle=60)
+    # The lute: held by the neck in his left hand, the body before his belly. It belongs to the left fist and points along +Z.
+    j = m.at[L_HAND]
+    wood, face_ = col("a85f2a"), col("e8b878")
+    m.blob([ball(j + (0, 0.0, -0.5), (0.1, 0.19, 0.24)), ball(j + (0, 0.0, -0.32), (0.07, 0.1, 0.16))], wood, L_HAND, k=0.08, voxel=0.016, tris=220, cuts=[slab(j + (-0.16, 0, -0.45), (0.13, 0.4, 0.6), 0.0)], cut_color=face_)
+    m.solid(move(lathe([(0, 0.0), (0.055, 0.0), (0.066, -0.008)], 14), j + (-0.034, 0, -0.42), turn(0, 0, 90)), plum, L_HAND, ao=False)
+    m.solid(move(lathe([(0.056, -0.004), (0.07, 0.004), (0.074, -0.006)], 14), j + (-0.032, 0, -0.42), turn(0, 0, 90)), gold, L_HAND, ao=False)
+    m.solid(move(chunk((0.03, 0.16, 0.03), 0.008), j + (-0.035, 0, -0.62)), plum, L_HAND)
+    m.solid(move(chunk((0.05, 0.062, 0.56), 0.014), j + (-0.012, 0, 0.0)), dark(wood, 0.25), L_HAND, angle=30)
+    m.solid(move(chunk((0.05, 0.085, 0.17), 0.014), j + (0.02, 0, 0.33), turn(0, 25)), dark(wood, 0.35), L_HAND, angle=30)
+    for n in range(4):
+        m.solid(tube([j + (-0.043, -0.027 + 0.018 * n, -0.62), j + (-0.043, -0.02 + 0.0135 * n, 0.26)], 0.0045, 3), cream, L_HAND, ao=False, glow=0.25)
+    for side in (-1, 1):
+        for n in range(2):
+            m.solid(tube([j + (0.02, 0.03 * side, 0.3 + 0.06 * n), j + (0.02, 0.085 * side, 0.3 + 0.06 * n)], [0.009, 0.017], 5), gold, L_HAND)
+    return m.finish()
+
+
 def commander():
     m = Model("commander")
     steel, blue, gold = col("d6dcea"), col("2550c0"), col("ffc648")
@@ -520,4 +719,4 @@ def commander():
     return m.finish()
 
 
-ALL = [mage, archer, warrior, priest, rogue, barbarian, necromancer, shaman, druid, commander]
+ALL = [mage, archer, warrior, priest, rogue, barbarian, necromancer, shaman, druid, paladin, monk, bard, commander]

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of models in motion, as the game draws them. Needs a window (no --headless).
-## godot --path . --script res://tools/preview_models.gd -- <picture.png> [near] [map=0] name name ...
+## godot --path . --script res://tools/preview_models.gd -- <picture.png> [near] [small] [map=0] name name ...
 ## Every name gets one column: monsters walk, strike and fall; heroes stand, run and strike. "near" goes closer.
 
 var stage := Node3D.new()
@@ -16,7 +16,7 @@ func _initialize() -> void:
 	for a in args.slice(1):
 		if a.begins_with("map="):
 			map = int(a.trim_prefix("map="))
-		elif a != "near":
+		elif not a in ["near", "small"]:
 			names.append(a)
 	root.size = Vector2i(1600, 1000)
 	root.add_child(stage)
@@ -38,6 +38,8 @@ func _initialize() -> void:
 			var mat := Models.painted()
 			var m := Models.place(stage, load("res://assets/models/%s.res" % id), mat, Vector3(x, 0, 0))
 			m.rotation.y = 0.5
+			if "small" in args:
+				m.position.y = 0.6 - m.get_aabb().get_center().y
 		x += _room(id) * 0.5
 	var cam := Camera3D.new()
 	cam.fov = 45.0 if not near else 30.0
@@ -60,7 +62,7 @@ func _initialize() -> void:
 func _room(id: String) -> float:
 	if CharacterRig.TYPE_OF.has(id):
 		return 2.4 * EnemyTypes.SCALE[CharacterRig.TYPE_OF[id]]
-	return 2.6
+	return 2.6 if id == "bear" or id in CharacterRig.HEROES or not "small" in OS.get_cmdline_user_args() else 1.3
 
 
 func _monster(id: String, x: float) -> void:

@@ -2,7 +2,8 @@ shader_type spatial;
 render_mode diffuse_lambert_wrap;
 // INSTANCE_CUSTOM = first animation row, frame count (negative = loop), clip start, last hit time.
 // COLOR.xy = previous tick position minus current position, world xz.
-// COLOR.w = frozen until; COLOR.z = when the ice hit (pose stops there), or -1 to only tint.
+// COLOR.w = frozen until; COLOR.z = when the ice hit (pose stops there), -1 to only tint, -2 while a bard makes them dance.
+// The Y axis of a monster is a little longer or shorter than the others: that is how big and what shade it is.
 // CUSTOM0 = bones, CUSTOM1 = weights, CUSTOM2 = paint, its alpha is how much a vertex glows.
 global uniform float horde_time;
 global uniform float horde_alpha;
@@ -19,7 +20,8 @@ varying vec3 tint;
 void vertex() {
 	float len = abs(INSTANCE_CUSTOM.y);
 	bool looped = INSTANCE_CUSTOM.y < 0.0;
-	ice = smoothstep(0.0, 0.25, COLOR.w - horde_time);
+	bool dancing = COLOR.z < -1.5 && horde_time < COLOR.w;
+	ice = dancing ? 0.0 : smoothstep(0.0, 0.25, COLOR.w - horde_time);
 	float clock = (horde_time < COLOR.w && COLOR.z >= 0.0) ? min(COLOR.z, horde_time) : horde_time;
 	float f = max(clock - INSTANCE_CUSTOM.z, 0.0) * 30.0;
 	f = looped ? mod(f, len) : min(f, len - 1.0);
@@ -44,12 +46,26 @@ void vertex() {
 	VERTEX = vec3(dot(r0, p), dot(r1, p), dot(r2, p));
 	NORMAL = normalize(vec3(dot(r0.xyz, NORMAL), dot(r1.xyz, NORMAL), dot(r2.xyz, NORMAL)) + vec3(0.0, 1e-5, 0.0));
 	mat3 m = mat3(MODEL_MATRIX);
+	float grown = length(m[1]) / max(length(m[0]), 0.001);
+	float own = clamp((grown - 0.92) / 0.16, 0.0, 1.0);
+	VERTEX.xz *= grown;
+	if (dancing) {
+		// Two beats a second, everybody with a style of his own.
+		float beat = horde_time * 6.2832;
+		float side = sin(beat + floor(own * 2.0) * 3.1416);
+		float turn = side * 0.7 + sin(beat * 0.5) * own;
+		mat2 r = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn)));
+		VERTEX.xz = r * VERTEX.xz;
+		NORMAL.xz = r * NORMAL.xz;
+		VERTEX.x += VERTEX.y * 0.22 * side;
+		VERTEX.y *= 1.0 + 0.1 * abs(side);
+		VERTEX.y += 0.24 * abs(cos(beat));
+	}
 	vec3 back = vec3(COLOR.x, 0.0, COLOR.y) * (1.0 - horde_alpha);
 	VERTEX += (transpose(m) * back) / dot(m[0], m[0]);
 	flash = clamp(1.0 - (horde_time - INSTANCE_CUSTOM.w) * 7.0, 0.0, 1.0) * hit_flash;
-	// No two of a kind have quite the same colour.
-	float own = fract(sin(float(INSTANCE_ID) * 12.9898) * 43758.5453);
-	tint = pow(max(CUSTOM2.rgb, vec3(0.0)), vec3(2.2)) * map_tint * (0.86 + 0.28 * own);
+	// No two of a kind have quite the same colour: dark and cool to light and warm.
+	tint = pow(max(CUSTOM2.rgb, vec3(0.0)), vec3(2.2)) * map_tint * mix(vec3(0.72, 0.74, 0.86), vec3(1.2, 1.12, 1.0), own);
 	shine = CUSTOM2.a * (1.0 - ice);
 }
 

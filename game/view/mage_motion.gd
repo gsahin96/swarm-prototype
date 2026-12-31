@@ -3,6 +3,11 @@ extends HeroMotion
 ## Thrusts the staff with every missile, raises it for the meteor and drives it into the ground as it lands.
 
 
+func _init() -> void:
+	super()
+	robed = true
+
+
 func _act(p: PlayerState, ready: bool, target: Array[Quaternion], sink: Vector3, _dt: float) -> Vector3:
 	# Missiles come fast, so the staff stays levelled and only the thrust pulses.
 	var busy := 1.0 - clampf((shot - 0.45) / 0.35, 0.0, 1.0)

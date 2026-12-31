@@ -33,7 +33,7 @@ var heat := 0.0                     ## how full the screen is, brings in the dru
 var clock := 0.0
 var gem_pitch := 0.0
 var _bolt_wait := PackedFloat32Array()
-var _skill_wait := PackedFloat32Array()
+var _casts := PackedInt32Array()
 var _ult_wait := PackedFloat32Array()
 var _xp := 0
 var hushed := false                 ## softer music while cards are on the table
@@ -149,7 +149,7 @@ func _heroes(sim: RunSim, at: Vector2) -> void:
 	var n := sim.players.size()
 	if _bolt_wait.size() != n:
 		_bolt_wait.resize(n)
-		_skill_wait.resize(n)
+		_casts.resize(n)
 		_ult_wait.resize(n)
 		return
 	for i in n:
@@ -157,12 +157,12 @@ func _heroes(sim: RunSim, at: Vector2) -> void:
 		var far := at.distance_to(p.pos)
 		if p.bolt_wait > _bolt_wait[i] + 0.02:
 			play(StringName("shoot_" + HeroInfo.KEYS[p.hero]), 1.0, far, 0.08)
-		if p.skill_wait > _skill_wait[i] + 0.5:
+		if p.casts > _casts[i]:
 			play(&"cast", 1.0, far)
 		if p.ult_wait > _ult_wait[i] + 2.0:
 			play(&"ult", 1.0, far * 0.5, 0.0)
 		_bolt_wait[i] = p.bolt_wait
-		_skill_wait[i] = p.skill_wait
+		_casts[i] = p.casts
 		_ult_wait[i] = p.ult_wait
 
 

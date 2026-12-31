@@ -7,11 +7,16 @@ extends RefCounted
 const UPPER: Array[int] = [1, 2, 3, 4, 5, 6, 7, 12, 13]
 const CLIP_SPEED := 3.6         ## metres per second of the running clips on our legs
 const RIG_SCALE := 1.15
+const UPPER_ARM := 0.28
+const FORE_ARM := 0.26
+enum { HIPS, SPINE, CHEST, HEAD, R_ARM, R_FORE, L_ARM, L_FORE, R_LEG, R_SHIN, L_LEG, L_SHIN, R_HAND, L_HAND, R_FOOT, L_FOOT }
 
 static var library: MotionClips
 
 ## Prefix of the idle and running clips this class uses.
 var gait := ""
+## A long robe: short steps and a narrow stance, or the legs come through the cloth.
+var robed := false
 var pose: Array[Quaternion] = []        ## what is shown, relative to the character
 var hip := Vector3.ZERO
 var stride := 0.0                       ## 0..1 through one running cycle
@@ -24,8 +29,10 @@ var shot := 99.0
 var skill := 99.0
 var ult := 99.0
 var shots := 0
+var flinch := 0.0                       ## 1 when a blow has just landed on him
+var won := false                        ## the king has fallen: weapons up
 var _wait := 0.0
-var _skill_wait := 0.0
+var _casts := 0
 var _ult_wait := 0.0
 var _a: Array[Quaternion] = []
 var _b: Array[Quaternion] = []
@@ -36,7 +43,13 @@ static func of(hero: int) -> HeroMotion:
 	match hero:
 		Hero.ARCHER: return ArcherMotion.new()
 		Hero.WARRIOR: return WarriorMotion.new()
-		Hero.PRIEST, Hero.NECROMANCER, Hero.SHAMAN, Hero.DRUID: return PriestMotion.new()
+		Hero.PRIEST: return PriestMotion.new()
+		Hero.NECROMANCER: return NecromancerMotion.new()
+		Hero.SHAMAN: return ShamanMotion.new()
+		Hero.DRUID: return DruidMotion.new()
+		Hero.PALADIN: return PaladinMotion.new()
+		Hero.MONK: return MonkMotion.new()
+		Hero.BARD: return BardMotion.new()
 		Hero.BARBARIAN: return BarbarianMotion.new()
 		Hero.ROGUE: return RogueMotion.new()
 	return MageMotion.new()
@@ -55,12 +68,12 @@ func after_tick(p: PlayerState) -> void:
 	if p.bolt_wait > _wait + 0.001:
 		shot = 0.0
 		shots += 1
-	if p.skill_wait > _skill_wait + 0.001:
+	if p.casts != _casts:
 		skill = 0.0
+		_casts = p.casts
 	if p.ult_wait > _ult_wait + 0.001:
 		ult = 0.0
 	_wait = p.bolt_wait
-	_skill_wait = p.skill_wait
 	_ult_wait = p.ult_wait
 
 
@@ -80,8 +93,16 @@ func update(p: PlayerState, yaw: float, ready: bool, dt: float) -> void:
 	died = 0.0
 	_run(p, yaw, dt)
 	var target: Array[Quaternion] = _legs.duplicate()
+	if robed:
+		for b: int in [R_LEG, L_LEG, R_SHIN, L_SHIN]:
+			target[b] = target[b].slerp(target[HIPS], lerpf(0.72, 0.36, effort))
 	var sink := hip_run
 	sink = _act(p, ready, target, sink, dt)
+	flinch = move_toward(flinch, 0.0, dt * 4.5)
+	if flinch > 0.0:
+		_lean(target, -0.42 * flinch * flinch, 0.14 * flinch * (1.0 if shots % 2 == 0 else -1.0))
+	if won:
+		sink = _cheer(target, sink, dt)
 	_settle(target, sink, 1.0 - exp(-32.0 * dt))
 
 
@@ -168,3 +189,97 @@ func bone_place(bone: int) -> Vector3:
 
 func bone_frame(bone: int) -> Transform3D:
 	return Transform3D(Basis(pose[bone]), bone_place(bone))
+
+
+# --- for poses made by hand -------------------------------------------------------------------------------------------
+# Rotations are relative to the character. A limb hangs along -Y at rest: rx(-PI/2) points it ahead, and a weapon,
+# which lies along +Z, straight up.
+
+static func rx(a: float) -> Quaternion:
+	return Quaternion(Vector3.RIGHT, a)
+
+
+static func ry(a: float) -> Quaternion:
+	return Quaternion(Vector3.UP, a)
+
+
+static func rz(a: float) -> Quaternion:
+	return Quaternion(Vector3.BACK, a)
+
+
+## The orientation in which what lay along +Z points along `ahead` and what lay along +Y points towards `up`.
+static func frame(ahead: Vector3, up: Vector3) -> Quaternion:
+	var z := ahead.normalized()
+	var x := up.cross(z).normalized()
+	return Basis(x, z.cross(x), z).get_rotation_quaternion()
+
+
+static func pull(target: Array[Quaternion], bone: int, to: Quaternion, share := 1.0) -> void:
+	target[bone] = target[bone].slerp(to, share)
+
+
+## Bends everything above the hips: forward (or back), and to the side.
+static func _lean(target: Array[Quaternion], ahead: float, side := 0.0) -> void:
+	for b in UPPER:
+		var much := 0.45 if b == SPINE else (0.3 if b == HEAD else 1.0)
+		target[b] = rx(ahead * much) * rz(side * much) * target[b]
+
+
+## Turns the whole figure on the spot.
+static func _spin(target: Array[Quaternion], angle: float) -> void:
+	for i in CharacterRig.BONES:
+		target[i] = ry(angle) * target[i]
+
+
+## Puts a hand somewhere, seen from the middle of the chest and turned with it.
+func _hand_to(target: Array[Quaternion], sink: Vector3, right: bool, place: Vector3, pole: Vector3, share := 1.0) -> void:
+	var a := R_ARM if right else L_ARM
+	var was := target[a]
+	var low := target[a + 1]
+	var chest := _chest_place(target, sink)
+	_solve(target, a, a + 1, chest + target[CHEST] * CharacterRig.offsets[a], chest + target[CHEST] * place, target[CHEST] * pole)
+	if share < 1.0:
+		target[a] = was.slerp(target[a], share)
+		target[a + 1] = low.slerp(target[a + 1], share)
+
+
+## Smooth 0..1..0 over the time around a blow: up during `lead` before it, back during `follow` after it.
+static func _beat(since: float, until: float, lead: float, follow: float) -> float:
+	return maxf(1.0 - smoothstep(0.0, follow, since), smoothstep(lead, 0.0, until))
+
+
+var _joy := 0.0
+## The king is dead: jumping, weapon in the air.
+func _cheer(target: Array[Quaternion], sink: Vector3, dt: float) -> Vector3:
+	_joy += dt
+	var share := smoothstep(0.3, 0.7, _joy) * (1.0 - effort * 0.7)
+	var hop := absf(sin(_joy * 5.2))
+	for right: bool in [true, false]:
+		var side := -1.0 if right else 1.0
+		pull(target, R_ARM if right else L_ARM, rx(-2.75 + 0.25 * hop) * rz(0.35 * side), share)
+		pull(target, R_FORE if right else L_FORE, rx(-3.0 + 0.3 * hop) * rz(0.15 * side), share)
+		pull(target, R_HAND if right else L_HAND, rx(-1.7 + 0.3 * hop), share)
+	pull(target, HEAD, rx(-0.35), share)
+	return sink + Vector3(0, 0.2 * hop * share, 0)
+
+
+func _chest_place(target: Array[Quaternion], sink: Vector3) -> Vector3:
+	return CharacterRig.offsets[0] + sink + target[0] * CharacterRig.offsets[1] + target[1] * CharacterRig.offsets[2]
+
+
+## Two-bone reach. Limbs hang along -Y at rest; `pole` is where the elbow should point.
+static func _solve(target: Array[Quaternion], upper: int, lower: int, shoulder: Vector3, hand: Vector3, pole: Vector3) -> void:
+	var to := hand - shoulder
+	var far := clampf(to.length(), 0.08, UPPER_ARM + FORE_ARM - 0.005)
+	var dir := to.normalized()
+	var along := (UPPER_ARM * UPPER_ARM - FORE_ARM * FORE_ARM + far * far) / (2.0 * far)
+	var out := (pole - dir * pole.dot(dir)).normalized()
+	var elbow := shoulder + dir * along + out * sqrt(maxf(UPPER_ARM * UPPER_ARM - along * along, 0.0))
+	var wrist := shoulder + dir * far
+	var hinge := dir.cross(out).normalized()
+	target[upper] = _along((elbow - shoulder).normalized(), hinge)
+	target[lower] = _along((wrist - elbow).normalized(), hinge)
+
+
+static func _along(dir: Vector3, hinge: Vector3) -> Quaternion:
+	return Basis(hinge, -dir, hinge.cross(-dir)).orthonormalized().get_rotation_quaternion()

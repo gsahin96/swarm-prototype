@@ -53,10 +53,7 @@ static func axe() -> ArrayMesh:
 
 
 static func knife() -> ArrayMesh:
-	var along := Basis(Vector3.RIGHT, PI / 2)
-	return merge([[CharacterRig._cone(0.09, 0.0, 0.62), Vector3(0, 0, 0.26), STEEL.lightened(0.2), along],
-			[CharacterRig._box(0.26, 0.06, 0.06), Vector3(0, 0, -0.06), GOLD],
-			[CharacterRig._cone(0.04, 0.04, 0.24), Vector3(0, 0, -0.2), WOOD, along]])
+	return CharacterRig.model("dagger")
 
 
 static func hammer() -> ArrayMesh:
@@ -67,9 +64,8 @@ static func keg() -> ArrayMesh:
 	return CharacterRig.model("keg")
 
 
-static func flask(tint := Color(0.35, 0.85, 0.2)) -> ArrayMesh:
-	return merge([[CharacterRig._ball(0.27), Vector3(0, 0.28, 0), tint], [CharacterRig._cone(0.11, 0.09, 0.22), Vector3(0, 0.6, 0), tint.lightened(0.4)],
-			[CharacterRig._cone(0.1, 0.1, 0.1), Vector3(0, 0.74, 0), WOOD]])
+static func flask() -> ArrayMesh:
+	return CharacterRig.model("poison_flask")
 
 
 ## Wings spread along X, beak at +Z.
@@ -86,16 +82,11 @@ static func purse() -> ArrayMesh:
 
 
 static func magnet() -> ArrayMesh:
-	var red := Color(0.9, 0.15, 0.12)
-	return merge([[CharacterRig._box(0.6, 0.18, 0.18), Vector3(0, 0.3, 0), red], [CharacterRig._box(0.18, 0.4, 0.18), Vector3(0.24, 0.5, 0), red],
-			[CharacterRig._box(0.18, 0.4, 0.18), Vector3(-0.24, 0.5, 0), red], [CharacterRig._box(0.19, 0.16, 0.19), Vector3(0.24, 0.76, 0), Color.WHITE],
-			[CharacterRig._box(0.19, 0.16, 0.19), Vector3(-0.24, 0.76, 0), Color.WHITE]])
+	return CharacterRig.model("lodestone")
 
 
 static func dragon_flame() -> ArrayMesh:
-	return merge([[CharacterRig._ball(0.28), Vector3(0, 0.36, 0), Color(1.0, 0.35, 0.05)], [CharacterRig._cone(0.24, 0.0, 0.6), Vector3(0, 0.72, 0), Color(1.0, 0.6, 0.1)],
-			[CharacterRig._cone(0.12, 0.0, 0.4), Vector3(0.18, 0.56, 0), Color(1.0, 0.8, 0.2), Basis(Vector3.BACK, -0.4)],
-			[CharacterRig._cone(0.12, 0.0, 0.4), Vector3(-0.18, 0.56, 0), Color(1.0, 0.8, 0.2), Basis(Vector3.BACK, 0.4)]])
+	return CharacterRig.model("dragon_flame")
 
 
 static func chest() -> ArrayMesh:
@@ -148,12 +139,8 @@ static func sack() -> ArrayMesh:
 	return CharacterRig.model("sack")
 
 
-static func fairy(tint: Color) -> ArrayMesh:
-	var parts := [[CharacterRig._ball(0.16), Vector3.ZERO, tint], [CharacterRig._cone(0.12, 0.02, 0.4), Vector3(0, -0.24, 0), tint.darkened(0.2)]]
-	for side: float in [-1.0, 1.0]:
-		parts.append([CharacterRig._box(0.42, 0.03, 0.26), Vector3(0.26 * side, 0.06, -0.06), Color(0.85, 1.0, 0.95), Basis(Vector3.BACK, 0.5 * side)])
-		parts.append([CharacterRig._box(0.28, 0.03, 0.18), Vector3(0.2 * side, -0.1, -0.06), Color(0.85, 1.0, 0.95), Basis(Vector3.BACK, -0.4 * side)])
-	return merge(parts)
+static func fairy() -> ArrayMesh:
+	return CharacterRig.model("pixie")
 
 
 static func golem() -> ArrayMesh:
@@ -172,38 +159,21 @@ static func totem() -> ArrayMesh:
 
 ## A thorn, a metre and a half high, bent a little.
 static func thorn() -> ArrayMesh:
-	var bark := Color(0.42, 0.34, 0.16)
-	return merge([[CharacterRig._cone(0.24, 0.15, 0.6), Vector3(0, 0.3, 0), bark], [CharacterRig._cone(0.15, 0.0, 0.95), Vector3(0.05, 1.02, 0), Color(0.62, 0.72, 0.22), Basis(Vector3.BACK, -0.12)],
-			[CharacterRig._cone(0.07, 0.0, 0.36), Vector3(0.2, 0.5, 0), bark.lightened(0.2), Basis(Vector3.BACK, -1.1)], [CharacterRig._cone(0.07, 0.0, 0.3), Vector3(-0.17, 0.72, 0.05), bark.lightened(0.2), Basis(Vector3.BACK, 1.1)]])
+	return CharacterRig.model("bramble")
 
 
 ## The druid's flower: pink petals around a heart that glows.
 static func flower() -> ArrayMesh:
-	var parts := [[CharacterRig._cone(0.04, 0.03, 0.34), Vector3(0, 0.17, 0), Color(0.3, 0.6, 0.2)], [CharacterRig._ball(0.13), Vector3(0, 0.42, 0), Color(1.0, 0.9, 0.35)]]
-	for n in 6:
-		var turn := Basis(Vector3.UP, n * TAU / 6.0)
-		parts.append([CharacterRig._box(0.2, 0.05, 0.34), turn * Vector3(0, 0.42, 0.26), Color(1.0, 0.5, 0.72) if n % 2 == 0 else Color(1.0, 0.75, 0.85), turn * Basis(Vector3.RIGHT, -0.45)])
-	for n in 3:
-		var turn := Basis(Vector3.UP, n * TAU / 3.0 + 0.5)
-		parts.append([CharacterRig._box(0.16, 0.03, 0.4), turn * Vector3(0, 0.05, 0.24), Color(0.35, 0.65, 0.22), turn])
-	return merge(parts)
+	return CharacterRig.model("blossom")
 
 
 ## A soul that hunts: a skull with a tail of fire behind it (the shader stretches what lies behind the middle).
 static func skull() -> ArrayMesh:
-	var pale := Color(0.75, 1.0, 0.82)
-	return merge([[CharacterRig._ball(0.17), Vector3(0, 0.02, 0.02), pale], [CharacterRig._box(0.16, 0.1, 0.14), Vector3(0, -0.12, 0.09), pale], [CharacterRig._cone(0.15, 0.0, 0.34), Vector3(0, 0.02, -0.24), Color(0.3, 0.95, 0.6), Basis(Vector3.RIGHT, -PI / 2)],
-			[CharacterRig._box(0.06, 0.06, 0.05), Vector3(0.07, 0.04, 0.16), Color(0.02, 0.1, 0.06)], [CharacterRig._box(0.06, 0.06, 0.05), Vector3(-0.07, 0.04, 0.16), Color(0.02, 0.1, 0.06)]])
+	return CharacterRig.model("soul_skull")
 
 
 static func bone_spear() -> ArrayMesh:
-	var bone := Color(0.93, 0.9, 0.76)
-	var along := Basis(Vector3.RIGHT, PI / 2)
-	var parts := [[CharacterRig._cone(0.09, 0.07, 1.5), Vector3(0, 0, -0.1), bone, along], [CharacterRig._cone(0.2, 0.0, 0.8), Vector3(0, 0, 1.0), bone.lightened(0.2), along]]
-	for n in 4:
-		var turn := Basis(Vector3.BACK, n * TAU / 4.0)
-		parts.append([CharacterRig._cone(0.06, 0.0, 0.42), turn * Vector3(0, 0.18, 0.55 - 0.3 * (n % 2)), bone.darkened(0.12), turn * Basis(Vector3.RIGHT, -0.7)])
-	return merge(parts)
+	return CharacterRig.model("bone_lance")
 
 
 ## Trunk, head and one leg, each around its own joint. Looks towards +Z.
@@ -213,30 +183,50 @@ static func bear() -> Dictionary:
 
 ## Horse and rider, galloping towards +Z.
 static func rider() -> ArrayMesh:
-	var coat := Color(0.75, 0.9, 1.0)
-	var parts := [[CharacterRig._box(0.5, 0.6, 1.5), Vector3(0, 1.1, 0), coat], [CharacterRig._box(0.3, 0.8, 0.35), Vector3(0, 1.6, 0.75), coat, Basis(Vector3.RIGHT, 0.5)], [CharacterRig._box(0.26, 0.28, 0.6), Vector3(0, 1.95, 1.05), coat],
-			[CharacterRig._box(0.45, 0.8, 0.35), Vector3(0, 1.8, -0.1), coat.darkened(0.25)], [CharacterRig._ball(0.2), Vector3(0, 2.4, -0.1), coat.darkened(0.1)], [CharacterRig._cone(0.04, 0.04, 2.6), Vector3(0.35, 1.8, 0.8), GOLD, Basis(Vector3.RIGHT, PI / 2)]]
-	for x: float in [-0.18, 0.18]:
-		parts.append([CharacterRig._box(0.13, 0.9, 0.15), Vector3(x, 0.45, 0.65), coat.darkened(0.1), Basis(Vector3.RIGHT, -0.5)])
-		parts.append([CharacterRig._box(0.13, 0.9, 0.15), Vector3(x, 0.45, -0.6), coat.darkened(0.1), Basis(Vector3.RIGHT, 0.5)])
-	return merge(parts)
+	return CharacterRig.model("horseman")
 
 
 static func boomerang() -> ArrayMesh:
-	return merge([[CharacterRig._box(0.2, 0.07, 1.0), Vector3(0.3, 0, 0.1), STEEL.lightened(0.2), Basis(Vector3.UP, 0.75)], [CharacterRig._box(0.2, 0.07, 1.0), Vector3(-0.3, 0, 0.1), STEEL, Basis(Vector3.UP, -0.75)], [CharacterRig._cone(0.16, 0.16, 0.1), Vector3(0, 0, 0.42), GOLD]])
+	return CharacterRig.model("warblade")
 
 
 ## A flat half moon lying on the ground, its back towards +Z.
 static func crescent() -> ArrayMesh:
-	var parts := []
-	for n in 9:
-		var a := (n - 4) * 0.3
-		parts.append([CharacterRig._box(0.36, 0.05, 0.34 * (1.0 - absf(a) * 0.55)), Vector3(sin(a), 0, cos(a) - 0.8), Color(1.0, 0.95, 0.75), Basis(Vector3.UP, a)])
-	return merge(parts)
+	return CharacterRig.model("half_moon")
 
 
 static func soul() -> ArrayMesh:
-	return merge([[CharacterRig._ball(0.42), Vector3(0, 0.7, 0), Color(0.5, 0.35, 1.0)], [CharacterRig._cone(0.5, 0.0, 0.5), Vector3(0, 1.2, 0), Color(0.7, 0.6, 1.0)], [CharacterRig._cone(0.0, 0.5, 0.5), Vector3(0, 0.25, 0), Color(0.7, 0.6, 1.0)]])
+	return CharacterRig.model("soul_stone")
+
+
+## A ball with a tail behind it (-Z), for whatever burns or glows on its way. The shader tears the tail to shreds.
+static func comet() -> ArrayMesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var idx := PackedInt32Array()
+	var rows := 12
+	var seg := 10
+	for r in rows + 1:
+		var t := float(r) / rows
+		var z := 0.17 * cos(minf(t * 2.4, 1.0) * PI * 0.5) if t < 0.42 else -0.5 * (t - 0.42) / 0.58
+		var wide := 0.17 * sin(minf(t * 2.4, 1.0) * PI * 0.5) if t < 0.42 else 0.17 * (1.0 - (t - 0.42) / 0.58)
+		for k in seg:
+			var a := k * TAU / seg
+			v.append(Vector3(cos(a) * wide, sin(a) * wide, z))
+			n.append(Vector3(cos(a), sin(a), clampf(z * 6.0, 0.0, 3.0) + 0.05).normalized())
+	for r in rows:
+		for k in seg:
+			var a := r * seg + k
+			var b := r * seg + (k + 1) % seg
+			idx.append_array([a, a + seg, b, b, a + seg, b + seg])
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = v
+	out[Mesh.ARRAY_NORMAL] = n
+	out[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	return am
 
 
 static func brazier() -> ArrayMesh:

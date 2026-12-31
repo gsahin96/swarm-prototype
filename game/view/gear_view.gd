@@ -61,7 +61,7 @@ func _ready() -> void:
 	birds = Models.crowd(self, Models.bird(), 80, paint)
 	eagles = Models.crowd(self, Models.bird(), 80, ghost, false)
 	golems = Models.crowd(self, Models.golem(), 10, paint)
-	fairies = Models.crowd(self, Models.fairy(Color(0.5, 1.0, 0.6)), 10, Models.painted(0.8), false)
+	fairies = Models.crowd(self, Models.fairy(), 10, Models.painted(0.45), false)
 	riders = Models.crowd(self, Models.rider(), 60, ghost, false)
 	var risen := Models.painted(0.1, 0.0, Color(0.86, 1.0, 0.92), Color(0.05, 0.42, 0.26))      # green, so nobody takes them for enemies
 	bones = Models.crowd(self, Models.soldier(), 100, risen)

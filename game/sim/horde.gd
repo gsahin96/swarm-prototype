@@ -108,7 +108,7 @@ func spawn(t: int, at: Vector2, health: float) -> int:
 	next_uid += 1
 	var b := buffers[t]
 	var k := (i - t * SEG) * STRIDE
-	b[k + 5] = EnemyTypes.SCALE[t]
+	b[k + 5] = EnemyTypes.SCALE[t] * (0.92 + 0.16 * float(uid[i] * 37 % 101) / 100.0 if t < EnemyTypes.ELITE else 1.0)      # for the eye only, see horde.gdshader
 	frozen[i] = 0.0
 	slowed[i] = 0.0
 	hold[i] = 0.0

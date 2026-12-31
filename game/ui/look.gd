@@ -66,7 +66,7 @@ const BORROWED := {&"powder": "keg", &"dragonfire": "breath"}
 
 static var _art := {}
 ## Where the face is in each hero's painting, 0 to 1, and how wide a portrait around it is.
-const FACES: Array[Vector2] = [Vector2(0.512, 0.33), Vector2(0.508, 0.31), Vector2(0.493, 0.32), Vector2(0.498, 0.33), Vector2(0.5, 0.3), Vector2(0.5, 0.31), Vector2(0.508, 0.3), Vector2(0.504, 0.31), Vector2(0.508, 0.32)]
+const FACES: Array[Vector2] = [Vector2(0.512, 0.33), Vector2(0.508, 0.31), Vector2(0.493, 0.32), Vector2(0.498, 0.33), Vector2(0.5, 0.3), Vector2(0.5, 0.31), Vector2(0.508, 0.3), Vector2(0.504, 0.31), Vector2(0.508, 0.32), Vector2(0.498, 0.3), Vector2(0.5, 0.265), Vector2(0.494, 0.285)]
 
 
 ## A painting: "hero0" to "hero8", "map0" to "map3", "world".

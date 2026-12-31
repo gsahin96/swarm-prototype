@@ -54,7 +54,7 @@ func _ready() -> void:
 	trail = Models.crowd(self, Models.chevron(), STEPS, lit, false)
 	balls = Models.crowd(self, Models.boulder(), Quest.BALLS, paint)
 	sacks = Models.crowd(self, Models.sack(), 24, paint)
-	fairies = Models.crowd(self, Models.fairy(Color(1.0, 0.7, 0.95)), Quest.FAIRY_COUNT, Models.painted(0.9))
+	fairies = Models.crowd(self, Models.fairy(), Quest.FAIRY_COUNT, Models.painted(0.6, 0.0, Color(1.0, 0.55, 0.9)))
 	var link := TorusMesh.new()
 	link.inner_radius = 0.1
 	link.outer_radius = 0.24

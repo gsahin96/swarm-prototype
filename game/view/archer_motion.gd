@@ -9,8 +9,6 @@ const GRAB := 0.36              ## has the arrow
 const NOCK := 0.6               ## arrow is on the string
 const FULL := 0.94              ## fully drawn
 const TURN := -0.95             ## chest turns side-on, left shoulder to the target
-const UPPER_ARM := 0.28
-const FORE_ARM := 0.26
 ## The mouth of the quiver, seen from the chest.
 const QUIVER := Vector3(-0.2, 0.5, -0.24)
 
@@ -100,25 +98,3 @@ func _dodge(dir: Vector2) -> StringName:
 	if absf(ahead) >= absf(left):
 		return &"dodge" if ahead > 0.0 else &"dodge_back"
 	return &"dodge_left" if left > 0.0 else &"dodge_right"
-
-
-func _chest_place(target: Array[Quaternion], sink: Vector3) -> Vector3:
-	return CharacterRig.offsets[0] + sink + target[0] * CharacterRig.offsets[1] + target[1] * CharacterRig.offsets[2]
-
-
-## Two-bone reach. Limbs hang along -Y at rest; `pole` is where the elbow should point.
-static func _solve(target: Array[Quaternion], upper: int, lower: int, shoulder: Vector3, hand: Vector3, pole: Vector3) -> void:
-	var to := hand - shoulder
-	var far := clampf(to.length(), 0.08, UPPER_ARM + FORE_ARM - 0.005)
-	var dir := to.normalized()
-	var along := (UPPER_ARM * UPPER_ARM - FORE_ARM * FORE_ARM + far * far) / (2.0 * far)
-	var out := (pole - dir * pole.dot(dir)).normalized()
-	var elbow := shoulder + dir * along + out * sqrt(maxf(UPPER_ARM * UPPER_ARM - along * along, 0.0))
-	var wrist := shoulder + dir * far
-	var hinge := dir.cross(out).normalized()
-	target[upper] = _along((elbow - shoulder).normalized(), hinge)
-	target[lower] = _along((wrist - elbow).normalized(), hinge)
-
-
-static func _along(dir: Vector3, hinge: Vector3) -> Quaternion:
-	return Basis(hinge, -dir, hinge.cross(-dir)).orthonormalized().get_rotation_quaternion()

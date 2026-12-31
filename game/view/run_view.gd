@@ -7,7 +7,7 @@ const CAMERA_OFFSET := Vector3(0, 19.0, 12.5)
 var sim: RunSim
 var horde: Array[MultiMesh] = []
 var missiles: Array[MultiMesh] = []     ## all share one buffer; each draws its own kind
-var gems: MultiMesh
+var gems: Array[MultiMesh] = []         ## one for each size, all with the same buffer
 var heroes: Array[HeroView] = []
 var blasts := Blasts.new()
 var effects := Effects.new()
@@ -16,6 +16,7 @@ var ice := IceView.new()
 var rain := RainView.new()
 var melee := MeleeView.new()
 var gear := GearView.new()
+var classes := ClassView.new()
 var loot := LootView.new()
 var quests := QuestView.new()
 var guide := GuideView.new()
@@ -56,11 +57,12 @@ func _ready() -> void:
 	var ball := SphereMesh.new()
 	ball.radius = 0.17
 	ball.height = 0.34
-	ball.radial_segments = 8
-	ball.rings = 4
+	ball.radial_segments = 10
+	ball.rings = 5
+	var comet := Models.comet()
 	var knife := Models.knife()
-	_missile(Bolts.STAR, ball, {"tail": 2.6, "size_evolved": 1.7, "tail_evolved": 6.5, "dark_evolved": Color(1.0, 0.25, 0.75), "light_evolved": Color(1.0, 0.92, 0.7)})
-	_missile(Bolts.ORB, ball, {"size": 1.5, "size_evolved": 2.1, "tail": 1.6, "tail_evolved": 4.0, "dark": Color(1.0, 0.7, 0.2), "light": Color(1.0, 0.97, 0.85), "dark_evolved": Color(1.0, 0.6, 0.1)})
+	_missile(Bolts.STAR, comet, {"comet": 1.0, "size": 1.25, "tail": 2.4, "size_evolved": 1.9, "tail_evolved": 4.6, "dark_evolved": Color(1.0, 0.25, 0.75), "light_evolved": Color(1.0, 0.92, 0.7)})
+	_missile(Bolts.ORB, comet, {"comet": 1.0, "size": 1.5, "size_evolved": 2.1, "tail": 1.6, "tail_evolved": 4.0, "dark": Color(1.0, 0.7, 0.2), "light": Color(1.0, 0.97, 0.85), "dark_evolved": Color(1.0, 0.6, 0.1)})
 	_missile(Bolts.KNIFE, knife, {"glow": 0.0, "size": 1.1, "size_evolved": 1.35, "dark_evolved": Color(0.05, 0.7, 0.65), "light_evolved": Color(0.6, 1.0, 0.95)})
 	_missile(Bolts.FANG, knife, {"glow": 0.35, "size": 1.05, "size_evolved": 1.8, "spin_evolved": 26.0, "dark": Color(0.4, 0.15, 0.8), "light": Color(0.85, 0.7, 1.0), "dark_evolved": Color(0.75, 0.05, 0.3), "light_evolved": Color(1.0, 0.7, 0.85)})
 	missiles.append(Multi.make(self, CharacterRig.arrow_mesh(), Bolts.CAP, true, false, "arrow"))
@@ -72,21 +74,22 @@ func _ready() -> void:
 	_missile(Bolts.BLADE, Models.boomerang(), {"glow": 0.15, "size": 1.25, "size_evolved": 1.6, "spin": 18.0, "spin_evolved": 24.0, "dark": Color(0.6, 0.7, 0.9), "light": Color(0.9, 0.95, 1.0), "dark_evolved": Color(0.2, 0.7, 0.2), "light_evolved": Color(0.95, 1.0, 0.5)})
 	_missile(Bolts.BALL, ball, {"glow": 0.7, "size": 2.4, "size_evolved": 3.2, "dark": Color(0.12, 0.1, 0.12), "light": Color(0.75, 0.45, 0.3), "dark_evolved": Color(0.8, 0.12, 0.02), "light_evolved": Color(1.0, 0.75, 0.3)})
 	_missile(Bolts.CRESCENT, Models.crescent(), {"size": 1.5, "size_evolved": 2.7, "dark": Color(1.0, 0.75, 0.3), "light": Color(1.0, 0.95, 0.75), "dark_evolved": Color(1.0, 0.85, 0.45), "light_evolved": Color(1.0, 1.0, 0.92)})
-	_missile(Bolts.SPHERE, ball, {"size": 1.5, "size_evolved": 1.5, "tail": 2.2, "tail_evolved": 2.2, "dark": Color(0.15, 0.75, 0.9), "light": Color(0.8, 1.0, 1.0), "dark_evolved": Color(0.45, 0.1, 0.8), "light_evolved": Color(0.85, 0.6, 1.0)})
-	_missile(Bolts.FIREBALL, ball, {"size": 2.4, "tail": 3.2, "dark": Color(1.0, 0.25, 0.03), "light": Color(1.0, 0.9, 0.5)})
+	_missile(Bolts.SPHERE, comet, {"comet": 1.0, "size": 1.5, "size_evolved": 1.5, "tail": 2.2, "tail_evolved": 2.2, "dark": Color(0.15, 0.75, 0.9), "light": Color(0.8, 1.0, 1.0), "dark_evolved": Color(0.45, 0.1, 0.8), "light_evolved": Color(0.85, 0.6, 1.0)})
+	_missile(Bolts.FIREBALL, comet, {"comet": 1.0, "size": 2.4, "tail": 3.2, "dark": Color(1.0, 0.25, 0.03), "light": Color(1.0, 0.9, 0.5)})
 	_missile(Bolts.SKULL, Models.skull(), {"glow": 0.75, "size": 1.35, "size_evolved": 1.55, "tail": 2.0, "tail_evolved": 2.6, "dark": Color(0.05, 0.6, 0.35), "light": Color(0.75, 1.0, 0.85), "dark_evolved": Color(0.3, 0.75, 0.1), "light_evolved": Color(0.92, 1.0, 0.6)})
 	_missile(Bolts.SPEAR, Models.bone_spear(), {"glow": 0.12, "size": 1.35, "size_evolved": 1.6, "dark": Color(0.8, 0.75, 0.55), "light": Color(1.0, 0.98, 0.88), "dark_evolved": Color(0.2, 0.75, 0.45), "light_evolved": Color(0.95, 1.0, 0.85)})
-	var gem := SphereMesh.new()
-	gem.radius = 0.17
-	gem.height = 0.5
-	gem.radial_segments = 4
-	gem.rings = 1
-	gems = Multi.make(self, gem, Gems.CAP, true, false, "gem")
+	_missile(Bolts.SHIELD, CharacterRig.model("flying_shield"), {"glow": 0.12, "size": 1.35, "size_evolved": 1.6, "spin": 21.0, "spin_evolved": 26.0, "dark": Color(0.35, 0.5, 1.0), "light": Color(1.0, 0.97, 0.85), "dark_evolved": Color(1.0, 0.65, 0.15), "light_evolved": Color(1.0, 0.98, 0.8)})
+	_missile(Bolts.PALM, CharacterRig.model("palm"), {"glow": 0.35, "size": 1.5, "size_evolved": 1.7, "tail": 1.8, "tail_evolved": 2.4, "dark": Color(0.05, 0.7, 0.55), "light": Color(0.8, 1.0, 0.85), "dark_evolved": Color(0.05, 0.75, 0.6), "light_evolved": Color(1.0, 0.97, 0.7)})
+	_missile(Bolts.NOTE, CharacterRig.model("note"), {"upright": 1.0, "size": 1.05, "size_evolved": 1.3, "dark": Color(1.0, 0.16, 0.5), "dark_evolved": Color(1.0, 0.66, 0.1)})
+	for n in 3:
+		var stones := Multi.make(self, CharacterRig.model("gem_%d" % n), Gems.CAP, true, false, "gem")
+		(stones.get_meta("material") as ShaderMaterial).set_shader_parameter("tier", n * 0.5)
+		gems.append(stones)
 	for p in sim.players:
 		var m := HeroView.new(p.hero)
 		add_child(m)
 		heroes.append(m)
-	for one: Node in [effects, gear, melee, ice, boss_view]:
+	for one: Node in [effects, gear, melee, ice, boss_view, classes]:
 		one.set("blasts", blasts)
 	add_child(blasts)
 	add_child(effects)
@@ -95,6 +98,7 @@ func _ready() -> void:
 	add_child(rain)
 	add_child(melee)
 	add_child(gear)
+	add_child(classes)
 	add_child(loot)
 	add_child(quests)
 	add_child(guide)
@@ -120,6 +124,7 @@ func _missile(kind: int, mesh: Mesh, looks: Dictionary) -> void:
 	var mm := Multi.make(self, mesh, Bolts.CAP, false, true, "missile")
 	var mat: ShaderMaterial = mm.get_meta("material")
 	mat.set_shader_parameter("kind", float(kind))
+	mat.set_shader_parameter("noise", load("res://assets/vfx/noise.png"))
 	for k: String in looks:
 		mat.set_shader_parameter(k, looks[k])
 	missiles.append(mm)
@@ -139,21 +144,34 @@ func after_tick() -> void:
 		mm.buffer = sim.bolts.buffer
 		mm.visible_instance_count = sim.bolts.count
 	if sim.gems.dirty:
-		gems.buffer = sim.gems.buffer
-		gems.visible_instance_count = sim.gems.count
+		for mm in gems:
+			mm.buffer = sim.gems.buffer
+			mm.visible_instance_count = sim.gems.count
 		sim.gems.dirty = false
 	for i in heroes.size():
+		heroes[i].motion.won = sim.victory_at < INF
+		if sim.players[i].hero == Hero.PALADIN:
+			heroes[i].unarmed = _flies(i)
 		heroes[i].after_tick(sim.players[i], sim.hurt[i])
 	blasts.begin(sim.horde.now, sim.players[local_slot].pos)
 	_fallen_giants()
 	effects.after_tick(sim)
 	melee.after_tick(sim, heroes)
 	effects.shake = maxf(effects.shake, gear.after_tick(sim, effects))
+	classes.after_tick(sim)
 	loot.after_tick(sim, effects, gear)
 	effects.shake = maxf(effects.shake, maxf(boss_view.after_tick(sim), ice.after_tick(sim)))
 	blasts.flush()
 	if sim.news.has(&"boss_furious"):
 		(horde[EnemyTypes.BOSS].get_meta("material") as ShaderMaterial).set_shader_parameter("rim", 0.9)
+
+
+## Is the shield of this paladin on its way?
+func _flies(slot: int) -> bool:
+	for i in sim.bolts.count:
+		if sim.bolts.by[i] == slot and sim.bolts.returning[i] > 0 and int(sim.bolts.buffer[i * 16 + 15]) == Bolts.SHIELD:
+			return true
+	return false
 
 
 ## Elites and the black knight do not just lie down.
@@ -189,6 +207,7 @@ func render(fraction: float, dt: float) -> void:
 	ice.render(dt)
 	rain.render(sim, time)
 	gear.render(sim, heroes, fraction, time, dt)
+	classes.render(sim, heroes, time)
 	loot.render(sim, fraction, time)
 	quests.render(sim, heroes[local_slot].position, fraction, time, dt)
 	guide.render(sim, fraction, dt)

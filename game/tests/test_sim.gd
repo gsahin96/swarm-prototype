@@ -1268,6 +1268,8 @@ func test_paladin() -> void:
 	friend.hp = 60.0
 	s.hurt_player(1, 20.0)
 	check(absf(friend.hp - 50.0) < 0.001 and p.warded[&"fort"] == 10.0, "inside the fortress blows are half as hard")
+	s.horde.scatter()
+	friend.hp = 50.0
 	s.shots.throw(p.pos + Vector2(0, 9), Vector2(0, -8), 10.0, 1)
 	for k in 120:
 		s.tick(idle(2))
@@ -1277,7 +1279,10 @@ func test_paladin() -> void:
 func test_monk() -> void:
 	var s := RunSim.new(7, [Hero.MONK])
 	hush(s)
+	s.spawn_budget = -1e9               # a level gained on the way would stop the clock
 	var p := s.players[0]
+	p.max_hp = 1e6
+	p.hp = 1e6
 	p.crit = 0.0
 	p.regen = 0.0
 	p.facing = PI / 2
