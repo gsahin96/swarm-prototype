@@ -1,6 +1,6 @@
 # Handoff: Swarm prototipi
 
-Son güncelleme: 31 Aralık 2026, sürüm **0.10.0**. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
+Son güncelleme: 31 Aralık 2026, sürüm **0.10.1**. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
 
 ## 1. Proje nedir
 
@@ -12,6 +12,8 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 - "Swarm" yalnızca çalışma adı. Riot'un isimleri, karakterleri, görselleri, sesleri ve harita düzenleri kullanılamaz. Yayınlanırsa ad değişmeli.
 
 ## 2. Şu anki durum
+
+**0.10.1 (31 Aralık 2026): takım aynı anda seviye atlar.** Kullanıcı 0.10.0'ı arkadaşlarıyla oynadı ve kızdı: "herkes aynı anda seviye atlamıyor, birbirimizin geliştirme seçmesini bekliyoruz." Sebep: ortak deneyim herkeste kendi Bilgelik çarpanıyla çarpılıyordu, seviyeler kayıyordu ve her seçimde oyun herkesi durduruyordu (2 kişi, 10 dakika: 121 duruşun 102'sinde biri boş bekledi). Şimdi deneyim ve seviye takımın; kişisel artı takıma bölüşülür (`RunSim.wisdom()`), toplam aynı kalır. Kopan oyuncunun seçimleri hemen kendiliğinden yapılır, dönünce kimseyi durdurmaz. Bilge Taşı (iki ek seçim) yalnızca tek kişilikte çıkar. Aynı turlarda sonra: 67 duruş, boş bekleyen 0. **Neden kaçmıştı:** oda botlarının hepsi aynı hızda öğreniyor ve anında seçiyordu. Artık `room.sh` farklı oyuncularla oynar ve `somebody idle` sayısını yazar.
 
 **0.10.0 (31 Aralık 2026): görsel yenileme.** Kullanıcı "handoff.md oku, görsel geliştirmeye başla" dedi. Kutu modellerin tamamına yakını gitti: 9 kahraman, Komutan, 7 canavar türü ve 4 kral yeniden yapıldı, her türün kendi oranları ve kendi yürüyüşü, vuruşu var; dört haritanın zemini, ışığı, kayaları, duvarı ve duvar dışı ayrı; pelerinler dalgalanıyor. Kurallara (`sim/`, `data/`) dokunulmadı. Ayrıntı bölüm 13'te. **Kullanıcı bu görünümü henüz oynayıp yorumlamadı:** sıradaki adım onun izlenimi.
 
@@ -27,7 +29,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 
 **Kullanıcı 0.7.0 ve sonrası için ayrıntılı oynayış izlenimi bildirmedi**, yalnızca genel olarak "fena değil" dedi. Dengeyi botlar ölçtü. Ondan önce onayladığı tek şey büyücünün ilk dengesiydi (bkz. bölüm 9).
 
-**Hiç denenmedi:** co-op'un farklı bilgisayarlar arasında ve gerçek internette çalışması; modemin kapısının gerçekten açılması (UPnP). Sesler kulakla dinlenmedi, yalnızca ölçüldü (yükseklik ve frekans dağılımı).
+**Co-op gerçek arkadaşlarla oynandı (0.10.0):** kullanıcı bağlantı sorunu bildirmedi; internet üzerinden mi aynı evden mi oynandığı ve kaç kişi olduğu bilinmiyor. Sesler kulakla dinlenmedi, yalnızca ölçüldü (yükseklik ve frekans dağılımı).
 
 ### 30-31 Aralık sohbetinde yapılanlar
 
@@ -39,12 +41,13 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 | 0.9.0 | 9 karakter, zamanla açılsın | Barbar, Nekromant, Şaman, Druid, açılma merdiveni |
 | 0.9.1 | test et, ölç, dengeye bak | 1500'den fazla bot turu, iki büyük hata ve denge düzeltmesi |
 | 0.10.0 | görsel geliştirmeye başla | bütün karakterler, canavarlar, haritalar ve eşyalar yeniden modellendi |
+| 0.10.1 | takım aynı anda seviye atlasın | ortak deneyim ve seviye, beklemeyi yakalayan testler |
 
-0.10.0'ın son hali: bütün testler geçti (`test_sim` 356 denetim, `test_net` 26, `test_motion` 34, `test_input`, 27 shader), exe derlendi (128 MB) ve açılıp denendi, beş kişilik oda `repairs 0`. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
+0.10.1'in son hali: bütün testler geçti (`test_sim` 363 denetim, `test_net` 26, `test_motion` 34, `test_input`, 27 shader), exe derlendi (128 MB) ve açılıp denendi, beş kişilik oda `repairs 0`, `somebody idle 0`. Takım dengesi yeniden ölçülmedi; aynı turlarda seviyeler en çok 2 değişti. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
 
 ## 3. Çalıştırma
 
-Oyuncu sürümü `game/build/SwarmPrototype.exe` (depoda yok, derlenir). Arkadaşlara verilen bağlantı, her zaman son sürüm: <https://github.com/gsahin96/swarm-prototype/releases/latest> (depo herkese açık, tek dosya `SwarmPrototype.exe`, 122 MB). 0.10.0 orada yayında; 0.6.0 ile aynı odaya giremez, herkes yenisini indirmeli.
+Oyuncu sürümü `game/build/SwarmPrototype.exe` (depoda yok, derlenir). Arkadaşlara verilen bağlantı, her zaman son sürüm: <https://github.com/gsahin96/swarm-prototype/releases/latest> (depo herkese açık, tek dosya `SwarmPrototype.exe`, 122 MB). 0.10.1 orada yayında; eski sürümlerle aynı odaya giremez, herkes yenisini indirmeli.
 
 Yeni sürüm yayınlamak: `config/version` değerini artır, testleri çalıştır, derle, değişikliği GitHub'a gönder, sonra `gh release create v<sürüm> game/build/SwarmPrototype.exe --title "Swarm Prototype <sürüm>" --notes-file <not dosyası>`. Dosya adı aynı kalsın, yoksa bağlantılar bozulur. Önceki notları örnek al: `gh release view`.
 
@@ -167,7 +170,7 @@ Yeni ortak silah eklemek: `arsenal.gd`'ye kayıt, `gear.gd`'de `_use` dalı, `ge
 
 Oda kodu 13 karakter: adres, kapı (UDP 24680) ve odanın gizli sayısı. Farklı sürümler birbirini reddeder; sürüm `project.godot` içindeki `config/version`. Zorluğu oda sahibi seçer; haritayı da o seçer; herkesin demirci güçlendirmeleri ve açtıkları odaya girerken gönderilir (`Perks.pack`) ve sınırları denetlenir (`Perks.clean`).
 
-Takım kuralları: düşenin yanında 3 sn durunca kalkar (yarım can, 2 sn dokunulmaz). Yardım gelmezse 20 sn, her düşüşte 10 sn fazlası, en çok 60 sn. XP ortak. Kart seçimi 20 sn, sonra rastgele.
+Takım kuralları: düşenin yanında 3 sn durunca kalkar (yarım can, 2 sn dokunulmaz). Yardım gelmezse 20 sn, her düşüşte 10 sn fazlası, en çok 60 sn. Deneyim ve seviye takımındır, herkes aynı anda kart seçer; seçim 20 sn, sonra rastgele. Sandık ve görev ödülü de herkese aynı anda gelir. `RunSim.together()` bunu denetler.
 
 ## 8. Animasyonlar
 
@@ -186,6 +189,7 @@ Takım kuralları: düşenin yanında 3 sn durunca kalkar (yarım can, 2 sn doku
 5. Co-op 2, 3, 4 ve 5 kişi için ayrı zorlukta olsun; arkadaşlarla denenecek.
 6. 0.7.0 için: iş yüzeysel kalmış. Bir kaynağı incelerken tamamını incele, eksikleri kullanıcıya saydırma, soru sorma.
 7. 0.9.1 için: "Şimdilik oyun fena değil, iyi gözüküyor." Görsellik, animasyonlar, karakterler ve haritalar daha iyi olabilir. Blender, Cascadeur ve Gemini Pro kullanımı onaylandı.
+8. 0.10.0 için (arkadaşlarıyla oynadı): takım aynı anda seviye atlamalı, kimse başkasının seçimini beklememeli. Böyle bir hatanın testlerde görülmemesine kızdı: co-op'u gerçek insanlar gibi, birbirinden farklı oyuncularla dene.
 
 ## 10. Denge ölçümü
 

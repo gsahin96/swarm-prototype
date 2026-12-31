@@ -250,7 +250,7 @@ const LIST := {
 	&"regen": {"kind": Kind.PASSIVE, "name": "Yenilenme", "text": "Saniyede +0,6 can", "add": {"regen": 0.6}},
 	&"pickup": {"kind": Kind.PASSIVE, "name": "Mıknatıs Taşı", "text": "Toplama alanı +%30", "add": {"pickup": 0.8}},
 	&"speed": {"kind": Kind.PASSIVE, "name": "Rüzgâr Adımı", "text": "Hareket hızı +%6", "add": {"speed": 0.34}},
-	&"wisdom": {"kind": Kind.PASSIVE, "name": "Bilgelik", "text": "Kazanılan deneyim +%8", "add": {"wisdom": 0.08}},
+	&"wisdom": {"kind": Kind.PASSIVE, "name": "Bilgelik", "text": "Kazanılan deneyim +%8 (takımda bölüşülür)", "add": {"wisdom": 0.08}},
 
 	# --- ancient powers, the reward for a quest ------------------------------------------------
 	&"glass": {"kind": Kind.RUNE, "name": "Cam Kılıç", "text": "Hasarın +%45, azami canın %30 azalır"},
@@ -277,7 +277,7 @@ const LIST := {
 	&"tide": {"kind": Kind.RUNE, "name": "Gelgit", "text": "Temponun gücü sürekli artıp azalır: -%20 ile +%60 arası"},
 	&"hunter": {"kind": Kind.RUNE, "name": "Dev Avcısı", "text": "Dev düşmanlara +%30 hasar. Ölünce dev bombaya dönüşürler"},
 	&"beast": {"kind": Kind.RUNE, "name": "Canavar Dostu", "text": "Golem, peri, kuzgun ve süvariler +%60 vurur"},
-	&"scholar": {"kind": Kind.RUNE, "name": "Kan Kokusu", "text": "+%8 deneyim. Topladığın her kristal kısa süre hasar ve hız verir"},
+	&"scholar": {"kind": Kind.RUNE, "name": "Kan Kokusu", "text": "+%8 deneyim (takımda bölüşülür). Topladığın her kristal kısa süre hasar ve hız verir"},
 	&"momentum": {"kind": Kind.RUNE, "name": "Hızlanan Taş", "text": "Hızın %12 azalır, ama her seviyede %2 artar"},
 	&"heavy": {"kind": Kind.RUNE, "name": "Ağır El", "text": "Hasarın +%45, temponun %22 azalır"},
 	&"statue": {"kind": Kind.RUNE, "name": "Heykel", "text": "Durdukça tempon hızla artar ama canın erir. Koşunca sıfırlanır"},

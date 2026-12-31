@@ -28,7 +28,7 @@ var horde: Horde
 var bolts := Bolts.new()
 var gems := Gems.new()
 var kills := 0
-var xp_bank := 0.0                  ## fractions of XP not yet handed out
+var xp_bank := 0.0                  ## fractions of XP not yet handed out, wisdom included
 var choice_left := 0.0              ## seconds to pick a card, party only
 var boss: Boss                      ## null until the horde phase is over
 var boss_arrives := INF
@@ -183,6 +183,11 @@ func choose(slot: int, index: int) -> void:
 		return
 	if phase != Phase.CHOOSING or index < 0 or index >= p.offers.size():
 		return
+	_take_card(p, index)
+	_offer_levels()
+
+
+func _take_card(p: PlayerState, index: int) -> void:
 	Upgrades.apply(p, p.offers[index])
 	match p.offer_kind:
 		&"rune": p.pending_runes -= 1
@@ -190,7 +195,6 @@ func choose(slot: int, index: int) -> void:
 		_: p.pending_levels -= 1
 	p.picks += 1
 	p.offers.clear()
-	_offer_levels()
 
 
 func next_id() -> int:
@@ -915,21 +919,25 @@ func _collect_deaths() -> void:
 		loot.from_enemy(self, type, at, killer)
 
 
-## XP is shared: every player gets the full amount.
+## The party levels as one: everybody always has the same XP and level, so all choose their cards at the same moment
+## and nobody watches a friend think. Whatever gives XP must give the same to every player, even to one who is away.
 func _add_xp(amount: int) -> void:
 	if amount == 0 or victory_at < INF:
 		return
-	xp_bank += amount / Party.pick(Party.XP_SHARE, party())
+	xp_bank += amount / Party.pick(Party.XP_SHARE, party()) * wisdom()
 	amount = int(xp_bank)
 	xp_bank -= amount
 	for p in players:
-		p.xp_bank += amount * p.wisdom
-		p.xp += int(p.xp_bank)
-		p.xp_bank -= int(p.xp_bank)
-		while p.xp >= p.xp_needed():
-			p.xp -= p.xp_needed()
-			_gain_level(p)
-	_offer_levels()
+		p.xp += amount
+	level_up()
+
+
+## Extra experience of single players is split between all of them.
+func wisdom() -> float:
+	var sum := 0.0
+	for p in players:
+		sum += 0.0 if p.gone else p.wisdom
+	return sum / party() if sum > 0.0 else 0.0
 
 
 func _gain_level(p: PlayerState) -> void:
@@ -943,7 +951,6 @@ func _gain_level(p: PlayerState) -> void:
 		p.heal(PlayerState.LEVEL_HEAL)
 
 
-## After XP came from somewhere else than crystals.
 func level_up() -> void:
 	for p in players:
 		while p.xp >= p.xp_needed():
@@ -952,11 +959,16 @@ func level_up() -> void:
 	_offer_levels()
 
 
-## Everyone waits while anybody still has something to pick.
+## Everyone waits while anybody still has something to pick. For someone who is away the cards are drawn at once,
+## or the others would wait for all of them when he comes back.
 func _offer_levels() -> void:
 	var waiting := false
 	for p in players:
-		if p.pending_levels + p.pending_chests + p.pending_runes > 0 and not p.gone:
+		while p.gone and p.pending_levels + p.pending_chests + p.pending_runes > 0:
+			if p.offers.is_empty():
+				_roll(p)
+			_take_card(p, offer_rng.randi() % p.offers.size())
+		if p.pending_levels + p.pending_chests + p.pending_runes > 0:
 			waiting = true
 			if p.offers.is_empty():
 				_roll(p)
@@ -966,10 +978,24 @@ func _offer_levels() -> void:
 		phase = Phase.CHOOSING if waiting else Phase.PLAYING
 
 
+## Has everybody the same level and as many cards to pick? Must be so whenever the cards come up.
+func together() -> bool:
+	var first: Array[int] = []
+	for p in players:
+		if p.gone:
+			continue
+		var now: Array[int] = [p.level, p.xp, p.pending_levels + p.pending_chests + p.pending_runes]
+		if first.is_empty():
+			first = now
+		elif first != now:
+			return false
+	return true
+
+
 func _roll(p: PlayerState) -> void:
 	if p.pending_runes > 0:
 		p.offer_kind = &"rune"
-		p.offers = Upgrades.roll_runes(p, offer_rng, OFFERS)
+		p.offers = Upgrades.roll_runes(p, offer_rng, OFFERS, players.size() > 1)
 	elif p.pending_chests > 0:
 		p.offer_kind = &"chest"
 		p.offers = Upgrades.roll_offers(p, offer_rng, OFFERS, true)

@@ -250,6 +250,79 @@ func test_two_players() -> void:
 	check(s.phase == RunSim.Phase.LOST, "losing everyone does")
 
 
+## Friends once levelled at different moments, and everyone had to watch every single choice.
+func test_party_levels_together() -> void:
+	var s := quiet_sim(3)
+	s.players[1].wisdom = 1.6
+	s.players[2].wisdom = 1.15
+	var fine := true
+	var stops := 0
+	for k in 400:
+		s._add_xp(1 + k % 23)
+		if s.phase == RunSim.Phase.CHOOSING:
+			stops += 1
+			fine = fine and s.together() and s.players.all(func(p: PlayerState) -> bool: return not p.offers.is_empty())
+			for slot in 3:
+				while not s.players[slot].offers.is_empty():
+					s.choose(slot, 0)
+	check(fine and stops > 10, "whoever learns faster, all level at the same moment (%d times)" % stops)
+	s = quiet_sim(2)
+	s.players[1].wisdom = 1.5
+	s.players[0].level = 30
+	s.players[1].level = 30
+	s._add_xp(int(200 * Party.pick(Party.XP_SHARE, 2)))
+	check(absi(s.players[0].xp - 250) <= 1 and s.players[0].xp == s.players[1].xp, "what one learns faster is split (%d)" % s.players[0].xp)
+	# Someone leaves in the middle of a choice, misses a lot and comes back.
+	s = quiet_sim(3)
+	s._add_xp(ceili(s.players[0].xp_needed() * Party.pick(Party.XP_SHARE, 3)))
+	s.choose(0, 0)
+	s.choose(1, 0)
+	var c := idle(3)
+	c[2].gone = true
+	s.tick(c)
+	check(s.phase == RunSim.Phase.PLAYING and s.players[2].picks == 1, "nobody waits for someone who left")
+	for k in 6:
+		s._add_xp(60)
+		s.loot._take(s, 0, Loot.SOUL, Vector2.ZERO)
+		for slot in 2:
+			while not s.players[slot].offers.is_empty():
+				s.choose(slot, 0)
+	check(s.players[2].level == s.players[0].level and s.players[2].level > 8, "he keeps the level of the others while away")
+	for k in 60:
+		s.tick(idle(3))
+	check(s.phase == RunSim.Phase.PLAYING and s.together(), "and coming back stops nobody")
+	var rng := RandomNumberGenerator.new()
+	var seen := [false, false]
+	for k in 300:
+		seen[0] = seen[0] or &"sage" in Upgrades.roll_runes(s.players[0], rng, 3)
+		seen[1] = seen[1] or &"sage" in Upgrades.roll_runes(s.players[0], rng, 3, true)
+	check(seen[0] and not seen[1], "the power with two more picks is for lonely heroes only")
+
+
+## The same in a real run, with chests, quests and a friend who bought everything at the blacksmith.
+func test_party_never_waits_for_one() -> void:
+	var tops := Perks.LIST.map(func(perk: Dictionary) -> int: return mini(perk["top"], 10))
+	var s := RunSim.new(5, [Hero.WARRIOR, Hero.MAGE, Hero.PRIEST], [Perks.pack(tops, Array(Perks.LOCKS)), Perks.pack([], []), Perks.pack([], Array(Perks.LOCKS))])
+	var bots := [Bot.new(5), Bot.new(6), Bot.new(7)]
+	s.players[2].wisdom += 0.4
+	var stops := 0
+	var alone := 0
+	while s.time < 200.0 and s.phase == RunSim.Phase.PLAYING:
+		var c: Array[PlayerCommand] = []
+		for slot in 3:
+			s.players[slot].hp = s.players[slot].max_hp
+			c.append(bots[slot].decide(s, slot) if s.players[slot].alive else PlayerCommand.new())
+		s.tick(c)
+		if s.phase == RunSim.Phase.CHOOSING:
+			stops += 1
+			alone += int(not s.together())
+		while s.phase == RunSim.Phase.CHOOSING:
+			for slot in 3:
+				if not s.players[slot].offers.is_empty():
+					bots[slot].choose(s, slot)
+	check(stops > 15 and alone == 0, "in %d stops for cards nobody ever had to watch (%d)" % [stops, alone])
+
+
 func test_ice_age() -> void:
 	var s := quiet_sim()
 	var c := idle()

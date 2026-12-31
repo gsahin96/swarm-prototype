@@ -34,6 +34,7 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - Hasar veren yeni bir şey `RunSim.tick` içinde `_collect_deaths`'ten önce çalışmalı, yoksa öldürdükleri sayılmaz. Kartların değiştirmediği başlangıç değerleri `sim/player_state.gd` ve `sim/*_hero.gd` içinde.
 - Oyuncunun verdiği hasar `RunSim.blast()` ya da `blow()` üzerinden geçer (kudret, kritik, hasar dökümü). Oyunculara vuran alan saldırısı `add_strike()` ya da `add_line()` ile önce yerde gösterilir.
 - Oyuncular her zaman bir listedir. Düşmanların kalıcı `uid`'si vardır.
+- Deneyim ve seviye takımındır: deneyim veren her şey bütün oyunculara (kopmuş olana da) aynı miktarı verir, yoksa seviyeler kayar ve herkes birbirinin kart seçmesini bekler. Tek oyuncuya fazladan kart seçtiren bir şey takım oyununa koyma. `RunSim.together()` bunu denetler.
 - Sıradan düşmanlar paketlenmiş dizidir, MultiMesh ile çizilir, 30 Hz düşünür. Onlara node ya da fizik gövdesi verme.
 - Boss aynı dizilerde tek kayıttır (`Boss.INDEX`) ve tür listesinin sonunda kalmalı; devler (seçkin, şövalye) hemen önünde.
 - Bir sınıf = `sim/` içinde durumsuz bir `Hero` alt sınıfı (silah, pasif, E, R), metni `data/hero_info.gd`, silahı, E ve R'si `data/arsenal.gd`, simgesi `assets/icons/hero<no>.svg`, modeli `tools/models/heroes.py` (adı `CharacterRig.HEROES` içinde), hareketi `view/*_motion.gd`. Her sınıfın kendi pasifi olur. Yeni sınıf ayrıca `Bolts.HERO_KIND`, `HeroInfo.KEYS`, `Progress.DEEDS` (nasıl açılacağı), `tests/bot.gd` ve `shoot_<ad>` sesi ister.
@@ -65,7 +66,7 @@ Godot PATH'te değil:
 | Hareket ile kural uyumu | `--script res://tests/test_motion.gd` |
 | Ağ, kötü hatta 5 oyuncu | `--script res://tests/test_net.gd` |
 | Shader'lar (`SHADER ERROR` ara) | `--script res://tests/compile_shaders.gd` |
-| Gerçek oda, ayrı programlar (`repairs 0` olmalı) | `sh tests/room.sh [saniye] [kişi] [gecikme] [kayıp]` |
+| Gerçek oda, ayrı programlar (`repairs 0` ve `somebody idle 0` olmalı) | `sh tests/room.sh [saniye] [kişi] [gecikme] [kayıp]` |
 | Denge taraması (kökten) | `python tools/measure.py classes seeds=8` (ayrıca `maps`, `levels`, `kings`, `smith`, `party`) |
 | Tek tur ya da boss | `--script res://tests/balance.gd -- seed=2 skill=2 assist=0.65 hero=1 map=0 level=0 boss_level=40` |
 | Derleme | `--export-release Windows build/SwarmPrototype.exe` |

@@ -81,7 +81,6 @@ var sacks := 0                  ## supplies on the back
 
 var level := 1
 var xp := 0
-var xp_bank := 0.0              ## fractions of XP not yet counted
 var gold := 0.0                 ## found in this run
 var pending_levels := 0
 var pending_chests := 0

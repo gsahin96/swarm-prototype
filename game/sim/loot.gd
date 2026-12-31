@@ -174,9 +174,8 @@ func _take(sim: RunSim, slot: int, kind: int, at: Vector2) -> void:
 		MAGNET: vacuum(sim, slot)
 		SOUL:
 			amount = 1.0
-			for other in sim.players:
-				if not other.gone:
-					other.xp += int(other.xp_needed() * 1.6)
+			for other in sim.players:                       # everybody, or the party would level apart
+				other.xp += int(other.xp_needed() * 1.6)
 			sim.level_up()
 		POWDER: p.carrying = &"powder"
 		FIRE:

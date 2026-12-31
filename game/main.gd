@@ -22,6 +22,8 @@ extends Node3D
 ##                              join=<code>    or <ip>:<port>:<secret>
 ##                              name=<text>  secret=<n>  norouter
 ##                              lag=<ms> jitter=<ms> loss=<percent>   make the line worse, for tests
+##                              wise=<0-5>     this bot bought so much experience at the blacksmith
+##                              think=<secs>   and takes this long over its cards (default 0.7)
 
 enum Mode { SOLO, HOST, FRIEND }
 
@@ -334,11 +336,18 @@ func _open_room() -> void:
 		return
 	mode = Mode.HOST
 	host = HostSession.new(my_name, hero)
-	host.slots[0]["perks"] = Progress.loadout()
+	host.slots[0]["perks"] = _loadout()
 	host.secret = int(args["secret"]) if "secret" in args else randi() & 0xFFFF
 	host.send = link.send
 	host.roster_changed.connect(_on_roster)
 	_show_lobby()
+
+
+func _loadout() -> Array[int]:
+	var mine := Progress.loadout()
+	if bot and "wise" in args:
+		mine[Perks.LIST.find_custom(func(perk: Dictionary) -> bool: return perk["id"] == &"wisdom")] = clampi(int(args["wise"]), 0, 5)
+	return mine
 
 
 func _join(code: String) -> void:
@@ -354,7 +363,7 @@ func _join(code: String) -> void:
 	friend = ClientSession.new()
 	friend.my_name = my_name
 	friend.my_hero = hero
-	friend.my_perks = Progress.loadout()
+	friend.my_perks = _loadout()
 	friend.send = link.send
 	friend.roster_changed.connect(_show_lobby)
 	friend.started.connect(func() -> void:
@@ -592,6 +601,8 @@ var _phase_shown := RunSim.Phase.PLAYING
 var _picks_shown := 0
 var _ready_shown := -1
 var _ready_step := -1
+var stops := 0                      ## how often the cards came up, and how often somebody had less to choose than the others
+var uneven := 0
 
 
 func _after_tick() -> void:
@@ -610,6 +621,9 @@ func _after_tick() -> void:
 		hud.announce(sim.news)
 		sounds.after_tick(sim, slot())
 	sounds.hushed = sim.phase == RunSim.Phase.CHOOSING
+	if sim.phase == RunSim.Phase.CHOOSING and _phase_shown == RunSim.Phase.PLAYING:
+		stops += 1
+		uneven += int(not sim.together())
 	if sim.phase == _phase_shown and me().picks == _picks_shown:
 		return
 	_phase_shown = sim.phase
@@ -747,7 +761,7 @@ func _unattended(dt: float) -> void:
 		get_viewport().get_texture().get_image().save_png("%s/overlay_%d.png" % [args["shots"], sim.phase])
 	if not overlay.visible:
 		overlay_shot = false
-	if sim.phase == RunSim.Phase.CHOOSING and overlay.cards > 0 and Time.get_ticks_msec() - overlay.opened_at > 700:
+	if sim.phase == RunSim.Phase.CHOOSING and overlay.cards > 0 and Time.get_ticks_msec() - overlay.opened_at > 1000.0 * float(args.get("think", "0.7")):
 		_on_picked(bot.like(sim, slot()))
 	if "quit" in args and ran > float(args["quit"]):
 		if "join" in args and mode == Mode.SOLO:
@@ -757,6 +771,6 @@ func _unattended(dt: float) -> void:
 				frame_ms[frame_ms.size() / 2], frame_ms[int(frame_ms.size() * 0.99)], frame_ms[-1],
 				sim.horde.alive, me().level, sim.time])
 		if mode != Mode.SOLO:
-			print("room %s: slot %d of %d, frame %d, repairs %d, delay %.0f ms" % [my_name, slot(), sim.players.size(),
-					host.frame if host else (friend.frame if friend else -1), host.repairs if host else 0, friend.delay_ms if friend else 0.0])
+			print("room %s: slot %d of %d, frame %d, repairs %d, delay %.0f ms, cards %d times, somebody idle %d" % [my_name, slot(), sim.players.size(),
+					host.frame if host else (friend.frame if friend else -1), host.repairs if host else 0, friend.delay_ms if friend else 0.0, stops, uneven])
 		_quit()

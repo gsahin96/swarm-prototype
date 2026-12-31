@@ -76,10 +76,11 @@ static func roll_offers(p: PlayerState, rng: RandomNumberGenerator, amount: int,
 	return out
 
 
-static func roll_runes(p: PlayerState, rng: RandomNumberGenerator, amount: int) -> Array[StringName]:
+## The sage's stone gives one player two more picks, so with friends it stays away: they would only wait.
+static func roll_runes(p: PlayerState, rng: RandomNumberGenerator, amount: int, friends := false) -> Array[StringName]:
 	var pool: Array[StringName] = []
 	for id: StringName in Arsenal.LIST:
-		if Arsenal.kind(id) == Arsenal.Kind.RUNE and p.rank(id) == 0:
+		if Arsenal.kind(id) == Arsenal.Kind.RUNE and p.rank(id) == 0 and not (friends and id == &"sage"):
 			pool.append(id)
 	var out: Array[StringName] = []
 	while out.size() < amount and not pool.is_empty():

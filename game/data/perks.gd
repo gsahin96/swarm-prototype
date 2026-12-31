@@ -11,7 +11,7 @@ const LIST: Array[Dictionary] = [
 	{"id": &"speed", "name": "İyi Çizmeler", "text": "Hareket hızı +%1,5", "field": "speed", "add": 0.084, "top": 3, "price": 200},
 	{"id": &"pickup", "name": "Uzun Kollar", "text": "Toplama alanı +%10", "field": "pickup", "add": 0.26, "top": 4, "price": 80},
 	{"id": &"haste", "name": "Talim", "text": "Silahlar ve yetenekler %2 hızlanır", "field": "haste", "add": 0.02, "top": 5, "price": 150},
-	{"id": &"wisdom", "name": "Kütüphane", "text": "Kazanılan deneyim +%3", "field": "wisdom", "add": 0.03, "top": 5, "price": 130},
+	{"id": &"wisdom", "name": "Kütüphane", "text": "Kazanılan deneyim +%3 (takımda bölüşülür)", "field": "wisdom", "add": 0.03, "top": 5, "price": 130},
 	{"id": &"greed", "name": "Pazarlık", "text": "Kazanılan altın +%10", "field": "greed", "add": 0.1, "top": 5, "price": 100},
 	{"id": &"area", "name": "Geniş Kucak", "text": "Etki alanları +%3", "field": "area", "add": 0.03, "top": 4, "price": 160},
 	{"id": &"lasting", "name": "Sabır", "text": "Etkiler %4 uzun sürer", "field": "lasting", "add": 0.04, "top": 4, "price": 120},
