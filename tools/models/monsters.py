@@ -379,9 +379,8 @@ def plate_boot(m, color, trim):
         m.solid(move(chunk((0.17, 0.12, 0.33), 0.04, 0.8), b + (0, -0.01, 0.06)), color, foot)
 
 
-def elite():
-    m = Model("elite", rig(hip=0.88, spine=0.17, chest=0.28, head=0.23, shoulder=0.35, upper=0.3, fore=0.29, leg=0.15, thigh=0.4, shin=0.36, lean=0.06))
-    skin, plate, dim = col("8a4cc8"), GOLD, col("3a2456")
+def elite(name="elite", skin=col("8a4cc8"), plate=GOLD, dim=col("3a2456"), red=col("a01f4a"), gem=col("ff5ac8"), eyes=col("ffe25a"), more=None):
+    m = Model(name, rig(hip=0.88, spine=0.17, chest=0.28, head=0.23, shoulder=0.35, upper=0.3, fore=0.29, leg=0.15, thigh=0.4, shin=0.36, lean=0.06))
     c, s, h, hd = m.at[CHEST], m.at[SPINE], m.at[HIPS], m.at[HEAD]
     extra = [ball(c + (0.11, 0.05, 0.1), (0.14, 0.11, 0.09), CHEST, skin), ball(c + (-0.11, 0.05, 0.1), (0.14, 0.11, 0.09), CHEST, skin)]
     for side, a, f, *_ in SIDES:
@@ -390,7 +389,7 @@ def elite():
     face = [ball(hd + (0, 0.14, 0), (0.16, 0.18, 0.17)), ball(hd + (0, 0.05, 0.07), (0.12, 0.1, 0.11)), cap(hd + (0.1, 0.19, 0.12), hd + (-0.1, 0.19, 0.12), 0.04)]
     m.blob(face, skin, HEAD, k=0.05, voxel=0.016, tris=260)
     for side in (-1, 1):
-        m.solid(move(lathe([(0, -0.02), (0.03, 0), (0, 0.02)], 6), hd + (0.06 * side, 0.145, 0.155)), col("ffe25a"), HEAD, glow=1.0)
+        m.solid(move(lathe([(0, -0.02), (0.03, 0), (0, 0.02)], 6), hd + (0.06 * side, 0.145, 0.155)), eyes, HEAD, glow=1.0)
     # Ram's horns and a crown between them.
     curl = [hd + (-0.1, 0.24, 0), hd + (-0.24, 0.33, -0.04), hd + (-0.36, 0.28, -0.08), hd + (-0.39, 0.13, -0.02), hd + (-0.33, 0.04, 0.1), hd + (-0.27, 0.06, 0.2)]
     m.both(horn(curl, 0.082, 8), col("e9dcb8"), HEAD, HEAD, angle=60)
@@ -406,8 +405,7 @@ def elite():
             m.solid(move(lathe([(r, -0.05), (r * 0.98, 0.01), (r * 0.72, 0.09), (0, 0.13)], 11), j + (0.03 * side, y, 0), turn(0, 0, -18 * side)), dark(plate, 0.1 * n), bone, angle=45)
         m.solid(move(horn([(0, 0, 0), (0.05 * side, 0.13, 0), (0.05 * side, 0.27, 0)], 0.05, 6), j + (0.07 * side, 0.14, 0)), col("e9dcb8"), bone, angle=60)
     m.solid(move(lathe([(0.24, -0.06), (0.26, 0), (0.24, 0.06)], 14, (1, 0.82)), h + (0, 0.07, 0)), plate, HIPS)
-    m.solid(move(lathe([(0, 0.05), (0.06, 0.04), (0.09, 0)], 8), h + (0, 0.07, 0.2), ALONG_Z), col("ff5ac8"), HIPS, glow=0.8)
-    red = col("a01f4a")
+    m.solid(move(lathe([(0, 0.05), (0.06, 0.04), (0.09, 0)], 8), h + (0, 0.07, 0.2), ALONG_Z), gem, HIPS, glow=0.8)
     flap(m, red, 0, 0.2, 0.3, h[1] + 0.03, 0.24, 0.05, 2, 0.05, plate)
     flap(m, red, 0, -0.18, 0.4, h[1] + 0.03, 0.2, 0.05, 3, 0.05, plate)
     m.solid(tube([c + (-0.24, 0.16, 0.1), c + (0, -0.02, 0.21), s + (0.18, 0.02, 0.14)], 0.032, 5), plate, CHEST, angle=60)
@@ -421,13 +419,14 @@ def elite():
     spine = [j + (0, -0.05, 0.74), j + (0, -0.13, 0.98), j + (0, -0.09, 1.26), j + (0, 0.1, 1.56)]
     m.solid(blade(spine, [0.05, 0.17, 0.15, 0.0], [0.05, 0.05, 0.05, 0.0], 0.03), lambda v: np.where((v[:, 1] < j[1] - 0.12)[:, None], col("fff2c8"), plate), R_HAND, angle=25)
     m.solid(blade([j + (0, 0.02, 0.86), j + (0, 0.16, 0.9), j + (0, 0.28, 1.02)], [0.05, 0.06, 0], None, 0.025), plate, R_HAND, angle=25)
-    m.solid(move(lathe([(0, -0.07), (0.055, 0), (0, 0.07)], 6), j + (0, 0, 0.8), ALONG_Z), col("ff5ac8"), R_HAND, glow=0.9)
+    m.solid(move(lathe([(0, -0.07), (0.055, 0), (0, 0.07)], 6), j + (0, 0, 0.8), ALONG_Z), gem, R_HAND, glow=0.9)
+    if more:
+        more(m)
     return m.finish()
 
 
-def warlord():
-    m = Model("warlord", rig(hip=0.93, spine=0.16, chest=0.27, head=0.27, shoulder=0.33, upper=0.29, fore=0.28, leg=0.14, thigh=0.42, shin=0.39))
-    black, steel, red = col("33353f"), col("5d6272"), col("c01a20")
+def warlord(name="warlord", black=col("33353f"), steel=col("5d6272"), red=col("c01a20"), core=col("e8e2e6"), edge=col("c23a34"), hot=0.0, more=None):
+    m = Model(name, rig(hip=0.93, spine=0.16, chest=0.27, head=0.27, shoulder=0.33, upper=0.29, fore=0.28, leg=0.14, thigh=0.42, shin=0.39))
     c, s, h, hd = m.at[CHEST], m.at[SPINE], m.at[HIPS], m.at[HEAD]
     humanoid(m, black, black, dark(black, 0.2), arm=(0.1, 0.085, 0.075), leg=(0.12, 0.1, 0.085), torso=(0.25, 0.21, 0.17), waist=(0.19, 0.15), tris=560)
     # Breastplate with a keel, layered skirt, and a mane of red behind the helm.
@@ -459,10 +458,12 @@ def warlord():
     j = m.at[R_HAND]
     n = 6
     spine = [j + (0, 0, 0.24 + 1.4 * t) for t in np.linspace(0, 1, n)]
-    m.solid(blade(spine, [0.1, 0.125, 0.12, 0.115, 0.1, 0], None, 0.035), lambda v: np.where((np.abs(v[:, 0] - j[0]) > 0.02)[:, None], col("c23a34"), col("e8e2e6")), R_HAND, angle=20)
+    m.solid(blade(spine, [0.1, 0.125, 0.12, 0.115, 0.1, 0], None, 0.035), lambda v: np.where((np.abs(v[:, 0] - j[0]) > 0.02)[:, None], edge, core), R_HAND, angle=20, glow=hot)
     m.solid(tube(arc3(j + (0, -0.27, 0.2), j + (0, 0.27, 0.2), (0, 0, 0.1)), [0.02, 0.035, 0.045, 0.035, 0.02], 6), light(steel, 0.2), R_HAND)
     m.solid(tube([j + (0, 0, -0.24), j + (0, 0, 0.24)], 0.032, 6), col("4a2020"), R_HAND)
     m.solid(move(lathe([(0, -0.05), (0.055, 0), (0, 0.05)], 6), j + (0, 0, -0.27)), red, R_HAND, glow=0.6)
+    if more:
+        more(m)
     return m.finish()
 
 

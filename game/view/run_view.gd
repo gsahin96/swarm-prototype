@@ -43,8 +43,8 @@ func _ready() -> void:
 		var mat: ShaderMaterial = mm.get_meta("material")
 		mat.set_shader_parameter("bone_tex", CharacterRig.bake_monster_clips(t, sim.map))
 		mat.set_shader_parameter("rim", 0.35 if t >= EnemyTypes.ELITE else 0.0)
-		if t < EnemyTypes.BOSS:                  # the giants have no clothes of their own, the light of the land has to do
-			var tint: Color = Color.WHITE.lerp(Maps.LIST[sim.map]["tint"], 0.12 if t < EnemyTypes.ELITE else 0.6)
+		if t < EnemyTypes.BOSS:
+			var tint: Color = Color.WHITE.lerp(Maps.LIST[sim.map]["tint"], 0.12)
 			mat.set_shader_parameter("map_tint", Vector3(tint.r, tint.g, tint.b))
 		mat.set_shader_parameter("death_time", Horde.DEATH_TIME if t != EnemyTypes.BOSS else Horde.BOSS_DEATH_TIME)
 		mat.set_shader_parameter("ember", [Color(1.0, 0.45, 0.12), Color(1.0, 0.45, 0.12), Color(0.35, 0.75, 1.0), Color(1.0, 0.3, 0.05)][sim.map] if t != EnemyTypes.CASTER and t != EnemyTypes.ELITE else Color(0.75, 0.3, 1.0))

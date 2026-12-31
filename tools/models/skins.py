@@ -3,7 +3,7 @@ vault, burnt bones and fire imps in the keep. Same kinds, same size, same weapon
 so everybody still knows at a glance who hits hard and who explodes. Names: <kind>_<map>."""
 from sculpt import *
 from monsters import *
-from monsters import ease, skull, bones_body, feet, fists, flap, sword, horn, humanoid, goblin_parts, brute, bomber, caster, cuffs, BONE, IRON, RUST, WOOD, LEATHER, GOLD
+from monsters import ease, skull, bones_body, feet, fists, flap, sword, horn, humanoid, goblin_parts, brute, bomber, caster, elite, warlord, cuffs, BONE, IRON, RUST, WOOD, LEATHER, GOLD
 
 GRUNT = dict(hip=0.87, spine=0.14, chest=0.25, head=0.26, shoulder=0.25, thigh=0.39, shin=0.36, lean=0.04)
 RUNNER = dict(hip=0.68, spine=0.13, chest=0.2, head=0.2, shoulder=0.22, lift=0.1, upper=0.25, fore=0.25, leg=0.11, thigh=0.29, shin=0.27, lean=0.07)
@@ -289,4 +289,82 @@ def ash_caster():
     return caster("caster_keep", col("5a1f7a"), col("c8562a"), col("180a0c"), col("ff4af0"), col("8a7a74"), mask)
 
 
-ALL = [mummy, jackal, sand_brute, sand_bomber, serpent_priest, draugr, ice_imp, yeti, frost_bomber, frost_caster, burnt, fire_imp, demon, ash_bomber, ash_caster]
+# --- the giants: chosen ones and the black knight ------------------------------------------------------------------------
+
+def sun_elite():
+    gold = col("f0bc48")
+
+    def disk(m):                                             # the sun he serves, between the horns
+        hd = m.at[HEAD]
+        m.solid(move(lathe([(0, -0.025), (0.2, -0.02), (0.215, 0), (0.2, 0.02), (0, 0.025)], 16), hd + (0, 0.5, -0.12), ALONG_Z), col("ffb43a"), HEAD, angle=40, glow=0.75)
+        for n in range(9):
+            a = (n - 4) * 24
+            m.solid(move(blade([(0, 0.23, 0), (0, 0.3, 0), (0, 0.4 - 0.05 * (n % 2), 0)], [0.022, 0.035, 0.0], None, 0.015, (0, 0, 1)), hd + (0, 0.5, -0.12), turn(0, 0, a)), gold, HEAD, angle=20)
+        c = m.at[CHEST]
+        m.solid(move(lathe([(0.31, -0.07), (0.27, 0.02), (0.17, 0.09)], 16, (1, 0.8)), c + (0, 0.16, 0.0)), lambda v: np.where((np.sin(np.arctan2(v[:, 0], v[:, 2] - c[2]) * 11) > 0.1)[:, None], col("1f8fa8"), gold), CHEST, angle=60)
+    return elite("elite_desert", col("4a3038"), gold, col("e8dcc0"), col("1f8fa8"), col("2fe0e8"), col("ffc83a"), disk)
+
+
+def frost_elite():
+    def shards(m):
+        c = m.at[CHEST]
+        for i in range(7):
+            a = math.radians(-66 + 22 * i)
+            tall = 0.62 - 0.07 * abs(i - 3)
+            m.solid(move(tube([(0, 0, 0), (0, tall * 0.55, -0.04), (0, tall, -0.02)], [0.075, 0.062, 0.0], 5), c + (0.2 * math.sin(a), 0.1 + 0.08 * math.cos(a), -0.2), turn(-24, 0, -math.degrees(a) * 0.85)), lambda v, y=c[1]: mix(np.tile(col("4fa8e0"), (len(v), 1)), np.tile(col("f0ffff"), (len(v), 1)), np.clip((v[:, 1:2] - y) / 0.6, 0, 1)), CHEST, angle=15, glow=0.25)
+        m.blob([ball(m.at[side] + (0, 0.17, 0), (0.17, 0.05, 0.15), side) for side in (R_ARM, L_ARM)], col("f4faff"), CHEST, k=0.02, voxel=0.02, tris=70)
+    return elite("elite_vault", col("3f8fc8"), col("dfe9f2"), col("24365c"), col("2f3f9a"), col("7ff4ff"), col("e8ffff"), shards)
+
+
+def ember_elite():
+    ember = col("ff7a1a")
+
+    def blaze(m):
+        c = m.at[CHEST]
+        for side in (R_ARM, L_ARM):
+            for i in range(4):
+                m.solid(move(horn([(0, 0, 0), (0.02 * (-1) ** i, 0.16, -0.03), (0, 0.34 - 0.04 * i, -0.1)], 0.075 - 0.008 * i, 5), m.at[side] + (0.05 * (i - 1.5), 0.13, -0.02 + 0.04 * (i % 2))), mix(col("ff5a14"), col("ffc84a"), 0.3 * (i % 3)), side, angle=60, glow=0.95)
+        for pts in ([(-0.16, 0.14, 0.17), (-0.08, 0.06, 0.2), (-0.11, -0.04, 0.2), (-0.03, -0.12, 0.2)], [(0.17, 0.1, 0.16), (0.1, 0.03, 0.195), (0.04, -0.06, 0.2)]):
+            q = [c + p for p in pts]
+            m.solid(blade(q, [0.006] + [0.02] * (len(q) - 2) + [0.0], None, 0.02, (0, 0, 1)), ember, CHEST, angle=70, glow=0.95, ao=False)
+    return elite("elite_keep", col("4a3a44"), col("c8622a"), col("241a20"), col("7a1a1a"), col("ffa02a"), col("ffd23a"), blaze)
+
+
+def bronze_knight():
+    def sash(m):                                             # a scarf over helm and shoulders against the sand
+        hd, c = m.at[HEAD], m.at[CHEST]
+        for n in range(3):
+            m.solid(move(lathe([(0.19, -0.035), (0.235 - 0.01 * n, 0), (0.19, 0.035)], 12, (1, 0.95)), hd + (0, 0.23 + 0.05 * n, 0), turn(-6 + 5 * n, 0, 6 - 6 * n)), (col("e8d8b0"), col("d8b878"))[n % 2], HEAD, angle=60)
+        m.solid(move(lathe([(0.3, -0.06), (0.27, 0.03), (0.17, 0.1)], 14, (1, 0.8)), c + (0, 0.17, 0)), col("e8d8b0"), CHEST, angle=60)
+    return warlord("warlord_desert", col("3a2c28"), col("b07a3a"), col("a83a22"), col("fff0c8"), col("d8902a"), 0.0, sash)
+
+
+def ice_knight():
+    def rime(m):
+        for part in (R_ARM, L_ARM):
+            side = -1 if part == R_ARM else 1
+            for i in range(3):
+                m.solid(move(tube([(0, 0, 0), (0.04 * side, 0.18, 0), (0.05 * side, 0.4 - 0.08 * i, 0)], [0.06, 0.045, 0.0], 5), m.at[part] + (0.06 * side, 0.12, 0.11 * (i - 1)), turn(10 * (i - 1), 0, -14 * side)), col("bfeaff"), part, angle=15, glow=0.25)
+        j = m.at[R_HAND]
+        for i in range(4):
+            s = (-1) ** i
+            m.solid(tube([j + (0, 0.05 * s, 0.6 + 0.24 * i), j + (0, 0.15 * s, 0.72 + 0.24 * i), j + (0, 0.22 * s, 0.9 + 0.24 * i)], [0.05, 0.035, 0.0], 5), col("bfeaff"), R_HAND, angle=15, glow=0.25)
+    return warlord("warlord_vault", col("26324a"), col("86a4c0"), col("2c48b8"), col("f0ffff"), col("5fd0ff"), 0.2, rime)
+
+
+def ash_knight():
+    ember = col("ff6a1a")
+
+    def burning(m):
+        c, hd = m.at[CHEST], m.at[HEAD]
+        for i in range(5):                                   # the crest burns
+            m.solid(move(horn([(0, 0, 0), (0.02 * (-1) ** i, 0.15, -0.04), (0, 0.33 - 0.03 * abs(i - 1), -0.13)], 0.07, 5), hd + (0, 0.38 - 0.02 * i, 0.1 - 0.1 * i)), mix(col("ff5a14"), col("ffc84a"), 0.3 * (i % 3)), HEAD, angle=60, glow=0.95)
+        for part in (R_ARM, L_ARM):
+            side = -1 if part == R_ARM else 1
+            band(m, m.at[part] + (0.035 * side, 0.0, 0), 0.2, ember, part, -14 * side, thick=0.014)
+        for y in (-0.12, 0.02):
+            band(m, c + (0, y, 0), 0.285, ember, CHEST, 0, (1, 0.76), 0.012)
+    return warlord("warlord_keep", col("2a2228"), col("4a3c44"), col("b83a10"), col("ffe08a"), col("ff6a1a"), 0.55, burning)
+
+
+ALL = [mummy, jackal, sand_brute, sand_bomber, serpent_priest, draugr, ice_imp, yeti, frost_bomber, frost_caster, burnt, fire_imp, demon, ash_bomber, ash_caster, sun_elite, frost_elite, ember_elite, bronze_knight, ice_knight, ash_knight]

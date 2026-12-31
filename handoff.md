@@ -24,7 +24,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 
 - **Üç yeni sınıf:** Paladin, Keşiş, Ozan (bölüm 4). Kendi modelleri, hareketleri, resimleri, simgeleri, sesleri, efektleri var. Açılmaları var olan üç hedefe bağlandı, yeni hedef `id`'si yok; o hedefi önceden bitirmiş olan kahramanı hemen açık bulur.
 - **Haritalar:** her haritada anıt yapılar (`Maps.SITES`): tapınak, mezarlık, gül bahçesi, devrilmiş dev şövalye / dev iskelet, vaha, pazar, devrilmiş kral / taht, lahitler, buzun altında yılan / ejder sunağı, demirhane, kafesler, yıkık kapı. Aralarında yollar ve meydanlar. Rastgele kaya sayısı düştü (14-18 → 8-10), engel miktarı benzer kaldı. Duvar dışında kule, kemer, piramit, minare, dev kapı, donmuş şelale, yanardağ, ejder kafatası. Küçük haritada yollar görünür.
-- **Her haritanın kendi canavarları** (`tools/models/skins.py`): çölde mumya, çakal, sütun taşıyan dev, yılan rahibi; mahzende donmuş ölü, buz cini, yeti; kalede korlu iskelet, ateş cini, iblis. Türler, boylar ve sayılar aynı, yalnızca kılık farklı. Barutçunun fıçısı her yerde kırmızı.
+- **Her haritanın kendi canavarları** (`tools/models/skins.py`): çölde mumya, çakal, sütun taşıyan dev, yılan rahibi; mahzende donmuş ölü, buz cini, yeti; kalede korlu iskelet, ateş cini, iblis. Seçkinler ve Kara Şövalye de haritaya göre giyinir. Türler, boylar ve sayılar aynı, yalnızca kılık farklı. Barutçunun fıçısı her yerde kırmızı.
 - **Evrim görünür** (`view/glory.gd`): silah, E ve R evrimleştikçe ayaktaki halka süslenir, üçü de evrimleşince ışıktan kanatlar açılır.
 - **Canlı ayrıntılar** (`view/wildlife.gd`): kelebekler, kuşlar, yuvarlanan çalılar, savrulan kum ve kar, lav kabarcıkları; bulut gölgeleri; koşanın ayağından toz.
 - **Hava:** kral gelirken kararır ve fırtına çıkar, kral devrilince güneş açar (`Arena._weather`).
@@ -387,7 +387,7 @@ Aynı anda en çok 950 düşman.
 ### Model hattı
 
 1. `tools/models/*.py` Blender'da (ekransız) çalışır. Yumuşak parçalar mesafe alanlarının eritilmesiyle (`blob`, OpenVDB), sert parçalar düz ağla (`lathe`, `tube`, `blade`, `chunk`, `hull`, `sheet`). `finish()` köşelere gölge, yükseklik geçişi ve hafif leke işler.
-2. Çıktı `.swm` dosyasıdır; `game/tools/bake_models.gd` onu `assets/models/<ad>.res` yapar. 182 model, 5,4 MB. Bir model yaklaşık 1 saniyede kurulur.
+2. Çıktı `.swm` dosyasıdır; `game/tools/bake_models.gd` onu `assets/models/<ad>.res` yapar. 188 model, 5,8 MB. Bir model yaklaşık 1 saniyede kurulur.
 3. Eksenler oyununkiyle aynı: Y yukarı, yüz +Z, sağ el -X, silah elde +Z'ye uzanır.
 
 **Kemikler:** 16 Mixamo kemiği + 5 ek kemik (`CharacterRig.WING_R, WING_L, TAIL, CAPE, HEM`; kanat, kuyruk, pelerin, etek), bunları kod oynatır.
@@ -451,7 +451,7 @@ Kahraman 3000-4100, sıradan düşman 1500-2150, dev 2750-3000, kral 1900-4100 �
 ### Görselde kalanlar (kullanıcıyla konuşulmadı)
 
 - **Kullanıcının izlenimi:** okunaklılık, renkler, parlaklık, devlerin boyu.
-- Seçkin ve Kara Şövalye her haritada aynı görünüyor; Komutan'ın kuleleri de.
+- Komutan'ın kuleleri, kaya ve sandıklar dışındaki eşyalar her haritada aynı.
 - Efektlerde eski kalanlar: hayalet süvariler, kutsal halka.
 
 ### Görsel iş dışında bekleyenler

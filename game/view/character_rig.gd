@@ -67,11 +67,11 @@ static func model(id: String) -> ArrayMesh:
 	return load("res://assets/models/%s.res" % id)
 
 
-## Common monsters dress differently on every map (tools/models/skins.py); giants are the same everywhere.
+## Monsters and giants dress differently on every map (tools/models/skins.py).
 static func monster_mesh(type: int, map := 0) -> ArrayMesh:
 	if type == EnemyTypes.BOSS:
 		return model(KINGS[map])
-	return model(MONSTERS[type] if map == 0 or type >= EnemyTypes.ELITE else "%s_%s" % [MONSTERS[type], Arena.NAMES[map]])
+	return model(MONSTERS[type] if map == 0 else "%s_%s" % [MONSTERS[type], Arena.NAMES[map]])
 
 
 const HEROES: Array[String] = ["mage", "archer", "warrior", "priest", "rogue", "barbarian", "necromancer", "shaman", "druid", "paladin", "monk", "bard"]
