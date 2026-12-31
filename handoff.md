@@ -15,7 +15,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 
 **0.10.0 (31 Aralık 2026): görsel yenileme.** Kullanıcı "handoff.md oku, görsel geliştirmeye başla" dedi. Kutu modellerin tamamına yakını gitti: 9 kahraman, Komutan, 7 canavar türü ve 4 kral yeniden yapıldı, her türün kendi oranları ve kendi yürüyüşü, vuruşu var; dört haritanın zemini, ışığı, kayaları, duvarı ve duvar dışı ayrı; pelerinler dalgalanıyor. Kurallara (`sim/`, `data/`) dokunulmadı. Ayrıntı bölüm 13'te. **Kullanıcı bu görünümü henüz oynayıp yorumlamadı:** sıradaki adım onun izlenimi.
 
-**0.7.0-0.10.0 `main`'de tek commit: `b5eef48` (31 Aralık 2026).** GitHub'a gönderilmedi, orada son hal 0.6.0 (`d3fae61`). Commit ve GitHub'a gönderme kullanıcının onayını ister.
+**0.7.0-0.10.0 `main`'de tek commit: `b5eef48` (31 Aralık 2026).** GitHub'a gönderildi ve `v0.10.0` olarak yayınlandı (kullanıcı "Gönder ve yayınla" dedi). Sonraki commit, GitHub'a gönderme ve yayın yine kullanıcının onayını ister.
 
 **0.9.1 (31 Aralık 2026): büyük denge taraması.** Kullanıcı "testleri ve ölçümleri yap, oyun dengesine bak" dedi. 1500'den fazla bot turu oynatıldı, sonuçlar bölüm 10'da. En önemlisi: Kara Şövalye'nin ve Kemik Kral'ın üst üste binen çizgileri dolu candan tek vuruşta öldürüyordu, düzeltildi.
 
@@ -44,7 +44,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 
 ## 3. Çalıştırma
 
-Oyuncu sürümü `game/build/SwarmPrototype.exe` (depoda yok, derlenir). Arkadaşlara verilen bağlantı, her zaman son sürüm: <https://github.com/gsahin96/swarm-prototype/releases/latest> (depo herkese açık, tek dosya `SwarmPrototype.exe`, 105 MB). 0.6.0 orada yayında; 0.10.0 derlendi ama yayınlanmadı (kullanıcının onayı bekleniyor).
+Oyuncu sürümü `game/build/SwarmPrototype.exe` (depoda yok, derlenir). Arkadaşlara verilen bağlantı, her zaman son sürüm: <https://github.com/gsahin96/swarm-prototype/releases/latest> (depo herkese açık, tek dosya `SwarmPrototype.exe`, 122 MB). 0.10.0 orada yayında; 0.6.0 ile aynı odaya giremez, herkes yenisini indirmeli.
 
 Yeni sürüm yayınlamak: `config/version` değerini artır, testleri çalıştır, derle, değişikliği GitHub'a gönder, sonra `gh release create v<sürüm> game/build/SwarmPrototype.exe --title "Swarm Prototype <sürüm>" --notes-file <not dosyası>`. Dosya adı aynı kalsın, yoksa bağlantılar bozulur. Önceki notları örnek al: `gh release view`.
 
