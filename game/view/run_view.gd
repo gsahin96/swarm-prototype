@@ -214,7 +214,7 @@ func render(fraction: float, dt: float) -> void:
 	loot.render(sim, fraction, time)
 	quests.render(sim, heroes[local_slot].position, fraction, time, dt)
 	guide.render(sim, fraction, dt)
-	arena.render(sim, heroes[local_slot].position, time)
+	arena.render(sim, heroes[local_slot].position, time, dt)
 	var focus := heroes[local_slot].position
 	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.22 * effects.shake * effects.shake
 	camera.position = focus + CAMERA_OFFSET * zoom + jolt

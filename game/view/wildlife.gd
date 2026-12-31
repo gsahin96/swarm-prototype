@@ -6,6 +6,8 @@ extends Node3D
 enum { BUTTERFLY, BIRD, WEED, BUBBLE }
 
 var arena: Arena
+var gusts: ShaderMaterial
+var calm := 0.0                     ## strength of the gusts on a quiet day
 var rng := RandomNumberGenerator.new()
 
 
@@ -47,6 +49,12 @@ func _ready() -> void:
 			_many(BUBBLE, ball, pools, Vector2(0.7, 1.6), Vector2(0.09, 0.24), Color(1.0, 0.3, 0.05), Color(1.0, 0.55, 0.1), 2.2, false)
 
 
+## A storm drives more snow and sand over the floor.
+func blow(storm: float) -> void:
+	if gusts:
+		gusts.set_shader_parameter("strength", calm * (1.0 + 0.9 * storm))
+
+
 ## Places where flowers grow.
 func _near(count: int, wide: float) -> Array[Vector3]:
 	var out: Array[Vector3] = []
@@ -80,6 +88,8 @@ func _gusts(count: int, tint: Color, strength: float) -> void:
 	paint.set_shader_parameter("noise", load("res://assets/vfx/noise.png"))
 	paint.set_shader_parameter("tint", tint)
 	paint.set_shader_parameter("strength", strength)
+	gusts = paint
+	calm = strength
 	var sheet := PlaneMesh.new()
 	sheet.size = Vector2(13, 5)
 	var places: Array[Vector3] = []

@@ -39,8 +39,21 @@ const ART: Array[Dictionary] = [
 		"plazas": [Vector3(0, 0, 9), Vector3(0, -33, 8), Vector3(35, 0, 7), Vector3(-35, 0, 6)],
 		"veins": [Vector3(-17, -14, 5), Vector3(-23, -20, 4), Vector3(17, 14, 5), Vector3(22, 20, 4), Vector3(-16, 18, 5), Vector3(18, -17, 5), Vector3(-11, -8, 3), Vector3(12, 9, 3), Vector3(36, 40, 8), Vector3(-38, -38, 8), Vector3(40, -38, 8), Vector3(-40, 38, 8)]}]
 
+## The weather when the king comes: light, its strength, shade, haze; and how it clears up once he has fallen.
+const STORM: Array[Array] = [
+	[Color(0.86, 0.8, 0.96), 0.95, Color(0.47, 0.5, 0.82), Color(0.24, 0.25, 0.38)],
+	[Color(1.0, 0.77, 0.56), 0.98, Color(0.6, 0.53, 0.68), Color(0.58, 0.4, 0.27)],
+	[Color(0.8, 0.9, 1.0), 0.7, Color(0.42, 0.53, 0.88), Color(0.28, 0.38, 0.54)],
+	[Color(0.95, 0.68, 0.68), 1.05, Color(0.5, 0.4, 0.6), Color(0.22, 0.06, 0.1)]]
+const DAWN: Array = [Color(1.0, 0.85, 0.6), 1.55, Color(0.7, 0.66, 0.78)]
+
 var map := 0
 var look: Dictionary
+var env := Environment.new()
+var sun := DirectionalLight3D.new()
+var life: Wildlife
+var storm := 0.0                            ## 0 a quiet day, 1 the king is here
+var dawn := 0.0                             ## 1 he has fallen
 var patches: Image
 var chart: ImageTexture                     ## the floor from above, for the little map
 var rings: Array[MeshInstance3D] = []       ## around the great structure's spots
@@ -58,7 +71,6 @@ func _init(where := 0) -> void:
 
 func _ready() -> void:
 	var art: Dictionary = ART[map]
-	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = art["haze"]
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -81,7 +93,6 @@ func _ready() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, 38, 0)
 	sun.light_color = art["sun"]
 	sun.light_energy = art["sun_energy"]
@@ -103,7 +114,8 @@ func _ready() -> void:
 	_wall()
 	_beyond()
 	_air()
-	add_child(Wildlife.new(self))
+	life = Wildlife.new(self)
+	add_child(life)
 
 
 ## Where the floor is grown over (red) and where it is light or dark (green), 140 m across.
@@ -295,7 +307,8 @@ func _air() -> void:
 	var mote := spark_quad()
 	(mote.surface_get_material(0) as BaseMaterial3D).billboard_keep_scale = true
 	air.draw_pass_1 = mote
-	air.amount = [50, 130, 220, 130][map]
+	air.amount = [125, 325, 550, 325][map]       # all of them only in a storm
+	air.amount_ratio = 0.4
 	air.lifetime = 5.0
 	air.preprocess = 5.0
 	air.visibility_aabb = AABB(Vector3(-40, -10, -40), Vector3(80, 30, 80))
@@ -360,7 +373,29 @@ func furnish(sim: RunSim) -> void:
 		lava.visible = false
 
 
-func render(sim: RunSim, me: Vector3, time: float) -> void:
+## Eases towards the weather that fits what happens. Called every frame.
+func _weather(sim: RunSim, dt: float) -> void:
+	var bad := 1.0 if (sim.boss != null or sim.boss_arrives < INF) and sim.victory_at == INF else 0.0
+	var good := 1.0 if sim.victory_at < INF else 0.0
+	if storm == bad and dawn == good:
+		return
+	storm = move_toward(storm, bad, dt / (4.0 if bad > 0.0 else 2.0))
+	dawn = move_toward(dawn, good, dt / 2.5)
+	var art: Dictionary = ART[map]
+	var k := smoothstep(0.0, 1.0, storm)
+	sun.light_color = (art["sun"] as Color).lerp(STORM[map][0], k).lerp(DAWN[0], dawn)
+	sun.light_energy = lerpf(lerpf(art["sun_energy"], STORM[map][1], k), DAWN[1], dawn)
+	env.ambient_light_color = (art["shade"] as Color).lerp(STORM[map][2], k).lerp(DAWN[2], dawn * 0.6)
+	env.background_color = (art["haze"] as Color).lerp(STORM[map][3], k)
+	env.fog_light_color = env.background_color
+	env.fog_depth_begin = lerpf(27.0, 23.0, k)
+	air.speed_scale = 1.0 + 1.5 * k
+	air.amount_ratio = lerpf(0.4, 1.0, k)
+	life.blow(k)
+
+
+func render(sim: RunSim, me: Vector3, time: float, dt := 0.0) -> void:
+	_weather(sim, dt)
 	air.position = me + Vector3(0, 5, 0)
 	for i in rings.size():
 		var open := true

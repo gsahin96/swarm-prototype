@@ -1,7 +1,7 @@
 extends SceneTree
 ## Every place of the maps as a player sees it, and each map from above.
 ## Run with a window: --windowed --resolution 1280x720 --script res://tools/preview_maps.gd -- <folder> [map ...]
-## Pictures: m<map>_top.png, m<map>_<place>.png, m<map>_n.png / _w.png / _e.png at the walls, m<map>_mid.png.
+## Pictures: m<map>_top.png, m<map>_<place>.png, m<map>_n.png / _w.png / _e.png at the walls, m<map>_mid.png, _storm.png and _dawn.png.
 
 var cam := Camera3D.new()
 
@@ -40,6 +40,16 @@ func _run() -> void:
 			cam.look_at(at + Vector3(0, 0.6, 0))
 			arena.render(sim, at, 5.0)
 			await _shoot("%s/m%d_%s.png" % [args[0], map, spot])
+		var at := Vector3(10, 0, 8)
+		cam.position = at + RunView.CAMERA_OFFSET
+		cam.look_at(at + Vector3(0, 0.6, 0))
+		for sky: Array in [["storm", 0.0, INF], ["dawn", 0.0, 0.0]]:          # the king is here, the king has fallen
+			sim.boss_arrives = sky[1]
+			sim.victory_at = sky[2]
+			arena.render(sim, at, 5.0, 10.0)
+			for i in 40:
+				await process_frame
+			await _shoot("%s/m%d_%s.png" % [args[0], map, sky[0]])
 		for w: WorldEnvironment in arena.find_children("*", "WorldEnvironment", true, false):
 			w.environment.fog_enabled = false
 		cam.fov = 40.0
