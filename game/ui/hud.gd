@@ -53,6 +53,7 @@ var lost_line := false          ## nothing has come from the host for a while
 var vignette := ColorRect.new()
 var vignette_mat := ShaderMaterial.new()
 var age := 0.0
+var legend: RunSim              ## the run in which I have been told about my wings (see Glory)
 var view: RunView               ## for places on the screen
 var gray := ColorRect.new()
 var dark := ColorRect.new()
@@ -96,6 +97,9 @@ func _process(dt: float) -> void:
 	shown_xp = lerpf(shown_xp, xp, 1.0 - exp(-12.0 * dt)) if xp >= shown_xp else xp
 	hurt = move_toward(hurt, 0.0, dt * 1.6)
 	toast_left = maxf(toast_left - dt, 0.0)
+	if toast_left <= 0.0 and legend != sim and Glory.evolved(p) == 3:
+		legend = sim
+		_tell("Efsane oldun", "Silahın, E'n ve R'n evrimleşti, kanatların açıldı")
 	speech_left = maxf(speech_left - dt, 0.0)
 	_veils(p, dt)
 	var low := 0.35 if p.alive and p.hp < p.max_hp * 0.3 else 0.0

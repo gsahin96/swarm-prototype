@@ -26,7 +26,7 @@ var material: ShaderMaterial
 var cape := CapeMotion.new()
 var hurt_glow := 0.0
 var light := OmniLight3D.new()
-var ring_material := StandardMaterial3D.new()
+var glory: Glory                    ## ring under the feet, wings
 
 
 func _init(hero_id: int) -> void:
@@ -65,19 +65,8 @@ func _ready() -> void:
 		rig.add_child(bear)
 	_build_guard()
 	# A ring under the feet, so players never lose themselves in a crowd.
-	var ring := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.62
-	torus.outer_radius = 0.72
-	torus.ring_segments = 6
-	ring.mesh = torus
-	ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ring_material.albedo_color = calm
-	ring.material_override = ring_material
-	ring.scale.y = 0.3
-	ring.position.y = 0.04
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(ring)
+	glory = Glory.new(rig)
+	add_child(glory)
 
 
 func after_tick(p: PlayerState, hurt: float) -> void:
@@ -101,10 +90,10 @@ func render(p: PlayerState, alpha: float, ready: bool, dt: float) -> void:
 	var tone := special if on else calm
 	light.light_color = light.light_color.lerp(tone, 1.0 - exp(-12.0 * dt))
 	light.light_energy = lerpf(light.light_energy, 2.2 if on else CALM_LIGHT, 1.0 - exp(-12.0 * dt))
-	ring_material.albedo_color = light.light_color
 	motion.update(p, rig.rotation.y, ready, dt)
 	cape.update(position, rig.rotation.y, dt)
 	CharacterRig.apply_pose(skeleton, motion.pose, motion.hip, cape.cape, cape.hem)
+	glory.render(p, light.light_color, calm.lerp(Color.WHITE, 0.25), motion.bone_place(HeroMotion.CHEST) + motion.pose[HeroMotion.CHEST] * Vector3(0, 0.1, -0.2), motion.pose[HeroMotion.CHEST], bear == null or bear.born < 0.5, dt)
 	if hero == Hero.PALADIN:
 		_carry_shield(dt)
 	material.set_shader_parameter("stain", Color(0.9, 0.06, 0.05) * hurt_glow)
