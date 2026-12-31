@@ -62,6 +62,22 @@ func decide(sim: RunSim, slot: int) -> PlayerCommand:
 				c.aim = best["at"]
 				c.cast = best["weight"] >= 4.0
 			c.ultimate = p.hp < p.max_hp * 0.3 and not _threats(sim.horde, p.pos, 4.0).is_empty()
+		Hero.PALADIN:
+			if p.skill_wait <= 0.0 and sim.step % 6 == 0:
+				var best := _thickest(sim.horde, p.pos)
+				c.aim = best["at"]
+				c.cast = best["weight"] >= 3.0
+			c.ultimate = _threats(sim.horde, p.pos, 5.0).size() / 4 >= (10 if p.hp > p.max_hp * 0.5 else 4)
+		Hero.MONK:
+			if p.charges > 0 and sim.step % 6 == 0 and p.dash_left <= 0.0:
+				var best := _thickest(sim.horde, p.pos)
+				var weak := _weak(p)
+				c.aim = p.pos + heading * 7.0 if weak else best["at"]
+				c.cast = _threats(sim.horde, p.pos, 2.5).size() / 4 >= 3 if weak else best["weight"] >= 4.0 and p.focus_left <= 0.3
+			c.ultimate = _threats(sim.horde, p.pos, 5.0).size() / 4 >= (9 if p.hp > p.max_hp * 0.5 else 4)
+		Hero.BARD:
+			c.cast = p.skill_wait <= 0.0 and sim.step % 6 == 0 and _threats(sim.horde, p.pos, 5.5).size() / 4 >= 4
+			c.ultimate = _threats(sim.horde, p.pos, 5.0).size() / 4 >= (10 if p.hp > p.max_hp * 0.5 else 5)
 		Hero.NECROMANCER, Hero.SHAMAN, Hero.DRUID:
 			if p.skill_wait <= 0.0 and sim.step % 6 == 0:
 				var best := _thickest(sim.horde, p.pos)
@@ -116,13 +132,13 @@ func _steer(sim: RunSim, p: PlayerState) -> void:
 					friend = to.normalized() * 3.0 if to.length() > Party.REVIVE_RADIUS * 0.6 else -heading * 0.8
 	var fear := 1.0
 	var lure := Vector2.ZERO
-	if (p.hero == Hero.WARRIOR or p.hero == Hero.BARBARIAN or p.bear_left > 0.0) and (not _weak(p) or p.wrath_left > 0.0):
+	if (p.hero in [Hero.WARRIOR, Hero.BARBARIAN, Hero.PALADIN, Hero.MONK] or p.bear_left > 0.0) and (not _weak(p) or p.wrath_left > 0.0):
 		# He has to stand in reach of them: ignore small risks and close the distance.
 		fear = 0.22
 		var j := sim.horde.nearest(p.pos, 14.0)
 		if j >= 0:
 			var to := Vector2(sim.horde.px[j], sim.horde.pz[j]) - p.pos
-			lure = to.normalized() * 1.6 if to.length() > (DruidHero.BEAR_REACH if p.bear_left > 0.0 else p.blade_reach) * 0.8 else Vector2.ZERO
+			lure = to.normalized() * 1.6 if to.length() > (DruidHero.BEAR_REACH if p.bear_left > 0.0 else (p.smash_reach + p.smash_radius if p.hero == Hero.PALADIN else p.blade_reach)) * 0.8 else Vector2.ZERO
 	# Giants hit four times as hard as anybody else; people keep well away from them.
 	var giants := PackedVector3Array()
 	for t: int in [EnemyTypes.ELITE, EnemyTypes.WARLORD]:

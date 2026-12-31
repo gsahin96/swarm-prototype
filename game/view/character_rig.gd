@@ -71,7 +71,7 @@ static func monster_mesh(type: int, map := 0) -> ArrayMesh:
 	return model(KINGS[map] if type == EnemyTypes.BOSS else MONSTERS[type])
 
 
-const HEROES: Array[String] = ["mage", "archer", "warrior", "priest", "rogue", "barbarian", "necromancer", "shaman", "druid"]
+const HEROES: Array[String] = ["mage", "archer", "warrior", "priest", "rogue", "barbarian", "necromancer", "shaman", "druid", "paladin", "monk", "bard"]
 
 
 static func hero_mesh(hero: int) -> ArrayMesh:

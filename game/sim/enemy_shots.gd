@@ -37,12 +37,15 @@ func throw(from: Vector2, velocity: Vector2, damage: float, kind: int) -> void:
 
 
 func tick(sim: RunSim) -> void:
+	var forts := sim.zones.filter(func(z: Dictionary) -> bool: return z["kind"] == &"fort")
 	var i := count - 1
 	while i >= 0:
 		var old := pos[i]
 		pos[i] = old + vel[i] * RunSim.TICK
 		left[i] -= RunSim.TICK
 		var gone := left[i] <= 0.0
+		for z: Dictionary in forts:
+			gone = gone or pos[i].distance_to(z["at"]) < float(z["radius"])
 		for slot in sim.players.size():
 			var p := sim.players[slot]
 			if p.alive and not gone and p.pos.distance_to(pos[i]) < RADIUS + PlayerState.RADIUS:

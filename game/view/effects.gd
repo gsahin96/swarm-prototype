@@ -11,7 +11,7 @@ const SPARKLING := 12               ## hits per tick that throw sparks
 const TONES: Array[Color] = [Color(0.3, 0.75, 1.0), Color(1.0, 0.42, 0.1), Color(0.3, 1.0, 0.25), Color(1.0, 0.85, 0.5), Color(0.45, 0.8, 1.0),
 		Color(1.0, 0.82, 0.35), Color(0.6, 0.2, 1.0), Color(0.4, 0.9, 0.1), Color(0.3, 1.0, 0.9), Color(1.0, 0.1, 0.15), Color(1.0, 0.6, 0.95)]
 ## Colour of a hit by missile kind, plain and evolved. Order = Bolts kinds.
-const POPS := [[0.0, 10.0], [3.0, 1.0], [3.0, 8.0], [3.0, 1.0], [5.0, 5.0], [6.0, 9.0], [1.0, 1.0], [3.0, 7.0], [1.0, 1.0], [5.0, 5.0], [4.0, 6.0], [1.0, 1.0], [2.0, 7.0], [3.0, 8.0]]
+const POPS := [[0.0, 10.0], [3.0, 1.0], [3.0, 8.0], [3.0, 1.0], [5.0, 5.0], [6.0, 9.0], [1.0, 1.0], [3.0, 7.0], [1.0, 1.0], [5.0, 5.0], [4.0, 6.0], [1.0, 1.0], [2.0, 7.0], [3.0, 8.0], [5.0, 5.0], [8.0, 1.0], [10.0, 5.0]]
 
 var numbers: MultiMesh
 var flashes: MultiMesh
@@ -134,7 +134,7 @@ func after_tick(sim: RunSim) -> void:
 			sparkling -= 1
 			blasts.sparks(Vector3(pops[i], 0.9, pops[i + 1]), maxf(pops[i + 2], 0.7), int(tone), 4 if evolved else 2)
 	for l in sim.leaps:
-		flash((l["at"] as Vector2).x, (l["at"] as Vector2).y, 1.9, 0.35, [0.0, 2.0, 3.0, 5.0, 6.0, 9.0, 7.0, 4.0, 2.0][l["hero"]], 0.1, now)
+		flash((l["at"] as Vector2).x, (l["at"] as Vector2).y, 1.9, 0.35, [0.0, 2.0, 3.0, 5.0, 6.0, 9.0, 7.0, 4.0, 2.0, 5.0, 8.0, 10.0][l["hero"]], 0.1, now)
 	for r in sim.roars:
 		var at: Vector2 = r["at"]
 		flash(at.x, at.y, r["radius"], 0.5, 1.0, 0.15, now)

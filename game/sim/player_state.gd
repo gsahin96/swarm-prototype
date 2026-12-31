@@ -79,6 +79,7 @@ var shield := 0.0               ## soaks up damage first, change it with shield_
 var shield_until := 0.0
 var shield_icy := false         ## bursts into frost when it ends
 var shield_parts: Dictionary[StringName, float] = {}    ## which source gave how much of it
+var shield_givers: Dictionary[StringName, int] = {}     ## the slot of the friend it came from
 var ice_ready := false          ## the ice armour will take the next blow
 var breath_until := 0.0
 var trail_at := Vector2.INF
@@ -120,6 +121,9 @@ var bolt_life := 0.85
 var aim_range := 16.0           ## auto aim looks this far
 var skill_cooldown := 6.0
 var skill_wait := 0.0
+var charge_top := 1             ## how many uses of E may be saved up
+var charges := 1
+var casts := 0                  ## how often E was used, for the view
 var ult_cooldown := 45.0
 var ult_wait := 0.0
 
@@ -184,7 +188,7 @@ var dance_targets := 2
 var dance_left := 0.0
 
 # --- barbarian
-var strikes := 0                ## swings so far
+var strikes := 0                ## swings so far; also the monk's and the bard's
 var slam_damage := 65.0
 var slam_radius := 3.4
 var wrath_damage := 26.0        ## on top of the axes
@@ -221,6 +225,35 @@ var vine_seconds := 3.0
 var bear_damage := 55.0
 var bear_seconds := 8.0
 var bear_left := 0.0
+
+# --- paladin
+var smash_reach := 2.0          ## how far ahead the mace comes down
+var smash_radius := 1.9
+var oath := 0.0                 ## hits towards the next shield
+var oath_needed := 45.0
+var discus_damage := 45.0
+var discus_bounces := 4
+var discus_count := 1
+var fort_damage := 22.0
+var fort_radius := 5.5
+var fort_seconds := 6.0
+
+# --- monk
+var kick_damage := 45.0
+var kick_width := 1.5
+var focus_left := 0.0
+var wyrm_damage := 26.0
+var wyrm_seconds := 7.0
+var wyrm_left := 0.0
+
+# --- bard
+var echo_damage := 40.0
+var echo_radius := 7.5
+var finale_damage := 34.0
+var finale_radius := 8.0
+var finale_seconds := 5.0
+var finale_left := 0.0
+var tune_left := 0.0            ## quickened by a bard, see Powers
 
 
 func rank(id: StringName) -> int:
@@ -279,7 +312,9 @@ static func _split(book: Dictionary[StringName, float], amount: float, parts: Ar
 
 
 ## The shield is this strong from now on; whatever is new about it comes from `from`.
-func shield_to(amount: float, from: StringName) -> void:
+func shield_to(amount: float, from: StringName, giver := -1) -> void:
+	if giver >= 0:
+		shield_givers[from] = giver
 	if amount < shield:
 		shield_parts.clear()
 		shield_parts[from] = amount
@@ -288,12 +323,13 @@ func shield_to(amount: float, from: StringName) -> void:
 	shield = amount
 
 
-## Takes this much off the shield, the oldest part first.
-func shield_off(amount: float) -> void:
+## Takes this much off the shield, the oldest part first. `players` to thank the friends it came from.
+func shield_off(amount: float, players: Array[PlayerState]) -> void:
 	shield -= amount
 	for from: StringName in shield_parts.keys():
 		var part := minf(shield_parts[from], amount)
-		ward(part, from)
+		var giver: int = shield_givers.get(from, -1)
+		ward(part, from, players[giver] if giver >= 0 and giver < players.size() else null)
 		amount -= part
 		shield_parts[from] -= part
 		if shield_parts[from] <= 0.0:

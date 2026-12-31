@@ -231,7 +231,7 @@ func boss_swing() -> void:
 	_set_clip(EnemyTypes.BOSS, EnemyTypes.BOSS * SEG, ATTACK, now)
 
 
-func damage_area(at: Vector2, radius: float, amount: float, push: float, by: int, skip_uid := -1) -> int:
+func damage_area(at: Vector2, radius: float, amount: float, push: float, by: int, skip_uid := -1, big := 1.0) -> int:
 	var reach := radius + 0.45 * EnemyTypes.SCALE[TYPES - 1]
 	var x0 := clampi(int((at.x - reach + HALF) / CELL), 0, GRID - 1)
 	var x1 := clampi(int((at.x + reach + HALF) / CELL), 0, GRID - 1)
@@ -244,7 +244,7 @@ func damage_area(at: Vector2, radius: float, amount: float, push: float, by: int
 			while j >= 0:
 				var d := Vector2(px[j] - at.x, pz[j] - at.y)
 				if state[j] == ALIVE and uid[j] != skip_uid and d.length() < radius + rad[j]:
-					damage(j, amount, d.normalized() * push, by)
+					damage(j, amount * (big if j / SEG >= EnemyTypes.ELITE else 1.0), d.normalized() * push, by)
 					struck += 1
 				j = next[j]
 	return struck
@@ -278,6 +278,29 @@ func damage_charge(at: Vector2, dir: Vector2, width: float, amount: float, struc
 		slowed[j] = now + 1.5
 		var side := dir.orthogonal() * (1.0 if dir.orthogonal().dot(d) >= 0.0 else -1.0)
 		damage(j, amount, side * 26.0 + dir * 8.0, by)
+
+
+## Everyone between two circles, each only once per wave. A negative push pulls towards the middle.
+func damage_ring(at: Vector2, inner: float, outer: float, amount: float, push: float, struck: PackedInt32Array, by: int) -> void:
+	for j in _around(at, outer):
+		var d := Vector2(px[j] - at.x, pz[j] - at.y)
+		var far := d.length()
+		if far > outer + rad[j] or far < inner - rad[j] or struck.has(uid[j]):
+			continue
+		struck.append(uid[j])
+		damage(j, amount, d.normalized() * push, by)
+
+
+## They stop and dance. The king only taps his foot.
+func dance_area(at: Vector2, radius: float, seconds: float) -> void:
+	root_area(at, radius, seconds)
+	for t in EnemyTypes.BOSS:
+		var b := buffers[t]
+		for i in range(t * SEG, t * SEG + count[t]):
+			if state[i] == ALIVE and frozen[i] <= now and Vector2(px[i], pz[i]).distance_to(at) < radius + rad[i]:
+				var k := (i - t * SEG) * STRIDE
+				b[k + 14] = -2.0                    # see horde.gdshader
+				b[k + 15] = now + seconds
 
 
 ## Drags everyone inside the circle to about two metres from its centre.

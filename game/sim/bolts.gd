@@ -1,11 +1,11 @@
 class_name Bolts
 extends RefCounted
-## Everything players shoot: missiles, arrows, knives, orbs.
+## Everything players shoot: missiles, arrows, knives, orbs, notes.
 
 ## What it looks like; the number is written into the draw buffer.
-enum { STAR, ARROW, KNIFE, LANCE, ORB, FANG, WAVE, BLADE, BALL, CRESCENT, SPHERE, FIREBALL, SKULL, SPEAR }
-const KINDS := 14
-const HERO_KIND: Array[int] = [STAR, ARROW, WAVE, ORB, FANG, BLADE, SKULL, SPHERE, STAR]
+enum { STAR, ARROW, KNIFE, LANCE, ORB, FANG, WAVE, BLADE, BALL, CRESCENT, SPHERE, FIREBALL, SKULL, SPEAR, SHIELD, PALM, NOTE }
+const KINDS := 17
+const HERO_KIND: Array[int] = [STAR, ARROW, WAVE, ORB, FANG, BLADE, SKULL, SPHERE, STAR, SHIELD, PALM, NOTE]
 
 const CAP := 700
 const RADIUS := 0.3
@@ -112,6 +112,7 @@ func tick(dt: float, horde: Horde, players: Array[PlayerState] = []) -> void:
 		if gone and returning[i] == 1:
 			returning[i] = 2
 			life[i] = 1.5
+			pierce[i] = 1000
 			struck[i] = PackedInt32Array()
 			gone = false
 			for n in split[i]:
@@ -124,6 +125,12 @@ func tick(dt: float, horde: Horde, players: Array[PlayerState] = []) -> void:
 		var j := horde.first_hit(pos[i].x, pos[i].y, reach[i], struck[i])
 		if j >= 0:
 			gone = _hit(i, j, horde) or gone
+			if gone and returning[i] == 1:              # nobody left to leap to: home
+				returning[i] = 2
+				life[i] = 1.5
+				pierce[i] = 1000
+				struck[i] = PackedInt32Array()
+				gone = false
 		if gone:
 			_remove(i)
 		else:
@@ -141,7 +148,7 @@ func _hit(i: int, j: int, horde: Horde) -> bool:
 	if splash[i] > 0.0:
 		horde.damage_area(pos[i], splash[i], amount[i] * SPLASH_SHARE, 1.5, by[i], id)
 	horde.loud = false
-	if int(buffer[i * 16 + 15]) == ORB:
+	if int(buffer[i * 16 + 15]) in [ORB, SHIELD]:
 		struck_by[by[i]] += 1
 	pops.append_array([pos[i].x, pos[i].y, splash[i], buffer[i * 16 + 15] + (20.0 if buffer[i * 16 + 14] >= 2.0 else 0.0)])
 	if pierce[i] > 0:

@@ -70,6 +70,7 @@ var map := 0                        ## see Maps
 var structure: Structure
 var pets: Array[Dictionary] = []    ## see Pets
 var riders: Array[Dictionary] = []  ## ghost cavalry under way, see Gear
+var echoes: Array[Dictionary] = []  ## rings of sound around the bards, see BardHero
 var guide := Vector2(6, 6)          ## the commander walks the map and fights along
 var guide_was := Vector2(6, 6)
 var guide_goal := Vector2(10, 0)
@@ -162,6 +163,7 @@ func tick(commands: Array[PlayerCommand]) -> void:
 	Gear.tick_world(self)
 	_tick_zones()
 	_tick_later()
+	BardHero.tick_echoes(self)
 	bolts.tick(TICK, horde, players)
 	Pets.tick(self)
 	loot.tick(self)
@@ -241,6 +243,9 @@ func _tick_zones() -> void:
 		var z := zones[i]
 		if time >= float(z["until"]):
 			zones.remove_at(i)
+			if z["kind"] == &"fort" and z["evolved"]:
+				blast(z["by"], z["source"], z["at"], float(z["radius"]) * 1.25, float(z["damage"]) * 6.0, 18.0)
+				bursts.append({"at": z["at"], "radius": float(z["radius"]) * 1.25, "kind": &"holy"})
 			continue
 		if time < float(z["next"]):
 			continue
@@ -259,6 +264,10 @@ func _tick_zones() -> void:
 					runner.fleet = minf(runner.fleet + 0.01 * mini(hits, 4), 0.25)
 					runner.shield_to(minf(runner.shield + 0.5 * mini(hits, 4), maxf(runner.shield, 25.0)), &"trail")
 					runner.shield_until = maxf(runner.shield_until, time + 5.0)
+			&"fort":
+				horde.slow_area(at, r, 0.6)
+			&"whirl":
+				horde.pull_area(at, r * 1.6)
 			&"ward":
 				horde.slow_area(at, r, 0.6)
 				for p in players:
@@ -288,6 +297,7 @@ func _tick_later() -> void:
 			&"quake": BarbarianHero.quake(self, l["by"], l["at"], l["size"])
 			&"thorn": DruidHero.thorn(self, l["by"], l["at"], l["damage"])
 			&"vines": DruidHero.grow(self, l["by"], l["at"], 0.85)
+			&"smash": PaladinHero.smash(self, l["by"], l["n"], l["yaw"], l["at"])
 
 
 func _ring_bell(slot: int) -> void:
@@ -601,8 +611,20 @@ func _tick_player(slot: int, c: PlayerCommand) -> void:
 		return
 	if p.bolt_wait <= 0.0:
 		_shoot(slot, c.auto_aim)
-	if c.cast and p.skill_wait <= 0.0:
+	if p.charge_top > 1:
+		# Several uses can be saved up; the wait is then for the next one.
+		if p.charges < p.charge_top and p.skill_wait <= 0.0:
+			p.charges += 1
+			p.skill_wait = p.skill_cooldown if p.charges < p.charge_top else 0.0
+		if c.cast and p.charges > 0 and p.dash_left <= 0.0:
+			p.charges -= 1
+			p.casts += 1
+			if p.skill_wait <= 0.0:
+				p.skill_wait = p.skill_cooldown
+			hero.skill(self, slot, c)
+	elif c.cast and p.skill_wait <= 0.0:
 		p.skill_wait = p.skill_cooldown
+		p.casts += 1
 		hero.skill(self, slot, c)
 	if c.ultimate and p.ult_wait <= 0.0 and p.level >= PlayerState.ULT_LEVEL:
 		p.ult_wait = p.ult_cooldown
@@ -818,6 +840,10 @@ func hurt_player(slot: int, amount: float, bare := false) -> void:
 		return
 	if not bare and p.armor > 0.0:
 		p.ward_mixed(minf(amount - lost, p.max_hp), Care.armor(p))
+	var fort := fort_at(p.pos)
+	if not fort.is_empty():
+		p.ward(minf(lost * PaladinHero.FORT_SHARE, p.max_hp), &"fort", players[fort["by"]])
+		lost *= 1.0 - PaladinHero.FORT_SHARE
 	if p.guard_left > 0.0:
 		p.ward(minf(lost * WarriorHero.GUARD_SHARE, p.max_hp), &"roar")
 		lost *= 1.0 - WarriorHero.GUARD_SHARE
@@ -837,7 +863,7 @@ func hurt_player(slot: int, amount: float, bare := false) -> void:
 		var soaked := minf(p.shield, lost)
 		p.hp += soaked
 		lost -= soaked
-		p.shield_off(soaked)
+		p.shield_off(soaked, players)
 		if p.shield <= 0.0:
 			_drop_shield(slot)
 	if p.ranks.has(&"plates") and lost > 1.0:
@@ -869,6 +895,14 @@ func hurt_player(slot: int, amount: float, bare := false) -> void:
 		p.returns_in = minf(Party.RETURN_FIRST + Party.RETURN_STEP * (p.downs - 1), Party.RETURN_MAX)
 		if players.size() > 1:
 			news.append(&"friend_down")
+
+
+## The paladin's fortress over this place, or nothing.
+func fort_at(at: Vector2) -> Dictionary:
+	for z in zones:
+		if z["kind"] == &"fort" and at.distance_to(z["at"]) < float(z["radius"]):
+			return z
+	return {}
 
 
 func _crack(slot: int) -> void:

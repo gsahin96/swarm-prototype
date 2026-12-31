@@ -78,6 +78,10 @@ static func tick(sim: RunSim, slot: int, ran: float) -> void:
 					sim.loot.vacuum(sim, slot)
 	sim.horde.crits[slot] = 0
 	feet += p.fleet
+	if p.tune_left > 0.0:
+		p.tune_left -= RunSim.TICK
+		haste += BardHero.TUNE_HASTE
+		feet += BardHero.TUNE_FEET
 	match p.boon:
 		&"overload":
 			area += 0.6

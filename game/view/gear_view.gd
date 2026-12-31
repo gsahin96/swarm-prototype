@@ -4,9 +4,9 @@ extends Node3D
 
 const ZONES := 110
 const ZAPS := 96
-const KINDS := {&"poison": 0.0, &"fire": 1.0, &"ward": 2.0, &"shadow": 3.0, &"trail": 5.0, &"vines": 6.0}
+const KINDS := {&"poison": 0.0, &"fire": 1.0, &"ward": 2.0, &"shadow": 3.0, &"trail": 5.0, &"vines": 6.0, &"fort": 7.0, &"whirl": 8.0}
 const BURST_KIND := {&"fire": 1.0, &"quake": 3.0, &"holy": 5.0, &"shadow": 6.0, &"frost": 4.0, &"winter": 4.0, &"claw": 0.0,
-		&"spirit": 8.0, &"thorns": 9.0, &"dragon": 1.0, &"sun": 5.0}
+		&"spirit": 8.0, &"thorns": 9.0, &"dragon": 1.0, &"sun": 5.0, &"smite": 5.0, &"beat": 10.0, &"applause": 10.0}
 const SPIKES := 260
 const SPIKE_SECONDS := 0.55
 

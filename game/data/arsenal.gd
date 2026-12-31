@@ -141,6 +141,48 @@ const LIST := {
 		"ranks": [{"bear_damage": 80.0}, {"bear_seconds": 10.0}, {"ult_cooldown": 41.0}, {"bear_damage": 120.0}],
 		"evo": {"bear_damage": 155.0, "bear_seconds": 12.0}, "evo_name": "Kadim Ayı", "evo_text": "Dev bir ayıya dönüşür, her kükreyişi sürüyü yerine çiviler"},
 
+	&"mace": {"kind": Kind.WEAPON, "hero": Hero.PALADIN, "name": "Işık Gürzü", "text": "Önünde yeri döver. Zırhın gürze ağırlık katar", "pair": &"armor",
+		"base": {"bolt_damage": 27.0, "bolt_interval": 1.0, "bolt_count": 1, "smash_reach": 1.9, "smash_radius": 2.1},
+		"ranks": [{"bolt_damage": 37.0}, {"smash_radius": 2.5}, {"bolt_damage": 48.0, "bolt_interval": 0.88}, {"bolt_count": 2, "bolt_damage": 54.0}],
+		"evo": {"bolt_damage": 62.0, "smash_radius": 2.8},
+		"evo_name": "Güneş Gürzü", "evo_text": "Her vuruştan üç yöne art arda ışık patlamaları yürür"},
+	&"discus": {"kind": Kind.SKILL, "hero": Hero.PALADIN, "name": "Dönen Kalkan", "text": "Düşmandan düşmana seker ve koluna döner, her isabeti sana kalkan verir",
+		"base": {"discus_damage": 48.0, "discus_bounces": 4, "discus_count": 1, "skill_cooldown": 6.5},
+		"ranks": [{"discus_damage": 74.0}, {"discus_bounces": 6}, {"discus_damage": 104.0, "skill_cooldown": 5.5}, {"discus_bounces": 8, "discus_damage": 135.0}],
+		"evo": {"discus_count": 3, "discus_damage": 150.0}, "evo_name": "Göklerin Kalkanı", "evo_text": "Üç kalkan birden fırlar ve sürünün içinde seker"},
+	&"fort": {"kind": Kind.ULT, "hero": Hero.PALADIN, "name": "Işık Kalesi", "text": "İçindeki dostlar yarım hasar alır, düşman mermileri söner, düşmanlar yanar",
+		"base": {"fort_damage": 24.0, "fort_radius": 5.5, "fort_seconds": 6.0, "ult_cooldown": 48.0},
+		"ranks": [{"fort_damage": 38.0}, {"fort_seconds": 7.5}, {"fort_radius": 6.5, "ult_cooldown": 40.0}, {"fort_damage": 60.0}],
+		"evo": {"fort_damage": 78.0, "fort_radius": 7.5}, "evo_name": "Göklerin Kalesi", "evo_text": "Kale dağılırken içindeki bütün ışık patlar"},
+
+	&"fists": {"kind": Kind.WEAPON, "hero": Hero.MONK, "name": "Demir Yumruk", "text": "Çok hızlı yumruklar, her dördüncüsü tam daire bir tekme", "pair": &"crit",
+		"base": {"bolt_damage": 12.0, "bolt_interval": 0.46, "bolt_count": 1, "blade_reach": 2.6, "blade_arc": 120.0, "lifesteal": 0.04},
+		"ranks": [{"bolt_damage": 16.0}, {"blade_reach": 3.1, "blade_arc": 150.0}, {"bolt_damage": 21.0, "bolt_interval": 0.4}, {"bolt_damage": 27.0, "blade_reach": 3.5, "lifesteal": 0.08}],
+		"evo": {"bolt_damage": 34.0, "blade_reach": 3.9, "blade_arc": 180.0},
+		"evo_name": "Ejder Yumruğu", "evo_text": "Her dördüncü vuruş ileriye bir ejder başı fırlatır"},
+	&"kick": {"kind": Kind.SKILL, "hero": Hero.MONK, "name": "Uçan Tekme", "text": "Yoldaki herkesi devirir, birkaç hakkı birikir",
+		"base": {"kick_damage": 42.0, "kick_width": 1.5, "charge_top": 2, "skill_cooldown": 4.5},
+		"ranks": [{"kick_damage": 66.0}, {"charge_top": 3}, {"kick_damage": 92.0, "skill_cooldown": 3.8}, {"kick_damage": 125.0, "kick_width": 1.9}],
+		"evo": {"kick_damage": 145.0}, "evo_name": "Kasırga Tekmesi", "evo_text": "İndiği yerde düşmanları içine çeken bir hortum kalır"},
+	&"wyrm": {"kind": Kind.ULT, "hero": Hero.MONK, "name": "Ruh Ejderi", "text": "Çevrende dönen bir ejder değdiği herkesi yakar",
+		"base": {"wyrm_damage": 24.0, "wyrm_seconds": 7.0, "ult_cooldown": 46.0},
+		"ranks": [{"wyrm_damage": 36.0}, {"wyrm_seconds": 8.5}, {"ult_cooldown": 38.0}, {"wyrm_damage": 56.0}],
+		"evo": {"wyrm_damage": 66.0, "wyrm_seconds": 10.0}, "evo_name": "İkiz Ejder", "evo_text": "Karşılıklı iki ejder döner"},
+
+	&"notes": {"kind": Kind.WEAPON, "hero": Hero.BARD, "name": "Neşeli Notalar", "text": "Herkesi delip geçen notalar", "pair": &"wisdom",
+		"base": {"bolt_damage": 19.0, "bolt_interval": 0.82, "bolt_count": 2, "bolt_pierce": 1, "bolt_splash": 0.0},
+		"ranks": [{"bolt_damage": 26.0}, {"bolt_count": 3}, {"bolt_damage": 34.0, "bolt_pierce": 3}, {"bolt_count": 4, "bolt_interval": 0.72}],
+		"evo": {"bolt_damage": 44.0, "bolt_count": 5, "bolt_pierce": 5, "bolt_splash": 1.2},
+		"evo_name": "Efsane Ezgi", "evo_text": "Notalar altına döner, değdiği yerde çınlayıp patlar; nakarat çok daha geniş yayılır"},
+	&"resound": {"kind": Kind.SKILL, "hero": Hero.BARD, "name": "Yankı", "text": "Dışa yayılan ses halkası, sonra geri döner ve ikinci kez vurur",
+		"base": {"echo_damage": 42.0, "echo_radius": 7.0, "skill_cooldown": 7.0},
+		"ranks": [{"echo_damage": 66.0}, {"echo_radius": 8.5}, {"echo_damage": 92.0, "skill_cooldown": 6.0}, {"echo_damage": 128.0, "echo_radius": 9.5}],
+		"evo": {"echo_damage": 140.0, "echo_radius": 11.0}, "evo_name": "Sonsuz Yankı", "evo_text": "Üç halka art arda yayılır ve döner"},
+	&"finale": {"kind": Kind.ULT, "hero": Hero.BARD, "name": "Büyük Final", "text": "Çevrendeki sürü dans etmekten başka bir şey yapamaz, dostların iyileşir",
+		"base": {"finale_damage": 32.0, "finale_radius": 8.0, "finale_seconds": 4.0, "ult_cooldown": 50.0},
+		"ranks": [{"finale_damage": 48.0}, {"finale_seconds": 5.0}, {"ult_cooldown": 41.0}, {"finale_damage": 74.0, "finale_radius": 9.5}],
+		"evo": {"finale_damage": 94.0, "finale_seconds": 6.0}, "evo_name": "Alkış Tufanı", "evo_text": "Her vuruşta sürünün içinde havai fişekler patlar"},
+
 	# --- weapons for everyone ------------------------------------------------------------------
 	&"axes": {"kind": Kind.WEAPON, "name": "Dönen Baltalar", "text": "Çevrende dönen baltalar", "pair": &"speed",
 		"base": {"damage": 16.0, "count": 2, "reach": 2.7, "size": 0.8, "spin": 3.2},
@@ -297,9 +339,9 @@ const LIST := {
 	&"gold": {"kind": Kind.GIFT, "name": "Altın Kesesi", "text": "+25 altın"}}
 
 ## Which E, R and weapon each class starts with. Order = Hero ids.
-const HERO_WEAPON: Array[StringName] = [&"missiles", &"arrows", &"blade", &"orbs", &"knives", &"cleave", &"souls", &"chain", &"brambles"]
-const HERO_SKILL: Array[StringName] = [&"meteor", &"leap", &"charge", &"ward", &"step", &"slam", &"spear", &"totem", &"vines"]
-const HERO_ULT: Array[StringName] = [&"ice", &"rain", &"roar", &"miracle", &"dance", &"wrath", &"army", &"storm", &"bear"]
+const HERO_WEAPON: Array[StringName] = [&"missiles", &"arrows", &"blade", &"orbs", &"knives", &"cleave", &"souls", &"chain", &"brambles", &"mace", &"fists", &"notes"]
+const HERO_SKILL: Array[StringName] = [&"meteor", &"leap", &"charge", &"ward", &"step", &"slam", &"spear", &"totem", &"vines", &"discus", &"kick", &"resound"]
+const HERO_ULT: Array[StringName] = [&"ice", &"rain", &"roar", &"miracle", &"dance", &"wrath", &"army", &"storm", &"bear", &"fort", &"wyrm", &"finale"]
 const PASSIVES: Array[StringName] = [&"might", &"haste", &"count", &"area", &"lasting", &"crit", &"armor", &"max_hp", &"regen", &"pickup", &"speed", &"wisdom"]
 const COMMON: Array[StringName] = [&"axes", &"lightning", &"aura", &"daggers", &"hammer", &"keg", &"frost", &"crossbow", &"flask", &"raven",
 		&"boomerang", &"bouncer", &"cavalry", &"breath", &"icearmor", &"crescent", &"trail", &"golem", &"bell", &"vortex", &"fairy"]
@@ -323,7 +365,11 @@ const LABELS := {
 	"spear_damage": ["Hasar", ""], "spear_count": ["Adet", ""], "army_damage": ["Hasar", ""], "army_count": ["Asker", ""], "army_seconds": ["Süre", " sn"],
 	"chain_jumps": ["Atlama", ""], "totem_damage": ["Hasar", ""], "totem_count": ["Totem", ""], "totem_seconds": ["Süre", " sn"],
 	"storm_damage": ["Hasar", ""], "storm_seconds": ["Süre", " sn"], "thorn_reach": ["Uzunluk", " diken"],
-	"vine_damage": ["Hasar", ""], "vine_radius": ["Alan", " m"], "vine_seconds": ["Süre", " sn"], "bear_damage": ["Hasar", ""], "bear_seconds": ["Süre", " sn"]}
+	"vine_damage": ["Hasar", ""], "vine_radius": ["Alan", " m"], "vine_seconds": ["Süre", " sn"], "bear_damage": ["Hasar", ""], "bear_seconds": ["Süre", " sn"],
+	"smash_radius": ["Alan", " m"], "smash_reach": ["Menzil", " m"], "discus_damage": ["Hasar", ""], "discus_bounces": ["Sekme", ""], "discus_count": ["Kalkan", ""],
+	"fort_damage": ["Hasar", ""], "fort_radius": ["Alan", " m"], "fort_seconds": ["Süre", " sn"],
+	"kick_damage": ["Hasar", ""], "kick_width": ["Genişlik", " m"], "charge_top": ["Hak", ""], "wyrm_damage": ["Hasar", ""], "wyrm_seconds": ["Süre", " sn"],
+	"echo_damage": ["Hasar", ""], "echo_radius": ["Alan", " m"], "finale_damage": ["Hasar", ""], "finale_radius": ["Alan", " m"], "finale_seconds": ["Süre", " sn"]}
 
 static var _stats := {}
 

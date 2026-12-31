@@ -5,7 +5,7 @@ extends SceneTree
 ## A mesh remembers the proportions of its skeleton in the meta "offsets".
 
 const GRUNTS := ["grunt", "runner", "brute", "bomber", "caster", "elite", "warlord", "king_bone", "king_sand", "king_ice", "king_dragon"]
-const HEROES := ["mage", "archer", "warrior", "priest", "rogue", "barbarian", "necromancer", "shaman", "druid", "commander"]
+const HEROES := ["mage", "archer", "warrior", "priest", "rogue", "barbarian", "necromancer", "shaman", "druid", "paladin", "monk", "bard", "commander"]
 
 
 func _initialize() -> void:

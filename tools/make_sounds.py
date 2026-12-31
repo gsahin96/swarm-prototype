@@ -96,6 +96,12 @@ def shoot_shaman(): return over((band(np.sign(np.sin(2 * np.pi * np.cumsum(140 +
 @fx
 def shoot_druid(): return over((band(noise(.2), 150, 1500) * decay(.2, 20), 0, 1), (clap(.06, 900, 4500, 60), .05, .5), (clap(.06, 800, 4000, 60), .1, .4), (sweep(150, 320, .16) * decay(.16, 16), 0, .5))
 @fx
+def shoot_paladin(): return over((sweep(170, 48, .3, .5) * decay(.3, 12), 0, 1), (band(noise(.3), 120, 1400) * decay(.3, 16), 0, .7), (ring([740, 1110, 1480], .3, 11), .02, .22))
+@fx
+def shoot_monk(): return over((band(noise(.1), 900, 6000) * np.sin(np.linspace(0, np.pi, int(SR * .1))) ** 2, 0, .7), (sweep(240, 95, .09) * decay(.09, 34), .035, .8), (clap(.05, 600, 3000, 80), .04, .4))
+@fx
+def shoot_bard(): return over((pluck(hz("A4"), .4, .8, 6), 0, .7), (pluck(hz("E5"), .35, .8, 7), .03, .5), (pluck(hz("C#5"), .3, .7, 8), .06, .4))
+@fx
 def cast(): return room(sweep(180, 720, .4, .7) * decay(.4, 7) * .6 + band(noise(.4), 700, 5000) * np.linspace(0, 1, int(SR * .4)) * decay(.4, 6) * .8, .5, .3)
 @fx
 def leap(): return band(noise(.32), 400, 3600) * np.sin(np.linspace(0, np.pi, int(SR * .32))) ** 1.5 + sweep(160, 420, .32) * decay(.32, 10) * .3

@@ -30,7 +30,7 @@ func _initialize() -> void:
 	var x := -wide * 0.5
 	for id in names:
 		x += _room(id) * 0.5
-		if id in ["mage", "archer", "warrior", "priest", "rogue", "barbarian", "necromancer", "shaman", "druid", "bear"]:
+		if id == "bear" or id in CharacterRig.HEROES:
 			_hero(id, x)
 		elif CharacterRig.TYPE_OF.has(id):
 			_monster(id, x)
@@ -82,7 +82,7 @@ func _monster(id: String, x: float) -> void:
 
 
 func _hero(id: String, x: float) -> void:
-	var no := ["mage", "archer", "warrior", "priest", "rogue", "barbarian", "necromancer", "shaman", "druid"].find(id) if id != "bear" else Hero.DRUID
+	var no := CharacterRig.HEROES.find(id) if id != "bear" else Hero.DRUID
 	for k in 3:
 		var sim := RunSim.new(3, [no])
 		var view := HeroView.new(no)

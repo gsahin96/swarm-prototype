@@ -12,7 +12,10 @@ const BARBARIAN := 5
 const NECROMANCER := 6
 const SHAMAN := 7
 const DRUID := 8
-const COUNT := 9
+const PALADIN := 9
+const MONK := 10
+const BARD := 11
+const COUNT := 12
 
 static var _all: Array[Hero] = []
 
@@ -20,7 +23,7 @@ static var _all: Array[Hero] = []
 static func of(id: int) -> Hero:
 	if _all.is_empty():
 		_all = [MageHero.new(), ArcherHero.new(), WarriorHero.new(), PriestHero.new(), RogueHero.new(),
-				BarbarianHero.new(), NecromancerHero.new(), ShamanHero.new(), DruidHero.new()]
+				BarbarianHero.new(), NecromancerHero.new(), ShamanHero.new(), DruidHero.new(), PaladinHero.new(), MonkHero.new(), BardHero.new()]
 	return _all[id]
 
 

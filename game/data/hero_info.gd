@@ -3,7 +3,7 @@ extends RefCounted
 ## What the player reads about each class. Order = Hero ids.
 
 ## Names for the command line, in the same order.
-const KEYS: Array[String] = ["mage", "archer", "warrior", "priest", "rogue", "barbarian", "necromancer", "shaman", "druid"]
+const KEYS: Array[String] = ["mage", "archer", "warrior", "priest", "rogue", "barbarian", "necromancer", "shaman", "druid", "paladin", "monk", "bard"]
 
 
 static var LIST: Array[Dictionary] = [
@@ -78,4 +78,28 @@ static var LIST: Array[Dictionary] = [
 		"ultimate": "Ayı Biçimi: kalın postlu bir ayıya dönüşür, pençeyle savurur",
 		"keys": "E fareye Sarmaşık   ·   R Ayı Biçimi",
 		"unlocked": "Ayı Biçimi açıldı: R ile ayıya dönüş",
-		"tone": Color(0.72, 0.86, 0.26), "special": Color(1.0, 0.7, 0.3)}]
+		"tone": Color(0.72, 0.86, 0.26), "special": Color(1.0, 0.7, 0.3)},
+	{"name": "Paladin", "role": "Kale gibi durur, dostlarını kalkanıyla korur", "shot": "Gürz",
+		"weapon": "Yeri döven ışık gürzü",
+		"passive": "Kutsal Yemin: her zırh puanı hasarını %%%d artırır, yeterince vurunca sana ve yakındaki dostlara kalkan verir" % roundi(PaladinHero.ARMOR_POWER * 100.0),
+		"skill": "Dönen Kalkan: düşmandan düşmana seker, koluna döner, her isabeti sana kalkan verir",
+		"ultimate": "Işık Kalesi: içindeki dostlar yarım hasar alır, düşman mermileri kenarında söner",
+		"keys": "E Dönen Kalkan   ·   R Işık Kalesi",
+		"unlocked": "Işık Kalesi açıldı: R ile herkesi içine al",
+		"tone": Color(1.0, 0.8, 0.28), "special": Color(1.0, 0.95, 0.7)},
+	{"name": "Keşiş", "role": "Yakın dövüş, sürünün içinden uçarak geçer", "shot": "Yumruk",
+		"weapon": "Hızlı yumruklar, dördüncüsü döner tekme",
+		"passive": "İç Güç: her uçan tekmeden sonra kısa süre daha hızlı ve sert vurur",
+		"skill": "Uçan Tekme: fareye uçar, yoldakileri devirir; birkaç hakkı birikir",
+		"ultimate": "Ruh Ejderi: çevrende dönen ejder değdiğini yakar",
+		"keys": "E Uçan Tekme (birikir)   ·   R Ruh Ejderi",
+		"unlocked": "Ruh Ejderi açıldı: R ile ejderi çağır",
+		"tone": Color(1.0, 0.5, 0.16), "special": Color(0.3, 1.0, 0.85)},
+	{"name": "Ozan", "role": "Dostlarını coşturur, sürüyü dans ettirir", "shot": "Nota",
+		"weapon": "Herkesi delip geçen notalar",
+		"passive": "Nakarat: her dördüncü ezgi çevrende patlar, sana ve dostlarına kısa süre hız ve tempo verir",
+		"skill": "Yankı: dışa yayılan ses halkası, sonra geri dönüp ikinci kez vurur",
+		"ultimate": "Büyük Final: çevrendeki sürü dans eder, dostların her vuruşta iyileşir",
+		"keys": "E Yankı   ·   R Büyük Final",
+		"unlocked": "Büyük Final açıldı: R ile sürüyü dans ettir",
+		"tone": Color(1.0, 0.42, 0.68), "special": Color(1.0, 0.85, 0.35)}]

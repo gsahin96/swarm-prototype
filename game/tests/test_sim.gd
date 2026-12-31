@@ -742,6 +742,10 @@ func test_snapshot_of_the_druid() -> void:
 	copies([Hero.DRUID, Hero.ARCHER, Hero.MAGE])
 
 
+func test_snapshot_of_paladin_monk_and_bard() -> void:
+	copies([Hero.PALADIN, Hero.MONK, Hero.BARD])
+
+
 func copies(heroes: Array[int]) -> void:
 	var a := RunSim.new(77, heroes)
 	var bots: Array[Bot] = [Bot.new(1), Bot.new(2), Bot.new(3)]
@@ -1215,6 +1219,151 @@ func test_rogue() -> void:
 		s.bolts.tick(RunSim.TICK, s.horde, s.players)
 		back = back or (s.bolts.count > 0 and s.bolts.returning[0] == 2)
 	check(back and s.bolts.count == 0, "moon blades come back to his hand")
+
+
+func test_paladin() -> void:
+	var s := RunSim.new(7, [Hero.PALADIN, Hero.MAGE])
+	hush(s)
+	var p := s.players[0]
+	var friend := s.players[1]
+	p.regen = 0.0
+	friend.regen = 0.0
+	friend.pos = Vector2(-3, 0)
+	p.facing = PI / 2
+	p.crit = 0.0
+	var foe := s.horde.spawn(EnemyTypes.BRUTE, Vector2(2, 0), 1e6)
+	s.horde._build_grid()
+	p.armor = 0.0
+	Hero.of(Hero.PALADIN).shoot(s, 0)
+	var light := 1e6 - s.horde.hp[foe]
+	p.armor = 10.0
+	Hero.of(Hero.PALADIN).shoot(s, 0)
+	check(light > 10.0 and absf((1e6 - s.horde.hp[foe] - light) / light - 1.4) < 0.01, "ten points of armour make the mace 40 % heavier")
+	p.oath = p.oath_needed
+	s.tick(idle(2))
+	check(p.shield > 10.0 and friend.shield > 10.0 and p.oath < 5.0, "a kept oath shields him and his friends")
+	p.armor = 0.0
+	friend.hp = 50.0
+	s.hurt_player(1, 8.0)
+	check(friend.hp == 50.0 and p.warded_friends == 8.0 and friend.warded.is_empty(), "and what that shield stops counts for him")
+	friend.shield_to(0.0, &"")
+	p.shield_to(0.0, &"")
+	for k in 6:
+		s.horde.spawn(EnemyTypes.BRUTE, Vector2(5 + k * 2.0, 0.5 * (k % 2)), 1e6)
+	var c := idle(2)
+	c[0].cast = true
+	c[0].aim = Vector2(10, 0)
+	s.tick(c)
+	var home := false
+	for k in 180:
+		s.tick(idle(2))
+		home = home or (s.bolts.count > 0 and s.bolts.returning[0] == 2)
+	check(s.horde.tally[Arsenal.index(&"discus")] > p.discus_damage * (p.discus_bounces + 0.9) and home and s.bolts.count == 0 and p.warded.size() + p.shield > 0.0, "the shield leaps from foe to foe, comes home and leaves him some protection")
+	p.level = PlayerState.ULT_LEVEL
+	c = idle(2)
+	c[0].ultimate = true
+	s.tick(c)
+	friend.pos = p.pos + Vector2(1, 0)
+	friend.shield_to(0.0, &"")
+	friend.hp = 60.0
+	s.hurt_player(1, 20.0)
+	check(absf(friend.hp - 50.0) < 0.001 and p.warded[&"fort"] == 10.0, "inside the fortress blows are half as hard")
+	s.shots.throw(p.pos + Vector2(0, 9), Vector2(0, -8), 10.0, 1)
+	for k in 120:
+		s.tick(idle(2))
+	check(s.shots.count == 0 and absf(friend.hp - 50.0) < 0.001, "and missiles go out at its edge")
+
+
+func test_monk() -> void:
+	var s := RunSim.new(7, [Hero.MONK])
+	hush(s)
+	var p := s.players[0]
+	p.crit = 0.0
+	p.regen = 0.0
+	p.facing = PI / 2
+	var ahead := s.horde.spawn(EnemyTypes.BRUTE, Vector2(1.6, 0), 1e6)
+	var behind := s.horde.spawn(EnemyTypes.BRUTE, Vector2(-1.6, 0), 1e6)
+	s.horde._build_grid()
+	for k in 3:
+		Hero.of(Hero.MONK).shoot(s, 0)
+	check(s.horde.hp[ahead] < 1e6 and s.horde.hp[behind] == 1e6, "his fists hit what is in front of him")
+	Hero.of(Hero.MONK).shoot(s, 0)
+	check(s.horde.hp[behind] < 1e6, "the fourth blow is a kick all the way round")
+	check(p.charge_top == 2, "two flying kicks to begin with")
+	p.charges = 2
+	p.skill_wait = 0.0
+	var c := idle()
+	c[0].cast = true
+	c[0].aim = Vector2(30, 0)
+	var from := p.pos
+	s.tick(c)
+	check(p.charges == 1 and p.skill_wait > 0.0 and Hero.of(Hero.MONK).passive_on(p), "a kick costs one of them and focuses him")
+	for k in 20:
+		s.tick(c)
+	check(p.casts == 2 and p.charges == 0, "the next one follows at once")
+	for k in 60:
+		s.tick(c)
+	check(p.casts == 2 and p.pos.x - from.x > 11.0 and p.pos.x - from.x < 15.0, "two kicks carry him %.1f m, then he has to wait" % (p.pos.x - from.x))
+	for k in int(p.skill_cooldown * 60.0) * 3:
+		s.tick(idle())
+	check(p.charges == 2 and p.skill_wait == 0.0, "until both are back")
+	p.level = PlayerState.ULT_LEVEL
+	p.bolt_wait = 1e6
+	for k in 12:
+		s.horde.spawn(EnemyTypes.BRUTE, p.pos + Exact.from_angle(k * TAU / 12.0) * 4.5, 1e6)
+	c = idle()
+	c[0].ultimate = true
+	s.tick(c)
+	for k in 180:
+		p.bolt_wait = 1e6
+		s.tick(idle())
+	check(s.horde.tally[Arsenal.index(&"wyrm")] > p.wyrm_damage * 40.0, "the dragon burns whoever it touches (%d)" % s.horde.tally[Arsenal.index(&"wyrm")])
+
+
+func test_bard() -> void:
+	var s := RunSim.new(7, [Hero.BARD, Hero.WARRIOR])
+	hush(s)
+	var p := s.players[0]
+	var friend := s.players[1]
+	p.crit = 0.0
+	p.regen = 0.0
+	friend.regen = 0.0
+	friend.pos = Vector2(-3, 0)
+	friend.bolt_wait = 1e6
+	var calm := friend.haste
+	for k in BardHero.CHORUS:
+		Hero.of(Hero.BARD).shoot(s, 0)
+	s.tick(idle(2))
+	check(p.tune_left > 1.0 and friend.haste > calm + 0.1, "the chorus quickens him and his friends")
+	for k in 60 * 4:
+		friend.bolt_wait = 1e6
+		p.bolt_wait = 1e6
+		s.tick(idle(2))
+	check(absf(friend.haste - calm) < 0.001, "for a while")
+	var foe := s.horde.spawn(EnemyTypes.BRUTE, Vector2(4, 0), 1e6)
+	var far := s.horde.spawn(EnemyTypes.BRUTE, Vector2(0, 14), 1e6)
+	var c := idle(2)
+	c[0].cast = true
+	s.tick(c)
+	var turned := false
+	for k in 90:
+		friend.bolt_wait = 1e6
+		p.bolt_wait = 1e6
+		s.tick(idle(2))
+		turned = turned or (not s.echoes.is_empty() and s.echoes[0]["back"])
+	check(turned and s.echoes.is_empty() and absf(1e6 - s.horde.hp[foe] - 2.0 * p.echo_damage) < 0.01 and s.horde.hp[far] == 1e6, "the echo strikes on its way out and on its way back (%.1f)" % (1e6 - s.horde.hp[foe]))
+	p.level = PlayerState.ULT_LEVEL
+	friend.hp = 50.0
+	c = idle(2)
+	c[0].ultimate = true
+	s.tick(c)
+	var was := Vector2(s.horde.px[foe], s.horde.pz[foe])
+	for k in 60:
+		friend.bolt_wait = 1e6
+		p.bolt_wait = 1e6
+		s.tick(idle(2))
+	var danced := s.horde.buffers[EnemyTypes.BRUTE][14] == -2.0
+	check(danced and was.distance_to(Vector2(s.horde.px[foe], s.horde.pz[foe])) < 0.5 and friend.hp > 51.0 and p.healed_friends > 1.0, "during the finale they dance where they stand, and friends are healed")
 
 
 ## Nobody starts over because of a new version: a save of 0.10.1 is read, upgrades are kept by name, a broken file is replaced.
