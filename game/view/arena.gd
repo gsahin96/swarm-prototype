@@ -60,6 +60,7 @@ var env := Environment.new()
 var sun := DirectionalLight3D.new()
 var life: Wildlife
 var fires: Array[OmniLight3D] = []
+var strewn: Array[MultiMesh] = []           ## grass, bones, flowers: what lies about
 var pool: ShaderMaterial                    ## light on the water of the oasis, on the ice of the pond
 var storm := 0.0                            ## 0 a quiet day, 1 the king is here
 var dawn := 0.0                             ## 1 he has fallen
@@ -192,14 +193,15 @@ func growth(at: Vector2) -> float:
 
 
 ## Many copies of one sculpted model.
-func _many(id: String, places: Array[Transform3D], material: Material, shadow := true) -> void:
+func _many(id: String, places: Array[Transform3D], material: Material, shadow := true) -> MultiMesh:
 	if places.is_empty():
-		return
+		return null
 	var mm := Models.crowd(self, CharacterRig.model(id), places.size(), material, shadow)
 	mm.custom_aabb = AABB(Vector3(-90, -2, -90), Vector3(180, 24, 180))
 	for i in places.size():
 		mm.set_instance_transform(i, places[i])
 	mm.visible_instance_count = places.size()
+	return mm
 
 
 func _wall() -> void:
@@ -296,7 +298,9 @@ func _strew(sim: RunSim) -> void:
 		var plant := map == Maps.COURT and k != 2 or map != Maps.KEEP and k == 0 and map != Maps.VAULT
 		var paint := Models.painted(0.0, 0.35 if plant else 0.0)
 		paint.set_shader_parameter("rim", 0.0)
-		_many("decor_%s_%d" % [NAMES[map], k], sets[k], paint, false)
+		var made := _many("decor_%s_%d" % [NAMES[map], k], sets[k], paint, false)
+		if made:
+			strewn.append(made)
 
 
 ## Dust, snow or embers drifting through the picture.
@@ -389,6 +393,7 @@ func furnish(sim: RunSim) -> void:
 				var gem := PrismMesh.new()
 				gem.size = Vector3(0.9, 1.9, 0.9)
 				Models.place(self, gem, glow, at + Vector3(0, 3.2, 0), false)
+	Quality.arena(self)
 	if map == Maps.KEEP:
 		var mat := Models.shader("lava")
 		lava = Models.place(self, Models.flat(2.0), mat, Vector3(0, 0.12, 0), false)

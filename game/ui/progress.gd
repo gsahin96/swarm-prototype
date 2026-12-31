@@ -58,6 +58,7 @@ static var total_kills := 0
 static var best_time := 0.0
 static var volume := 0.7
 static var music := 0.5
+static var rich := true             ## pictures with everything, or light ones for a weak graphics card (Quality)
 static var keep := true             ## bots leave no trace
 static var all_open := false         ## started with "open": every hero can be tried, nothing is saved differently
 
@@ -84,6 +85,7 @@ static func load_all() -> void:
 	best_time = float(f.get_value("run", "best_time", 0.0))
 	volume = clampf(float(f.get_value("sound", "volume", 0.7)), 0.0, 1.0)
 	music = clampf(float(f.get_value("sound", "music", 0.5)), 0.0, 1.0)
+	rich = bool(f.get_value("picture", "rich", true))
 
 
 ## Ranks by name. Up to 0.10.1 there was only a plain list in the order of that time; it is still written for those versions.
@@ -108,6 +110,7 @@ static func save_all() -> void:
 				"best": best, "winners": winners, "total_kills": total_kills, "best_time": best_time}[key])
 	f.set_value("sound", "volume", volume)
 	f.set_value("sound", "music", music)
+	f.set_value("picture", "rich", rich)
 	# Written aside first: a crash or a power cut in between must not cost anybody their progress.
 	if f.save(path + ".new") != OK:
 		return

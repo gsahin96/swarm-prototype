@@ -381,18 +381,19 @@ func _social(r: Rect2) -> void:
 	var shown := 0
 	if beacon:
 		for found in beacon.rooms:
-			if y < r.end.y - 330:
+			if y < r.end.y - 366:
 				_friend_room(Rect2(x + 12, y, r.size.x - 24, 74), found, shown)
 				y += 80
 				shown += 1
 		for visitor in beacon.visitors:
-			if y < r.end.y - 330 and not beacon.rooms.any(func(o: Dictionary) -> bool: return o["name"] == visitor["name"]):
+			if y < r.end.y - 366 and not beacon.rooms.any(func(o: Dictionary) -> bool: return o["name"] == visitor["name"]):
 				_visitor(Rect2(x + 12, y, r.size.x - 24, 74), visitor, shown)
 				y += 80
 				shown += 1
 	if shown == 0:
 		tell(Vector2(x + 24, y + 18), r.size.x - 48, "Oyunu açık olan arkadaşların burada görünür, odalarına tek tıkla girersin. Aynı evde ya da aynı Tailscale, Radmin veya Hamachi ağında olmanız yeter.", 18, Look.DIM)
-	button(&"codes", Rect2(x + 24, r.end.y - 214, r.size.x - 48, 48), "Kodla katıl ya da kod gönder", go.bind(Page.CODES), 19)
+	button(&"codes", Rect2(x + 24, r.end.y - 254, r.size.x - 48, 48), "Kodla katıl ya da kod gönder", go.bind(Page.CODES), 19)
+	_picture_switch(Rect2(x + 24, r.end.y - 184, r.size.x - 48, 32))
 	_slider(&"sound", Rect2(x + 24, r.end.y - 142, r.size.x - 48, 30), "Ses", Progress.volume)
 	_slider(&"music", Rect2(x + 24, r.end.y - 104, r.size.x - 48, 30), "Müzik", Progress.music)
 	say(Vector2(x + 24, r.end.y - 38), "Sürüm %s" % Wire.version(), 16, Look.DIM)
@@ -474,6 +475,28 @@ func _visitor(r: Rect2, visitor: Dictionary, i: int) -> void:
 	_badge(r, visitor["name"], Look.GREEN)
 	say(r.position + Vector2(70, 57), "Lobide", 17, Look.GREEN)
 	say(Vector2(r.end.x - 18, r.position.y + 45), "Çağrıldı" if asked else ("Çağır" if may else ""), 19, Look.GOLD if lit > 0.5 or asked else Look.TEXT, HORIZONTAL_ALIGNMENT_RIGHT, Look.bold())
+
+
+## Two halves, the chosen one lit. Takes effect at once, the arena with the next run.
+func _picture_switch(r: Rect2) -> void:
+	var lit := area(&"picture", r, _swap_picture)
+	say(r.position + Vector2(0, 22), "Görüntü", 18, Look.DIM)
+	var half := Vector2((r.size.x - 82) * 0.5, r.size.y)
+	for i in 2:
+		var box := Rect2(r.position + Vector2(76 + i * half.x, 0), half)
+		var mine := (i == 0) == Progress.rich
+		draw_rect(box, Color(0.16, 0.13, 0.05, 0.9) if mine else Color(0.05, 0.06, 0.07, 0.9))
+		draw_rect(box, Look.GOLD if mine else LINE.lerp(Look.GOLD, lit * 0.6), false, 1.5)
+		say(box.get_center() + Vector2(0, 6), ["Zengin", "Hafif"][i], 17, Look.TEXT if mine else Look.DIM, HORIZONTAL_ALIGNMENT_CENTER, Look.bold())
+
+
+func _swap_picture() -> void:
+	Progress.rich = not Progress.rich
+	Progress.save_all()
+	Quality.apply(get_viewport())
+	if demo:
+		demo.queue_free()
+		demo = null
 
 
 func _slider(id: StringName, r: Rect2, words: String, value: float) -> void:

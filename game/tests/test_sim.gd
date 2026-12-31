@@ -1390,6 +1390,13 @@ func test_saves_outlive_versions() -> void:
 	Progress.load_all()
 	check(Progress.gold == 156 and Progress.perks.slice(0, 5) == [1, 2, 1, 1, 1] and Progress.perks[7] == 5 and Progress.maps == 2 and Progress.opened == 1, "a save of 0.10.1 is read as it was")
 	check(Progress.hero_open(Hero.WARRIOR) and Progress.hero_open(Hero.PRIEST) and Progress.total_kills == 57936, "heroes and objectives included")
+	check(Progress.rich, "who never chose gets the rich pictures")
+	Progress.rich = false
+	Progress.save_all()
+	Progress.rich = true
+	Progress.load_all()
+	check(not Progress.rich, "and the choice of light ones is kept")
+	Progress.rich = true
 	Progress.save_all()
 	var f := ConfigFile.new()
 	f.load(Progress.path)

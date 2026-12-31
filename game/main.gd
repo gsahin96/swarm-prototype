@@ -11,6 +11,7 @@ extends Node3D
 ##                              slow           print every frame over 20 ms
 ##                              boss=<level>   start right before the boss, at this level
 ##                              open           every hero can be chosen, for trying them out
+##                              light          light pictures, as with the switch in the lobby
 ##                              level=<0-2>    difficulty
 ##                              map=<0-3>      see Maps
 ##                              gear=<id><rank>,...   learn these after skipping, e.g. gear=axes6,frost3
@@ -85,6 +86,9 @@ func _ready() -> void:
 	Progress.keep = not "bot" in args
 	Progress.load_all()
 	Progress.all_open = "open" in args
+	if "light" in args:
+		Progress.rich = false
+	Quality.apply(get_viewport())
 	if "level" in args:
 		Progress.level = clampi(int(args["level"]), 0, Difficulty.NAMES.size() - 1)
 	if "map" in args:
