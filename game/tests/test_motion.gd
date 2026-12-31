@@ -18,6 +18,7 @@ func _initialize() -> void:
 	archer_cycle()
 	warrior_blow()
 	mage_meteor()
+	monsters_can_be_drawn()
 	for hero in Hero.COUNT:
 		sane_poses(hero)
 	print("%d checks, %d failed" % [checks, failed])
@@ -112,6 +113,16 @@ func mage_meteor() -> void:
 			at_impact[0] = crystal)
 	check(raised[0] > 1.9, "the staff goes up for the meteor (%.2f m)" % raised[0])
 	check(at_impact[0] < raised[0] - 0.8, "and is down when it lands (%.2f m)" % at_impact[0])
+
+
+## Every monster of every map exists and carries what the horde shader needs: without it nothing is drawn, and nobody says so.
+func monsters_can_be_drawn() -> void:
+	for map in Maps.LIST.size():
+		var fine := true
+		for t in Horde.TYPES:
+			var mesh := CharacterRig.monster_mesh(t, map)
+			fine = fine and mesh != null and (mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_CUSTOM0) != 0 and (mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_CUSTOM2) != 0 and mesh.has_meta("offsets")
+		check(fine, "all monsters of %s can be drawn" % Maps.LIST[map]["name"])
 
 
 func sane_poses(hero: int) -> void:

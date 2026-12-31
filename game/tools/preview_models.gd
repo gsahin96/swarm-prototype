@@ -6,6 +6,9 @@ extends SceneTree
 var stage := Node3D.new()
 
 
+var where := 0                      ## the common monsters dress as on this map
+
+
 func _initialize() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
@@ -16,6 +19,7 @@ func _initialize() -> void:
 	for a in args.slice(1):
 		if a.begins_with("map="):
 			map = int(a.trim_prefix("map="))
+			where = map
 		elif not a in ["near", "small"]:
 			names.append(a)
 	root.size = Vector2i(1600, 1000)
@@ -71,7 +75,7 @@ func _room(id: String) -> float:
 
 func _monster(id: String, x: float) -> void:
 	var t: int = CharacterRig.TYPE_OF[id]
-	var map := maxi(["king_bone", "king_sand", "king_ice", "king_dragon"].find(id), 0)
+	var map := CharacterRig.KINGS.find(id) if t == EnemyTypes.BOSS else where
 	var mm := Multi.make(stage, CharacterRig.monster_mesh(t, map), 3, true, true, "horde", true)
 	var mat: ShaderMaterial = mm.get_meta("material")
 	mat.set_shader_parameter("bone_tex", CharacterRig.bake_monster_clips(t, map))

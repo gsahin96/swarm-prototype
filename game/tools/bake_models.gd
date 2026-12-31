@@ -52,7 +52,7 @@ static func read(path: String, id: String) -> ArrayMesh:
 	out[Mesh.ARRAY_NORMAL] = n
 	out[Mesh.ARRAY_INDEX] = idx
 	var fmt := 0
-	if id in GRUNTS:
+	if id in GRUNTS or id.get_slice("_", 0) in GRUNTS:       # grunt, grunt_desert...
 		# The horde shader does its own skinning: bones, weights and colour travel as custom data.
 		var ids := PackedFloat32Array()
 		ids.resize(points * 4)

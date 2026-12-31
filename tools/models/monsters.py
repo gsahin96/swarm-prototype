@@ -261,11 +261,10 @@ def runner():
     return m.finish()
 
 
-def brute():
-    m = Model("brute", rig(hip=0.78, spine=0.2, chest=0.3, head=0.18, shoulder=0.4, lift=0.12, upper=0.36, fore=0.35, leg=0.17, thigh=0.35, shin=0.31, lean=0.17))
-    skin, pale = col("98503f"), col("c08e68")
+def brute(name="brute", skin=col("98503f"), pale=col("c08e68"), pants=col("4a3226"), metal=IRON, ivory=col("f0e4c4"), eyes=col("ffd23a"), horns=None, club=None, more=None):
+    """The big ones. `horns` and `club` may draw their own: horns(m, head), club(m, hand)."""
+    m = Model(name, rig(hip=0.78, spine=0.2, chest=0.3, head=0.18, shoulder=0.4, lift=0.12, upper=0.36, fore=0.35, leg=0.17, thigh=0.35, shin=0.31, lean=0.17))
     c, s, h, hd = m.at[CHEST], m.at[SPINE], m.at[HIPS], m.at[HEAD]
-    pants = col("4a3226")
     extra = [ball(c + (0, 0.1, -0.13), (0.36, 0.24, 0.24), CHEST, dark(skin, 0.18)), ball(s + (0, 0.03, 0.1), (0.29, 0.25, 0.23), SPINE, pale),
              ball(c + (0.15, 0.04, 0.14), (0.17, 0.13, 0.11), CHEST, skin), ball(c + (-0.15, 0.04, 0.14), (0.17, 0.13, 0.11), CHEST, skin)]
     for side, a, f, hand, *_ in SIDES:
@@ -275,37 +274,48 @@ def brute():
     # Small head low between the shoulders, tusks and horns.
     face = [ball(hd + (0, 0.13, 0.03), (0.17, 0.16, 0.17)), ball(hd + (0, 0.05, 0.13), (0.15, 0.09, 0.11)), cap(hd + (0.12, 0.17, 0.15), hd + (-0.12, 0.17, 0.15), 0.045), ball(hd + (0, 0.1, 0.21), 0.045)]
     m.blob(face, skin, HEAD, k=0.05, voxel=0.016, tris=230, cuts=[slab(hd + (0, 0.04, 0.25), (0.11, 0.014, 0.08), 0.01)], cut_color=dark(skin, 0.7))
-    ivory = col("f0e4c4")
-    m.both(horn([hd + (-0.12, 0.23, 0.02), hd + (-0.24, 0.28, 0.02), hd + (-0.3, 0.4, 0.05), hd + (-0.27, 0.52, 0.1)], 0.062, 7), ivory, HEAD, HEAD, angle=60)
+    if horns is None:
+        m.both(horn([hd + (-0.12, 0.23, 0.02), hd + (-0.24, 0.28, 0.02), hd + (-0.3, 0.4, 0.05), hd + (-0.27, 0.52, 0.1)], 0.062, 7), ivory, HEAD, HEAD, angle=60)
+    else:
+        horns(m, hd)
     m.both(horn([hd + (-0.075, 0.02, 0.22), hd + (-0.09, 0.09, 0.27), hd + (-0.085, 0.16, 0.28)], 0.03, 5), ivory, HEAD, HEAD, angle=60)
     for side in (-1, 1):
-        m.solid(move(lathe([(0, -0.02), (0.027, 0), (0, 0.02)], 6), hd + (0.065 * side, 0.125, 0.195)), col("ffd23a"), HEAD, glow=0.9)
+        m.solid(move(lathe([(0, -0.02), (0.027, 0), (0, 0.02)], 6), hd + (0.065 * side, 0.125, 0.195)), eyes, HEAD, glow=0.9)
     feet(m, skin, 0.115, 0.26, 60)
     fists(m, skin, 0.125, 70)
     flap(m, pants, 0, 0.27, 0.42, h[1] + 0.06, 0.38, 0.1, 4, 0.03)
     flap(m, pants, 0, -0.24, 0.5, h[1] + 0.06, 0.34, 0.12, 6, 0.03)
     m.solid(move(lathe([(0.3, -0.05), (0.325, 0), (0.3, 0.05)], 14, (1, 0.86)), h + (0, 0.07, 0.02)), dark(LEATHER, 0.2), HIPS)
-    m.solid(move(lathe([(0, -0.04), (0.09, -0.03), (0.09, 0.03), (0, 0.04)], 8), h + (0, 0.07, 0.31), ALONG_Z), IRON, HIPS)
+    m.solid(move(lathe([(0, -0.04), (0.09, -0.03), (0.09, 0.03), (0, 0.04)], 8), h + (0, 0.07, 0.31), ALONG_Z), metal, HIPS)
     for a, side in ((R_FORE, -1), (L_FORE, 1)):
-        m.solid(move(lathe([(0.135, -0.09), (0.15, -0.05), (0.15, 0.05), (0.135, 0.09)], 10), m.at[a] + (0, -0.23, 0.02)), IRON, a, angle=30)
-    # A tree of a club, with iron nails.
+        m.solid(move(lathe([(0.135, -0.09), (0.15, -0.05), (0.15, 0.05), (0.135, 0.09)], 10), m.at[a] + (0, -0.23, 0.02)), metal, a, angle=30)
     j = m.at[R_HAND]
+    if club is not None:
+        club(m, j)
+        if more:
+            more(m)
+        return m.finish(size=0.88)
+    # A tree of a club, with iron nails.
     m.solid(tube([j + (0, 0, -0.18), j + (0, 0, 0.2), j + (0, 0.02, 0.62), j + (0, 0.03, 0.95), j + (0, 0.03, 1.1)], [0.055, 0.065, 0.13, 0.19, 0.13], 9), lambda v: np.outer(0.85 + 0.25 * np.sin(np.arctan2(v[:, 0] - j[0], v[:, 1] - j[1]) * 4), WOOD), R_HAND, angle=50)
     m.solid(move(lathe([(0.165, -0.04), (0.18, 0), (0.17, 0.04)], 10), j + (0, 0.02, 0.62), ALONG_Z), IRON, R_HAND)
     for n in range(7):
         a = n * 2.4
         r = turn(0, 0, math.degrees(a))
         m.solid(move(horn([(0, 0.15, 0), (0, 0.23, 0), (0, 0.29, 0)], 0.032, 4), j + (0, 0.03, 0.72 + 0.045 * n), r), light(IRON, 0.35), R_HAND)
+    if more:
+        more(m)
     return m.finish(size=0.88)
 
 
-def bomber():
-    m = Model("bomber", rig(hip=0.64, spine=0.14, chest=0.21, head=0.21, shoulder=0.25, lift=0.1, upper=0.25, fore=0.24, leg=0.13, thigh=0.27, shin=0.25, lean=0.09))
-    skin = col("93a83a")
-    goblin_parts(m, skin, col("c26a1e"), col("5a3a26"), 0.36, 620)
+def bomber(name="bomber", skin=col("93a83a"), vest=col("c26a1e"), pants=col("5a3a26"), head=None, more=None):
+    m = Model(name, rig(hip=0.64, spine=0.14, chest=0.21, head=0.21, shoulder=0.25, lift=0.1, upper=0.25, fore=0.24, leg=0.13, thigh=0.27, shin=0.25, lean=0.09))
+    goblin_parts(m, skin, vest, pants, 0.36, 620)
     c, hd = m.at[CHEST], m.at[HEAD]
     # Leather cap and goggles.
-    m.solid(move(lathe([(0.25, -0.02), (0.245, 0.06), (0.19, 0.15), (0, 0.21)], 12, (1, 0.9)), hd + (0, 0.17, -0.02), turn(-8)), LEATHER, HEAD, angle=60)
+    if head is None:
+        m.solid(move(lathe([(0.25, -0.02), (0.245, 0.06), (0.19, 0.15), (0, 0.21)], 12, (1, 0.9)), hd + (0, 0.17, -0.02), turn(-8)), LEATHER, HEAD, angle=60)
+    else:
+        head(m, hd)
     for side in (-1, 1):
         m.solid(move(lathe([(0.0, 0.03), (0.055, 0.03), (0.075, 0.0), (0.07, -0.04)], 9), hd + (0.085 * side, 0.2, 0.2), turn(80, 14 * side)), lambda v: np.tile(GOLD, (len(v), 1)), HEAD)
         m.solid(move(lathe([(0, 0.0), (0.05, 0.0), (0.05, -0.02)], 8), hd + (0.09 * side, 0.207, 0.24), turn(80, 14 * side)), col("ffb030"), HEAD, glow=0.8)
@@ -323,12 +333,13 @@ def bomber():
     j = m.at[R_HAND]
     m.solid(tube([j + (0, 0, -0.1), j + (0, 0, 0.3)], 0.024, 5), WOOD, R_HAND)
     m.solid(move(lathe([(0, -0.08), (0.06, 0), (0, 0.14)], 6), j + (0, 0, 0.36), ALONG_Z), col("ff8a20"), R_HAND, glow=1.0)
+    if more:
+        more(m)
     return m.finish()
 
 
-def caster():
-    m = Model("caster", rig(hip=0.95, spine=0.16, chest=0.26, head=0.24, shoulder=0.25, upper=0.27, fore=0.25, thigh=0.44, shin=0.39, lean=0.06))
-    cloth, trim, inner = col("6a2a9c"), col("e0a83c"), col("2c1240")
+def caster(name="caster", cloth=col("6a2a9c"), trim=col("e0a83c"), inner=col("2c1240"), eyes=col("ff4af0"), hands=col("cfc7b0"), more=None):
+    m = Model(name, rig(hip=0.95, spine=0.16, chest=0.26, head=0.24, shoulder=0.25, upper=0.27, fore=0.25, thigh=0.44, shin=0.39, lean=0.06))
     c, h, hd = m.at[CHEST], m.at[HIPS], m.at[HEAD]
     p = [ball(c + (0, 0.04, 0), (0.23, 0.22, 0.15), CHEST), ball(m.at[SPINE] + (0, 0.02, 0), (0.17, 0.2, 0.13), SPINE), ball(h, (0.19, 0.14, 0.15), HIPS)]
     for side, a, f, hand, *_ in SIDES:
@@ -342,10 +353,10 @@ def caster():
     m.blob(hood, light(cloth, 0.08), HEAD, k=0.08, voxel=0.017, tris=330, cuts=[ball(hd + (0, 0.13, 0.18), (0.145, 0.175, 0.16))], cut_k=0.02, cut_color=trim)
     m.solid(move(lathe([(0, -0.14), (0.14, -0.05), (0.14, 0.05), (0, 0.14)], 8, (1, 0.7)), hd + (0, 0.13, 0.06)), inner, HEAD, ao=False)
     for side in (-1, 1):
-        m.solid(move(blade([(-0.045, 0, 0), (0, 0.004, 0), (0.045, 0.012, 0)], [0.01, 0.024, 0.008], None, 0.02, (0, 0, 1)), hd + (0.06 * side, 0.15, 0.155), None, (side, 1, 1)), col("ff4af0"), HEAD, glow=1.0)
+        m.solid(move(blade([(-0.045, 0, 0), (0, 0.004, 0), (0.045, 0.012, 0)], [0.01, 0.024, 0.008], None, 0.02, (0, 0, 1)), hd + (0.06 * side, 0.15, 0.155), None, (side, 1, 1)), eyes, HEAD, glow=1.0)
     m.solid(sheet(cloak(0.5, 0.62, c[1] + 0.17, 0.34, -0.15, -0.38, rows=6, cols=7, folds=3, ragged=0.16), 0.025), dark(cloth, 0.3), CHEST, angle=60, weights=cape_weights(m))
     m.solid(move(lathe([(0.3, -0.07), (0.27, 0.03), (0.17, 0.09)], 14, (1, 0.8)), c + (0, 0.16, -0.01)), trim, CHEST, angle=60)
-    fists(m, col("cfc7b0"), 0.06, 40, False)
+    fists(m, hands, 0.06, 40, False)
     # Crooked staff with a caged star.
     staff(m, R_HAND, -0.62, 0.86, 0.032, col("4a3440"), 0.012)
     j = m.at[R_HAND] + (0, 0, 1.02)
@@ -353,6 +364,8 @@ def caster():
     for n in range(4):
         r = turn(0, 0, n * 90 + 45)
         m.solid(move(horn([(0, 0.03, -0.18), (0, 0.15, -0.08), (0, 0.17, 0.06), (0, 0.07, 0.2)], 0.028, 5), j, r), trim, R_HAND, angle=60)
+    if more:
+        more(m)
     return m.finish()
 
 
