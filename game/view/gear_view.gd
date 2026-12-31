@@ -1,0 +1,410 @@
+class_name GearView
+extends Node3D
+## The weapons every class can carry: axes, hammers, kegs, flasks, birds, halos, lightning, and ground effects.
+
+const ZONES := 110
+const ZAPS := 96
+const KINDS := {&"poison": 0.0, &"fire": 1.0, &"ward": 2.0, &"shadow": 3.0, &"trail": 5.0, &"vines": 6.0}
+const BURST_KIND := {&"fire": 1.0, &"quake": 3.0, &"holy": 5.0, &"shadow": 6.0, &"frost": 4.0, &"winter": 4.0, &"claw": 0.0,
+		&"spirit": 8.0, &"thorns": 9.0, &"dragon": 1.0, &"sun": 5.0}
+const BLASTS := 14
+const SPIKES := 260
+const SPIKE_SECONDS := 0.55
+
+var axes: MultiMesh
+var red_axes: MultiMesh
+var hammers: MultiMesh
+var big_hammers: MultiMesh
+var kegs: MultiMesh
+var flasks: MultiMesh
+var birds: MultiMesh
+var eagles: MultiMesh
+var zaps: MultiMesh
+var zap_at := 0
+var zones: Array[Dictionary] = []       ## node, id
+var halos: Array[MeshInstance3D] = []
+var blasts: Array[GPUParticles3D] = []
+var blast_at := 0
+var pillars: Array[MeshInstance3D] = []
+var pillar_left := PackedFloat32Array()
+var golems: MultiMesh
+var fairies: MultiMesh
+var riders: MultiMesh
+var cones: Array[MeshInstance3D] = []
+var ice: Array[MeshInstance3D] = []         ## a shell while the ice armour is up
+var shields: Array[MeshInstance3D] = []
+var auras: Array[MeshInstance3D] = []       ## a boon of the commander
+var bones: MultiMesh
+var totems: MultiMesh
+var spikes: MultiMesh
+var spike_at := 0
+var spike_born := PackedFloat32Array()
+var spike_place: Array[Transform3D] = []
+var bell: MeshInstance3D
+var bell_left := 0.0
+
+
+func _ready() -> void:
+	var paint := Models.painted()
+	var hot := Models.painted(0.3, 0.0, Color(1.0, 0.5, 0.42), Color(0.95, 0.25, 0.1))
+	var golden := Models.painted(0.4)
+	var ghost := StandardMaterial3D.new()
+	ghost.albedo_color = Color(0.3, 1.0, 0.9, 0.75)
+	ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ghost.emission_enabled = true
+	ghost.emission = Color(0.2, 0.9, 0.85)
+	ghost.emission_energy_multiplier = 2.0
+	axes = Models.crowd(self, Models.axe(), 60, paint)
+	red_axes = Models.crowd(self, Models.axe(), 80, hot)
+	hammers = Models.crowd(self, Models.hammer(), 60, Models.painted(0.35))
+	big_hammers = Models.crowd(self, Models.hammer(), 80, golden)
+	kegs = Models.crowd(self, Models.keg(), 80, paint)
+	flasks = Models.crowd(self, Models.flask(), 60, Models.painted(0.2))
+	birds = Models.crowd(self, Models.bird(), 80, paint)
+	eagles = Models.crowd(self, Models.bird(), 80, ghost, false)
+	golems = Models.crowd(self, Models.golem(), 10, paint)
+	fairies = Models.crowd(self, Models.fairy(Color(0.5, 1.0, 0.6)), 10, Models.painted(0.8), false)
+	riders = Models.crowd(self, Models.rider(), 60, ghost, false)
+	var risen := Models.painted(0.1, 0.0, Color(0.86, 1.0, 0.92), Color(0.05, 0.42, 0.26))      # green, so nobody takes them for enemies
+	bones = Models.crowd(self, Models.soldier(), 100, risen)
+	totems = Models.crowd(self, Models.totem(), 20, Models.painted(0.1))
+	spikes = Models.crowd(self, Models.thorn(), SPIKES, paint)
+	spikes.visible_instance_count = SPIKES
+	spike_born.resize(SPIKES)
+	spike_born.fill(-9.0)
+	spike_place.resize(SPIKES)
+	for i in SPIKES:
+		spikes.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -5, 0)))
+	var cone := Models.shader("flame_cone")
+	var shell := SphereMesh.new()
+	shell.radius = 1.25
+	shell.height = 2.5
+	for i in Party.MAX_PLAYERS:
+		var c := Models.place(self, Models.flat(), cone, Vector3.ZERO, false)
+		c.visible = false
+		cones.append(c)
+		for made: Array in [[ice, Color(0.4, 0.85, 1.0), 1.0], [shields, Color(0.95, 0.95, 1.0), 1.12]]:
+			var m := Models.place(self, shell, Models.shader("guard"), Vector3.ZERO, false)
+			m.set_instance_shader_parameter("tint", made[1])
+			m.scale = Vector3.ONE * float(made[2])
+			m.visible = false
+			made[0].append(m)
+		var a := Models.place(self, Models.flat(), Models.shader("zone"), Vector3.ZERO, false)
+		a.set_instance_shader_parameter("kind", 2.0)
+		a.scale = Vector3(1.6, 1, 1.6)
+		a.visible = false
+		auras.append(a)
+	bell = Models.place(self, Models.flat(), Models.shader("warning"), Vector3.ZERO, false)
+	bell.scale = Vector3(23, 1, 23)
+	bell.set_instance_shader_parameter("tint", Color(1.0, 0.85, 0.4))
+	bell.visible = false
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1, 1)
+	zaps = Models.crowd(self, quad, ZAPS, Models.shader("zap"), false, true)
+	for i in ZAPS:
+		zaps.set_instance_custom_data(i, Color(-100, 0, 0, 0))
+	zaps.visible_instance_count = ZAPS
+	var ground := Models.shader("zone")
+	for i in ZONES:
+		var m := Models.place(self, Models.flat(), ground, Vector3.ZERO, false)
+		m.visible = false
+		zones.append({"node": m, "id": 0})
+	for i in Party.MAX_PLAYERS:
+		var m := Models.place(self, Models.flat(), ground, Vector3.ZERO, false)
+		m.set_instance_shader_parameter("kind", 4.0)
+		m.visible = false
+		halos.append(m)
+	for i in BLASTS:
+		blasts.append(_blast())
+	var column := CylinderMesh.new()
+	column.top_radius = 1.0
+	column.bottom_radius = 1.0
+	column.height = 12.0
+	column.cap_top = false
+	column.cap_bottom = false
+	var light := Models.shader("pillar")
+	for i in 6:
+		var m := Models.place(self, column, light, Vector3.ZERO, false)
+		m.visible = false
+		pillars.append(m)
+		pillar_left.append(0.0)
+
+
+func _blast() -> GPUParticles3D:
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.6
+	pm.direction = Vector3.UP
+	pm.spread = 80.0
+	pm.initial_velocity_min = 3.0
+	pm.initial_velocity_max = 10.0
+	pm.gravity = Vector3(0, -12, 0)
+	pm.scale_min = 0.4
+	pm.scale_max = 1.1
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.3, 1.0])
+	ramp.colors = PackedColorArray([Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.7), Color(1, 1, 1, 0.0)])
+	var tex := GradientTexture1D.new()
+	tex.gradient = ramp
+	pm.color_ramp = tex
+	var b := GPUParticles3D.new()
+	b.amount = 48
+	b.lifetime = 0.6
+	b.one_shot = true
+	b.explosiveness = 1.0
+	b.emitting = false
+	b.process_material = pm
+	b.draw_pass_1 = Effects.spark_quad()
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.visibility_aabb = AABB(Vector3(-9, -1, -9), Vector3(18, 12, 18))
+	add_child(b)
+	return b
+
+
+func pillar(at: Vector2, radius: float, tint: Color, seconds := 1.0) -> void:
+	var i := 0
+	for k in pillars.size():
+		if pillar_left[k] < pillar_left[i]:
+			i = k
+	pillars[i].position = Vector3(at.x, 6.0, at.y)
+	pillars[i].scale = Vector3(radius, 1, radius)
+	pillars[i].set_instance_shader_parameter("tint", tint)
+	pillars[i].visible = true
+	pillar_left[i] = seconds
+
+
+## Returns how hard the camera should shake, 0..1.
+func after_tick(sim: RunSim, effects: Effects) -> float:
+	var now := sim.horde.now
+	var shake := 0.0
+	for b in sim.bursts:
+		var at: Vector2 = b["at"]
+		var r: float = b["radius"]
+		var kind: StringName = b["kind"]
+		effects.flash(at.x, at.y, r * 1.1, 0.4 if kind != &"dragon" else 0.75, BURST_KIND.get(kind, 0.0), 0.12, now)
+		if kind == &"claw":
+			continue
+		var tone: Color = Effects.TONES[int(BURST_KIND.get(kind, 0.0))]
+		_sparks(at, r, tone)
+		if kind == &"dragon":
+			shake = 1.0
+			for n in 6:
+				effects.flash(at.x + randf_range(-9, 9), at.y + randf_range(-9, 9), 4.5, 0.55, 1.0, 0.14, now + n * 0.05)
+		elif r > 3.0:
+			shake = maxf(shake, 0.35)
+	for z in sim.zaps:
+		var to: Vector2 = z["at"]
+		var from: Vector2 = z["from"]
+		var kind := 1.0 if z["evolved"] else 0.0
+		if from == Vector2.INF:
+			_quad(Vector3(to.x, 0.05, to.y), Vector3(to.x + randf_range(-1.5, 1.5), 9.0, to.y - 1.0), 2.4, kind, now)
+			effects.flash(to.x, to.y, 1.7, 0.25, 6.0 if z["evolved"] else 0.0, 0.1, now)
+		else:
+			_quad(Vector3(from.x, 1.0, from.y), Vector3(to.x, 1.0, to.y), 1.6, kind, now)
+	for t in sim.thorns:
+		var at: Vector2 = t["at"]
+		var r: float = t["radius"]
+		for n in 4 if t["evolved"] else 3:
+			var off := Vector2.from_angle(n * 2.2 + at.x) * r * 0.55 * float(n > 0)
+			var size := (1.25 if t["evolved"] else 1.0) * (1.0 if n == 0 else 0.62) * randf_range(0.85, 1.15) * r / 1.35
+			spike_place[spike_at] = Transform3D((Basis(Vector3.UP, randf() * TAU) * Basis(Vector3.RIGHT, randf_range(-0.25, 0.25))).scaled(Vector3.ONE * size), Vector3(at.x + off.x, 0, at.y + off.y))
+			spike_born[spike_at] = sim.time
+			spike_at = (spike_at + 1) % SPIKES
+		effects.flash(at.x, at.y, r, 0.22, 2.0, 0.08, now)
+	for c in sim.cracked:
+		_sparks(c["at"], c["radius"], Color(0.6, 0.9, 1.0))
+	for c in sim.cuts:
+		var at: Vector2 = c["at"]
+		var way := Vector2.from_angle(randf() * TAU) * 1.9
+		_quad(Vector3(at.x - way.x, 0.7, at.y - way.y), Vector3(at.x + way.x, 1.3, at.y + way.y), 0.5, 3.0 if c["evolved"] else 2.0, now)
+	for at in sim.warnings_bell:
+		bell.position = Vector3(at.x, 0.1, at.y)
+		bell_left = 1.5
+	for m in sim.miracles:
+		var at: Vector2 = m["at"]
+		effects.flash(at.x, at.y, float(m["radius"]), 0.8, 5.0, 0.12, now)
+		pillar(at, 3.0, Color(1.0, 0.85, 0.45), 1.3)
+		shake = 0.6
+	return shake
+
+
+func _sparks(at: Vector2, r: float, tone: Color) -> void:
+	var b := blasts[blast_at]
+	blast_at = (blast_at + 1) % BLASTS
+	(b.process_material as ParticleProcessMaterial).color = tone
+	b.position = Vector3(at.x, 0.5, at.y)
+	b.scale = Vector3.ONE * clampf(r / 3.2, 0.5, 2.4)
+	b.restart()
+
+
+## A glowing strip between two places, turned towards the camera.
+func _quad(from: Vector3, to: Vector3, wide: float, kind: float, now: float) -> void:
+	var along := to - from
+	var look := Vector3(0, 0.83, 0.55)
+	var side := along.cross(look).normalized() * wide
+	zaps.set_instance_transform(zap_at, Transform3D(Basis(side, along, side.cross(along).normalized()), (from + to) * 0.5))
+	zaps.set_instance_custom_data(zap_at, Color(now, randf(), kind, 0))
+	zap_at = (zap_at + 1) % ZAPS
+
+
+func render(sim: RunSim, heroes: Array[HeroView], fraction: float, time: float, dt: float) -> void:
+	var counts := {axes: 0, red_axes: 0, hammers: 0, big_hammers: 0, kegs: 0, flasks: 0, birds: 0, eagles: 0, golems: 0, fairies: 0, riders: 0, bones: 0, totems: 0}
+	for slot in sim.players.size():
+		var p := sim.players[slot]
+		var here := heroes[slot].position
+		heroes_yaw[slot] = heroes[slot].rig.rotation.y
+		_shells(sim, p, slot, here, time)
+		halos[slot].visible = p.alive and p.rank(&"aura") > 0
+		if halos[slot].visible:
+			var s := Arsenal.stats(&"aura", p.rank(&"aura"))
+			var r: float = float(s["size"]) * p.area
+			halos[slot].position = here + Vector3(0, 0.05 + slot * 0.004, 0)
+			halos[slot].scale = Vector3(r, 1, r)
+			halos[slot].set_instance_shader_parameter("evolved", 1.0 if p.evolved(&"aura") else 0.0)
+		if not p.alive:
+			continue
+		if p.rank(&"axes") > 0:
+			var s := Arsenal.stats(&"axes", p.rank(&"axes"))
+			var mm := red_axes if p.evolved(&"axes") else axes
+			for k in Gear.axe_count(p, s):
+				var off := Gear.axe_offset(p, s, k, time)
+				var size: float = float(s["size"]) * p.area * 1.5
+				_put(mm, counts, Transform3D(Basis(Vector3.UP, time * 14.0 + k).scaled(Vector3.ONE * size), here + Vector3(off.x, 0.95, off.y)))
+		if p.rank(&"raven") > 0:
+			var evolved := p.evolved(&"raven")
+			var amount := int(Arsenal.stats(&"raven", p.rank(&"raven"))["count"])
+			for k in amount:
+				var a := time * 1.7 + k * TAU / amount
+				var place := here + Vector3(sin(a) * 1.5, 3.0 + sin(time * 3.0 + k) * 0.2, cos(a) * 1.5)
+				_put(eagles if evolved else birds, counts, Transform3D(Basis(Vector3.UP, a + PI / 2).scaled(Vector3.ONE * (1.5 if evolved else 1.0)), place))
+	for h in sim.hammers:
+		var at := Gear.hammer_place(h, time)
+		var mm := big_hammers if h["evolved"] else hammers
+		_put(mm, counts, Transform3D(Basis(Vector3.UP, -time * 13.0).scaled(Vector3.ONE * float(h["size"]) * 1.35), Vector3(at.x, 0.9, at.y)))
+	for f in sim.fuses:
+		var from: Vector2 = f["from"]
+		var to: Vector2 = f["at"]
+		var t := clampf((time - float(f["born"])) / maxf(float(f["lands"]) - float(f["born"]), 0.01), 0.0, 1.0)
+		match f["what"]:
+			&"keg":
+				var swell := 1.0 + 0.25 * t * t + 0.06 * sin(time * 40.0) * t
+				_put(kegs, counts, Transform3D(Basis.from_scale(Vector3.ONE * swell * (1.35 if f["evolved"] else 1.0)), Vector3(to.x, 0, to.y)))
+			&"flask":
+				var at := from.lerp(to, t)
+				_put(flasks, counts, Transform3D(Basis(Vector3.RIGHT, t * 9.0).scaled(Vector3.ONE * 1.2), Vector3(at.x, 1.2 + sin(t * PI) * 2.6 - t, at.y)))
+			&"raven":
+				var at := from.lerp(to, t * t)
+				var way := (to - from).normalized()
+				_put(eagles if f["evolved"] else birds, counts, Transform3D(Basis(Vector3.UP, atan2(way.x, way.y)).scaled(Vector3.ONE * (2.2 if f["evolved"] else 1.5)), Vector3(at.x, lerpf(3.0, 0.8, t * t), at.y)))
+	for d in sim.pets:
+		var owner := sim.players[d["by"]]
+		if not owner.alive:
+			continue
+		var at := (d["was"] as Vector2).lerp(d["at"], fraction)
+		var turn := Basis(Vector3.UP, float(d["yaw"]))
+		var big := owner.evolved(d["kind"])
+		if d["kind"] == &"bones":
+			# Up out of the ground, a hop while running, a lunge with every blow, and back into the ground.
+			var up := clampf((time - float(d["born"])) * 2.2, 0.0, 1.0) * clampf((float(d["until"]) - time) * 2.0, 0.0, 1.0)
+			var hack := clampf(1.0 - (Pets.BONES_EVERY / owner.haste - (float(d["next"]) - time)) * 5.0, 0.0, 1.0) if float(d["next"]) > time else 0.0
+			var running := (d["was"] as Vector2).distance_to(d["at"]) > 0.01
+			var strong: bool = d["source"] == &"army"
+			_put(bones, counts, Transform3D((turn * Basis(Vector3.RIGHT, 0.55 * hack) * Basis(Vector3.BACK, 0.12 * sin(time * 11.0 + float(d["id"])) * float(running))).scaled(Vector3.ONE * (1.22 if strong else 1.0)),
+					Vector3(at.x, lerpf(-1.8, 0.09 * absf(sin(time * 11.0 + float(d["id"]))) * float(running), up), at.y)))
+			continue
+		if d["kind"] == &"totem":
+			var up := clampf((time - float(d["born"])) * 4.0, 0.0, 1.0) * clampf((float(d["until"]) - time) * 3.0, 0.0, 1.0)
+			var hop := clampf((float(d["next"]) - time) / 0.4 - 1.0, 0.0, 1.0)
+			_put(totems, counts, Transform3D(turn.scaled(Vector3(1, 1.0 + 0.14 * hop, 1) * (1.3 if big else 1.0)), Vector3(at.x, lerpf(-2.6, 0.0, up), at.y)))
+			continue
+		if d["kind"] == &"golem":
+			var punch := clampf((float(d["next"]) - time) * 3.0, 0.0, 1.0)
+			_put(golems, counts, Transform3D((turn * Basis(Vector3.RIGHT, 0.35 * punch)).scaled(Vector3.ONE * (1.75 if big else 1.05)), Vector3(at.x, 0.06 * absf(sin(time * 8.0)), at.y)))
+		else:
+			_put(fairies, counts, Transform3D(turn.scaled(Vector3.ONE * (2.2 if big else 1.5)), Vector3(at.x, 1.4 + 0.25 * sin(time * 6.0), at.y)))
+	for r in sim.riders:
+		var at := (r["was"] as Vector2).lerp(r["at"], fraction)
+		var dir: Vector2 = r["dir"]
+		var side := dir.orthogonal()
+		var turn := Basis(Vector3.UP, atan2(dir.x, dir.y))
+		for n in 5:
+			var spot := at + side * (n - 2) * float(r["size"]) * 0.5 - dir * absf(n - 2) * 1.3
+			_put(riders, counts, Transform3D(turn.scaled(Vector3.ONE * (1.25 if r["evolved"] else 1.0)), Vector3(spot.x, 0.25 * absf(sin(time * 11.0 + n)), spot.y)))
+	for i in SPIKES:
+		var age := time - spike_born[i]
+		if age < SPIKE_SECONDS + 0.1 and age >= 0.0:
+			var high := minf(age / 0.07, 1.0) * clampf((SPIKE_SECONDS - age) / 0.2, 0.0, 1.0)
+			var at := spike_place[i]
+			at.origin.y = -1.7 * (1.0 - high)
+			spikes.set_instance_transform(i, at if high > 0.0 else Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -5, 0)))
+	if bell_left > 0.0:
+		bell_left -= dt
+		bell.set_instance_shader_parameter("progress", 1.0 - bell_left / 1.5)
+	bell.visible = bell_left > 0.0
+	for mm: MultiMesh in counts:
+		mm.visible_instance_count = counts[mm]
+	_render_zones(sim, time)
+	for i in pillars.size():
+		if pillar_left[i] > 0.0:
+			pillar_left[i] -= dt
+			pillars[i].set_instance_shader_parameter("strength", clampf(pillar_left[i] * 1.6, 0.0, 0.8))
+			pillars[i].visible = pillar_left[i] > 0.0
+
+
+## What surrounds a player: breath of fire, ice, shield, the commander's blessing.
+func _shells(sim: RunSim, p: PlayerState, slot: int, here: Vector3, time: float) -> void:
+	var breathing := p.alive and p.breath_until > time and p.rank(&"breath") > 0
+	cones[slot].visible = breathing
+	if breathing:
+		var r: float = float(Arsenal.stats(&"breath", p.rank(&"breath"))["reach"]) * p.area
+		cones[slot].transform = Transform3D(Basis(Vector3.UP, heroes_yaw[slot]).scaled(Vector3(r, 1, r)), here + Vector3(0, 0.9, 0))
+		cones[slot].set_instance_shader_parameter("evolved", 1.0 if p.evolved(&"breath") else 0.0)
+		cones[slot].set_instance_shader_parameter("strength", clampf((p.breath_until - time) * 4.0, 0.0, 1.0))
+	ice[slot].visible = p.alive and p.ice_ready
+	shields[slot].visible = p.alive and p.shield > 0.0
+	for shell: MeshInstance3D in [ice[slot], shields[slot]]:
+		shell.position = here + Vector3(0, 1.0, 0)
+		shell.set_instance_shader_parameter("strength", 0.75)
+	auras[slot].visible = p.alive and p.boon != &""
+	auras[slot].position = here + Vector3(0, 0.062, 0)
+	auras[slot].set_instance_shader_parameter("fade", clampf(p.boon_left, 0.0, 1.0))
+
+
+var heroes_yaw := PackedFloat32Array([0, 0, 0, 0, 0])
+
+
+static func _put(mm: MultiMesh, counts: Dictionary, at: Transform3D) -> void:
+	var i: int = counts[mm]
+	if i < mm.instance_count:
+		mm.set_instance_transform(i, at)
+		counts[mm] = i + 1
+
+
+func _render_zones(sim: RunSim, time: float) -> void:
+	var living := {}
+	for z in sim.zones:
+		living[z["id"]] = z
+	for s in zones:
+		if s["id"] != 0 and not living.has(s["id"]):
+			s["id"] = 0
+			(s["node"] as MeshInstance3D).visible = false
+	for z in sim.zones:
+		var slot := {}
+		for s in zones:
+			if s["id"] == z["id"]:
+				slot = s
+				break
+			if slot.is_empty() and s["id"] == 0:
+				slot = s
+		if slot.is_empty():
+			continue
+		var m: MeshInstance3D = slot["node"]
+		if slot["id"] != z["id"]:
+			slot["id"] = z["id"]
+			var at: Vector2 = z["at"]
+			var r: float = z["radius"]
+			m.transform = Transform3D(Basis.from_scale(Vector3(r, 1, r)), Vector3(at.x, 0.055 + 0.002 * (int(z["id"]) % 12), at.y))
+			m.set_instance_shader_parameter("kind", KINDS.get(z["kind"], 0.0))
+			m.set_instance_shader_parameter("evolved", 1.0 if z["evolved"] else 0.0)
+			m.visible = true
+		m.set_instance_shader_parameter("fade", clampf((time - float(z["born"])) * 5.0, 0.0, 1.0) * clampf((float(z["until"]) - time) * 2.5, 0.0, 1.0))

@@ -3,7 +3,7 @@ extends RefCounted
 ## A whole run as bytes: for players who come back, and to repair a computer that drifted off.
 ## Loading changes the existing RunSim in place, so whoever draws it can keep going.
 
-const HORDE_ARRAYS: Array[StringName] = [&"px", &"pz", &"kx", &"kz", &"hp", &"until", &"slowed", &"frozen", &"state", &"clip", &"uid", &"next"]
+const HORDE_ARRAYS: Array[StringName] = [&"px", &"pz", &"kx", &"kz", &"hp", &"until", &"slowed", &"frozen", &"hold", &"state", &"clip", &"uid", &"next"]
 
 
 static func save(sim: RunSim) -> PackedByteArray:
@@ -33,13 +33,14 @@ static func load_into(sim: RunSim, bytes: PackedByteArray) -> bool:
 static func fingerprint(sim: RunSim) -> int:
 	var h := sim.horde
 	var parts := [sim.step, sim.phase, sim.kills, h.next_uid, sim.spawn_rng.state, sim.offer_rng.state, sim.fight_rng.state, h.rng.state,
-			sim.bolts.count, sim.bolts.pos.slice(0, sim.bolts.count), sim.gems.count, sim.gems.pos.slice(0, sim.gems.count)]
+			sim.loot.rng.state, sim.loot.items.size(), sim.shots.count, sim.strikes.size(), sim.zones.size(), sim.last_id, sim.quests_done,
+			sim.quest.progress + sim.quest.hold if sim.quest else -1.0, sim.guide, sim.pets.size(), sim.riders.size(), sim.bolts.count, sim.bolts.pos.slice(0, sim.bolts.count), sim.gems.count, sim.gems.pos.slice(0, sim.gems.count)]
 	for t in Horde.TYPES:
 		var a := t * Horde.SEG
 		var b := a + h.count[t]
 		parts.append_array([h.count[t], h.px.slice(a, b), h.pz.slice(a, b), h.hp.slice(a, b), h.state.slice(a, b)])
 	for p in sim.players:
-		parts.append_array([p.pos, p.hp, p.xp, p.level, p.alive, p.bolt_wait, p.skill_wait, p.ult_wait, p.returns_in])
+		parts.append_array([p.pos, p.hp, p.xp, p.level, p.alive, p.bolt_wait, p.skill_wait, p.ult_wait, p.returns_in, p.picks, p.gold, p.ranks.size(), p.shield, p.rerolls, p.might, p.speed])
 	return hash(parts)
 
 
@@ -76,13 +77,13 @@ static func _unpack(o: Object, data: Dictionary) -> void:
 			continue
 		var now: Variant = o.get(id)
 		var v: Variant = data[id]
-		if o is RunSim and id == &"boss":
+		if o is RunSim and id in [&"boss", &"quest"]:
 			if v == null:
-				o.boss = null
+				o.set(id, null)
 				continue
-			if o.boss == null:
-				o.boss = Boss.new()
-			_unpack(o.boss, v)
+			if now == null:
+				o.set(id, Boss.new() if id == &"boss" else Quest.new())
+			_unpack(o.get(id), v)
 		elif now is RandomNumberGenerator:
 			now.seed = v["rng"][0]
 			now.state = v["rng"][1]

@@ -1,29 +1,52 @@
 # Handoff: Swarm prototipi
 
-Son güncelleme: 30 Aralık 2026, sürüm **0.6.0**. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
+Son güncelleme: 31 Aralık 2026, sürüm **0.10.0**. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
 
 ## 1. Proje nedir
 
-League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sınıflarıyla (büyücü, okçu, savaşçı) kendi oyunumuzda yapıyoruz. Yukarıdan bakılan 3D bir sürü hayatta kalma oyunu: silah kendiliğinden vurur, oyuncu hareket eder, E ve R kullanır, seviye atlayınca kart seçer, 10. dakikada boss gelir.
+League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sınıflarıyla (büyücü, okçu, savaşçı, rahip, suikastçı, barbar, nekromant, şaman, druid) kendi oyunumuzda yapıyoruz. Yukarıdan bakılan 3D bir sürü hayatta kalma oyunu: silah kendiliğinden vurur, oyuncu hareket eder, E ve R kullanır, kart seçer, silahlarını evrimleştirir, görev yapar, 10. dakikada boss gelir.
 
 - Motor: Godot 4.7.2 (standart sürüm, .NET değil), dil GDScript.
-- Karakterler şimdilik kutu model, hareketler Mixamo'dan.
+- Karakterler, canavarlar ve haritalar Blender'da betikle yontuldu (bölüm 13), hareketlerin temeli Mixamo.
 - Oyun içi yazılar Türkçe.
 - "Swarm" yalnızca çalışma adı. Riot'un isimleri, karakterleri, görselleri, sesleri ve harita düzenleri kullanılamaz. Yayınlanırsa ad değişmeli.
 
 ## 2. Şu anki durum
 
-Çalışıyor: üç sınıf, 35 güçlendirme kartı, sürü, seçkin düşmanlar, boss, sınıf seçimi, animasyonlar, 2-5 kişilik co-op.
+**0.10.0 (31 Aralık 2026): görsel yenileme.** Kullanıcı "handoff.md oku, görsel geliştirmeye başla" dedi. Kutu modellerin tamamına yakını gitti: 9 kahraman, Komutan, 7 canavar türü ve 4 kral yeniden yapıldı, her türün kendi oranları ve kendi yürüyüşü, vuruşu var; dört haritanın zemini, ışığı, kayaları, duvarı ve duvar dışı ayrı; pelerinler dalgalanıyor. Kurallara (`sim/`, `data/`) dokunulmadı. Ayrıntı bölüm 13'te. **Kullanıcı bu görünümü henüz oynayıp yorumlamadı:** sıradaki adım onun izlenimi.
 
-**Kullanıcı henüz denemedi:** R ultisi, boss, pasifler, okçu, savaşçı, animasyonlar, co-op. Bunların dengesini yalnızca botlar ölçtü. Kullanıcının oynayıp onayladığı tek şey büyücünün ilk dengesi (bkz. bölüm 9).
+**0.7.0-0.10.0 tek commit olarak `surum-0.10.0` dalında (31 Aralık 2026).** `main` hâlâ 0.6.0'da (`d3fae61`) ve GitHub'a hiçbir şey gönderilmedi. `main`'e geçilirse klasör 0.6.0'a döner, iş dalda durur. Commit, birleştirme ve GitHub'a gönderme kullanıcının onayını ister.
 
-**Hiç denenmedi:** co-op'un farklı bilgisayarlar arasında ve gerçek internette çalışması; modemin kapısının gerçekten açılması (UPnP).
+**0.9.1 (31 Aralık 2026): büyük denge taraması.** Kullanıcı "testleri ve ölçümleri yap, oyun dengesine bak" dedi. 1500'den fazla bot turu oynatıldı, sonuçlar bölüm 10'da. En önemlisi: Kara Şövalye'nin ve Kemik Kral'ın üst üste binen çizgileri dolu candan tek vuruşta öldürüyordu, düzeltildi.
 
-Henüz yok: ses, gerçek modeller, haritada ele geçirilen hedefler, silah evrimleri, kalıcı ilerleme, kayıt, zorluk seçimi, ikinci harita.
+**0.9.0 (31 Aralık 2026): dokuz sınıf, zamanla açılan kahramanlar.** Kullanıcı "karakter sayısını 9'a çıkar, orada karakterleri zamanla açıyorduk, aynı şekilde yap" dedi. Barbar, Nekromant, Şaman ve Druid eklendi. Kahramanlar Swarm'daki merdivenle açılıyor (tablo bölüm 4'te). Denemek için `open` seçeneği hepsini açar, kayda dokunmaz.
+
+**0.8.0 (31 Aralık 2026): Swarm'ın bütün mekanikleri.** Kullanıcı bir Swarm oynanış videosu verdi (5 saat 43 dakika). İlk geçişte 0.7.0 çıktı (yuvalar, evrimler, sandıklar, görevler, dükkân, rahip ve suikastçı); kullanıcı bunu yüzeysel buldu: "Tüm oyunu inceleyip mekanik ve arayüzlerini eklesene, beni tek tek uğraştırma." Bunun üzerine video baştan sona ve altyazısıyla incelendi. **Her mekaniğin bizdeki karşılığı [analiz.md](analiz.md) tablosunda.** Yeni bir şey eklemeden önce oraya bak.
+
+0.8.0'ın getirdikleri: 4 harita ve 4 kral, engeller, haritaların dev yapıları, üç tür kule, 5 görev, 6 sınama, 9 geçici destek, 11 yeni silah, 24 yeni kadim güç, dolaşan Komutan Aybars, hedefler ve kilitler, zar, 16 kalıcı güçlendirme, sesler ve müzik, konuşma kutusu, yükleme, zafer ve ödül ekranları, baş üstü can çubukları, üstüne gelince açıklama.
+
+**Kullanıcı 0.7.0 ve sonrası için ayrıntılı oynayış izlenimi bildirmedi**, yalnızca genel olarak "fena değil" dedi. Dengeyi botlar ölçtü. Ondan önce onayladığı tek şey büyücünün ilk dengesiydi (bkz. bölüm 9).
+
+**Hiç denenmedi:** co-op'un farklı bilgisayarlar arasında ve gerçek internette çalışması; modemin kapısının gerçekten açılması (UPnP). Sesler kulakla dinlenmedi, yalnızca ölçüldü (yükseklik ve frekans dağılımı).
+
+### 30-31 Aralık sohbetinde yapılanlar
+
+| Sürüm | İstek | Ne yapıldı |
+|---|---|---|
+| 0.6.0 | arkadaşlar indirip oynasın | GitHub'da yayınlandı |
+| 0.7.0 | Swarm videosundaki mekanikleri ekle, 1-2 karakter daha | yuvalar, evrim, sandık, görev, dükkân, Rahip, Suikastçı |
+| 0.8.0 | "tüm oyunu incele, beni tek tek uğraştırma" | bütün mekanikler ve arayüz, 4 harita, 4 kral, sesler |
+| 0.9.0 | 9 karakter, zamanla açılsın | Barbar, Nekromant, Şaman, Druid, açılma merdiveni |
+| 0.9.1 | test et, ölç, dengeye bak | 1500'den fazla bot turu, iki büyük hata ve denge düzeltmesi |
+| 0.10.0 | görsel geliştirmeye başla | bütün karakterler, canavarlar, haritalar ve eşyalar yeniden modellendi |
+
+0.10.0'ın son hali: bütün testler geçti (`test_sim` 356 denetim, `test_net` 26, `test_motion` 34, `test_input`, 27 shader), exe derlendi (128 MB) ve açılıp denendi, beş kişilik oda `repairs 0`. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
 
 ## 3. Çalıştırma
 
-Oyuncu sürümü `game/build/SwarmPrototype.exe` (depoda yok, derlenir). Arkadaşlara giden dosya: `game/build/SwarmPrototype-0.6.0.zip` (38 MB, yalnızca exe).
+Oyuncu sürümü `game/build/SwarmPrototype.exe` (depoda yok, derlenir). Arkadaşlara verilen bağlantı, her zaman son sürüm: <https://github.com/gsahin96/swarm-prototype/releases/latest> (depo herkese açık, tek dosya `SwarmPrototype.exe`, 105 MB). 0.6.0 orada yayında; 0.10.0 derlendi ama yayınlanmadı (kullanıcının onayı bekleniyor).
+
+Yeni sürüm yayınlamak: `config/version` değerini artır, testleri çalıştır, derle, değişikliği GitHub'a gönder, sonra `gh release create v<sürüm> game/build/SwarmPrototype.exe --title "Swarm Prototype <sürüm>" --notes-file <not dosyası>`. Dosya adı aynı kalsın, yoksa bağlantılar bozulur. Önceki notları örnek al: `gh release view`.
 
 Godot PATH'te değil. `C:\Godot_v4.7.2-stable_win64.exe` bir **klasördür**, içindekiler:
 
@@ -32,31 +55,76 @@ Godot PATH'te değil. `C:\Godot_v4.7.2-stable_win64.exe` bir **klasördür**, i�
 
 Derleme, `game/` içinden: `<konsol exe> --headless --path . --export-release Windows build/SwarmPrototype.exe`. Export şablonları kurulu. Yeni bir kopyada önce `--headless --path . --import` çalıştır.
 
-Yararlı seçenekler (`--` sonrasına yazılır): `boss=36` doğrudan boss'a götürür, `hero=archer` menüyü atlar, `bot` botla oynatır, `god` botu ölümsüz yapar, `skip=150` o saniyeye atlar, `shots=<klasör> every=1 quit=8` resim çekip kapanır. Tam liste [game/main.gd](game/main.gd) başında.
+Yararlı seçenekler (`--` sonrasına yazılır): `boss=36` doğrudan boss'a götürür, `hero=archer` (mage, archer, warrior, priest, rogue, barbarian, necromancer, shaman, druid) menüyü atlar, `open` bütün kahramanları açar, `gear=axes6,frost3` silahları o kademede verir, `level=2` zorluğu, `map=0..3` haritayı seçer, `quest=0..10` bir görevi hemen başlatır, `tab` Tab panelini açık tutar, `bot` botla oynatır (sessizdir, ses için `sound`), `god` botu ölümsüz yapar, `skip=150` o saniyeye atlar, `shots=<klasör> every=1 quit=8` resim çekip kapanır. Tam liste [game/main.gd](game/main.gd) başında.
 
 ## 4. Oyunun içeriği
 
-**Tuşlar:** WASD hareket, fare nişan, E yetenek, R ulti (6. seviyede açılır), C otomatik nişan, 1-2-3 kart seçimi, tekerlek yakınlaştırma, Esc duraklatma (co-op'ta oyun durmaz).
+**Tuşlar:** WASD hareket, fare nişan, E yetenek, R ulti (6. seviyede açılır), C otomatik nişan, 1-2-3 kart seçimi, 4 zar (kartları yeniden çeker), Tab evrim tablosu ve sayılar (üstüne gelince açıklama), tekerlek yakınlaştırma, Esc duraklatma (co-op'ta oyun durmaz).
 
 ### Sınıflar
 
-| | Büyücü | Okçu | Savaşçı |
-|---|---|---|---|
-| Can / yenilenme | 100 / 0,4 | 90 / 0,4 | 120 / 0,2 |
-| Silah | Füze: 15 hasar, 0,58 sn | Ok: 24 hasar, 0,8 sn, 1 düşman deler, %10 kritik | Kılıç: 19 hasar, 1 sn, 150 derece, 3,3 m; seçkin ve boss'a 2,5 kat |
-| Pasif | Büyü Akışı: E veya R sonrası 3 sn %50 hızlı füze | Avcı Adımı: 12 m koşunca dev ok (3 kat hasar, herkesi deler) | Savaş Öfkesi: 90 vuruşta dolar, 5 sn tam daire savurma, %25 hız, can yenileme |
-| E | Meteor: 120 hasar, 3,8 m, 6 sn, her zaman fareye | Sıçrayan Atış: 6 m, hasar almaz, 5 ok, 6 sn | Kalkan Hücumu: 8,5 m, hasar almaz, 50 hasar, 8 sn |
-| R (45 sn) | Buz Çağı: 11 m, 130 hasar, 3 sn dondurur | Ok Yağmuru: 6,5 m, 4 sn, saniyede 4 kez 20 hasar, yavaşlatır | Meydan Okuma: 10 m içindekileri çeker, 60 hasar, 5 sn %40 az hasar |
+| | Silah | Pasif | E | R |
+|---|---|---|---|---|
+| Büyücü (100 can) | Arkan Füzeler | Büyü Akışı: E veya R sonrası 3 sn %50 hızlı füze | Meteor | Buz Çağı |
+| Okçu (90) | Delici Oklar | Avcı Adımı: 12 m koşunca dev ok | Sıçrayan Atış | Ok Yağmuru |
+| Savaşçı (120) | Geniş Kılıç, seçkin ve boss'a 2,5 kat | Savaş Öfkesi: 90 vuruşta 5 sn tam daire savurma, can | Kalkan Hücumu | Meydan Okuma |
+| Rahip (100) | Kutsal Küreler, düşmandan düşmana sıçrar | İnanç: 45 vuruşta kendine ve 8 m içindeki dostlara %7 can, çevreye hasar | Kutsal Alan: iyileştirir ve yakar | Mucize: %40 can, düşenleri kaldırır, 2,5 sn korur |
+| Suikastçı (95) | İkiz Hançerler, kısa menzil | Kan Dansı: art arda öldürme hız verir (30'a kadar), darbe yarısını götürür | Gölge Adımı: 8 m ışınlanma, iki uçta hasar | Hançer Dansı: 2,4 sn dokunulmaz |
+| Barbar (110) | Çifte Balta, her isabet can verir | Kan Öfkesi: canı azaldıkça %60'a kadar hızlı vurur | Yer Yaran: fareye sıçrar, yeri yarar | Ölümsüz Öfke: 4 sn ölemez, tam daire savurur |
+| Nekromant (95) | Ruh Oku, hedefini kendi arar | Ölüleri Çağır: 16 öldürmede bir iskelet kalkar (en çok 4), vurduğu düşman yerinde kalır | Kemik Mızrağı: herkesi deler | Ölüler Ordusu: 6 iskelet, 12 sn |
+| Şaman (100) | Zincir Şimşek, 2 düşmana atlar | Ataların Öfkesi: 45 çarpmada şaman ve totemleri yeri sarsar | Ata Totemi: 10 sn çevresini döver | Fırtına Ruhu: 5 sn çevreye yıldırım |
+| Druid (105) | Diken Kökü, önünde yerden çıkar | Şifa Çiçekleri: 22 öldürmede bir çiçek, basan %8 iyileşir | Sarmaşık: 3 sn yere bağlar | Ayı Biçimi: 8 sn, kalın post, pençe |
 
-Hareket hızı hepsinde 5,6 m/sn. Her sınıfın 10 özel kartı, ayrıca 5 ortak kart var ([game/data/upgrades.gd](game/data/upgrades.gd)). Seviye için gereken XP: `5 + 4l + 0,35l²`.
+**Açılma sırası** (`Progress.FREE` ve `Progress.DEEDS`; parantez içi Swarm'daki karşılığı):
 
-### Düşmanlar ve akış
+| Kahraman | Nasıl açılır |
+|---|---|
+| Büyücü, Okçu | baştan açık (orada da iki karakter) |
+| Savaşçı | bir silahı 2. kademeye çıkar (aynı) |
+| Rahip | bir silahı 4. kademeye çıkar (aynı) |
+| Barbar | Kızıl Çöl'de kazan (2. harita) |
+| Nekromant | Buz Mahzeni'nde kazan (3. harita) |
+| Şaman | Zor'da Kızıl Çöl'de kazan (Zor'da 2. harita) |
+| Suikastçı | Zor'da toplam 25 seçkin (aynı) |
+| Druid | Zor'da toplam 20 sınama (aynı) |
 
-- Türler: iskelet (GRUNT), goblin (RUNNER), kırmızı dev (BRUTE), seçkin (ELITE), boss. Sayılar [game/data/enemy_types.gd](game/data/enemy_types.gd).
-- Düşman, vurmadan önce türüne göre 0,18-0,45 sn hazırlanır; o arada kaçılabilir.
-- Tek kişide hedeflenen düşman sayısı 8'den başlar, 10. dakikada 660 olur. Can, hasar ve hız zamanla artar ([game/data/waves.gd](game/data/waves.gd)).
-- İlk seçkin 1:30'da, sonra her dakika.
-- **Boss, Kemik Kral (10:00):** sürü dağılır, 3 sn sonra gelir. 24.000 can. Dört hareketi var: balyoz (daire), kemik diken (şerit), kemik parçaları (mermi), yardımcı çağırma. Canı yarıya inince saldırıları sıklaşır, 120 sn sonra çıldırır. Yerdeki uyarılar en az 0,85 sn önce görünür.
+Toplanan sayılar (`Progress.TOTALS`) turdan tura birikir, kaybedilen turlar da sayılır. Odaya katılan arkadaş kendi açtığı kahramanları seçebilir.
+
+Hareket hızı hepsinde 5,6 m/sn. Seviye için gereken XP: `5 + 4l + 0,6l²`.
+
+### Güçlenme ([game/data/arsenal.gd](game/data/arsenal.gd), kart seçimi [game/data/upgrades.gd](game/data/upgrades.gd))
+
+- **5 silah yuvası** (ilki sınıfın kendi silahı) ve **6 pasif yuvası** (son ikisi kilitli başlar). Herkese açık 21 silah, 12 pasif. 10 silah baştan açık, 11 silah ve Bilgelik pasifi hedeflerle açılır.
+- Silah, E ve R 5 kademedir. **Evrim** altıncı adımdır: silah için eşi olan pasif de gerekir (kartta ve Tab'da yazar), E ve R için gerekmez. **Evrim yalnızca sandıktan çıkar**; hazır olan varsa ekranda "EVRİM HAZIR" yazar.
+- **Sandık** (seçkin, Kara Şövalye, sınama ödülü) tek kart gösterir ve yerde bekler.
+- Yeni silahların toplam çıkma şansı, kaç silah açık olursa olsun aynıdır (`Upgrades.weight`). Yoksa havuz büyüdükçe bütün kurulumlar zayıflıyor; ölçüldü.
+- **Kadim güçler** (36 tane, çoğu bedelli): Bilge'nin görev ödülü. Ritimle değişenler `sim/powers.gd` içinde.
+- Öğrenecek bir şey kalmayınca Şifa ya da +25 altın.
+
+### Harita ve akış
+
+- Türler: iskelet, goblin, kırmızı dev, **barutçu** (yaklaşınca ya da ölünce patlayan fıçı bırakır, sürüyü de yaralar), **kara büyücü** (8,5 m'den atar), seçkin, **Kara Şövalye** (5:30, ara boss), boss. Sayılar [game/data/enemy_types.gd](game/data/enemy_types.gd).
+- **Dört harita** ([game/data/maps.gd](game/data/maps.gd)), her biri öncekinin kralı devrilince açılır:
+
+| Harita | Dev yapı | Kral (10:00) |
+|---|---|---|
+| Kadim Avlu | Ulu Çeşme: halkasında 3 sn dur, herkes %50 iyileşir | Kemik Kral: yer sarsma, dikenler, kıymıklar |
+| Kızıl Çöl | Mancınık: barut fıçısını taşı, 30 sn taş yağar | Kum Devi: yere gömülür, altından çıkar |
+| Buz Mahzeni | İki Buz Rünü: sürüyü dondurur | Karakış Lichi: ışınlanır, çapraz buz hatları |
+| Kül Kalesi | Yok, onun yerine ikinci evrede lav yükselir | Ejder Lordu: alev soluğu, meteorlar, hücum; iki evreli |
+
+- Sıradan düşman ve devlerin canı haritaya göre 1 / 1,07 / 1,14 / 1,22 kat (`Maps.TOUGH`).
+- Krallar: 200.000 can (haritaya göre 1 / 1,08 / 1,15 / 1,3 kat). 140 sn'de çıldırır, **75 sn sonra kıyamet** herkesi öldürür. Arada **kadim mühür** yanar: mavi çemberde 3 sn durmak %5 hasar verir ve 4 sn sersemletir.
+- Engeller: kaya ve sütunlar ([game/sim/terrain.gd](game/sim/terrain.gd)). Kimse içinden geçemez, düşman kenarından kayar, mermiler üstünden uçar.
+- Zaman çizelgesi [game/data/waves.gd](game/data/waves.gd): 10 kule (`TOWERS`), seçkinler 1:30'dan sonra her dakika, Kara Şövalye 5:30, çember ve goblin akınları.
+- **Kuleler** ([game/sim/quest.gd](game/sim/quest.gd)), çemberinde 1,8 sn durunca başlar:
+  - mavi, Komutan: 15 sn'lik destek (9 çeşit, [game/data/boons.gd](game/data/boons.gd))
+  - sarı, Bilge: görev (sancak, işaret ateşleri, gülle yuvarlama, erzak, periler); ödül kadim güç
+  - kızıl, Lanet: sınama (öldürme, kuşatma, zincirli çember, ölüm dalgası, karanlık, cellat); ödül ruh küresi, iki sandık, altın
+- Yerde: kırılan sandıklar (üstüne yürü), iksir (yarısı yakındaki dostlara), mıknatıs, ejder ateşi, altın. Dört **can çeşmesi**, haritada yeşil artı.
+- **Zorluk** ([game/data/difficulty.gd](game/data/difficulty.gd)): Macera, Zor, Kâbus. Sonraki, zaferle açılır.
+- **Demirci** ([game/data/perks.gd](game/data/perks.gd)): 16 kalıcı güçlendirme, sonuncusu (Ruh Gücü) sonsuz. İade edilebilir.
+- **Hedefler** (`Progress.DEEDS`): 30 tane; altın verir, 14'ü silah, pasif ya da yuva, 7'si kahraman açar. Kayıt `user://progress.cfg`. Botlar kayda dokunmaz ve her şeyi açık oynar, testler ayrı dosya kullanır.
 
 ## 5. Mimari
 
@@ -65,20 +133,27 @@ Ana fikir: **kurallar görüntüden tamamen ayrı.** `RunSim.tick(commands)` san
 | Klasör | İçerik |
 |---|---|
 | `game/data/` | Denge sayıları ve metinler: düşmanlar, dalgalar, kartlar, sınıf bilgileri, takım zorluğu |
-| `game/sim/` | Bütün kurallar. Node, çizim, girdi yok. `run_sim.gd` merkez; `horde.gd` düşman sürüsü; `boss.gd`; `hero.gd` ile `mage_hero.gd`, `archer_hero.gd`, `warrior_hero.gd` |
+| `game/sim/` | Bütün kurallar. Node, çizim, girdi yok. `run_sim.gd` merkez; `horde.gd` sürü; `gear.gd` ortak silahlar; `bolts.gd` oyuncu mermileri; `enemy_shots.gd` düşman mermileri; `loot.gd`, `quest.gd` (kuleler), `structure.gd` (dev yapılar), `terrain.gd` (engeller), `powers.gd` (geçici güçler), `pets.gd` (golem, peri, iskeletler, totemler), `giants.gd` (seçkin ve şövalye vuruşları), `boss.gd` (dört kral); `hero.gd` ve dokuz `*_hero.gd` |
 | `game/net/` | Co-op: `host_session.gd`, `client_session.gd`, `snapshot.gd` (tüm durumu bayta çevirir), `wire.gd` (bayt düzeni), `link.gd` (ENet, oda kodu, UPnP) |
-| `game/view/` | Çizim: `run_view.gd`, `hero_view.gd`, `*_motion.gd` (animasyon), `character_rig.gd` (kutu modeller), efektler, `shaders/` |
-| `game/ui/` | `hud.gd`, `overlay.gd` (kartlar, duraklatma, son ekran), `room.gd` (menü ve oda), `team.gd` (takım listesi) |
+| `game/view/` | Çizim: `run_view.gd`, `hero_view.gd`, `*_motion.gd` (animasyon), `character_rig.gd` (iskelet, model adları, canavar hareketlerini pişirme), `monster_motion.gd` (türe özel yürüyüş, vuruş, ölüm), `cape_motion.gd`, `models.gd` (silah ve eşya modelleri), `gear_view.gd`, `loot_view.gd`, `quest_view.gd`, `guide_view.gd` (komutan), `arena.gd` (haritalar), `boss_view.gd` (yerdeki bütün uyarılar), `sounds.gd`, efektler, `shaders/` |
+| `game/ui/` | `look.gd` (yazı tipi, renk, simge, ortak çizimler), `hud.gd`, `build_panel.gd` (Tab), `tip.gd` (üstüne gelince açıklama), `talk.gd` (konuşmalar), `curtain.gd` (yükleme, zafer, ödül ekranları), `card.gd`, `overlay.gd`, `report.gd` (tur sonu), `room.gd` (menü, demirci, hedefler, oda), `team.gd`, `progress.gd` (kayıt) |
 | `game/tests/` | Testler, bot, denge ölçümü |
-| `game/tools/` | `bake_mixamo.gd` |
+| `game/tools/` | `bake_mixamo.gd`, `bake_models.gd` (Blender çıktısını `.res` yapar), `preview_models.gd` (modelleri hareket halinde resimler), `measure_frames.gd` |
+| `tools/models/` | Bütün modellerin kaynağı: `sculpt.py` (araç takımı), `monsters.py`, `heroes.py`, `places.py` (haritalar), `things.py` (eşya), `build.py` |
+| `art/gemini/` | Gemini'nin ürettiği asıl görseller; `tools/make_grounds.py` bunları döşenebilir zemine çevirir |
+| `tools/` | `make_sounds.py`: bütün sesleri ve müziği sıfırdan üretir (numpy ve ffmpeg gerekir) |
 | `perf-test/` | İşi bitmiş hız ölçümü. Üstüne bir şey kurulmaz |
 
 Performans için: sıradan düşmanlar node değil, paketlenmiş dizilerdir ve tür başına bir MultiMesh ile çizilir. Sürü 30 Hz düşünür, aradaki kareleri vertex shader doldurur. Boss da aynı dizilerde tek bir kayıttır (`Boss.INDEX`), bu yüzden bütün büyüler ona kendiliğinden işler.
 
+Oyuncunun verdiği her hasar `RunSim.blast()` ya da `RunSim.blow()` üzerinden geçer: kudret, kritik ve kadim güçler orada çarpılır, hangi silahın ne kadar vurduğu `horde.tally`'ye yazılır (tur sonu tablosu ve denge ölçümü oradan okur). Oyunculara vuran her alan saldırısı `add_strike()` ya da `add_line()` ile önce yerde gösterilir.
+
+Yeni ortak silah eklemek: `arsenal.gd`'ye kayıt, `gear.gd`'de `_use` dalı, `gear_view.gd`'de görünüş, iki simge (`<ad>.svg`, `<ad>_evo.svg`). Hedefle açılacaksa `Perks.LOCKS` ve `Progress.DEEDS`. `test_every_weapon` kademelerin ve evrimin gerçekten güçlendirdiğini denetler.
+
 ## 6. Kararlar ve nedenleri
 
 - **Godot, Unity değil:** kullanıcı zaten Godot biliyor, dosyalar metin, komut satırıyla test edilebiliyor. Bu türde Unity'nin örnekleri daha güçlü olduğu için önce hız ölçüldü: 550 ve 1000 düşman rahat geçti, C++ gerekmedi. Klasik yöntem (düşman başına bir node) 550 düşmanda 28 FPS'e düştü.
-- **Kutu modeller:** önce his otursun diye. Hareketler Mixamo iskeletinden aktarıldığı için gerçek modellere geçince büyük ölçüde kullanılabilir.
+- **Modeller betikle:** tek bir üslup, her an yeniden üretilebilir, lisans derdi yok, Tripo kredisi harcanmıyor. Boya köşelere işlendiği için doku dosyası ve UV gerekmiyor; bu kamera uzaklığında fark görünmüyor.
 - **Co-op'ta yalnızca tuşlar gönderilir:** 600 düşmanın konumu yerine. Her bilgisayar oyunu kendisi hesaplar, oda sahibi tuşları sıraya koyar.
 - **Bağlantı oda koduyla, Steam'siz:** kontrol edildiğinde kullanıcının modemi UPnP destekliyordu ve ortak olmayan bir internet adresi vardı. Bu yüzden **odayı kullanıcının kurması** en kolayı. Bağlantı kurulamazsa yedek plan Steam: GodotSteam GDExtension 4.24 (26 MB, Codeberg), test için uygulama kimliği 480. İndirmeden önce kullanıcıya sorulmalı.
 
@@ -90,7 +165,7 @@ Performans için: sıradan düşmanlar node değil, paketlenmiş dizilerdir ve t
 4. Kendi karakterin, gecikme hissedilmesin diye biraz ileride çizilir (`ClientSession.lead`).
 5. Kopan oyuncu aynı adla dönerse eski yerini alır. Oda sahibi çıkarsa oyun biter.
 
-Oda kodu 13 karakter: adres, kapı (UDP 24680) ve odanın gizli sayısı. Farklı sürümler birbirini reddeder; sürüm `project.godot` içindeki `config/version`.
+Oda kodu 13 karakter: adres, kapı (UDP 24680) ve odanın gizli sayısı. Farklı sürümler birbirini reddeder; sürüm `project.godot` içindeki `config/version`. Zorluğu oda sahibi seçer; haritayı da o seçer; herkesin demirci güçlendirmeleri ve açtıkları odaya girerken gönderilir (`Perks.pack`) ve sınırları denetlenir (`Perks.clean`).
 
 Takım kuralları: düşenin yanında 3 sn durunca kalkar (yarım can, 2 sn dokunulmaz). Yardım gelmezse 20 sn, her düşüşte 10 sn fazlası, en çok 60 sn. XP ortak. Kart seçimi 20 sn, sonra rastgele.
 
@@ -109,26 +184,56 @@ Takım kuralları: düşenin yanında 3 sn durunca kalkar (yarım can, 2 sn doku
 3. Her sınıfın, Swarm'daki gibi kendi pasifi olsun.
 4. Karakterler silahlarını gerçekten kullansın (okçu oku sırtından alıp taksın). Mixamo kullanılabilir.
 5. Co-op 2, 3, 4 ve 5 kişi için ayrı zorlukta olsun; arkadaşlarla denenecek.
+6. 0.7.0 için: iş yüzeysel kalmış. Bir kaynağı incelerken tamamını incele, eksikleri kullanıcıya saydırma, soru sorma.
+7. 0.9.1 için: "Şimdilik oyun fena değil, iyi gözüküyor." Görsellik, animasyonlar, karakterler ve haritalar daha iyi olabilir. Blender, Cascadeur ve Gemini Pro kullanımı onaylandı.
 
 ## 10. Denge ölçümü
 
-Botlarla ekransız, hızlandırılmış turlar oynatılır (`tests/balance.gd`). `assist=0.65`, hasarın %65'ini geri verir ve toplama alanını büyütür; iyi bir insan oyuncunun yerine geçer. Bu değer, kullanıcının "çok kolay" dediği sürümü 4'te 4 kazandığı için seçildi.
+Araç: `python tools/measure.py <küme>`. Kümeler: `classes`, `maps`, `levels`, `kings`, `smith`, `party`. Seçenekler: `seeds=8 first=101 assist=0.35 heroes=0+3 perks=1 weapons=1 out=dosya.txt`. Tek tur için hâlâ `tests/balance.gd`.
 
-- Büyücü ve okçu, `assist=0.65` ile ortanca 6:10 civarı dayanıyordu.
-- Savaşçı `assist=0` ile karşılaştırılmalı, çünkü hasarı geri vermek yakın dövüşü kayırır. O ölçümde üçü de 5-6 dakika.
-- Savaşçı, destekli botla belirgin şekilde uzun dayanıyor: iyi bir oyuncuya kolay gelebilir. Boss ise onu zorluyor (desteksiz bot üç dövüşün üçünü kaybetti).
-- Co-op'ta kaybedilen turlar çoğunlukla 8-10. dakikada bitiyor; 4'er turda kazanılan: 3 kişi 1, 4 kişi 2, 5 kişi 1.
-- 2 kişinin son değerleri (can 1,47, hasar 1,22) denenmiş iki ayarın ortasıdır, ayrıca ölçülmedi.
-- Bir turun sonucu çok oynaktır. Tek tura bakıp karar verme, en az 4-8 tur koş.
+`assist`, alınan hasarın ne kadarının geri verildiği. 0.65, kullanıcının "çok kolay" dediği sürümü 4'te 4 kazandığı için "iyi oyuncu" sayılıyor; ama **sürünün içinde duranları kayırır**. Sınıf karşılaştırırken 0, 0.35 ve 0.65'e birlikte bak. `assist=1` ile kimse ölmez ve saniyede alınan/verilen hasar tablosu çıkar: en az oynayan ölçü odur.
+
+**Çapa:** kullanıcının onayladığı 0.6.0, bot ile 0.65'te büyücüde ortanca 6:13 (12 turda 1 zafer), okçuda 6:48 (0 zafer), savaşçıda 9:18 (11'de 2).
+
+### 0.9.1 sonuçları
+
+| Ne | Sonuç |
+|---|---|
+| Büyücü, 0.65, 20 tur | ortanca 6:13, %10 zafer: 0.6.0 ile aynı |
+| Sınıflar, 0.35 | Savaşçı %45, Rahip %38, Barbar %36, Suikastçı ve Druid %25, Okçu ve Şaman %12, Büyücü ve Nekromant 8 turda 0 |
+| Haritalar, 0.65, 27'şer tur | Avlu %22, Çöl %33, Mahzen %26, Kale %22 |
+| Zorluk, demirci yok | Macera %44, Zor %6, Kâbus %0 |
+| Zorluk, demircinin yarısı | Macera %83, Zor %33, Kâbus %11 |
+| Zorluk, demircinin tamamı | Macera %94, Zor %78, Kâbus %33 |
+| Yeni oyuncu (her şey kilitli) | %17 |
+| Krallar tek başına (50. seviye) | iadesiz %11-22, 0.65'te %11-44; dövüş 100-190 sn |
+| Takım, 6'şar tur | 2 kişi %33, 3 kişi %33, 4 kişi %17, 5 kişi %50 |
+
+Harita, zorluk, demirci ve takım satırları, yakın dövüşçülerin devlere ek hasarı son kez kısılmadan (Savaşçı 2,2 → 1,8, Barbar 2,0 → 1,6) ölçüldü. Zorluk satırlarının ilki `Maps.TOUGH`'tan önce, ama Avlu'da o çarpan 1.
+
+### Taramada bulunup düzeltilenler
+
+- **Tek vuruşta ölüm:** aynı anda inen çizgiler dipte üst üste binince üç kez vuruyordu (5:30'da 3 × 38). Artık aynı anda inenlerden yalnız en güçlüsü vurur (`_land_strikes`).
+- **6. dakika duvarı:** 0.6.0'da olmayan Kara Şövalye ve kara büyücüler can kaybını bir dakikada üç katına çıkarıyordu. Şövalyenin sıradan vuruşu 26 → 17, özel vuruşu 24 → 20 ve 4 saniyede bir; büyücü 9 → 7 ve daha seyrek; düşman canı 4-7. dakikada %8 az.
+- Kutsal Çekiç hasarın %33'ünü, Seken Gülle %30'unu yapıyordu, kısıldı. Baltalar, bıçaklar, peri, golem, bumerang ve zehirli iz güçlendi. Şimdi ortak silahların hiçbiri %25'i geçmiyor.
+- Sınıflar: Büyücü'nün füzesi 3. kademede deler; Rahip, Suikastçı, Şaman ve Druid geç oyunda güçlendi; Barbar'ın ölümsüzlüğü seyrekleşti; iki yakın dövüşçünün devlere ek hasarı azaldı.
+- Bot devlerden kaçmıyor, hazır evrim için uzaktaki sandığa gitmiyordu; ikisi de düzeltildi. **Önceki sürümlerin bot sayıları bu yüzden yenileriyle doğrudan kıyaslanamaz.**
+
+### Bilinmesi gerekenler
+
+- 6-8 turluk ortanca bir dakika oynar. Karar için en az 10 tur, son doğrulama için **yeni** tohum kullan (`first=`).
+- Düşman canı `Waves.hp_scale` ile büyür; oyuncu gücüne dokunursan ilk ayarlanacak yer orası.
+- Menzilli botlar görev yapmaktan kaçar (tur başına 1-2, yakın dövüşçüler 4-5), daha az sandık ve güç toplar. İnsanda fark küçük olabilir.
+- Ölüm nedenini bulmak için iyi yöntem: `assist=1` ile bile ölen botun son tick'inde ona ne vurduğunu yazdırmak.
 
 ### Takım zorluğu ([game/data/party.gd](game/data/party.gd))
 
 | Kişi | Düşman sayısı | Can | Hasar | Boss canı | XP bölünmesi |
 |---|---|---|---|---|---|
-| 2 | 1,8 | 1,47 | 1,22 | 2,3 | 1,5 |
-| 3 | 2,5 | 1,8 | 1,35 | 3,7 | 1,85 |
-| 4 | 3,1 | 2,25 | 1,5 | 5,2 | 2,15 |
-| 5 | 3,6 | 2,5 | 1,6 | 6,8 | 2,3 |
+| 2 | 1,8 | 1,9 | 1,42 | 2,3 | 1,6 |
+| 3 | 2,5 | 2,9 | 1,7 | 3,7 | 2,05 |
+| 4 | 3,1 | 3,8 | 1,92 | 5,2 | 2,45 |
+| 5 | 3,6 | 4,6 | 2,1 | 6,8 | 2,7 |
 
 Aynı anda en çok 950 düşman.
 
@@ -146,6 +251,17 @@ Aynı anda en çok 950 düşman.
 - 2000 düşmanda ekran kartı süresi arada 15 ms'ye fırlıyor, nedeni bulunamadı. Oyunu 1000'in üstüne göre tasarlama.
 - Dahili tarayıcıdan başlatılan indirme İndirilenler'e hemen düşmeyebilir; birkaç dakika sonra ortaya çıktı.
 
+- **Üst üste binen uyarı alanları toplanmamalı:** yelpaze açan her saldırı dibinde katlanır.
+- **Ölçü aletini de denetle:** botun körlüğü (devi goblin sanması) iki kez denge sorunu gibi göründü.
+- **Ölümler her şeyden sonra sayılmalı:** `_collect_deaths` tick'in sonunda. Erken çağrılınca golem, peri ya da ejder ateşiyle ölenler (kral dahil) sayılmıyordu.
+- **Kayanın kenarından kayma yönü** yanlışsa düşman geri itilir ve takılır; `test_maps_and_rocks` denetler.
+- **Çok parlayan efekt oyunu kör eder:** toplamalı (blend_add) ve parıltılı yüzeyler üst üste binince ekran beyazlıyor. Büyük patlamalar ince halka, vuruş beyazlaması düşük tutuldu.
+- `Couldn't get Vulkan surface capabilities (-13)` ekran kilitli ya da uykudayken her karede yazılır, 0.6.0'da da olur; oyunun hatası değil.
+- **Sıfır uzunlukta normal bütün ekranı parlatır:** ince yaprakların karşılıklı köşeleri birbirini götürünce NaN çıkıyor, ışıma bunu beyaz topa çeviriyordu. `sculpted` ve `horde` shader'larının başındaki denetim bunun için, kaldırma.
+- Gemini'de "İndir" uygulamanın kaydetme penceresini açar, onu ancak kullanıcı yanıtlar. Görseli büyütüp `zoom` ile almak kayıpsız 718 piksel verir; açılış canlandırması için 8 sn bekle.
+- `skip=` ile atlanan ilk karede hasar sayıları beyaz kare görünür; oyunda olmaz, 0.9.1'de de vardı.
+- Testte düşman oyuncuya yaklaşsın istiyorsan `bolt_wait = 1e6` ver: hasarı sıfır olan füze bile iter.
+
 ## 12. Bilinen sorunlar ve riskler
 
 - Arada tek karelik takılma (en kötüsü 70-80 ms) görülebiliyor. Ekran eşitlemesi kapalıyken görülmedi, kesin nedeni bilinmiyor.
@@ -154,16 +270,71 @@ Aynı anda en çok 950 düşman.
 - Exe imzasız: arkadaşlar SmartScreen uyarısı görür, oda kuran da Windows Güvenlik Duvarı izni görür.
 - Godot 4.8 çıktı (10 Aralık 2026). 4.8.1'e kadar 4.7.2'de kalma kararı alındı. Kurulu Godot skill'leri 4.8'i hedefliyor.
 
-## 13. Sırada ne olabilir
+## 13. Görsel yapı ve sıradaki işler
 
-Öncelik kullanıcının arkadaşlarıyla yapacağı denemeden gelen geri bildirim. Ondan sonrası için konuşulan seçenekler:
+### Yön
 
-1. Bağlantı sorunu çıkarsa Steam
-2. Sesler (vuruş, büyü, ok, boss). Ücretsiz kaynaklar: Kenney (CC0), Sonniss GDC paketi
-3. Gerçek modeller: Mixamo karakterleri, KayKit (CC0) veya Tripo
-4. Haritada ele geçirilen hedefler ve ödülleri
-5. Silah evrimleri, bedelli güçlendirmeler
-6. Kalıcı ilerleme, zorluk seviyeleri, ikinci harita
+`art/gemini/concept_court.jpeg` (önce ve sonra: `art/shots/once_sonra.jpg`): yumuşak boyalı, tıknaz, köşeli olmayan üslup. Kurallar: zemin karakterlerden sakin ve soluk; her türün silueti uzaktan ayrı; kahramanın kenarında kendi renginde ışık; vuruş, düşmanı beyaza değil kendi renginin parlağına çevirir; deneyim taşları turkuaz, mor ve altın (goblin ve çimen yeşilinden ayrı).
+
+### Model hattı
+
+1. `tools/models/*.py` Blender'da (ekransız) çalışır. Yumuşak parçalar mesafe alanlarının eritilmesiyle (`blob`, OpenVDB), sert parçalar düz ağla (`lathe`, `tube`, `blade`, `chunk`, `hull`, `sheet`). `finish()` köşelere gölge, yükseklik geçişi ve hafif leke işler.
+2. Çıktı `.swm` dosyasıdır; `game/tools/bake_models.gd` onu `assets/models/<ad>.res` yapar. 104 model, 2,4 MB. Bir model yaklaşık 1 saniyede kurulur.
+3. Eksenler oyununkiyle aynı: Y yukarı, yüz +Z, sağ el -X, silah elde +Z'ye uzanır.
+
+**Kemikler:** 16 Mixamo kemiği + 5 ek kemik (`CharacterRig.WING_R, WING_L, TAIL, CAPE, HEM`; kanat, kuyruk, pelerin, etek), bunları kod oynatır.
+- **Kahramanlar** aynı iskelet oranını (`CharacterRig.offsets`) paylaşmak zorunda, çünkü bütün hareketler ve okçunun kiriş hesabı ona göre. Yayın uçları elden (0, 0,29, ±0,72) uzakta kalmalı.
+- **Canavarların** oranı serbesttir (`rig(...)`), modelin içinde `offsets` olarak saklanır; `MonsterMotion` hareketleri ona göre pişirilir. Yürüyüş 30, saldırı 24, ölme 20 kare; vuruş `EnemyTypes.WINDUP` anına denk gelir.
+- Boyut: `finish(size=...)` hem ağı hem iskeleti ölçekler (kızıl dev 0,88).
+
+**Haritalar** ([game/view/arena.gd](game/view/arena.gd) `ART`): iki doku (döşeme + üstünde biten ot, kum, kar ya da lav) `ground.gdshader`'da yüksekliğe göre karışır, taş araları önce dolar. Hangi yerin örtülü olduğu tek bir resimden (`patches`) gelir; ot ve çiçek de aynı resme göre dikilir. Kayalar (`rock_*`) kurallardaki daireyi doldurur. `decor_*` yolu kesmez, alçaktır. Güney duvarı alçaltılmıştır, yoksa önünde dövüşeni örter.
+
+**Hız** (`measure_frames.gd`, 8:40'taki sürü, RX 6700, ekran eşitlemesi kapalı):
+
+| Harita | Ortanca kare | %95 | En kötü | Ekran kartı | Üçgen (milyon) |
+|---|---|---|---|---|---|
+| Kadim Avlu | 3,2 ms | 6,8 ms | 30,2 ms | 2,5 ms | 3,43 |
+| Kızıl Çöl | 3,7 ms | 7,4 ms | 12,3 ms | 2,4 ms | 2,95 |
+| Buz Mahzeni | 3,7 ms | 7,0 ms | 9,6 ms | 2,6 ms | 2,99 |
+| Kül Kalesi | 3,8 ms | 6,8 ms | 9,1 ms | 2,8 ms | 3,86 |
+
+0.9.1'de ortanca 3,4 ms, ekran kartı 1,6 ms idi. Harita ve hareketlerin tur başında hazırlanması 0,12 sn.
+
+Kahraman 3000-4100, sıradan düşman 1500-2150, dev 2750-3000, kral 1900-4100 üçgen.
+
+### Bozulmaması gerekenler
+
+- Görsel iş `view/`, `ui/`, `assets/`, `tools/models/` ve shader'larda kalır. `sim/` içine dokunulursa denge ve co-op etkilenir. Çarpma yarıçapı 0,45 x `EnemyTypes.SCALE`; model bundan çok büyük ya da küçük görünmemeli.
+- Kamera (`RunView.CAMERA_OFFSET`, 45° görüş) ve karakter hızı onaylı. Karakterler ekranda küçük: ayrıntıdan çok siluet, renk ayrımı ve okunaklılık önemli.
+- Vuruşun ekrandaki anı kurallardaki anla aynı kalmalı: `tests/test_motion.gd`. Kılıç hareketi değişirse ölçülen saniyeler (bölüm 8) yeniden ölçülmeli.
+- Yerdeki uyarı alanları (kırmızı) her zeminde görünmeli.
+- Hız: hedef 550 düşmanda 60 kare (16,6 ms). Zayıf ekran kartlarında denenmedi. Ölçüm `measure_frames.gd` ile, oyun tek başına çalışırken.
+
+### Araçlar
+
+- **Blender:** `mcp__Blender__*`. Açık değilse kullanıcı genel CLAUDE.md'sinde nasıl açılacağını yazmış.
+- **Cascadeur:** içinde bir betik sunucusu var, `http://127.0.0.1:8765`. 31 Aralık'ta açıktı ve `GET /health` yanıt verdi; betik çalıştırmak denenmedi.
+  - Cascadeur açık ama sunucu yanıt vermiyorsa menüden `MCP.Start script server`; kapalıysa `CASCADEUR_MCP_AUTOSTART=1` ortam değişkeniyle başlat.
+  - `POST /run` ile `{"code": "...", "scene": "...", "timeout": 30}` gönderilir. Önce `GET /` ile kılavuzu, sonra `C:\Program Files\Cascadeur\resources\scripts\python\scripts\mcp\script_server\docs\` içindeki `operations.md` ve `traps.md` dosyalarını oku; Cascadeur'u çökerten çağrılar orada yazıyor.
+  - Claude Code'a MCP olarak kayıtlı değil, HTTP ile kullanmak için kayıt gerekmez.
+  - 31 Aralık'ta kullanıcının başka projesinden `itme.casc` açıktı. Yeni sekmede çalış, `scene` alanını mutlaka ver.
+  - Hazır iskelet şablonları arasında Mixamo var. Hareketi Mixamo kemik adlarıyla FBX olarak çıkarırsan `tools/bake_mixamo.gd` aynı yoldan pişirebilir. Araç `motion.res`'i baştan yazar: yeni hareketi `WANTED` listesine ekle ve **bütün** FBX klasörlerini birlikte ver. Cascadeur'dan gelen FBX ile henüz denenmedi.
+- **Gemini ve Flow:** yerleşik tarayıcıdan. Kavram çizimi, doku, menü arka planı için uygun; iskeletli 3D model vermez.
+- **Mixamo zip'leri** İndirilenler'de duruyor (`Pro Sword and Shield Pack.zip`, `Pro Longbow Pack.zip`); içinde henüz kullanılmayan hareketler var.
+- Tripo kredi harcar ve onay listesinde değil, önce sor.
+
+### Görselde kalanlar (kullanıcıyla konuşulmadı)
+
+- **Kullanıcının izlenimi:** okunaklılık, renkler, parlaklık, devlerin boyu.
+- Rahip, Nekromant, Şaman ve Druid hâlâ aynı hareketi paylaşıyor (`PriestMotion`); canavarların ölümü tek hareket.
+- Efektler eski: Kutsal Çekiç'in halkası, ejder nefesi, patlamalar, zehir izi.
+- Kahraman seçme ekranında 3D model yok, yalnızca simge var. Menü arka planı düz.
+- `models.gd` içinde hâlâ basit şekilden kurulanlar: bıçak, bumerang, atlı, peri, diken, çiçek, kurukafa mermisi, mıknatıs, ejder ateşi.
+
+### Görsel iş dışında bekleyenler
+
+- Kullanıcının ayrıntılı oynayış izlenimi: hangi silahlar zayıf ya da baskın, ekran fazla kalabalık mı, görevler anlaşılıyor mu, sesler rahatsız ediyor mu.
+- Bağlantı sorunu çıkarsa Steam; daha zengin müzik ya da seslendirme.
 
 ## 14. Araştırma özeti
 

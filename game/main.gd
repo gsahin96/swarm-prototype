@@ -3,13 +3,20 @@ extends Node3D
 ## Alone the rules run here directly; in a room a HostSession or ClientSession runs them.
 ##
 ## Unattended runs, after "--": bot            a bot plays
-##                              hero=<mage|archer|warrior>  skip the menus (also for a human player)
+##                              hero=<name, see HeroInfo.KEYS>  skip the menus (also for a human player)
 ##                              seed=<n>       fixed seed
 ##                              skip=<secs>    bot plays this far before the window starts drawing
 ##                              shots=<dir>    save a picture every `every` seconds (default 5)
 ##                              quit=<secs>    leave after this long
 ##                              slow           print every frame over 20 ms
 ##                              boss=<level>   start right before the boss, at this level
+##                              open           every hero can be chosen, for trying them out
+##                              level=<0-2>    difficulty
+##                              map=<0-3>      see Maps
+##                              gear=<id><rank>,...   learn these after skipping, e.g. gear=axes6,frost3
+##                              quest=<0-10>   start this task or trial right away, see Quest
+##                              sound          bots are silent without it
+##                              tab            show what the Tab key shows
 ##                              god            the bot cannot die, to look at late minutes
 ## Rooms:                       host=<n>       open a room, start by itself when n players are in
 ##                              join=<code>    or <ip>:<port>:<secret>
@@ -30,6 +37,8 @@ var view: RunView
 var hud: Hud
 var team: TeamView
 var overlay: Overlay
+var curtain: Curtain
+var sounds: Sounds
 var room: RoomScreen
 var layer := CanvasLayer.new()
 var commands: Array[PlayerCommand] = [PlayerCommand.new()]
@@ -53,12 +62,24 @@ var ran := 0.0
 var next_shot := 0.0
 var overlay_shot := false
 var frame_ms := PackedFloat32Array()
+var evolved := 0                    ## of mine, to celebrate a new one
+var show_names: Array = []
+var booked := true                  ## this run's gold is already in the purse
 
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	if "progress" in args:
+		Progress.path = args["progress"]
+	Progress.keep = not "bot" in args
+	Progress.load_all()
+	Progress.all_open = "open" in args
+	if "level" in args:
+		Progress.level = clampi(int(args["level"]), 0, Difficulty.NAMES.size() - 1)
+	if "map" in args:
+		Progress.map = Maps.clean(int(args["map"]))
 	_bind_keys()
 	_load_settings()
 	add_child(link)
@@ -77,14 +98,27 @@ func _ready() -> void:
 	layer.add_child(team)
 	overlay = Overlay.new()
 	layer.add_child(overlay)
+	var tip := Tip.new()
+	tip.hud = hud
+	layer.add_child(tip)
 	room = RoomScreen.new()
 	layer.add_child(room)
+	sounds = Sounds.new()
+	add_child(sounds)
+	curtain = Curtain.new()
+	layer.add_child(curtain)
 	overlay.picked.connect(_on_picked)
 	overlay.resumed.connect(_set_paused.bind(false))
 	overlay.restarted.connect(_again)
 	overlay.change_hero_asked.connect(_back_to_choice)
 	overlay.left_asked.connect(_to_menu)
 	overlay.quit_asked.connect(_quit)
+	overlay.level_asked.connect(_on_level)
+	room.level_asked.connect(_on_level)
+	overlay.map_asked.connect(_on_map)
+	room.map_asked.connect(_on_map)
+	overlay.reroll_asked.connect(func() -> void: _on_picked(RunSim.REROLL - 1))
+	room.menu_asked.connect(_to_menu)
 	room.quit_asked.connect(_quit)
 	room.solo_asked.connect(_choose_hero)
 	room.host_asked.connect(_open_room)
@@ -97,11 +131,12 @@ func _ready() -> void:
 		my_name = Wire.clean_name(t)
 		_save_settings())
 	if "hero" in args:
-		hero = maxi(["mage", "archer", "warrior"].find(args["hero"]), 0)
+		hero = maxi(HeroInfo.KEYS.find(args["hero"]), 0)
 	if "name" in args:
 		my_name = Wire.clean_name(args["name"])
 	if "bot" in args:
 		bot = Bot.new(int(args.get("seed", "1")) + hash(my_name) % 1000, 2.0 if "host" in args or "join" in args else 1.0)
+		AudioServer.set_bus_mute(0, not "sound" in args)
 		auto_aim = true
 	start_run()
 	if "host" in args:
@@ -112,13 +147,23 @@ func _ready() -> void:
 		_to_menu()
 
 
+## Leaving halfway keeps the gold found so far.
+func _bank() -> void:
+	if not booked and bot == null and sim and slot() < sim.players.size():
+		Progress.gold += int(me().gold)
+		Progress.save_all()
+	booked = true
+
+
 func _quit() -> void:
+	_bank()
 	_leave_room()
 	get_tree().quit()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_bank()
 		_leave_room()
 
 
@@ -147,7 +192,8 @@ func _save_settings() -> void:
 func _bind_keys() -> void:
 	var keys := {"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN], "move_left": [KEY_A, KEY_LEFT],
 			"move_right": [KEY_D, KEY_RIGHT], "cast": [KEY_E], "ultimate": [KEY_R], "toggle_aim": [KEY_C], "pause": [KEY_ESCAPE],
-			"restart": [KEY_R], "pick_1": [KEY_1], "pick_2": [KEY_2], "pick_3": [KEY_3]}
+			"restart": [KEY_R], "pick_1": [KEY_1], "pick_2": [KEY_2], "pick_3": [KEY_3],
+			"pick_4": [KEY_4], "pick_5": [KEY_5], "pick_6": [KEY_6], "pick_7": [KEY_7], "pick_8": [KEY_8], "pick_9": [KEY_9], "details": [KEY_TAB]}
 	for action: String in keys:
 		if InputMap.has_action(action):
 			continue
@@ -168,17 +214,25 @@ func me() -> PlayerState:
 
 ## A run on this computer alone.
 func start_run() -> void:
+	_bank()
 	mode = Mode.SOLO
 	var seed_value := int(args["seed"]) if "seed" in args else int(Time.get_unix_time_from_system())
-	sim = RunSim.new(seed_value, [hero])
+	sim = RunSim.new(seed_value, [hero], [Progress.loadout()] if bot == null else [], Progress.level, Progress.map)
 	if bot and not ("host" in args or "join" in args):
 		for i in int(float(args.get("skip", "0")) * 60.0):
 			_protect()
 			sim.tick([bot.decide(sim, 0)])
 			while sim.phase == RunSim.Phase.CHOOSING:
 				bot.choose(sim, 0)
+	if "gear" in args:
+		for one: String in args["gear"].split(","):
+			while me().rank(one.left(-1)) < int(one.right(1)):
+				Upgrades.apply(me(), one.left(-1))
 	if "boss" in args:
 		_jump_to_boss(int(args["boss"]))
+	if "quest" in args:
+		var which := int(args["quest"])
+		sim.quest = Quest.new(Quest.Family.TRIAL if which in Quest.TRIALS else Quest.Family.TASK, which, me().pos + Vector2(1.0, -2.0), sim.time)
 	_show_run([my_name])
 
 
@@ -194,13 +248,20 @@ func _show_run(names: Array) -> void:
 	hud.shown_hp = me().hp
 	hud.shown_boss = 1.0
 	hud.toast_left = 0.0
+	hud.names = names
+	hud.view = view
+	hud.giant_top.clear()
 	hud.show()
+	show_names = names
+	evolved = 0
 	team.sim = sim
 	team.view = view
 	team.slot = slot()
 	team.names = names
 	choosing_hero = false
+	booked = false
 	user_paused = false
+	hud.details = false
 	ended = false
 	cast_pressed = false
 	ultimate_pressed = false
@@ -208,24 +269,46 @@ func _show_run(names: Array) -> void:
 	pick_for = -1
 	overlay.close()
 	room.close()
+	curtain.close()
+	if sim.time < 1.0:
+		curtain.start(sim, names)
+		hud.talk(&"start")
 
 
 func _choose_hero() -> void:
+	_bank()
 	room.close()
 	choosing_hero = true
 	_hide_run()
-	overlay.show_heroes()
+	overlay.show_heroes(Progress.level, Progress.opened, Progress.map, Progress.maps, hero)
+
+
+func _on_map(map: int) -> void:
+	Progress.map = clampi(map, 0, Progress.maps)
+	_on_level(Progress.level)
+
+
+func _on_level(level: int) -> void:
+	Progress.level = clampi(level, 0, Progress.opened)
+	Progress.save_all()
+	if mode == Mode.HOST:
+		_show_lobby()
+	else:
+		overlay.show_heroes(Progress.level, Progress.opened, Progress.map, Progress.maps, hero)
 
 
 func _hide_run() -> void:
 	hud.hide()
 	team.sim = null
 	view.show_heroes(false)
+	sounds.wanted = &"menu"
+	sounds.hushed = false
 
 
 # --- rooms ------------------------------------------------------------------------------------
 
 func _to_menu(notice := "") -> void:
+	_bank()
 	_leave_room()
 	host = null
 	friend = null
@@ -234,7 +317,8 @@ func _to_menu(notice := "") -> void:
 	tries_left = 0
 	overlay.close()
 	choosing_hero = true
-	sim = RunSim.new(1, [hero])
+	curtain.close()
+	sim = RunSim.new(1, [hero], [], 0, Progress.map)
 	view.queue_free()
 	view = RunView.new(sim)
 	add_child(view)
@@ -250,6 +334,7 @@ func _open_room() -> void:
 		return
 	mode = Mode.HOST
 	host = HostSession.new(my_name, hero)
+	host.slots[0]["perks"] = Progress.loadout()
 	host.secret = int(args["secret"]) if "secret" in args else randi() & 0xFFFF
 	host.send = link.send
 	host.roster_changed.connect(_on_roster)
@@ -269,6 +354,7 @@ func _join(code: String) -> void:
 	friend = ClientSession.new()
 	friend.my_name = my_name
 	friend.my_hero = hero
+	friend.my_perks = Progress.loadout()
 	friend.send = link.send
 	friend.roster_changed.connect(_show_lobby)
 	friend.started.connect(func() -> void:
@@ -342,7 +428,7 @@ func _show_lobby() -> void:
 		overlay.close()
 		_hide_run()
 		choosing_hero = true
-		room.show_lobby(host.roster(), 0, _codes(), _door_words())
+		room.show_lobby(host.roster(), 0, _codes(), _door_words(), Progress.level, Progress.opened, Progress.map, Progress.maps)
 	elif mode == Mode.FRIEND and not friend.running and not friend.list.is_empty():
 		reaching = 0.0
 		overlay.close()
@@ -369,6 +455,8 @@ func _door_words() -> String:
 
 
 func _on_lobby_hero(index: int) -> void:
+	if index >= Hero.COUNT or not Progress.hero_open(index):
+		return
 	hero = index
 	if mode == Mode.HOST:
 		host.set_hero(index)
@@ -377,6 +465,8 @@ func _on_lobby_hero(index: int) -> void:
 
 
 func _start_room() -> void:
+	host.level = Progress.level
+	host.map = Progress.map
 	host.start(int(args["seed"]) if "seed" in args else randi())
 	sim = host.sim
 	_show_run(host.names())
@@ -415,9 +505,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			view.zoom = maxf(view.zoom - 0.06, 0.65)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			view.zoom = minf(view.zoom + 0.06, 1.35)
-	for i in 3:
+	if not event.is_echo() and InputMap.has_action("details") and event.is_action("details"):
+		hud.details = event.is_pressed()
+	for i in 9:
 		if event.is_action_pressed("pick_%d" % (i + 1)):
-			if room.visible:
+			if curtain.visible and curtain.mode == "unlock":
+				curtain.next()
+			elif room.visible:
 				room.key(i)
 			else:
 				overlay.pick(i)
@@ -425,6 +519,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _set_paused(on: bool) -> void:
 	user_paused = on
+	hud.details = on
 	if on:
 		overlay.show_pause(hero, mode != Mode.SOLO)
 	else:
@@ -433,10 +528,17 @@ func _set_paused(on: bool) -> void:
 
 func _on_picked(index: int) -> void:
 	if choosing_hero:
+		if index >= Hero.COUNT or not Progress.hero_open(index):
+			overlay.describe(clampi(index, 0, Hero.COUNT - 1))
+			sounds.play(&"thud")
+			return
 		hero = index
 		start_run()
 		return
+	if index == RunSim.REROLL - 1 and me().rerolls <= 0:
+		return
 	my_pick = index + 1
+	sounds.play(&"dice" if index == RunSim.REROLL - 1 else &"pick")
 	pick_for = me().picks
 	if mode == Mode.SOLO:
 		sim.choose(0, index)
@@ -453,7 +555,7 @@ func _follow_choice() -> void:
 		overlay.show_waiting()
 	else:
 		my_pick = 0
-		overlay.show_offers(p)
+		overlay.show_offers(p, sim.choice_left if sim.players.size() > 1 else -1.0)
 
 
 # --- running ----------------------------------------------------------------------------------
@@ -488,14 +590,26 @@ func _physics_process(dt: float) -> void:
 
 var _phase_shown := RunSim.Phase.PLAYING
 var _picks_shown := 0
+var _ready_shown := -1
+var _ready_step := -1
 
 
 func _after_tick() -> void:
 	ticked = true
+	_celebrate()
+	if sim.phase == RunSim.Phase.CHOOSING:
+		overlay.tell_time(sim.choice_left)
+		var ready := sim.players.filter(func(p: PlayerState) -> bool: return p.offers.is_empty()).size()
+		if ready != _ready_shown or sim.step != _ready_step:
+			_ready_shown = ready
+			_ready_step = sim.step
+			overlay.show_ready(sim, show_names)
 	if sim.phase == RunSim.Phase.PLAYING or _phase_shown == RunSim.Phase.PLAYING:
 		view.after_tick()
 		hud.note_hurt(sim.hurt[slot()])
 		hud.announce(sim.news)
+		sounds.after_tick(sim, slot())
+	sounds.hushed = sim.phase == RunSim.Phase.CHOOSING
 	if sim.phase == _phase_shown and me().picks == _picks_shown:
 		return
 	_phase_shown = sim.phase
@@ -510,7 +624,44 @@ func _after_tick() -> void:
 			_follow_choice()
 		RunSim.Phase.LOST, RunSim.Phase.WON:
 			ended = true
-			overlay.show_end(sim, slot(), mode)
+			booked = true
+			var fresh: Array[Dictionary] = []
+			if bot == null:
+				fresh = Progress.finish(sim, slot())
+			overlay.show_end(sim, slot(), mode, show_names, fresh)
+			curtain.finish(sim)
+			sounds.wanted = &""
+			sounds.play(&"victory" if sim.phase == RunSim.Phase.WON else &"defeat", 1.0, 0.0, 0.0)
+			if not fresh.is_empty():
+				_show_unlocks(fresh)
+
+
+## After the victory picture, one page per thing that was opened.
+func _show_unlocks(fresh: Array[Dictionary]) -> void:
+	await get_tree().create_timer(2.3).timeout
+	if ended:
+		sounds.play(&"chest")
+		curtain.unlocks(fresh)
+
+
+## A new evolution of mine gets its moment.
+func _celebrate() -> void:
+	var p := me()
+	var mine := p.ranks.keys().filter(func(id: StringName) -> bool: return p.evolved(id))
+	if mine.size() > evolved:
+		var id: StringName = mine[-1]
+		for k: StringName in mine:
+			if not k in _known:
+				id = k
+		hud._tell(Arsenal.title(id, Arsenal.EVOLVED), Arsenal.words(id, Arsenal.EVOLVED))
+		view.gear.pillar(p.pos, 2.4, Color(1.0, 0.8, 0.3), 1.6)
+		view.effects.flash(p.pos.x, p.pos.y, 6.0, 0.8, 5.0, 0.12, sim.horde.now)
+		view.effects.flash_dirty = true
+	evolved = mine.size()
+	_known = mine
+
+
+var _known: Array = []
 
 
 func _my_command() -> PlayerCommand:
@@ -566,6 +717,9 @@ func _process(dt: float) -> void:
 	view.lead = friend.lead() if mode == Mode.FRIEND and friend.running else Vector2.ZERO
 	view.render(Engine.get_physics_interpolation_fraction() if running and ticked else 1.0, dt)
 	hud.auto_aim = auto_aim
+	team.details = hud.details
+	if "tab" in args:
+		hud.details = true
 	view.aim_mark.visible = running
 	if view.aim_mark.visible:
 		var m := view.mouse_point()

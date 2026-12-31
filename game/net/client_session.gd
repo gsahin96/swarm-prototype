@@ -15,6 +15,7 @@ const NERVOUS := 9
 var send: Callable
 var my_name := ""
 var my_hero := 0
+var my_perks: Array[int] = []
 var ready := false
 var slot := 0
 var list: Array = []                ## roster in the lobby
@@ -38,6 +39,7 @@ func hello(secret: int) -> void:
 	var b := PackedByteArray([Wire.HELLO, 0, 0, 0, 0, my_hero])
 	b.encode_u16(1, Wire.protocol())
 	b.encode_u16(3, secret)
+	b.append_array(PackedByteArray(Perks.clean(my_perks)))
 	b.append_array(my_name.to_utf8_buffer())
 	send.call(HOST, b, true)
 
@@ -86,7 +88,7 @@ func _start(info: Dictionary) -> void:
 	var heroes: Array[int] = []
 	heroes.assign(info["heroes"])
 	my_hero = heroes[slot]
-	sim = RunSim.new(info["seed"], heroes)
+	sim = RunSim.new(info["seed"], heroes, info["perks"], info["level"], info["map"])
 	frame = 0
 	inbox.clear()
 	unseen.clear()
@@ -185,5 +187,5 @@ func lead() -> Vector2:
 		return Vector2.ZERO
 	var ahead := Vector2.ZERO
 	for u in unseen:
-		ahead += (u[1] as Vector2) * p.speed * RunSim.TICK
+		ahead += (u[1] as Vector2) * Hero.of(p.hero).run_speed(p) * RunSim.TICK
 	return (p.pos + ahead).clampf(-RunSim.ARENA, RunSim.ARENA) - p.pos

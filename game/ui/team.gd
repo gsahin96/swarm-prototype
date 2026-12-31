@@ -7,6 +7,7 @@ var view: RunView
 var slot := 0
 var names: Array = []
 var taken: Array[Vector2] = []
+var details := false            ## the Tab panel covers the list
 
 
 func _ready() -> void:
@@ -29,7 +30,8 @@ func _draw() -> void:
 		var p := sim.players[i]
 		var tone: Color = HeroInfo.LIST[p.hero]["tone"]
 		if i != slot:
-			_row(Vector2(24, y), p, tone, names[i])
+			if not details:
+				_row(Vector2(24, y), p, tone, names[i])
 			y += 58.0
 			if not p.gone:
 				_marker(i, p, tone)
@@ -63,7 +65,8 @@ func _marker(i: int, p: PlayerState, tone: Color) -> void:
 	if not p.alive:
 		tone = Color(1.0, 0.4, 0.35)
 	if area.has_point(head) and not cam.is_position_behind(place):
-		_text(head, names[i], 18, tone)
+		if not p.alive:                    # the living carry their name over the health bar, see Hud
+			_text(head, names[i], 18, tone)
 		return
 	var middle := size * 0.5
 	var way := cam.unproject_position(place) - middle
@@ -84,7 +87,7 @@ func _marker(i: int, p: PlayerState, tone: Color) -> void:
 
 
 func _text(at: Vector2, words: String, px: int, tint: Color, centred := true) -> void:
-	var font := get_theme_default_font()
+	var font := Look.bold()
 	if centred:
 		at.x -= font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x * 0.5
 	draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(0, 0, 0, 0.7))

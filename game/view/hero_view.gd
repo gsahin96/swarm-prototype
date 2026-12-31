@@ -2,6 +2,8 @@ class_name HeroView
 extends Node3D
 ## Shows one PlayerState.
 
+const CALM_LIGHT := 0.9
+
 var hero := 0
 var calm: Color                 ## the class colour
 var special: Color              ## while the passive is active
@@ -9,13 +11,17 @@ var streak: GPUParticles3D      ## trail of a leap or charge; not for the mage
 var arrow: MeshInstance3D       ## archer: the arrow in his hand
 var strings: Array[MeshInstance3D] = []
 var help: MeshInstance3D        ## where friends must stand to lift this one up
-var guard: MeshInstance3D       ## warrior: shell of the challenge
+var guard: MeshInstance3D       ## shell of the challenge, a miracle or the first moments back on one's feet
+
+var bear: BearView              ## the druid's other shape
+var _before := Vector3.ZERO
 
 var rig := Node3D.new()
 var skeleton: Skeleton3D
 var motion: HeroMotion
 var body := MeshInstance3D.new()
-var material := StandardMaterial3D.new()
+var material: ShaderMaterial
+var cape := CapeMotion.new()
 var hurt_glow := 0.0
 var light := OmniLight3D.new()
 var ring_material := StandardMaterial3D.new()
@@ -34,26 +40,28 @@ func _ready() -> void:
 	var sk := CharacterRig.hero_skeleton()
 	skeleton = sk
 	rig.add_child(sk)
-	material.vertex_color_use_as_albedo = true
-	material.roughness = 0.8
-	material.emission_enabled = true
-	material.emission = Color.BLACK
+	# Heroes carry a stronger edge of light in their own colour, so they stand out from any crowd.
+	material = Models.painted(0.16)
+	material.set_shader_parameter("rim", 0.75)
+	material.set_shader_parameter("rim_tint", calm.lerp(Color.WHITE, 0.35))
 	body.mesh = CharacterRig.hero_mesh(hero)
 	body.material_override = material
 	sk.add_child(body)
 	body.skin = sk.create_skin_from_rest_transforms()
 	body.skeleton = NodePath("..")
 	light.light_color = calm
-	light.light_energy = 1.6
+	light.light_energy = CALM_LIGHT
 	light.omni_range = 7.0
 	light.position = Vector3(0.4, 2.2, 0.3)
 	rig.add_child(light)
-	if hero != Hero.MAGE:
+	if hero in [Hero.ARCHER, Hero.WARRIOR, Hero.ROGUE, Hero.BARBARIAN]:
 		_build_streak()
 	if hero == Hero.ARCHER:
 		_build_arrow()
-	if hero == Hero.WARRIOR:
-		_build_guard()
+	if hero == Hero.DRUID:
+		bear = BearView.new()
+		rig.add_child(bear)
+	_build_guard()
 	# A ring under the feet, so players never lose themselves in a crowd.
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
@@ -81,21 +89,36 @@ func render(p: PlayerState, alpha: float, ready: bool, dt: float) -> void:
 	var at := p.prev_pos.lerp(p.pos, alpha)
 	position = Vector3(at.x, 0, at.y)
 	rig.rotation.y = lerp_angle(rig.rotation.y, p.facing, 1.0 - exp(-18.0 * dt))
+	if p.dance_left > 0.0:
+		rig.rotation.y += dt * 24.0
+	elif p.wrath_left > 0.0:
+		rig.rotation.y += dt * 15.0
 	hurt_glow = move_toward(hurt_glow, 0.0, dt * 5.0)
 	var on := Hero.of(p.hero).passive_on(p)
 	var tone := special if on else calm
 	light.light_color = light.light_color.lerp(tone, 1.0 - exp(-12.0 * dt))
-	light.light_energy = lerpf(light.light_energy, 3.0 if on else 1.6, 1.0 - exp(-12.0 * dt))
+	light.light_energy = lerpf(light.light_energy, 2.2 if on else CALM_LIGHT, 1.0 - exp(-12.0 * dt))
 	ring_material.albedo_color = light.light_color
 	motion.update(p, rig.rotation.y, ready, dt)
-	CharacterRig.apply_pose(skeleton, motion.pose, motion.hip)
+	cape.update(position, rig.rotation.y, dt)
+	CharacterRig.apply_pose(skeleton, motion.pose, motion.hip, cape.cape, cape.hem)
+	material.set_shader_parameter("stain", Color(0.9, 0.06, 0.05) * hurt_glow)
 	if streak:
-		streak.emitting = p.dash_left > 0.0
+		streak.emitting = p.dash_left > 0.0 or p.dance_left > 0.0 or p.wrath_left > 0.0
+	if hero == Hero.BARBARIAN:
+		# Up and down again within the leap.
+		var way := 1.0 - p.dash_left / BarbarianHero.LEAP_SECONDS
+		rig.position.y = 4.0 * way * (1.0 - way) * 2.4 if p.dash_left > 0.0 else move_toward(rig.position.y, 0.0, dt * 12.0)
+	if bear:
+		bear.render(p, motion.shot, motion.shots, position.distance_to(_before), dt)
+		skeleton.visible = bear.born < 0.5
+	_before = position
 	if hero == Hero.ARCHER:
 		rig.position.y = lerpf(rig.position.y, 0.45 if p.dash_left > 0.0 else 0.0, 1.0 - exp(-18.0 * dt))
 		_place_arrow(p, motion as ArcherMotion)
 	if guard:
-		var left := clampf(p.guard_left / 0.6, 0.0, 1.0)
+		var left := clampf(maxf(maxf(p.guard_left, p.wrath_left), p.safe_left) / 0.6, 0.0, 1.0)
+		guard.set_instance_shader_parameter("tint", Color(0.7, 0.2, 1.0) if p.dance_left > 0.0 else Color(1.0, 0.1, 0.08) if p.wrath_left > 0.0 else (Color(1.0, 0.55, 0.18) if p.guard_left > p.safe_left else Color(1.0, 0.9, 0.55)))
 		guard.visible = left > 0.0
 		guard.set_instance_shader_parameter("strength", left)
 
@@ -214,4 +237,3 @@ func _build_streak() -> void:
 	streak.position.y = 1.0
 	streak.visibility_aabb = AABB(Vector3(-9, -2, -9), Vector3(18, 5, 18))
 	add_child(streak)
-	material.emission = Color(0.9, 0.1, 0.1) * hurt_glow

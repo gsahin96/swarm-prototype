@@ -2,7 +2,7 @@ class_name RainView
 extends Node3D
 ## The archer's rain of arrows: a marked circle and arrows falling into it.
 
-const POOL := 3
+const POOL := 6
 const ARROWS := 80
 
 var slots: Array[Dictionary] = []       ## id, circle, arrows
@@ -34,7 +34,7 @@ func render(sim: RunSim, time: float) -> void:
 		var slot := _slot_for(r)
 		if slot.is_empty():
 			continue
-		var share := clampf((float(r["until"]) - time) / sim.players[r["by"]].rain_seconds, 0.0, 1.0)
+		var share := clampf((float(r["until"]) - time) / float(r["seconds"]), 0.0, 1.0)
 		(slot["circle"] as MeshInstance3D).set_instance_shader_parameter("progress", share)
 
 
@@ -46,6 +46,8 @@ func _slot_for(r: Dictionary) -> Dictionary:
 		if s["id"] == 0:
 			s["id"] = r["id"]
 			_start(s, r["at"], r["radius"])
+			(s["circle"] as MeshInstance3D).set_instance_shader_parameter("tint", Color(1.0, 0.35, 0.08) if r["fire"] else Color(0.24, 0.62, 0.2))
+			((s["arrows"] as MultiMesh).get_meta("material") as ShaderMaterial).set_shader_parameter("fire", 1.0 if r["fire"] else 0.0)
 			return s
 	return {}
 

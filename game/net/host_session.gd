@@ -19,6 +19,8 @@ var slots: Array[Dictionary] = []
 var sim: RunSim
 var running := false
 var seed_value := 0
+var level := 0                      ## Difficulty of the next run
+var map := 0                        ## and where it happens
 var frame := 0                      ## frames played so far
 var first_kept := 0
 var history: Array[PackedByteArray] = []
@@ -31,7 +33,7 @@ func _init(my_name: String, my_hero: int) -> void:
 
 
 func _new_slot(peer: int, called: String, hero: int) -> Dictionary:
-	return {"peer": peer, "name": Wire.clean_name(called), "hero": clampi(hero, 0, Hero.COUNT - 1), "ready": false, "away": false,
+	return {"peer": peer, "name": Wire.clean_name(called), "hero": clampi(hero, 0, Hero.COUNT - 1), "ready": false, "away": false, "perks": [],
 			"command": PlayerCommand.new(), "seq": 0, "casts": 0, "ults": 0, "press_cast": false, "press_ult": false,
 			"pick": 0, "pick_tag": -1, "acked": 0, "heard": 0, "repair_after": 0}
 
@@ -57,7 +59,7 @@ func start(seed_number: int) -> void:
 		s["press_ult"] = false
 		s["pick"] = 0
 		s["command"] = PlayerCommand.new()
-	sim = RunSim.new(seed_value, heroes)
+	sim = RunSim.new(seed_value, heroes, _perks(), level, map)
 	running = true
 	frame = 0
 	first_kept = 0
@@ -68,8 +70,12 @@ func start(seed_number: int) -> void:
 	roster_changed.emit()
 
 
+func _perks() -> Array:
+	return slots.map(func(s: Dictionary) -> Array: return Perks.clean(s["perks"]))
+
+
 func _start_info(slot: int) -> Dictionary:
-	return {"seed": seed_value, "slot": slot, "names": names(), "heroes": slots.map(func(s: Dictionary) -> int: return s["hero"])}
+	return {"seed": seed_value, "level": level, "map": map, "perks": _perks(), "slot": slot, "names": names(), "heroes": slots.map(func(s: Dictionary) -> int: return s["hero"])}
 
 
 func back_to_lobby() -> void:
@@ -121,8 +127,9 @@ func _command_of(i: int, now: int) -> PackedByteArray:
 	c.auto_aim = last.auto_aim
 	c.cast = last.cast or s["press_cast"]
 	c.ultimate = last.ultimate or s["press_ult"]
-	s["press_cast"] = false
-	s["press_ult"] = false
+	if sim.phase != RunSim.Phase.CHOOSING:      # a press that arrives while cards are open waits for the game to go on
+		s["press_cast"] = false
+		s["press_ult"] = false
 	# A pick belongs to one particular choice; an old one must not decide the next.
 	if int(s["pick_tag"]) == sim.players[i].picks:
 		c.pick = s["pick"]
@@ -198,18 +205,21 @@ func _input(s: Dictionary, b: PackedByteArray) -> void:
 	if b[at + 1] != s["ults"]:
 		s["ults"] = b[at + 1]
 		s["press_ult"] = true
-	s["pick"] = b[at + 2] & 3
+	s["pick"] = b[at + 2] & 7
 	s["pick_tag"] = b.decode_u16(at + 3)
 
 
 func _hello(peer: int, b: PackedByteArray) -> void:
-	if b.size() < 6 or b.size() > 6 + Wire.NAME_MAX * 4 or b.decode_u16(1) != Wire.protocol():
+	if b.size() < 6 or b.decode_u16(1) != Wire.protocol():
 		_refuse(peer, "Sürümler farklı. Bu odanın sürümü: %s" % Wire.version())
 		return
 	if b.decode_u16(3) != secret:
 		_refuse(peer, "Kod bu odaya ait değil.")
 		return
-	var called := Wire.clean_name(b.slice(6).get_string_from_utf8())
+	var from := 6 + Perks.size()
+	if b.size() < from or b.size() > from + Wire.NAME_MAX * 4:
+		return
+	var called := Wire.clean_name(b.slice(from).get_string_from_utf8())
 	if running:
 		# Someone who lost the connection takes the old seat again.
 		for i in range(1, slots.size()):
@@ -236,6 +246,7 @@ func _hello(peer: int, b: PackedByteArray) -> void:
 		called = "%s %d" % [base.left(Wire.NAME_MAX - 2), n]
 		n += 1
 	slots.append(_new_slot(peer, called, b[5]))
+	slots[-1]["perks"] = Perks.clean(Array(b.slice(6, from)))
 	_send_roster()
 
 

@@ -1,39 +1,78 @@
 class_name Hud
 extends Control
-## Always-on readouts, drawn in one go.
+## Always-on readouts, drawn in one go: hero panel, clock, quest, bosses, map, bars over heads, who is talking.
 
-const GOLD := Color(0.96, 0.8, 0.42)
-const TEXT := Color(0.93, 0.94, 0.97)
-const DIM := Color(0.66, 0.7, 0.78)
-const PANEL := Color(0.04, 0.05, 0.09, 0.78)
-const HINT := "WASD hareket   ·   Fare nişan   ·   %s (6. seviye)   ·   C otomatik nişan   ·   Tekerlek yakınlaştır   ·   Esc duraklat"
+const GOLD := Look.GOLD
+const TEXT := Look.TEXT
+const DIM := Look.DIM
+const PANEL := Look.PANEL
+const HINT := "WASD hareket   ·   Fare nişan   ·   %s (6. seviye)   ·   C otomatik nişan   ·   Tab evrimler ve güçler   ·   Esc duraklat"
 const HINT_SECONDS := 14.0
-const TOAST_SECONDS := 3.5
+const TOAST_SECONDS := 3.2
 const NEWS := {
-	&"friend_down": "Bir arkadaşın düştü, yanına git!",
-	&"back_up": "Yeniden ayakta!",
-	&"boss_coming": "Sürü dağılıyor...",
-	&"boss_here": "KEMİK KRAL GELDİ",
-	&"boss_furious": "Kemik Kral öfkelendi!",
-	&"boss_enraged": "Kemik Kral çıldırdı, acele et!",
-	&"boss_dead": "KEMİK KRAL DEVRİLDİ"}
+	&"friend_down": ["Bir arkadaşın düştü", "Yanına git, onu kaldır"],
+	&"back_up": ["Yeniden ayakta!", ""],
+	&"reborn": ["Anka küllerinden doğdu", "Bu güç bir daha çalışmaz"],
+	&"boss_coming": ["Sürü dağılıyor...", ""],
+	&"boss_here": ["%s geldi", "Yol kapandı: ya o, ya sen"],
+	&"boss_furious": ["%s öfkelendi", "Saldırıları sıklaşıyor"],
+	&"boss_enraged": ["%s çıldırdı", "Acele et, kıyamet yaklaşıyor"],
+	&"boss_dead": ["%s devrildi", ""],
+	&"doom": ["Kıyamet geliyor", "Onu hemen devir, yoksa kimse kurtulamaz"],
+	&"flood": ["Lav yükseliyor!", "Batıya kaç, kıyıda kalma"],
+	&"seal_here": ["Kadim mühür belirdi", "Mavi çembere gir, mührü uyandır ve kralı sersemlet"],
+	&"seal_broken": ["Mühür uyandı!", "Kral sersemledi, şimdi vur"],
+	&"warlord_here": ["Kara Şövalye geldi", "Yerdeki kırmızı izlerden kaç, sandığını al"],
+	&"warlord_dead": ["Kara Şövalye düştü", ""],
+	&"ring": ["Etrafın sarılıyor", "Bir yerden yarıp çık"],
+	&"stampede": ["Goblin akını!", ""],
+	&"tower_boon": ["Komutanın kulesi", "Mavi kulenin çemberinde dur, geçici bir güç kazan"],
+	&"tower_task": ["Bilgenin kulesi", "Sarı kulenin çemberinde dur, görevi başlat"],
+	&"tower_trial": ["Lanetli kule", "Kızıl kulenin çemberinde dur, sınama başlasın"],
+	&"tower_gone": ["Kule yıkıldı", ""],
+	&"quest_done": ["Görev tamamlandı", "Kadim bir güç kazandın"],
+	&"trial_done": ["Sınama geçildi", "Ruh küresi, sandıklar ve altın seni bekliyor"],
+	&"quest_failed": ["Başaramadın", "Bir sonrakine hazır ol"],
+	&"fountain": ["Ulu Çeşme taştı", "Herkes iyileşti"],
+	&"runes": ["Buz Rünü uyandı", "Sürü dondu"],
+	&"powder": ["Barut fıçısı belirdi", "Al ve ortadaki Mancınık'a taşı"],
+	&"trebuchet": ["Mancınık ateşliyor!", ""]}
 
 var sim: RunSim
 var slot := 0
 var auto_aim := false
+var details := false            ## Tab is held
+var names: Array = []
 var shown_hp := 100.0
 var hurt := 0.0
 var shown_boss := 1.0
-var toast := ""
+var shown_xp := 0.0
+var toast := ["", ""]
 var toast_left := 0.0
 var lost_line := false          ## nothing has come from the host for a while
 var vignette := ColorRect.new()
 var vignette_mat := ShaderMaterial.new()
+var age := 0.0
+var view: RunView               ## for places on the screen
+var gray := ColorRect.new()
+var dark := ColorRect.new()
+var speaker := {}
+var speech := ""
+var speech_left := 0.0
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for made: Array in [[gray, "gray"], [dark, "dark"]]:
+		var c: ColorRect = made[0]
+		c.material = ShaderMaterial.new()
+		(c.material as ShaderMaterial).shader = load("res://view/shaders/%s.gdshader" % made[1])
+		c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.show_behind_parent = true
+		c.visible = false
+		add_child(c)
 	vignette_mat.shader = load("res://view/shaders/vignette.gdshader")
 	vignette.material = vignette_mat
 	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -51,203 +90,426 @@ func _process(dt: float) -> void:
 	if sim == null:
 		return
 	var p := sim.players[slot]
+	age += dt
 	shown_hp = lerpf(shown_hp, p.hp, 1.0 - exp(-10.0 * dt))
+	var xp := float(p.xp) / p.xp_needed()
+	shown_xp = lerpf(shown_xp, xp, 1.0 - exp(-12.0 * dt)) if xp >= shown_xp else xp
 	hurt = move_toward(hurt, 0.0, dt * 1.6)
 	toast_left = maxf(toast_left - dt, 0.0)
+	speech_left = maxf(speech_left - dt, 0.0)
+	_veils(p, dt)
 	var low := 0.35 if p.alive and p.hp < p.max_hp * 0.3 else 0.0
 	vignette_mat.set_shader_parameter("strength", maxf(hurt * 0.7, low))
 	queue_redraw()
+
+
+var _gray := 0.0
+var _dark := 0.0
+
+
+## Colour drains away while I am down; darkness closes in during its trial.
+func _veils(p: PlayerState, dt: float) -> void:
+	_gray = move_toward(_gray, 1.0 if not p.alive and sim.phase != RunSim.Phase.WON else 0.0, dt * 2.5)
+	gray.visible = _gray > 0.0
+	(gray.material as ShaderMaterial).set_shader_parameter("strength", _gray)
+	var night := sim.quest != null and sim.quest.taken and sim.quest.kind == Quest.DARK
+	_dark = move_toward(_dark, 1.0 if night else 0.0, dt * 1.2)
+	dark.visible = _dark > 0.0
+	if dark.visible and _placed():
+		var m := dark.material as ShaderMaterial
+		m.set_shader_parameter("centre", view.camera.unproject_position(view.heroes[slot].position + Vector3(0, 0.8, 0)) / size)
+		m.set_shader_parameter("aspect", size.x / size.y)
+		m.set_shader_parameter("radius", Quest.DARK_SIGHT * 0.062)
+		m.set_shader_parameter("strength", _dark * 0.97)
+
+
+func _placed() -> bool:
+	return view != null and is_instance_valid(view) and view.heroes.size() == sim.players.size()
 
 
 func _draw() -> void:
 	if sim == null:
 		return
 	var p := sim.players[slot]
-	var who := HeroInfo.LIST[p.hero]
 	var w := size.x
 	var h := size.y
-	# Experience across the top.
-	draw_rect(Rect2(0, 0, w, 16), PANEL)
-	draw_rect(Rect2(0, 0, w * clampf(float(p.xp) / p.xp_needed(), 0.0, 1.0), 16), Color(0.25, 0.8, 0.5))
-	_text(Vector2(24, 56), "Seviye %d" % p.level, 30, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	_text(Vector2(w * 0.5, 66), clock(sim.time), 44, TEXT)
-	_text(Vector2(w * 0.5, 92), _goal(), 18, DIM)
-	_boss_bar(w)
+	Look.noting = self
+	Look.spots.clear()
+	if _placed():
+		_heads()
+	_top(w, p)
+	_bosses(w)
+	_quest(w)
+	_hero_panel(Vector2(w * 0.5, h), p)
+	_map(Rect2(w - 236, h - 236, 216, 216))
+	_banner(w)
+	_speech(h)
 	if lost_line:
 		_text(Vector2(w * 0.5, 210), "Bağlantı bekleniyor...", 30, Color(1.0, 0.6, 0.4))
-	if toast_left > 0.0:
-		_text(Vector2(w * 0.5, 250), toast, 46, Color(GOLD, clampf(toast_left * 2.0, 0.0, 1.0)))
-	_text(Vector2(w - 24, 56), "%d öldürme" % p.kills, 30, TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
-	_text(Vector2(w - 24, 84), "%d düşman  ·  %d FPS" % [sim.horde.alive, Engine.get_frames_per_second()], 18, DIM, HORIZONTAL_ALIGNMENT_RIGHT)
-	# Health.
-	var bar := Rect2(w * 0.5 - 220, h - 62, 440, 30)
-	draw_rect(bar.grow(4), PANEL)
-	var full := clampf(p.hp / p.max_hp, 0.0, 1.0)
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(shown_hp / p.max_hp, 0.0, 1.0), 30)), Color(0.95, 0.85, 0.75))
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * full, 30)), Color(0.8, 0.2, 0.2) if full < 0.3 else Color(0.3, 0.68, 0.32))
-	_text(Vector2(w * 0.5, h - 40), "%d / %d" % [ceili(p.hp), int(p.max_hp)], 20, TEXT)
-	_passive(Vector2(w * 0.5 - 422, h - 74), p)
-	_ability(Vector2(w * 0.5 - 360, h - 82), "E", p.skill_wait, p.skill_cooldown, "", [_meteor_icon, _leap_icon, _charge_icon][p.hero])
-	_ability(Vector2(w * 0.5 - 290, h - 82), "R", p.ult_wait, p.ult_cooldown,
-			"Sv %d" % PlayerState.ULT_LEVEL if p.level < PlayerState.ULT_LEVEL else "",
-			[_ice_icon, _rain_icon, _roar_icon][p.hero])
-	_aim_chip(Vector2(w * 0.5 + 244, h - 66))
-	if sim.time < HINT_SECONDS:
-		var hint: String = HINT % who["keys"]
-		var a := clampf(HINT_SECONDS - sim.time, 0.0, 1.0)
-		var size_x := _font().get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 48
-		draw_rect(Rect2(w * 0.5 - size_x * 0.5, h - 216, size_x, 80), Color(PANEL, PANEL.a * a))
-		_text(Vector2(w * 0.5, h - 186), hint, 22, Color(TEXT, a))
-		_text(Vector2(w * 0.5, h - 152), "Pasif, " + str(who["passive"]), 22, Color(who["special"], a))
+	if sim.time < HINT_SECONDS and not details:
+		_hints(w, h, HeroInfo.LIST[p.hero])
+	if details:
+		BuildPanel.draw(self, sim, slot, names)
 
 
-## One ability slot. `locked` replaces the cooldown with the reason it cannot be used yet.
-func _ability(at: Vector2, key: String, wait: float, cooldown: float, locked: String, icon: Callable) -> void:
-	var box := Rect2(at, Vector2(56, 56))
-	var ready := wait <= 0.0 and locked == ""
-	draw_rect(box.grow(4), GOLD if ready else PANEL)
-	icon.call(box)
-	if locked != "":
-		draw_rect(box, Color(0, 0, 0, 0.78))
-		_text(box.get_center() + Vector2(0, 7), locked, 19, DIM)
-	elif not ready:
-		draw_rect(Rect2(box.position, Vector2(56, 56 * wait / cooldown)), Color(0, 0, 0, 0.72))
-		_text(box.get_center() + Vector2(0, 9), str(ceili(wait)), 26, TEXT)
-	_text(Vector2(box.get_center().x, box.position.y - 12), key, 20, GOLD if ready else DIM)
+func _hints(w: float, h: float, who: Dictionary) -> void:
+	var a := clampf(HINT_SECONDS - sim.time, 0.0, 1.0)
+	var lines := [HINT % who["keys"], "Pasif, " + str(who["passive"])]
+	var wide := 0.0
+	for l: String in lines:
+		wide = maxf(wide, Look.plain().get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 56)
+	Look.panel(self, Rect2(w * 0.5 - wide * 0.5, h - 318, wide, 86), 12.0, Color(PANEL, 0.8 * a), Color(Look.EDGE, a))
+	Look.words(self, Vector2(w * 0.5, h - 284), lines[0], 22, Color(TEXT, a), HORIZONTAL_ALIGNMENT_CENTER, Look.plain())
+	Look.words(self, Vector2(w * 0.5, h - 250), lines[1], 22, Color(who["special"], a), HORIZONTAL_ALIGNMENT_CENTER, Look.plain())
 
 
-## Smaller than the ability slots, because there is no key to press. The fill is time left or progress.
-func _passive(at: Vector2, p: PlayerState) -> void:
-	var box := Rect2(at, Vector2(44, 44))
-	var on := Hero.of(p.hero).passive_on(p)
-	var tone: Color = HeroInfo.LIST[p.hero]["special"]
-	draw_rect(box.grow(4), tone if on else PANEL)
-	draw_rect(box, tone.darkened(0.85))
-	var filled := 44.0 * Hero.of(p.hero).passive_share(p)
-	draw_rect(Rect2(box.position.x, box.end.y - filled, 44, filled), tone.darkened(0.3 if on else 0.6))
-	for n in 3:
-		var from := box.position + Vector2(9 + n * 9, 31 - n * 3)
-		draw_line(from, from + Vector2(9, -14), Color.WHITE if on else tone, 3.5)
-	_text(Vector2(box.get_center().x, box.position.y - 12), "Pasif", 16, tone if on else DIM)
+## Name, level and health over every player, and health over the giants, one notch per tenth.
+func _heads() -> void:
+	var cam := view.camera
+	for i in sim.players.size():
+		var p := sim.players[i]
+		if p.gone or not p.alive:
+			continue
+		var at := cam.unproject_position(view.heroes[i].position + Vector3(0, 3.0, 0))
+		var tone: Color = HeroInfo.LIST[p.hero]["tone"]
+		var bar := Rect2(at.x - 44, at.y, 104, 11)
+		Look.words(self, Vector2(at.x + 8, at.y - 6), names[i] if i < names.size() else "", 16, tone.lightened(0.3), HORIZONTAL_ALIGNMENT_CENTER, Look.plain(), 4)
+		draw_rect(Rect2(at.x - 66, at.y - 5, 21, 21), Color(0.03, 0.03, 0.05, 0.9))
+		_text(Vector2(at.x - 55.5, at.y + 11), str(p.level), 15, GOLD)
+		var full := p.hp / p.max_hp
+		Look.bar(self, bar, full, Look.RED if full < 0.3 else (Color(0.3, 0.8, 0.35) if i == slot else Color(0.35, 0.65, 1.0)))
+		if p.shield > 0.0:
+			draw_rect(Rect2(bar.position - Vector2(0, 4), Vector2(bar.size.x * clampf(p.shield / p.max_hp, 0.0, 1.0), 4)), Color(0.95, 0.97, 1.0))
+	var h := sim.horde
+	for t: int in [EnemyTypes.ELITE, EnemyTypes.WARLORD]:
+		for i in range(t * Horde.SEG, t * Horde.SEG + h.count[t]):
+			if h.state[i] != Horde.ALIVE:
+				continue
+			var most: float = giant_top.get(h.uid[i], 0.0)
+			if h.hp[i] > most:
+				most = h.hp[i]
+				giant_top[h.uid[i]] = most
+			var at := cam.unproject_position(Vector3(h.px[i], 1.95 * EnemyTypes.SCALE[t], h.pz[i]))
+			if at.x < -80 or at.y < -40 or at.x > size.x + 80 or at.y > size.y + 40:
+				continue
+			var bar := Rect2(at.x - 70, at.y, 140, 12)
+			Look.bar(self, bar, h.hp[i] / most, Color(0.85, 0.16, 0.2))
+			for n in range(1, 10):
+				draw_line(bar.position + Vector2(n * 14, 0), bar.position + Vector2(n * 14, 12 if n == 5 else 6), Color(0, 0, 0, 0.6), 1.5)
+			_text(Vector2(at.x, at.y - 5), Look.thousands(h.hp[i]), 15, TEXT)
 
 
-func _meteor_icon(box: Rect2) -> void:
-	draw_rect(box, Color(0.16, 0.07, 0.05))
-	draw_circle(box.get_center() + Vector2(5, 5), 13, Color(1.0, 0.45, 0.12))
-	draw_line(box.position + Vector2(8, 8), box.get_center(), Color(1.0, 0.75, 0.3), 5.0)
+var giant_top: Dictionary[int, float] = {}
 
 
-func _leap_icon(box: Rect2) -> void:
-	draw_rect(box, Color(0.05, 0.13, 0.06))
-	var from := box.position + Vector2(12, 46)
-	for n in 3:
-		_arrow(from, from + Vector2.from_angle(-1.25 + n * 0.45) * 36, Color(0.6, 1.0, 0.5))
-
-
-func _rain_icon(box: Rect2) -> void:
-	draw_rect(box, Color(0.05, 0.13, 0.06))
-	for n in 3:
-		var top := box.position + Vector2(15 + n * 14, 8 + (n % 2) * 8)
-		_arrow(top, top + Vector2(-4, 32), Color(0.7, 1.0, 0.5))
-
-
-func _charge_icon(box: Rect2) -> void:
-	draw_rect(box, Color(0.17, 0.08, 0.03))
-	var c := box.get_center() + Vector2(6, 0)
-	draw_circle(c, 17, Color(1.0, 0.78, 0.35))
-	draw_circle(c, 14, Color(0.85, 0.38, 0.12))
-	draw_circle(c, 5, Color(0.85, 0.88, 0.95))
-	for n in 3:
-		draw_line(box.position + Vector2(5, 16 + n * 12), box.position + Vector2(15, 16 + n * 12), Color(1.0, 0.8, 0.5), 3.0)
-
-
-func _roar_icon(box: Rect2) -> void:
-	draw_rect(box, Color(0.17, 0.05, 0.03))
-	var c := box.get_center()
-	draw_circle(c, 6, Color(1.0, 0.8, 0.4))
-	for n in 4:
-		var way := Vector2.from_angle(n * TAU / 4.0 + PI / 4.0)
-		_arrow(c + way * 25, c + way * 11, Color(1.0, 0.55, 0.25))
-
-
-func _arrow(from: Vector2, to: Vector2, tint: Color) -> void:
-	var back := (from - to).normalized() * 9.0
-	draw_line(from, to, tint, 3.0)
-	draw_line(to, to + back.rotated(0.55), tint, 3.0)
-	draw_line(to, to + back.rotated(-0.55), tint, 3.0)
-
-
-func _ice_icon(box: Rect2) -> void:
-	draw_rect(box, Color(0.04, 0.1, 0.2))
-	for n in 6:
-		var arm := Vector2.from_angle(n * TAU / 6.0 + PI / 6.0)
-		var c := box.get_center()
-		draw_line(c, c + arm * 21, Color(0.55, 0.88, 1.0), 3.0)
-		for side: float in [-0.8, 0.8]:
-			draw_line(c + arm * 12, c + arm * 12 + arm.rotated(side) * 8, Color(0.55, 0.88, 1.0), 2.5)
-
-
-## The boss's health across the top, with a notch where his second phase starts.
-func _boss_bar(w: float) -> void:
-	if sim.boss == null or sim.victory_at < INF:
+## Somebody has something to say.
+func _speech(h: float) -> void:
+	if speech_left <= 0.0:
 		return
-	var share := clampf(sim.horde.hp[Boss.INDEX] / sim.boss.max_hp, 0.0, 1.0)
-	shown_boss = lerpf(shown_boss, share, 0.12)
-	var bar := Rect2(w * 0.5 - 460, 142, 920, 24)
-	draw_rect(bar.grow(4), PANEL)
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * shown_boss, 24)), Color(0.98, 0.8, 0.7))
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, 24)), Color(0.72, 0.08, 0.16))
-	draw_rect(Rect2(bar.position.x + bar.size.x * Boss.FURY_BELOW - 1.5, bar.position.y, 3, 24), GOLD)
-	_text(Vector2(w * 0.5, 134), "Kemik Kral", 26, GOLD)
+	var a := clampf(speech_left * 3.0, 0.0, 1.0) * clampf((5.0 - speech_left) * 5.0, 0.0, 1.0)
+	var box := Rect2(24.0 - 60.0 * (1.0 - a), h * 0.5 - 20, 470, 104)
+	var tone: Color = speaker["tone"]
+	Look.panel(self, box, 14.0, Color(0.04, 0.045, 0.08, 0.9 * a), Color(tone, a))
+	var face := Rect2(box.position + Vector2(12, 12), Vector2(80, 80))
+	draw_rect(face, Color(tone.darkened(0.75), a))
+	draw_texture_rect(Look.icon(speaker["icon"]), face.grow(-8), false, Color(tone, a))
+	draw_rect(face, Color(tone, a), false, 2.0)
+	Look.words(self, box.position + Vector2(108, 32), speaker["name"], 20, Color(tone, a), HORIZONTAL_ALIGNMENT_LEFT)
+	draw_multiline_string(Look.plain(), box.position + Vector2(108, 58), speech, HORIZONTAL_ALIGNMENT_LEFT, 350, 20, 2, Color(TEXT, a))
+
+
+func talk(about: StringName) -> void:
+	if not Talk.LINES.has(about):
+		return
+	var line: Array = Talk.LINES[about]
+	speaker = Talk.WHO[line[0]]
+	speech = (line[1] as Array).pick_random()
+	speech_left = 5.0
+
+
+## Clock in the middle; gold, kills and speed at the right.
+func _top(w: float, p: PlayerState) -> void:
+	var plate := Rect2(w * 0.5 - 92, -14, 184, 82)
+	Look.panel(self, plate, 18.0)
+	_text(Vector2(w * 0.5, 50), Look.clock(sim.time), 42, TEXT)
+	if sim.level > 0:
+		_text(Vector2(w * 0.5 - 112, 34), Difficulty.NAMES[sim.level], 22, Look.RED, HORIZONTAL_ALIGNMENT_RIGHT)
+	Look.panel(self, Rect2(w - 330, -12, 342, 54), 12.0)
+	draw_texture_rect(Look.icon("gold"), Rect2(w - 314, 6, 28, 28), false, GOLD)
+	_text(Vector2(w - 280, 30), Look.thousands(p.gold), 25, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	draw_texture_rect(Look.icon("kills"), Rect2(w - 180, 6, 28, 28), false, TEXT)
+	_text(Vector2(w - 146, 30), Look.thousands(p.kills), 25, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	Look.words(self, Vector2(w - 14, 62), "%d düşman  ·  %d FPS" % [sim.horde.alive, Engine.get_frames_per_second()], 16, DIM, HORIZONTAL_ALIGNMENT_RIGHT, Look.plain())
+	if sim.boss == null and sim.quest == null and sim.horde.count[EnemyTypes.WARLORD] == 0:
+		Look.words(self, Vector2(w * 0.5, 92), _goal(), 19, DIM, HORIZONTAL_ALIGNMENT_CENTER, Look.plain())
 
 
 func _goal() -> String:
-	if sim.victory_at < INF:
-		return "Kemik Kral devrildi"
-	if sim.boss:
-		var left := Boss.ENRAGE_AFTER - (sim.time - sim.boss.born)
-		return "Çıldırmasına %s" % clock(left) if left > 0.0 else "Çıldırdı, her vuruşu ağırlaşıyor"
 	if sim.time >= Waves.RUN_SECONDS:
-		return "Kemik Kral geliyor"
-	return "%s'da Kemik Kral geliyor" % clock(Waves.RUN_SECONDS)
+		return "%s geliyor" % Maps.LIST[sim.map]["boss"]
+	return "%s'da %s geliyor" % [Look.clock(Waves.RUN_SECONDS), Maps.LIST[sim.map]["boss"]]
+
+
+func _quest(w: float) -> void:
+	var q := sim.quest
+	if q == null:
+		return
+	var tone := QuestView.TINTS[q.family].lightened(0.25)
+	var left := q.until - sim.time
+	if not q.taken:
+		var small := Rect2(w * 0.5 - 170, 76, 340, 44)
+		Look.panel(self, small, 10.0, Color(0.05, 0.04, 0.07, 0.85), tone.darkened(0.3))
+		Look.words(self, Vector2(w * 0.5 - 150, 105), ["Komutanın kulesi", "Bilgenin kulesi", "Lanetli kule"][q.family], 21, tone, HORIZONTAL_ALIGNMENT_LEFT)
+		_text(Vector2(w * 0.5 + 154, 105), Look.clock(left), 21, Look.RED if left < 10.0 else DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+		if q.hold > 0.0:
+			Look.bar(self, Rect2(w * 0.5 - 160, 124, 320, 8), q.hold / Quest.TOWER_NEED, tone)
+		return
+	var box := Rect2(w * 0.5 - 250, 76, 500, 76)
+	Look.panel(self, box, 12.0, Color(0.06, 0.045, 0.06, 0.88), tone.darkened(0.3))
+	draw_texture_rect(Look.icon("quest%d" % q.kind), Rect2(box.position + Vector2(14, 14), Vector2(48, 48)), false, tone)
+	var count := "%d / %d" % [int(q.progress), int(q.goal)]
+	if q.kind in [Quest.HOLD, Quest.SIEGE, Quest.CHAIN, Quest.DARK]:
+		count = "%d sn" % ceili(q.goal - q.progress)
+	elif q.kind == Quest.WAVE:
+		count = "Kaç!"
+	Look.words(self, box.position + Vector2(76, 30), Quest.NAMES[q.kind], 21, tone, HORIZONTAL_ALIGNMENT_LEFT, Look.title())
+	Look.bar(self, Rect2(box.position + Vector2(76, 42), Vector2(300, 16)), q.progress / q.goal, tone.darkened(0.1))
+	_text(box.position + Vector2(386, 57), count, 19, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	_text(box.position + Vector2(484, 31), Look.clock(left), 21, Look.RED if left < 8.0 else DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+## Health of the king, or of the black knight, across the top.
+func _bosses(w: float) -> void:
+	var share := -1.0
+	var called := ""
+	var note := ""
+	if sim.boss and sim.victory_at == INF:
+		share = sim.horde.hp[Boss.INDEX] / sim.boss.max_hp
+		called = Maps.LIST[sim.map]["boss"]
+		var left := Boss.ENRAGE_AFTER - (sim.time - sim.boss.rage_from)
+		note = "Çıldırmasına %s" % Look.clock(left) if left > 0.0 else "Kıyamete %s" % Look.clock(sim.boss.doom_in(sim.time))
+		if sim.time < sim.boss.stunned_until:
+			note = "Sersemledi!"
+	elif sim.horde.count[EnemyTypes.WARLORD] > 0 and sim.horde.state[EnemyTypes.WARLORD * Horde.SEG] == Horde.ALIVE:
+		share = sim.horde.hp[EnemyTypes.WARLORD * Horde.SEG] / sim.warlord_health
+		called = "Kara Şövalye"
+	if share < 0.0:
+		shown_boss = 1.0
+		return
+	shown_boss = lerpf(shown_boss, share, 0.12)
+	var y := 172.0 if sim.quest else 100.0
+	var bar := Rect2(w * 0.5 - 400, y, 800, 24)
+	Look.panel(self, bar.grow(8), 10.0)
+	Look.bar(self, bar, share, Color(0.75, 0.1, 0.16), shown_boss)
+	if sim.boss:
+		for part: Array in [[0.0, 5], [19.0, 5]]:
+			draw_rect(Rect2(bar.position.x + bar.size.x * Boss.FURY_BELOW - 1.5, bar.position.y + float(part[0]), 3, part[1]), GOLD)
+	draw_texture_rect(Look.icon("boss"), Rect2(bar.position + Vector2(-58, -14), Vector2(52, 52)), false, GOLD)
+	Look.words(self, Vector2(w * 0.5, y + 19), called, 19, TEXT, HORIZONTAL_ALIGNMENT_CENTER, Look.title())
+	if note != "":
+		Look.words(self, Vector2(w * 0.5, y + 54), note, 21, Look.RED if sim.boss and sim.boss.enraged else DIM, HORIZONTAL_ALIGNMENT_CENTER, Look.plain())
+
+
+## Portrait, E and R, weapons, passives, health and experience.
+func _hero_panel(foot: Vector2, p: PlayerState) -> void:
+	var who := HeroInfo.LIST[p.hero]
+	var tone: Color = who["tone"]
+	var left := foot.x - 370.0
+	var box := Rect2(left + 40, foot.y - 128, 700, 142)
+	Look.panel(self, box, 16.0)
+	# Passives stand on top of the panel.
+	for i in Arsenal.PASSIVE_SLOTS:
+		var r := Rect2(box.end.x - 24 - (Arsenal.PASSIVE_SLOTS - i) * 46.0, box.position.y - 44, 40, 40)
+		if i < p.passives.size():
+			Look.slot(self, r, p.passives[i], p.rank(p.passives[i]))
+		elif i >= p.passive_slots:
+			Look.slot(self, r, &"", 0)
+			draw_texture_rect(Look.icon("locked"), r.grow(-10), false, Color(0.5, 0.48, 0.45))
+		else:
+			Look.slot(self, r, &"", 0)
+	var runes := p.ranks.keys().filter(func(id: StringName) -> bool: return Arsenal.kind(id) == Arsenal.Kind.RUNE)
+	for i in runes.size():
+		var r := Rect2(left + 128 + i * 40.0, box.position.y - 42, 34, 34)
+		draw_circle(r.get_center(), 18, Color(0.12, 0.09, 0.03))
+		draw_arc(r.get_center(), 18, 0, TAU, 24, Color.from_hsv(fmod(age * 0.1 + i * 0.13, 1.0), 0.35, 1.0), 2.0, true)
+		draw_texture_rect(Look.icon(runes[i]), r.grow(-5), false, Color(1.0, 0.95, 0.85))
+	if p.boon != &"":
+		var info: Dictionary = Boons.LIST[p.boon]
+		var chip := Rect2(left + 128, box.position.y - 104, 300, 52)
+		Look.panel(self, chip, 10.0, Color(0.05, 0.12, 0.25, 0.92), Color(0.45, 0.7, 1.0))
+		draw_texture_rect(Look.icon(info["icon"]), Rect2(chip.position + Vector2(8, 7), Vector2(38, 38)), false, Color(0.75, 0.88, 1.0))
+		_text(chip.position + Vector2(54, 25), info["name"], 19, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+		Look.bar(self, Rect2(chip.position + Vector2(54, 33), Vector2(232, 9)), p.boon_left / (Boons.SECONDS * p.boon_time), Color(0.45, 0.7, 1.0))
+	elif Upgrades.due(p):
+		_text(Vector2(left + 128 + 163, box.position.y - 58), "EVRİM HAZIR: bir sandık bul", 21, Color(GOLD, 0.65 + 0.35 * sin(age * 5.0)))
+	if p.carrying != &"" or p.sacks > 0:
+		var what := "Barut fıçısı: Mancınık'a taşı" if p.carrying != &"" else "Çuval: %d / %d" % [p.sacks, Quest.SACKS_CARRIED]
+		_text(Vector2(foot.x, box.position.y - 122), what, 22, Color(1.0, 0.7, 0.35))
+	# Portrait with the passive's progress around it.
+	var face := Vector2(left + 50, foot.y - 66)
+	var on := Hero.of(p.hero).passive_on(p)
+	draw_circle(face, 62, Color(0.03, 0.03, 0.05))
+	draw_circle(face, 54, tone.darkened(0.72))
+	draw_texture_rect(Look.icon("hero%d" % p.hero), Rect2(face - Vector2(42, 42), Vector2(84, 84)), false, tone if p.alive else DIM)
+	draw_arc(face, 58, 0, TAU, 48, Look.EDGE, 7.0, true)
+	var share := clampf(Hero.of(p.hero).passive_share(p), 0.0, 1.0)
+	if share > 0.0:
+		draw_arc(face, 58, -PI / 2, -PI / 2 + TAU * share, 48, who["special"], 9.0 if on else 6.0, true)
+	draw_circle(face + Vector2(0, 54), 21, Color(0.03, 0.03, 0.05))
+	draw_arc(face + Vector2(0, 54), 21, 0, TAU, 24, Look.EDGE, 2.5, true)
+	_text(face + Vector2(0, 62), str(p.level), 24, GOLD)
+	# E, R and the weapons.
+	var y := box.position.y + 14
+	_ability(Rect2(left + 128, y, 58, 58), "E", Arsenal.HERO_SKILL[p.hero], p, p.skill_wait, p.skill_cooldown, true)
+	_ability(Rect2(left + 196, y, 58, 58), "R", Arsenal.HERO_ULT[p.hero], p, p.ult_wait, p.ult_cooldown, p.level >= PlayerState.ULT_LEVEL)
+	draw_line(Vector2(left + 270, y + 6), Vector2(left + 270, y + 52), Look.EDGE, 2.0)
+	for i in Arsenal.WEAPON_SLOTS:
+		var r := Rect2(left + 286 + i * 66.0, y, 58, 58)
+		if i < p.weapons.size():
+			Look.slot(self, r, p.weapons[i], p.rank(p.weapons[i]))
+		else:
+			Look.slot(self, r, &"", 0)
+	# Health and experience.
+	var life := Rect2(left + 128, foot.y - 46, 596, 24)
+	var full := clampf(p.hp / p.max_hp, 0.0, 1.0)
+	Look.bar(self, life, full, Color(0.8, 0.18, 0.18) if full < 0.3 else Color(0.25, 0.68, 0.3), shown_hp / p.max_hp)
+	if p.shield > 0.0:
+		draw_rect(Rect2(life.position, Vector2(life.size.x * clampf(p.shield / p.max_hp, 0.0, 1.0), 8)), Color(0.95, 0.97, 1.0, 0.9))
+	for n in range(1, int(p.max_hp / 25.0)):
+		var x := life.position.x + life.size.x * n * 25.0 / p.max_hp
+		draw_line(Vector2(x, life.position.y), Vector2(x, life.position.y + (24 if n % 4 == 0 else 9)), Color(0, 0, 0, 0.45), 1.5)
+	_text(Vector2(life.get_center().x, life.position.y + 19), "%d / %d" % [ceili(p.hp), int(p.max_hp)], 20, TEXT)
+	_text(Vector2(life.end.x - 8, life.position.y + 18), "+%s" % Arsenal.number(snappedf(p.regen, 0.1)), 16, Look.GREEN, HORIZONTAL_ALIGNMENT_RIGHT)
+	Look.bar(self, Rect2(left + 128, foot.y - 16, 596, 9), shown_xp, Color(0.55, 0.4, 1.0))
+	Look.words(self, Vector2(box.end.x + 14, foot.y - 16), "C  Nişan: %s" % ("otomatik" if auto_aim else "fare"), 18, DIM, HORIZONTAL_ALIGNMENT_LEFT, Look.plain())
+
+
+func _ability(r: Rect2, key: String, id: StringName, p: PlayerState, wait: float, cooldown: float, open: bool) -> void:
+	Look.slot(self, r, id, p.rank(id), false)
+	if not open:
+		draw_rect(r, Color(0, 0, 0, 0.75))
+		draw_texture_rect(Look.icon("locked"), r.grow(-16), false, DIM)
+		_text(Vector2(r.get_center().x, r.end.y - 5), "Sv %d" % PlayerState.ULT_LEVEL, 15, DIM)
+	elif wait > 0.0:
+		draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * clampf(wait / cooldown, 0.0, 1.0))), Color(0, 0, 0, 0.72))
+		var secs := wait / p.haste
+		_text(r.get_center() + Vector2(0, 10), str(ceili(secs)) if secs >= 1.0 else ("%.1f" % secs).replace(".", ","), 27, TEXT)
+	else:
+		draw_rect(r, Color(GOLD, 0.6 + 0.4 * sin(age * 5.0)), false, 3.0)
+	_text(r.position + Vector2(11, 17), key, 17, TEXT if open else DIM)
+
+
+## The arena from above: friends, giants, loot, fountains, quest.
+func _map(r: Rect2) -> void:
+	Look.panel(self, r.grow(7), 14.0)
+	draw_rect(r, Color((Maps.LIST[sim.map]["low"] as Color).lightened(0.04), 0.92))
+	var put := func(at: Vector2) -> Vector2: return r.position + (at / (RunSim.ARENA * 2.0) + Vector2(0.5, 0.5)) * r.size
+	var h := sim.horde
+	for rock in h.terrain.rocks:
+		draw_circle(put.call(Vector2(rock.x, rock.y)), rock.z / (RunSim.ARENA * 2.0) * r.size.x + 0.5, (Maps.LIST[sim.map]["stone"] as Color).darkened(0.1))
+	if sim.flood < INF:
+		var from: Vector2 = put.call(Vector2(sim.flood, -RunSim.ARENA))
+		draw_rect(Rect2(from, r.end - from), Color(1.0, 0.35, 0.05, 0.75))
+	for i in sim.structure.spots().size():
+		var at: Vector2 = put.call(sim.structure.spots()[i])
+		var ready := sim.time >= sim.structure.ready_at[i] if sim.map != Maps.DESERT else sim.time < sim.structure.firing_until
+		draw_circle(at, 12, Color(0, 0, 0, 0.6))
+		draw_texture_rect(Look.icon("site%d" % sim.map), Rect2(at - Vector2(10, 10), Vector2(20, 20)), false, GOLD if ready else DIM)
+	for t in Horde.TYPES:
+		var big := t >= EnemyTypes.ELITE
+		for i in range(t * Horde.SEG, t * Horde.SEG + h.count[t], 1 if big else 3):
+			if h.state[i] == Horde.ALIVE:
+				var at: Vector2 = put.call(Vector2(h.px[i], h.pz[i]))
+				if big:
+					draw_circle(at, 6.0, Color(0, 0, 0, 0.8))
+					draw_circle(at, 4.5, Color(0.8, 0.35, 1.0) if t == EnemyTypes.ELITE else Color(1.0, 0.15, 0.15))
+				else:
+					draw_rect(Rect2(at - Vector2(1, 1), Vector2(2, 2)), Color(0.85, 0.3, 0.25, 0.65))
+	for i in Loot.FOUNTAINS.size():
+		var at: Vector2 = put.call(Loot.FOUNTAINS[i])
+		var full := sim.time >= sim.loot.fountains[i]
+		draw_circle(at, 9, Color(0.02, 0.15, 0.06) if full else Color(0.1, 0.1, 0.1))
+		for bar: Rect2 in [Rect2(at - Vector2(6, 2), Vector2(12, 4)), Rect2(at - Vector2(2, 6), Vector2(4, 12))]:
+			draw_rect(bar, Look.GREEN if full else Color(0.35, 0.4, 0.36))
+	for d in sim.loot.items:
+		var kind: int = d["kind"]
+		if kind == Loot.POWDER:
+			draw_texture_rect(Look.icon("keg"), Rect2((put.call(d["at"]) as Vector2) - Vector2(9, 9), Vector2(18, 18)), false, Color(1.0, 0.6, 0.25))
+		elif kind == Loot.CHEST:
+			draw_texture_rect(Look.icon("chest"), Rect2((put.call(d["at"]) as Vector2) - Vector2(9, 9), Vector2(18, 18)), false, GOLD)
+		elif kind >= Loot.POTION:
+			draw_rect(Rect2((put.call(d["at"]) as Vector2) - Vector2(2, 2), Vector2(4, 4)), Color(0.62, 0.46, 0.28) if kind == Loot.CRATE else Color(1.0, 0.7, 0.3))
+	var goal := sim.quest.target() if sim.quest and sim.quest.taken else (sim.boss.seal if sim.boss else Vector2.INF)
+	if sim.quest:
+		var at: Vector2 = put.call(sim.quest.tower)
+		draw_circle(at, 9, Color(0, 0, 0, 0.7))
+		draw_circle(at, 7, QuestView.TINTS[sim.quest.family])
+	draw_rect(Rect2((put.call(sim.guide) as Vector2) - Vector2(3, 3), Vector2(6, 6)), Color(0.5, 0.75, 1.0))
+	if goal != Vector2.INF:
+		var beat := 6.0 + 2.5 * sin(age * 5.0)
+		draw_arc(put.call(goal), beat, 0, TAU, 20, GOLD, 2.5, true)
+	if sim.cage_at != Vector2.INF:
+		draw_arc(put.call(sim.cage_at), Boss.CAGE / (RunSim.ARENA * 2.0) * r.size.x, 0, TAU, 48, Color(0.85, 0.8, 0.65), 1.5, true)
+	for i in sim.players.size():
+		var p := sim.players[i]
+		if p.gone:
+			continue
+		var at: Vector2 = put.call(p.pos)
+		draw_circle(at, 6.5 if i == slot else 5.0, Color.WHITE if i == slot else Color.BLACK)
+		draw_circle(at, 4.5 if i == slot else 4.0, HeroInfo.LIST[p.hero]["tone"] if p.alive else Look.RED)
 
 
 ## Big short messages in the upper half of the screen.
 func announce(news: Array[StringName]) -> void:
 	for n in news:
+		talk(n)
 		if n == &"friend_down" and not sim.players[slot].alive:
 			continue                     # the team display already says so, bigger
-		if n in NEWS or n == &"ult_unlocked":
-			toast = NEWS.get(n, HeroInfo.LIST[sim.players[slot].hero]["unlocked"])
-			toast_left = TOAST_SECONDS
+		if n == &"boon":
+			_tell(Boons.LIST[sim.players[slot].boon]["name"], Boons.LIST[sim.players[slot].boon]["text"])
+		elif n == &"quest_new" and sim.quest:
+			_tell(Quest.NAMES[sim.quest.kind], Quest.TEXTS[sim.quest.kind])
+		elif n == &"ult_unlocked":
+			var said: PackedStringArray = str(HeroInfo.LIST[sim.players[slot].hero]["unlocked"]).split(": ")
+			_tell(said[0], said[1] if said.size() > 1 else "")
+		elif n in NEWS:
+			_tell(str(NEWS[n][0]).replace("%s", Maps.LIST[sim.map]["boss"]), NEWS[n][1])
 
 
-func say(words: String) -> void:
-	toast = words
+func _tell(head: String, line: String) -> void:
+	toast = [head, line]
 	toast_left = TOAST_SECONDS
 
 
-func _aim_chip(at: Vector2) -> void:
-	var label := "C  %s nişanı: %s" % [HeroInfo.LIST[sim.players[slot].hero]["shot"], "otomatik" if auto_aim else "fare"]
-	var wide := _font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 28
-	draw_rect(Rect2(at, Vector2(wide, 38)), PANEL)
-	_text(at + Vector2(14, 26), label, 20, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+func say(line: String) -> void:
+	_tell(line, "")
 
 
-func _font() -> Font:
-	return get_theme_default_font()
+func _banner(w: float) -> void:
+	if toast_left <= 0.0 or sim.phase == RunSim.Phase.CHOOSING:
+		return
+	var a := clampf(toast_left * 2.5, 0.0, 1.0)
+	var grow := 1.0 + 0.25 * clampf((toast_left - TOAST_SECONDS + 0.18) / 0.18, 0.0, 1.0)
+	var px := int(36 * grow)
+	var wide := maxf(Look.title().get_string_size(Look.caps(toast[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, Look.plain().get_string_size(toast[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x) + 180
+	var y := 262.0
+	var tall := 104.0 if toast[1] != "" else 72.0
+	var shade := PackedColorArray([Color(0, 0, 0, 0), Color(0.03, 0.02, 0.05, 0.85 * a), Color(0.03, 0.02, 0.05, 0.85 * a), Color(0, 0, 0, 0)])
+	var l := w * 0.5 - wide * 0.5
+	for k in 3:
+		var x0: float = [l, l + 90, l + wide - 90][k]
+		var x1: float = [l + 90, l + wide - 90, l + wide][k]
+		draw_polygon(PackedVector2Array([Vector2(x0, y), Vector2(x1, y), Vector2(x1, y + tall), Vector2(x0, y + tall)]), PackedColorArray([shade[k], shade[k + 1], shade[k + 1], shade[k]]))
+	for edge: float in [y, y + tall]:
+		draw_line(Vector2(l + 60, edge), Vector2(l + wide - 60, edge), Color(GOLD, 0.7 * a), 2.0)
+	Look.words(self, Vector2(w * 0.5, y + 50), toast[0], px, Color(GOLD, a), HORIZONTAL_ALIGNMENT_CENTER, Look.title(), 8)
+	if toast[1] != "":
+		Look.words(self, Vector2(w * 0.5, y + 86), toast[1], 23, Color(TEXT, a), HORIZONTAL_ALIGNMENT_CENTER, Look.plain())
 
 
-func _text(at: Vector2, words: String, px: int, tint: Color, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
-	var wide := _font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	if align == HORIZONTAL_ALIGNMENT_CENTER:
-		at.x -= wide * 0.5
-	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
-		at.x -= wide
-	draw_string_outline(_font(), at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(0, 0, 0, 0.7 * tint.a))
-	draw_string(_font(), at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, px, tint)
+func _text(at: Vector2, line: String, px: int, tint: Color, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
+	Look.words(self, at, line, px, tint, align)
 
 
 static func clock(seconds: float) -> String:
-	var s := int(seconds)
-	return "%02d:%02d" % [s / 60, s % 60]
+	return Look.clock(seconds)

@@ -29,9 +29,11 @@ func ticks(n: int) -> void:
 
 
 func _initialize() -> void:
+	Progress.path = "user://test_progress_input.cfg"      # the rule tests run at the same time
 	var main: Node3D = (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	await ticks(20)
+	Progress.all_open = true            # after the game has started; the locks have their own check below
 	check(main.room.page == RoomScreen.Page.MENU and main.sim.time == 0.0, "the game opens with the main menu and waits")
 	await create_timer(0.4).timeout
 	await tap(KEY_3)
@@ -79,7 +81,7 @@ func _initialize() -> void:
 	check(main.sim.phase == RunSim.Phase.CHOOSING and main.overlay.visible, "levelling up opens the cards")
 	await create_timer(0.4).timeout
 	await tap(KEY_2)
-	check(p.ranks.size() == 1 and not main.overlay.visible, "key 2 picks a card and closes them")
+	check(p.picks == 1 and not main.overlay.visible, "key 2 picks a card and closes them")
 	main.sim.gems.drop(p.pos, p.xp_needed())
 	await ticks(10)
 	await create_timer(0.4).timeout
@@ -142,5 +144,68 @@ func _initialize() -> void:
 	for l: Label in main.overlay.find_children("*", "Label", true, false):
 		words += l.text
 	check(main.ended and "Zafer" in words, "beating the boss shows the victory screen")
+	Progress.all_open = false
+	Progress.deeds = []
+	main._choose_hero()
+	await create_timer(0.4).timeout
+	await tap(KEY_7)
+	check(main.choosing_hero, "a locked hero cannot be chosen")
+	Progress.deeds = ["win2"]
+	await tap(KEY_7)
+	check(not main.choosing_hero and main.sim.players[0].hero == Hero.NECROMANCER, "once opened he can")
+	Progress.all_open = true
+	for more: Array in [[KEY_4, Hero.PRIEST, "priest"], [KEY_5, Hero.ROGUE, "rogue"], [KEY_6, Hero.BARBARIAN, "barbarian"], [KEY_8, Hero.SHAMAN, "shaman"], [KEY_9, Hero.DRUID, "druid"]]:
+		main._choose_hero()
+		await create_timer(0.4).timeout
+		await tap(more[0])
+		check(main.sim.players[0].hero == more[1] and not main.overlay.visible, "a number key starts a run with the %s" % more[2])
+		await tap(KEY_E)
+		check(main.sim.players[0].skill_wait > 0.0, "and E works")
+	key(KEY_TAB, true)
+	await ticks(3)
+	var shown: bool = main.hud.details
+	main.hud.queue_redraw()
+	await process_frame
+	await process_frame
+	var spots := Look.spots.size()
+	key(KEY_TAB, false)
+	await ticks(3)
+	check(shown and not main.hud.details, "Tab shows the evolutions as long as it is held")
+	check(spots > 20, "and everything on it has an explanation (%d)" % spots)
+	p = main.me()
+	p.rerolls = 1
+	main.sim.gems.drop(p.pos, p.xp_needed())
+	await ticks(10)
+	await create_timer(0.4).timeout
+	var cards: Array = p.offers.duplicate()
+	await tap(KEY_4)
+	check(p.rerolls == 0 and p.offers != cards and p.offers.size() == 3 and main.overlay.visible, "key 4 rolls the dice for other cards")
+	await create_timer(0.4).timeout
+	await tap(KEY_1)
+	check(not main.overlay.visible, "and then one is taken")
+	main.me().gold = 40.0
+	var purse: int = Progress.gold
+	main._to_menu()
+	check(Progress.gold == purse + 40, "leaving a run halfway keeps its gold")
+	Progress.maps = 1
+	main._choose_hero()
+	var places: Array = main.overlay.find_children("*", "Button", true, false)
+	check(not places[1].disabled and places[2].disabled, "only places reached so far can be chosen")
+	places[1].pressed.emit()
+	await create_timer(0.4).timeout
+	await tap(KEY_1)
+	check(main.sim.map == Maps.DESERT and Progress.map == Maps.DESERT, "a click on the second leads there")
+	check(main.sounds.wanted == &"horde" or main.sim.time < 0.2, "and the music starts")
+	main._to_menu()
+	check(main.sounds.wanted == &"menu", "the menu has its own")
+	await create_timer(0.4).timeout
+	await tap(KEY_4)
+	check(main.room.page == RoomScreen.Page.SMITH, "key 4 leads to the blacksmith")
+	Progress.gold = 1000
+	main.room.show_smith()
+	var before: int = Progress.perks[0]
+	(main.room.find_children("*", "Button", true, false)[0] as Button).pressed.emit()
+	check(Progress.perks[0] == before + 1 and Progress.gold < 1000, "a click buys an upgrade")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	print("%d failed" % failed)
 	quit(1 if failed else 0)

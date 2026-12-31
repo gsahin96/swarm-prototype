@@ -8,22 +8,39 @@ Yukarıdan bakılan 3D sürü hayatta kalma oyunu; MMORPG sınıfları, 1-5 kiş
 
 - Türkçe ve sade yaz. Ne değişti, oyunda nasıl görünür, ne denenmedi: açıkça söyle.
 - Onaylananlara istenmeden dokunma: sürü bölümünün zorluğu, karakter hızı, kamera.
-- Dosya indirmeden, kredi harcayan araç (Tripo) kullanmadan önce sor. Çok ajanlı çalışma (ultracode) yalnızca kullanıcı isterse.
+- Aşağıdaki görsel araçlar onaylı. Bunların dışında bir yerden dosya indirmeden ya da kredi harcayan araç (Tripo) kullanmadan önce sor. Çok ajanlı çalışma (ultracode) yalnızca kullanıcı isterse.
 - Dengeyi botlarla ölç ama son söz kullanıcının oynayış izlenimi.
 - Her teslimde testleri çalıştır, yeni sürümü derle ve çalıştırma komutunu ver.
+
+## Görsel iş için onaylı araçlar
+
+Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve Google Gemini Pro üyeliği** var; "görsel, video, 3D model, animasyon neye ihtiyacın varsa kullan, ben onaylıyorum." Karakter, harita, animasyon ve efekt işinde bunları kendiliğinden kullan, her seferinde sorma.
+
+- **Blender 5.3:** `mcp__Blender__*` araçları. Model, iskelet, doku, render, dışa aktarma.
+- **Cascadeur 2026.3.2:** `C:\Program Files\Cascadeur\cascadeur.exe`. Hareket yapmak ve düzeltmek için. Kendi betik sunucusu var, nasıl kullanılacağı handoff.md bölüm 13'te.
+- **Google Gemini Pro:** yerleşik tarayıcıdan gemini.google.com (görsel, doku, kavram çizimi) ve flow.google.com (video). API anahtarı değil; ek kredi satın alma.
+- Blender ve Cascadeur'da kullanıcının başka projesi açık olabilir ("Ogrenen Asker Oyunu"). Önce ne açık diye bak, onun sahnesini değiştirme, kaydetme ya da kapatma; yeni sahnede çalış.
+- Üretilen her dosyanın nereden geldiğini `CREDITS.txt`'ye yaz. Gemini görsellerinin aslı `art/gemini/` içinde durur (kullanıcı istedi, onay sorma).
 
 ## Kurallar
 
 - Oyun `game/` içinde. `perf-test/` bitmiş bir ölçüm, üstüne bir şey kurma.
 - "Swarm" yalnızca çalışma adı. Riot isimleri, görselleri, sesleri, harita düzenleri kullanılmaz. Oyun içi metin Türkçe.
 - `game/sim/` bütün kuralları tutar; node, girdi, çizim içermez. `RunSim.tick(commands)` saniyede 60 kez, oyuncu başına bir `PlayerCommand` ile ilerler.
-- `game/view/` ve `game/ui/` kuralları yalnızca okur. Tek istisna `Gems.dirty`.
-- Denge sayıları `game/data/` içinde; sınıfların başlangıç değerleri `sim/player_state.gd` ve `sim/*_hero.gd` içinde.
+- `game/view/` ve `game/ui/` kuralları yalnızca okur. Tek istisna `Gems.dirty`. Kalıcı kayıt yalnızca `ui/progress.gd` içinde; botlar ona yazmaz, testler `Progress.path`'i değiştirir.
+- Denge sayıları `game/data/` içinde: silah, yetenek, evrim ve pasifler `arsenal.gd`, düşmanlar `enemy_types.gd`, zaman çizelgesi `waves.gd`, haritalar `maps.gd`.
+- Swarm'daki her mekaniğin bizdeki karşılığı [analiz.md](analiz.md) içinde. Bir mekanik eklemeden önce oraya bak, ekleyince güncelle.
+- Sesler `tools/make_sounds.py` ile üretilir, elle ses dosyası koyma. Hangi olayın hangi sesi çaldığı `view/sounds.gd`.
+- Hasar veren yeni bir şey `RunSim.tick` içinde `_collect_deaths`'ten önce çalışmalı, yoksa öldürdükleri sayılmaz. Kartların değiştirmediği başlangıç değerleri `sim/player_state.gd` ve `sim/*_hero.gd` içinde.
+- Oyuncunun verdiği hasar `RunSim.blast()` ya da `blow()` üzerinden geçer (kudret, kritik, hasar dökümü). Oyunculara vuran alan saldırısı `add_strike()` ya da `add_line()` ile önce yerde gösterilir.
 - Oyuncular her zaman bir listedir. Düşmanların kalıcı `uid`'si vardır.
 - Sıradan düşmanlar paketlenmiş dizidir, MultiMesh ile çizilir, 30 Hz düşünür. Onlara node ya da fizik gövdesi verme.
-- Boss aynı dizilerde tek kayıttır (`Boss.INDEX`). Balyoz ve diken gibi alan saldırıları önce yerde gösterilir.
-- Bir sınıf = `sim/` içinde durumsuz bir `Hero` alt sınıfı (silah, pasif, E, R), metni `data/hero_info.gd`, kartları `data/upgrades.gd`, görünüşü `CharacterRig.hero_mesh`, hareketi `view/*_motion.gd`. Her sınıfın kendi pasifi olur.
-- Ham Mixamo FBX dosyalarını projeye koyma.
+- Boss aynı dizilerde tek kayıttır (`Boss.INDEX`) ve tür listesinin sonunda kalmalı; devler (seçkin, şövalye) hemen önünde.
+- Bir sınıf = `sim/` içinde durumsuz bir `Hero` alt sınıfı (silah, pasif, E, R), metni `data/hero_info.gd`, silahı, E ve R'si `data/arsenal.gd`, simgesi `assets/icons/hero<no>.svg`, modeli `tools/models/heroes.py` (adı `CharacterRig.HEROES` içinde), hareketi `view/*_motion.gd`. Her sınıfın kendi pasifi olur. Yeni sınıf ayrıca `Bolts.HERO_KIND`, `HeroInfo.KEYS`, `Progress.DEEDS` (nasıl açılacağı), `tests/bot.gd` ve `shoot_<ad>` sesi ister.
+- Ham Mixamo FBX dosyalarını projeye koyma. Dışarıdan alınan her şeyi (simge, yazı tipi) `CREDITS.txt`'ye yaz.
+- Modeller elle düzenlenmez: `tools/models/*.py` değişir, Blender `.swm` yazar, Godot `assets/models/*.res` yapar (komutlar aşağıda). Boya köşelerdedir (sRGB, alfa = parlama) ve malzeme `Models.painted()`.
+- Duvarın dışındakiler ve `decor_*` yolu kesmez; içerideki süsler 0,35 m'yi geçmesin. Kameraya yakın (güney) duvar alçak kalsın.
+- Arayüz çizimi `ui/look.gd` üzerinden. Başlık yazı tipi elle çizilirken "i" noktasını kaybeder; `Look.words` bunu düzeltir.
 
 ### Co-op'u bozmamak için
 
@@ -43,18 +60,22 @@ Godot PATH'te değil:
 
 | Ne | Komut |
 |---|---|
-| Kurallar | `--script res://tests/test_sim.gd` |
+| Kurallar (altı parçada, 10 sn) | `sh tests/test_sim.sh` |
 | Tuşlar, menüler | `--script res://tests/test_input.gd` |
 | Hareket ile kural uyumu | `--script res://tests/test_motion.gd` |
 | Ağ, kötü hatta 5 oyuncu | `--script res://tests/test_net.gd` |
 | Shader'lar (`SHADER ERROR` ara) | `--script res://tests/compile_shaders.gd` |
 | Gerçek oda, ayrı programlar (`repairs 0` olmalı) | `sh tests/room.sh [saniye] [kişi] [gecikme] [kayıp]` |
-| Tek kişilik denge | `sh tests/balance.sh` |
-| Takım dengesi | `timeout 200 sh tests/party.sh [tohum]` |
-| Tek tur ya da boss | `--script res://tests/balance.gd -- seed=2 skill=2 assist=0.65 hero=1 boss_level=40` |
+| Denge taraması (kökten) | `python tools/measure.py classes seeds=8` (ayrıca `maps`, `levels`, `kings`, `smith`, `party`) |
+| Tek tur ya da boss | `--script res://tests/balance.gd -- seed=2 skill=2 assist=0.65 hero=1 map=0 level=0 boss_level=40` |
 | Derleme | `--export-release Windows build/SwarmPrototype.exe` |
+| Model kurma (kökten, Blender) | `blender -b --factory-startup -P tools/models/build.py -- <klasör> [ad ...]` |
+| Modeli oyuna alma | `--script res://tools/bake_models.gd -- <klasör> [ad ...]` |
+| Modele bakma (`--headless` olmadan) | `--script res://tools/preview_models.gd -- <resim.png> near mage king_ice` |
+| Zemin dokuları (kökten) | `python tools/make_grounds.py`, sonra `--import` |
+| Kare süresi (pencereyle, tek başına) | `--script res://tools/measure_frames.gd -- bot god seed=2 skip=520 map=0` |
 
-Resim çekmek için `--headless` olmadan: `-- bot seed=2 skip=150 shots=<klasör> every=1 quit=8`. Görsel bir iş yaptıysan resme mutlaka bak; testlerin görmediği hataları hep orada bulduk.
+Resim çekmek için `--headless` olmadan: `-- bot seed=2 skip=150 gear=axes6,frost3 shots=<klasör> every=1 quit=8`. Görsel bir iş yaptıysan resme mutlaka bak; testlerin görmediği hataları hep orada bulduk.
 
 - Bağımsız testleri aynı anda çalıştır. Hız ölçümlerini tek başına yap, yoksa sonuç yanıltır.
 - Bu bilgisayarda kullanıcının başka Godot süreçleri olabilir ("beylikler" projesi). Yalnızca kendi başlattığını kapat.

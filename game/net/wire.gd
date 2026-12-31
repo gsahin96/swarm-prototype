@@ -27,7 +27,7 @@ static func put_command(c: PlayerCommand, seq: int) -> PackedByteArray:
 	b.encode_s8(1, roundi(move.y * 127.0))
 	b.encode_s16(2, clampi(roundi(c.aim.x * AIM_SCALE), -32000, 32000))
 	b.encode_s16(4, clampi(roundi(c.aim.y * AIM_SCALE), -32000, 32000))
-	b[6] = int(c.auto_aim) | int(c.cast) << 1 | int(c.ultimate) << 2 | (c.pick & 3) << 3 | int(c.gone) << 5
+	b[6] = int(c.auto_aim) | int(c.cast) << 1 | int(c.ultimate) << 2 | (c.pick & 3) << 3 | int(c.gone) << 5 | (c.pick >> 2 & 1) << 6
 	b.encode_u16(7, seq & 0xFFFF)
 	return b
 
@@ -40,7 +40,7 @@ static func get_command(b: PackedByteArray, at: int) -> PlayerCommand:
 	c.auto_aim = f & 1 != 0
 	c.cast = f & 2 != 0
 	c.ultimate = f & 4 != 0
-	c.pick = (f >> 3) & 3
+	c.pick = (f >> 3 & 3) | (f >> 6 & 1) << 2
 	c.gone = f & 32 != 0
 	return c
 

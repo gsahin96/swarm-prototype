@@ -24,35 +24,41 @@ func quiet_sim(players := 1) -> RunSim:
 	for i in players:
 		heroes.append(Hero.MAGE)
 	var s := RunSim.new(7, heroes)
-	s.next_elite = INF
+	hush(s)
 	return s
 
 
+## Nothing on the map but what the test puts there.
+func hush(s: RunSim) -> void:
+	s.next_elite = INF
+	s.next_quest = Waves.TOWERS.size()
+	s.next_formation = Waves.FORMATIONS.size()
+	s.loot.items.clear()
+	s.loot.next_crate = INF
+	s.structure.next_powder = INF
+	s.structure.ready_at.fill(INF)
+	s.guide = Vector2(46, 46)           # the commander stays out of it
+	s.guide_was = s.guide
+	s.guide_goal = s.guide
+	s.horde.terrain = Terrain.new(0, [])
+	s.horde.terrain.rocks.clear()
+	s.horde.terrain.cells.fill(-1)
+
+
+## All tests, or every n-th of them: -- part=2/4 runs the second quarter, so four programs can share the work.
 func _initialize() -> void:
-	test_movement()
-	test_bolt_and_aim()
-	test_meteor()
-	test_pierce_and_splash()
-	test_attack_can_be_dodged()
-	test_xp_and_choice()
-	test_all_upgrades()
-	test_two_players()
-	test_ice_age()
-	test_passive()
-	test_archer_bow_and_passive()
-	test_archer_leap()
-	test_archer_rain()
-	test_warrior_swing_and_rage()
-	test_warrior_against_giants()
-	test_warrior_charge()
-	test_warrior_challenge()
-	test_mixed_party()
-	test_boss_arrival_and_victory()
-	test_boss_strikes()
-	test_party_rules()
-	test_snapshot()
-	test_exact()
-	test_bookkeeping_and_determinism()
+	var part := 1
+	var of := 1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("part="):
+			part = int(a.trim_prefix("part=").get_slice("/", 0))
+			of = int(a.get_slice("/", 1))
+	var n := 0
+	for m in get_script().get_script_method_list():
+		if str(m["name"]).begins_with("test_"):
+			if n % of == part - 1:
+				call(m["name"])
+			n += 1
 	print("%d checks, %d failed" % [checks, failed])
 	quit(1 if failed else 0)
 
@@ -172,8 +178,9 @@ func test_xp_and_choice() -> void:
 	s.choose(0, 9)
 	check(s.phase == RunSim.Phase.CHOOSING, "an invalid pick is ignored")
 	var id := o[1]
+	var before := s.players[0].rank(id)
 	s.choose(0, 1)
-	check(s.phase == RunSim.Phase.PLAYING and s.players[0].rank(id) == 1, "a pick applies the upgrade and resumes")
+	check(s.phase == RunSim.Phase.PLAYING and s.players[0].rank(id) == before + 1, "a pick applies the upgrade and resumes")
 	s._add_xp(200)
 	var picks := 0
 	while s.phase == RunSim.Phase.CHOOSING:
@@ -187,34 +194,37 @@ func test_all_upgrades() -> void:
 		upgrades_for(hero)
 
 
-func upgrades_for(hero: int) -> void:
+func fresh_player(hero: int) -> PlayerState:
 	var p := PlayerState.new()
 	p.hero = hero
 	Hero.of(hero).setup(p)
+	Upgrades.starter(p)
+	return p
+
+
+func upgrades_for(hero: int) -> void:
+	var p := fresh_player(hero)
 	var rng := RandomNumberGenerator.new()
 	var early := {}
 	for k in 200:
 		for id in Upgrades.roll_offers(p, rng, 3):
 			early[id] = true
-	var late: StringName = [&"ice_power", &"rain_power", &"roar_power"][hero]
-	var soon: StringName = [&"bolt_damage", &"arrow_damage", &"blade_damage"][hero]
-	check(not early.has(late) and early.has(soon), "%s waits until the ultimate is unlocked" % late)
+	check(not early.has(Arsenal.HERO_ULT[hero]) and early.has(Arsenal.HERO_WEAPON[hero]), "%s waits until the ultimate is unlocked" % Arsenal.HERO_ULT[hero])
 	p.level = PlayerState.ULT_LEVEL
 	var picks := 0
-	while true:
-		var offers := Upgrades.roll_offers(p, rng, 3)
-		if offers[0] == Upgrades.HEAL:
+	while picks < 200:
+		var offers := Upgrades.roll_offers(p, rng, 3, Upgrades.due(p))      # a chest whenever one is worth it
+		if offers[0] == &"heal":
 			break
 		Upgrades.apply(p, offers[0])
 		picks += 1
-	var total := 0
-	for id: StringName in Upgrades.LIST:
-		if not Upgrades.allowed(p, id):
-			check(p.rank(id) == 0, "%s stays with its own class" % id)
-			continue
-		total += int(Upgrades.LIST[id]["max"])
-		check(p.rank(id) == int(Upgrades.LIST[id]["max"]), "%s stops at its maximum" % id)
-	check(picks == total, "healing is offered only when everything is maxed")
+	check(p.weapons.size() == Arsenal.WEAPON_SLOTS and p.passives.size() == Arsenal.PASSIVE_SLOTS, "all slots fill up and no more")
+	var fine := true
+	for id: StringName in p.ranks:
+		fine = fine and p.rank(id) <= Arsenal.top(id) and int(Arsenal.LIST[id].get("hero", hero)) == hero
+		if id in p.weapons and p.rank(id) < Arsenal.EVOLVED:
+			fine = fine and p.rank(Arsenal.LIST[id]["pair"]) == 0
+	check(fine and picks > 50, "ranks stop at their maximum, and only a weapon without its passive stays unevolved (%d picks)" % picks)
 
 
 func test_two_players() -> void:
@@ -313,7 +323,7 @@ func test_passive() -> void:
 
 func archer_sim() -> RunSim:
 	var s := RunSim.new(7, [Hero.ARCHER])
-	s.next_elite = INF
+	hush(s)
 	s.players[0].crit = 0.0
 	return s
 
@@ -351,7 +361,7 @@ func test_archer_bow_and_passive() -> void:
 	p.crit = 1.0
 	p.stride = 0.0
 	Hero.of(Hero.ARCHER).shoot(s, 0)
-	check(s.bolts.amount[0] == p.bolt_damage * ArcherHero.CRIT_DAMAGE, "critical arrows hit twice as hard")
+	check(s.bolts.amount[0] == p.bolt_damage * p.crit_power, "critical arrows hit twice as hard")
 
 
 func test_archer_leap() -> void:
@@ -410,7 +420,7 @@ func test_archer_rain() -> void:
 
 func warrior_sim() -> RunSim:
 	var s := RunSim.new(7, [Hero.WARRIOR])
-	s.next_elite = INF
+	hush(s)
 	s.players[0].regen = 0.0
 	s.players[0].bolt_wait = 1e6
 	return s
@@ -509,7 +519,7 @@ func test_mixed_party() -> void:
 	var mixed := false
 	for slot in 2:
 		for id in s.players[slot].offers:
-			mixed = mixed or int(Upgrades.info(id).get("hero", slot)) != slot
+			mixed = mixed or int(Arsenal.LIST[id].get("hero", slot)) != slot
 	check(not mixed, "each is offered cards of their own class")
 
 
@@ -566,6 +576,8 @@ func test_boss_strikes() -> void:
 	for k in 60 * 60:
 		s.players[0].hp = 1e6
 		s.tick(idle())
+		while s.phase == RunSim.Phase.CHOOSING:
+			s.choose(0, 0)
 		if s.phase != RunSim.Phase.PLAYING:
 			break
 		for d in s.dangers:
@@ -574,7 +586,7 @@ func test_boss_strikes() -> void:
 		for d in s.landed:
 			fair = fair and s.time - float(spots[d["id"]]) > 0.8
 			hits += 1 if Boss.covers(d, s.players[0].pos) else 0
-		if s.boss and s.boss.shards > 0:
+		if s.shots.count > 0:
 			kinds["shards"] = true
 	check(kinds.size() == 3, "he uses circles, lines and shards: %s" % [kinds.keys()])
 	check(fair, "every strike is announced at least 0.8 s before it lands")
@@ -646,7 +658,19 @@ func test_party_rules() -> void:
 
 
 func test_snapshot() -> void:
-	var a := RunSim.new(77, [Hero.MAGE, Hero.ARCHER, Hero.WARRIOR])
+	copies([Hero.PRIEST, Hero.ROGUE, Hero.WARRIOR])
+
+
+func test_snapshot_of_the_new_ones() -> void:
+	copies([Hero.BARBARIAN, Hero.NECROMANCER, Hero.SHAMAN])
+
+
+func test_snapshot_of_the_druid() -> void:
+	copies([Hero.DRUID, Hero.ARCHER, Hero.MAGE])
+
+
+func copies(heroes: Array[int]) -> void:
+	var a := RunSim.new(77, heroes)
 	var bots: Array[Bot] = [Bot.new(1), Bot.new(2), Bot.new(3)]
 	var go := func(sims: Array[RunSim], ticks: int) -> void:
 		for k in ticks:
@@ -713,3 +737,961 @@ func test_bookkeeping_and_determinism() -> void:
 			check(s.kills > 50 and s.kills == s.players[0].kills, "kills are credited (%d)" % s.kills)
 		marks.append("%d %d %.4f %.4f %d" % [s.kills, s.players[0].level, s.players[0].pos.x, s.players[0].pos.y, s.horde.next_uid])
 	check(marks[0] == marks[1], "same seed and input give the same run: %s | %s" % marks)
+
+
+func test_arsenal() -> void:
+	var fine := true
+	var pictures := true
+	for id: StringName in Arsenal.LIST:
+		var info: Dictionary = Arsenal.LIST[id]
+		pictures = pictures and ResourceLoader.exists("res://assets/icons/%s.svg" % id) or id in [&"dragonfire", &"powder"]
+		if info.has("evo"):
+			pictures = pictures and ResourceLoader.exists("res://assets/icons/%s_evo.svg" % id)
+			fine = fine and info["ranks"].size() == Arsenal.TOP - 1
+			for rank in range(1, Arsenal.TOP):
+				fine = fine and not Arsenal.changes(id, rank).is_empty()
+		if info.has("pair"):
+			fine = fine and Arsenal.kind(info["pair"]) == Arsenal.Kind.PASSIVE
+		if info.has("hero") and info.has("base"):
+			for field: String in Arsenal.stats(id, Arsenal.EVOLVED):
+				fine = fine and field in fresh_player(info["hero"])
+	check(fine, "every weapon has four ranks that change something, and a passive to evolve with")
+	var called := {}
+	for id: StringName in Arsenal.LIST:
+		for key: String in ["name", "evo_name"]:
+			if Arsenal.LIST[id].has(key):
+				called[Arsenal.LIST[id][key]] = int(called.get(Arsenal.LIST[id][key], 0)) + 1
+	check(called.values().max() == 1, "no two things share a name: %s" % [called.keys().filter(func(k: String) -> bool: return called[k] > 1)])
+	check(pictures, "and a picture for each form")
+	check(Arsenal.LIST.size() < Horde.SOURCES, "the damage tally has room for all of them")
+	var p := fresh_player(Hero.MAGE)
+	for k in 3:
+		Upgrades.apply(p, &"missiles")
+	check(p.rank(&"missiles") == 4 and not Upgrades.can_evolve(p, &"missiles"), "rank 4 is not enough to evolve")
+	Upgrades.apply(p, &"missiles")
+	check(not Upgrades.can_evolve(p, &"missiles") and not Upgrades.allowed(p, &"missiles"), "rank 5 still needs the passive")
+	Upgrades.apply(p, &"haste")
+	var rng := RandomNumberGenerator.new()
+	check(Upgrades.due(p) and not &"missiles" in Upgrades.roll_offers(p, rng, 3), "with it the evolution is due, but no level offers it")
+	check(Upgrades.roll_offers(p, rng, 3, true) == ([&"missiles"] as Array[StringName]), "a chest does, and nothing else")
+	var before := p.bolt_damage
+	Upgrades.apply(p, &"missiles")
+	check(p.evolved(&"missiles") and p.bolt_damage > before and p.bolt_splash > 0.0, "evolving makes it stronger and different")
+	check(Arsenal.title(&"missiles", 6) != Arsenal.title(&"missiles", 5), "and gives it a new name")
+
+
+## Puts a crowd around a player who carries just this one weapon.
+func arena_with(id: StringName, rank: int) -> RunSim:
+	var s := quiet_sim()
+	var p := s.players[0]
+	p.bolt_damage = 0.0
+	p.regen = 0.0
+	p.max_hp = 1e6
+	p.hp = 1e6
+	for k in rank:
+		Upgrades.apply(p, id)
+	for k in 60:
+		s.horde.spawn(EnemyTypes.BRUTE, Exact.from_angle(k * 0.7) * (2.0 + k * 0.12), 1e6)
+	return s
+
+
+func test_every_weapon() -> void:
+	for id in Arsenal.COMMON:
+		var dealt := []
+		for rank: int in [1, 5, 6]:
+			var s := arena_with(id, rank)
+			s.players[0].facing = 0.4
+			for k in 60 * 8:
+				s.tick(idle())
+			dealt.append(s.horde.tally[Arsenal.index(id)])
+		check(dealt[0] > 100.0 and dealt[1] > dealt[0] * 1.5 and dealt[2] > dealt[1] * 1.15, "%s hurts, grows and evolves: %d, %d, %d" % [id, dealt[0], dealt[1], dealt[2]])
+
+
+func test_evolved_abilities() -> void:
+	for hero in Hero.COUNT:
+		for id: StringName in [Arsenal.HERO_WEAPON[hero], Arsenal.HERO_SKILL[hero], Arsenal.HERO_ULT[hero]]:
+			var dealt := []
+			for rank: int in [1, 6]:
+				var s := RunSim.new(5, [hero])
+				hush(s)
+				var p := s.players[0]
+				p.level = PlayerState.ULT_LEVEL
+				p.crit = 0.0
+				p.max_hp = 1e6
+				p.hp = 1e6
+				while p.rank(id) < rank:
+					Upgrades.apply(p, id)
+				for k in 60:
+					s.horde.spawn(EnemyTypes.BRUTE, Exact.from_angle(k * 0.7) * (2.0 + k * 0.12), 1e6)
+				s.horde._build_grid()
+				var c := idle()
+				c[0].cast = id == Arsenal.HERO_SKILL[hero]
+				c[0].ultimate = id == Arsenal.HERO_ULT[hero]
+				c[0].aim = Vector2(4, 0)
+				for k in 60 * 9:
+					s.tick(c)
+				dealt.append(s.horde.tally[Arsenal.index(id)])
+			check(dealt[0] > 50.0 and dealt[1] > dealt[0] * 1.8, "%s: evolved it does far more (%d, %d)" % [id, dealt[0], dealt[1]])
+
+
+func test_runes() -> void:
+	var s := quiet_sim()
+	var p := s.players[0]
+	p.pending_runes = 1
+	s._offer_levels()
+	check(p.offer_kind == &"rune" and p.offers.size() == 3 and Arsenal.kind(p.offers[0]) == Arsenal.Kind.RUNE, "a quest reward offers three ancient powers")
+	s.choose(0, 0)
+	check(s.phase == RunSim.Phase.PLAYING and p.pending_runes == 0, "one is taken and the run goes on")
+	s = quiet_sim()
+	p = s.players[0]
+	Upgrades.apply(p, &"phoenix")
+	s.hurt_player(0, 1e6)
+	check(p.alive and p.hp == p.max_hp * 0.5, "the phoenix feather saves you")
+	p.safe_left = 0.0
+	s.hurt_player(0, 1e6)
+	check(not p.alive, "but only once")
+	s = quiet_sim()
+	p = s.players[0]
+	Upgrades.apply(p, &"sage")
+	s._offer_levels()
+	check(p.offer_kind == &"level" and p.pending_levels == 2, "the sage's stone gives two more picks")
+	s = quiet_sim()
+	p = s.players[0]
+	Upgrades.apply(p, &"thorns")
+	var near := s.horde.spawn(EnemyTypes.BRUTE, Vector2(2, 0), 1e5)
+	s.horde._build_grid()
+	s.hurt_player(0, 10.0)
+	check(s.horde.hp[near] < 1e5, "thorns answer a blow")
+	p.might = 1.0
+	Upgrades.apply(p, &"wind")
+	p.moving = true
+	var fast := s.blow(0)
+	p.moving = false
+	check(fast > 1.0 and s.blow(0) < 1.0, "the child of the wind hits harder on the run")
+
+
+func test_loot() -> void:
+	var s := quiet_sim()
+	var p := s.players[0]
+	p.regen = 0.0
+	p.hp = 40.0
+	s.loot.drop(s, Loot.POTION, p.pos)
+	s.tick(idle())
+	check(absf(p.hp - 40.0 - p.max_hp * Loot.POTION_HEAL) < 0.1 and s.taken.size() == 1 and s.loot.items.is_empty(), "a potion heals and is gone")
+	p.hp = p.max_hp
+	s.loot.drop(s, Loot.POTION, p.pos)
+	s.tick(idle())
+	check(s.loot.items.size() == 1, "nobody wastes one at full health")
+	s.loot.items.clear()
+	s.loot.drop(s, Loot.PURSE, p.pos + Vector2(2, 0))
+	for k in 40:
+		s.tick(idle())
+	check(p.gold == 8.0, "gold flies to you")
+	s.gems.drop(Vector2(40, 40), 3)
+	s.loot.drop(s, Loot.MAGNET, p.pos)
+	for k in 200:
+		s.tick(idle())
+	check(p.xp == 3, "the magnet brings crystals from anywhere")
+	s.loot.drop(s, Loot.CHEST, p.pos)
+	s.tick(idle())
+	check(s.phase == RunSim.Phase.CHOOSING and p.offer_kind == &"chest", "a chest gives a pick")
+	s.choose(0, 0)
+	var foe := s.horde.spawn(EnemyTypes.BRUTE, p.pos + Vector2(12, 0), 1e5)
+	s.horde._build_grid()
+	s.loot.drop(s, Loot.FIRE, p.pos)
+	s.tick(idle())
+	check(s.horde.hp[foe] < 1e5, "dragon fire reaches across the screen")
+	s = quiet_sim()
+	p = s.players[0]
+	p.regen = 0.0
+	p.hp = 20.0
+	p.pos = Loot.FOUNTAINS[0]
+	s.tick(idle())
+	var healed := p.hp
+	p.hp = 20.0
+	s.tick(idle())
+	check(healed > 50.0 and p.hp == 20.0 and s.loot.fountains[0] > 40.0, "a fountain heals once and then has to fill up")
+	s = RunSim.new(3)
+	check(s.loot.items.size() == Loot.CRATES, "crates stand around from the start")
+	s.players[0].pos = s.loot.items[0]["at"]
+	s.tick(idle())
+	check(s.loot.items.size() == Loot.CRATES and s.loot.items[-1]["kind"] != Loot.CRATE, "walking into one breaks it open")
+
+
+## A quiet run with this tower already taken, right where the player stands.
+func quest_sim(kind: int, map := 0) -> RunSim:
+	var s := RunSim.new(7, [Hero.MAGE], [], 0, map)
+	hush(s)
+	s.players[0].max_hp = 1e6
+	s.players[0].hp = 1e6
+	s.players[0].regen = 0.0
+	s.time = 100.0
+	s.quest = Quest.new(Quest.Family.TRIAL if kind in Quest.TRIALS else Quest.Family.TASK, kind, Vector2(0, -20), s.time)
+	s.players[0].pos = s.quest.tower
+	for k in 60 * 3:
+		if s.quest.taken:
+			break
+		s.tick(idle())
+	return s
+
+
+## Goes on until the quest is over; `each` moves the player before every tick.
+func play_quest(s: RunSim, each: Callable) -> void:
+	for k in 60 * 70:
+		if s.quest == null or s.phase == RunSim.Phase.LOST:
+			return
+		s.players[0].hp = 1e6
+		each.call()
+		s.tick(idle())
+		while s.phase == RunSim.Phase.CHOOSING and s.players[0].offer_kind != &"rune":
+			s.choose(0, 0)
+
+
+func test_quests() -> void:
+	for kind: int in [Quest.HOLD, Quest.RACE]:
+		var s := quest_sim(kind)
+		var p := s.players[0]
+		play_quest(s, func() -> void: p.pos = s.quest.target())
+		check(s.tasks_done == 1 and p.offer_kind == &"rune" and p.gold >= 20.0, "%s: being where it asks earns a power" % Quest.NAMES[kind])
+	var s := quest_sim(Quest.ROLL)
+	var p := s.players[0]
+	play_quest(s, func() -> void:
+		for m in s.quest.movers:
+			if not m["done"]:
+				var way := (s.quest.points[0] - (m["at"] as Vector2)).normalized()
+				p.pos = (m["at"] as Vector2) - way * 1.2
+				return)
+	check(s.tasks_done == 1, "pushing both balls into the ring finishes the task")
+	s = quest_sim(Quest.SUPPLY)
+	p = s.players[0]
+	var most := [0]
+	play_quest(s, func() -> void:
+		most[0] = maxi(most[0], p.sacks)
+		p.pos = s.quest.tower if p.sacks >= Quest.SACKS_CARRIED or s.quest.points.is_empty() else s.quest.points[0])
+	check(s.tasks_done == 1 and most[0] == Quest.SACKS_CARRIED, "sacks are carried home three at a time")
+	s = quest_sim(Quest.FAIRIES)
+	p = s.players[0]
+	play_quest(s, func() -> void:
+		for m in s.quest.movers:
+			if not m["done"]:
+				p.pos = m["at"]
+				return)
+	check(s.tasks_done == 1, "catching all fairies finishes the task")
+	s = quest_sim(Quest.HOLD)
+	p = s.players[0]
+	play_quest(s, func() -> void: p.pos = Vector2(40, 40))
+	check(s.quest == null and s.quests_done == 0, "staying away fails it, and the run goes on")
+
+
+func test_new_enemies() -> void:
+	var s := quiet_sim()
+	var p := s.players[0]
+	p.bolt_wait = 1e6
+	p.regen = 0.0
+	s.horde.spawn(EnemyTypes.BOMBER, Vector2(4, 0), 1e6)
+	var warned := false
+	for k in 120:
+		s.tick(idle())
+		warned = warned or not s.dangers.is_empty()
+		if warned and p.hp < 100.0:
+			break
+	check(warned and p.hp < 100.0 and s.horde.count[EnemyTypes.BOMBER] <= 1, "a bomber drops a keg you can see before it bursts")
+	s = quiet_sim()
+	p = s.players[0]
+	p.bolt_wait = 1e6
+	p.regen = 0.0
+	var i := s.horde.spawn(EnemyTypes.CASTER, Vector2(12, 0), 1e6)
+	var thrown := false
+	for k in 60 * 6:
+		s.tick(idle())
+		thrown = thrown or s.shots.count > 0
+	check(thrown and p.hp < 100.0 and s.horde.px[i] > 6.0, "a caster keeps its distance and throws")
+	s = quiet_sim()
+	p = s.players[0]
+	p.bolt_damage = 0.0
+	p.max_hp = 1e6
+	p.hp = 1e6
+	s.horde.spawn(EnemyTypes.WARLORD, Vector2(6, 0), 1e6)
+	var blows := 0
+	for k in 60 * 12:
+		s.tick(idle())
+		blows += s.dangers.size()
+	check(blows >= 8, "the black knight's special blows are announced (%d)" % blows)
+	p.max_hp = 100.0
+	p.hp = 100.0
+	p.safe_left = 0.0
+	s.strikes.clear()
+	for turn: float in [-0.35, 0.0, 0.35]:
+		s.add_line(p.pos, Exact.turned(Vector2.RIGHT, turn), 15.0, 1.1, 0.0, 40.0)
+	s._land_strikes()
+	check(absf(p.hp - 60.0) < 0.01, "where the arms of his fan overlap they hurt once, not three times (%.0f left)" % p.hp)
+	p.max_hp = 1e6
+	p.hp = 1e6
+	s.players[0].pos = Vector2(30, 0)
+	s.horde.damage(EnemyTypes.WARLORD * Horde.SEG, 1e7, Vector2.ZERO, 0)
+	s._collect_deaths()
+	check(s.loot.items.any(func(d: Dictionary) -> bool: return d["kind"] == Loot.CHEST), "and he leaves a chest")
+
+
+func test_seal_and_cage() -> void:
+	var s := boss_sim()
+	s.players[0].pos = Vector2.ZERO
+	for k in 60 * 4:
+		s.tick(idle())
+	check(s.cage_at != Vector2.INF, "bones close the arena around the king")
+	var c := idle()
+	c[0].move = Vector2.RIGHT
+	for k in 60 * 12:
+		s.tick(c)
+		while s.phase == RunSim.Phase.CHOOSING:
+			s.choose(0, 0)
+	check(s.players[0].pos.distance_to(s.cage_at) <= Boss.CAGE + 0.01, "nobody walks out")
+	for k in 60 * 10:
+		s.tick(idle())
+		if s.boss.seal != Vector2.INF:
+			break
+	check(s.boss.seal != Vector2.INF and s.boss.seal.distance_to(s.cage_at) < Boss.CAGE, "a seal lights up within reach")
+	var before := s.horde.hp[Boss.INDEX]
+	for k in 60 * 5:
+		if s.boss.seal == Vector2.INF:
+			break
+		s.players[0].pos = s.boss.seal
+		s.tick(idle())
+	check(before - s.horde.hp[Boss.INDEX] >= s.boss.max_hp * Boss.SEAL_SHARE * 0.99 and s.boss.stunned_until > s.time, "standing in it hurts and stuns him")
+
+
+func test_priest() -> void:
+	var s := RunSim.new(7, [Hero.PRIEST, Hero.WARRIOR])
+	hush(s)
+	var p := s.players[0]
+	var friend := s.players[1]
+	for k in 4:
+		s.horde.spawn(EnemyTypes.GRUNT, Vector2(0, 5 + k * 2.5), 1e6)
+	s.horde._build_grid()
+	p.facing = 0.0
+	Hero.of(Hero.PRIEST).shoot(s, 0)
+	var hit := 0
+	for k in 120:
+		s.bolts.tick(RunSim.TICK, s.horde, s.players)
+		hit += s.bolts.struck_by[0]
+	check(hit == p.bolt_bounce + 1, "an orb leaps from enemy to enemy (%d hits)" % hit)
+	friend.hp = 40.0
+	friend.regen = 0.0
+	friend.pos = p.pos + Vector2(2, 0)
+	p.faith = p.faith_needed
+	s.tick(idle(2))
+	check(friend.hp > 45.0 and p.faith < 5.0, "full faith heals friends nearby")
+	friend.hp = 40.0
+	var c := idle(2)
+	c[0].cast = true
+	c[0].aim = friend.pos
+	for k in 60 * 3:
+		friend.pos = p.pos + Vector2(2, 0)
+		friend.safe_left = 1.0
+		s.tick(c)
+	check(friend.hp > 48.0, "holy ground heals whoever stands on it")
+	p.level = PlayerState.ULT_LEVEL
+	friend.safe_left = 0.0
+	s.hurt_player(1, 1e6)
+	check(not friend.alive, "a friend falls")
+	c[0].ultimate = true
+	s.tick(c)
+	check(friend.alive and friend.safe_left > 1.0, "the miracle lifts and shields him")
+
+
+func test_rogue() -> void:
+	var s := RunSim.new(7, [Hero.ROGUE])
+	hush(s)
+	var p := s.players[0]
+	var here := s.horde.spawn(EnemyTypes.BRUTE, Vector2(1.5, 0.5), 1e6)
+	var there := s.horde.spawn(EnemyTypes.BRUTE, Vector2(8, 1.5), 1e6)
+	s.horde._build_grid()
+	p.bolt_damage = 0.0
+	var c := idle()
+	c[0].cast = true
+	c[0].aim = Vector2(20, 0)
+	s.tick(c)
+	c[0].cast = false
+	for k in 10:
+		s.tick(c)
+	check(p.pos.x > 7.0 and p.pos.x < 9.0 and s.horde.hp[here] < 1e6 and s.horde.hp[there] < 1e6, "the shadow step cuts at both ends (%.1f m)" % p.pos.x)
+	var slow := Hero.of(Hero.ROGUE).pace(p)
+	for k in 20:
+		Hero.of(Hero.ROGUE).on_kill(p)
+	check(Hero.of(Hero.ROGUE).pace(p) > slow * 1.3 and Hero.of(Hero.ROGUE).passive_on(p), "kills in a row speed him up")
+	p.safe_left = 0.0
+	s.hurt_player(0, 10.0)
+	check(p.combo == 10.0, "a blow costs him half of it")
+	p.level = PlayerState.ULT_LEVEL
+	c[0].ultimate = true
+	s.tick(c)
+	var hp := p.hp
+	for k in 60:
+		s.hurt_player(0, 30.0)
+		s.tick(idle())
+	check(p.hp >= hp and s.horde.tally[Arsenal.index(&"dance")] > 0.0, "nothing touches him while he dances")
+	p = fresh_player(Hero.ROGUE)
+	s = RunSim.new(7, [Hero.ROGUE])
+	hush(s)
+	p = s.players[0]
+	while p.rank(&"knives") < Arsenal.EVOLVED:
+		Upgrades.apply(p, &"knives")
+	Hero.of(Hero.ROGUE).shoot(s, 0)
+	var back := false
+	for k in 90:
+		s.bolts.tick(RunSim.TICK, s.horde, s.players)
+		back = back or (s.bolts.count > 0 and s.bolts.returning[0] == 2)
+	check(back and s.bolts.count == 0, "moon blades come back to his hand")
+
+
+func test_perks_and_levels() -> void:
+	var clean := Perks.clean([99, -3, 2])
+	check(clean.size() == Perks.size() and clean[0] == 5 and clean[1] == 0 and clean[2] == 2 and clean[5] == 0, "ranks from outside are kept within bounds")
+	var a := RunSim.new(1, [Hero.MAGE, Hero.MAGE], [[5, 5], []])
+	check(a.players[0].might > a.players[1].might and a.players[0].max_hp == a.players[1].max_hp + 30.0, "each player brings their own")
+	var hard := RunSim.new(1, [Hero.MAGE], [], 2)
+	hush(hard)
+	hard.hurt_player(0, 10.0)
+	check(absf(hard.players[0].max_hp - hard.players[0].hp - 10.0 * Difficulty.DAMAGE[2]) < 0.01, "nightmare hits harder")
+
+
+func clear_progress() -> void:
+	Progress.path = "user://test_progress_%d.cfg" % OS.get_process_id()      # several parts run at once
+	Progress.keep = true
+	Progress.gold = 0
+	Progress.perks = Perks.clean([])
+	Progress.deeds = []
+	Progress.winners = []
+	Progress.best = {}
+	Progress.opened = 0
+	Progress.maps = 0
+	Progress.total_kills = 0
+
+
+func test_objectives() -> void:
+	clear_progress()
+	Progress.gold = 500
+	check(Progress.buy(0) and Progress.gold == 380 and Progress.perks[0] == 1, "the blacksmith takes gold")
+	var s := RunSim.new(1, [Hero.MAGE])
+	s.time = 640.0
+	s.phase = RunSim.Phase.WON
+	s.players[0].gold = 100.0
+	var fresh := Progress.finish(s, 0)
+	var pay := 0
+	for d in fresh:
+		pay += int(d["gold"])
+	var names := fresh.map(func(d: Dictionary) -> String: return d["id"])
+	check("win0" in names and "minutes5" in names and "minutes10" in names and not "win1" in names, "a victory reaches its objectives: %s" % [names])
+	check(Progress.gold == 380 + 100 + pay, "and pays for them")
+	check(Progress.opened == 1 and Progress.maps == 1, "it opens the next difficulty and the next place")
+	check(&"boomerang" in Progress.unlocked() and &"slot6" in Progress.unlocked(), "and things for the next run")
+	check(Progress.finish(s, 0).is_empty(), "nothing is paid twice")
+	var gold := Progress.gold
+	Progress.gold = 0
+	Progress.deeds = []
+	Progress.load_all()
+	check(Progress.gold == gold and Progress.perks[0] == 1 and Progress.maps == 1 and "win0" in Progress.deeds, "and is still there next time")
+	Progress.refund()
+	check(Progress.gold == gold + 120 and Progress.perks[0] == 0, "everything can be handed back")
+	var opens := []
+	for d in Progress.DEEDS:
+		if d.has("open") and not str(d["open"]).begins_with("hero"):
+			opens.append(d["open"])
+	var all := true
+	for id in Perks.LOCKS:
+		all = all and opens.count(id) == 1
+	check(all and opens.size() == Perks.LOCKS.size(), "every locked thing has exactly one objective that opens it")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+
+
+## Two heroes at the start, seven to earn, each by an objective of its own.
+func test_heroes_open_one_by_one() -> void:
+	clear_progress()
+	var closed := range(Hero.COUNT).filter(func(h: int) -> bool: return not Progress.hero_open(h))
+	check(closed.size() == Hero.COUNT - 2 and Progress.hero_open(Hero.MAGE) and Progress.hero_open(Hero.ARCHER), "mage and archer are there from the start")
+	check(closed.all(func(h: int) -> bool: return Progress.deed_of(h) >= 0), "every other hero has an objective that opens it")
+	var s := RunSim.new(1, [Hero.MAGE])
+	Upgrades.apply(s.players[0], &"missiles")
+	s.phase = RunSim.Phase.LOST
+	var fresh := Progress.finish(s, 0)
+	check(Progress.hero_open(Hero.WARRIOR) and not Progress.hero_open(Hero.PRIEST) and fresh.any(func(d: Dictionary) -> bool: return d.get("open") == &"hero2"), "a weapon of rank 2 brings the warrior, even in a lost run")
+	s = RunSim.new(1, [Hero.MAGE], [], 0, Maps.DESERT)
+	s.phase = RunSim.Phase.WON
+	s.elites_done = 30
+	Progress.finish(s, 0)
+	check(Progress.hero_open(Hero.BARBARIAN) and not Progress.hero_open(Hero.SHAMAN) and not Progress.hero_open(Hero.ROGUE), "the desert brings the barbarian; elites on the first difficulty do not count")
+	for run in 2:
+		s = RunSim.new(1, [Hero.MAGE], [], 1, Maps.DESERT)
+		s.elites_done = 13
+		s.trials_done = 10
+		s.phase = RunSim.Phase.LOST if run == 0 else RunSim.Phase.WON
+		Progress.finish(s, 0)
+		check(Progress.hero_open(Hero.ROGUE) == (run == 1) and Progress.hero_open(Hero.DRUID) == (run == 1), "on hard, elites and trials add up over the runs (%d)" % (run + 1))
+	check(Progress.hero_open(Hero.SHAMAN), "winning the desert on hard brings the shaman")
+	Progress.load_all()
+	check(Progress.hero_open(Hero.DRUID) and not Progress.hero_open(Hero.NECROMANCER), "and all that is still so next time")
+	check(not Progress.unlocked().any(func(id: StringName) -> bool: return str(id).begins_with("hero")), "heroes do not travel as unlocked weapons")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+
+
+func test_barbarian() -> void:
+	var s := RunSim.new(7, [Hero.BARBARIAN])
+	hush(s)
+	var p := s.players[0]
+	var calm := Hero.of(Hero.BARBARIAN).pace(p)
+	p.hp = p.max_hp * 0.2
+	check(Hero.of(Hero.BARBARIAN).pace(p) > calm * 1.4, "the less health, the faster he strikes")
+	p.regen = 0.0
+	for k in 5:
+		s.horde.spawn(EnemyTypes.BRUTE, Vector2(1.5, k * 0.6 - 1.2), 1e6)
+	s.horde._build_grid()
+	p.facing = PI / 2
+	var hp := p.hp
+	Hero.of(Hero.BARBARIAN).shoot(s, 0)
+	check(p.hp > hp, "every hit gives some of it back")
+	p.level = PlayerState.ULT_LEVEL
+	var c := idle()
+	c[0].ultimate = true
+	s.tick(c)
+	for k in 60:
+		p.safe_left = 0.0
+		s.hurt_player(0, 1e5)
+		s.tick(idle())
+	check(p.alive and p.hp >= 1.0, "nothing kills him in his wrath")
+	for k in 60 * 6:
+		p.hp = maxf(p.hp, 5.0)
+		s.tick(idle())
+	p.safe_left = 0.0
+	s.hurt_player(0, 1e5)
+	check(not p.alive, "until it ends")
+	s = RunSim.new(7, [Hero.BARBARIAN])
+	hush(s)
+	p = s.players[0]
+	p.bolt_damage = 0.0
+	var foe := s.horde.spawn(EnemyTypes.BRUTE, Vector2(7, 1), 1e6)
+	c = idle()
+	c[0].cast = true
+	c[0].aim = Vector2(6, 0)
+	s.tick(c)
+	for k in 30:
+		s.tick(idle())
+	check(absf(p.pos.x - 6.0) < 0.5 and s.horde.hp[foe] < 1e6, "he lands where the cursor was and the ground breaks (%.1f m)" % p.pos.x)
+
+
+func test_necromancer() -> void:
+	var s := RunSim.new(7, [Hero.NECROMANCER])
+	hush(s)
+	var p := s.players[0]
+	p.wisdom = 0.0                     # no cards in between
+	p.max_hp = 1e6
+	p.hp = 1e6
+	for k in 16:
+		Hero.of(Hero.NECROMANCER).on_kill(p)
+	s.tick(idle())
+	check(s.pets.size() == 1 and s.pets[0]["kind"] == &"bones", "sixteen kills raise a skeleton")
+	p.bolt_damage = 20.0
+	p.bolt_wait = 1e6
+	var foe := s.horde.spawn(EnemyTypes.BRUTE, p.pos + Vector2(5, 0), 1e6)
+	for k in 60 * 5:
+		s.tick(idle())
+	check(s.horde.hp[foe] < 1e6, "and it fights on its own")
+	p.dead = 1000
+	for k in 60 * 3:
+		s.tick(idle())
+		p.dead = 1000
+	check(s.pets.size() == NecromancerHero.GUARDS, "never more than %d" % NecromancerHero.GUARDS)
+	p.dead = 0
+	for k in 60 * 20:
+		p.dead = 0
+		s.tick(idle())
+	check(s.pets.is_empty(), "and in the end they crumble")
+	p.level = PlayerState.ULT_LEVEL
+	var c := idle()
+	c[0].ultimate = true
+	s.tick(c)
+	check(s.pets.size() == p.army_count, "the army rises all at once")
+	s = RunSim.new(7, [Hero.NECROMANCER])
+	hush(s)
+	var side := s.horde.spawn(EnemyTypes.BRUTE, Vector2(-5, 9), 1e6)
+	s.horde._build_grid()
+	s.players[0].facing = 0.0
+	Hero.of(Hero.NECROMANCER).shoot(s, 0)
+	for k in 90:
+		s.bolts.tick(RunSim.TICK, s.horde, s.players)
+	check(s.horde.hp[side] < 1e6, "his souls find somebody who stands aside")
+
+
+func test_shaman() -> void:
+	var s := RunSim.new(7, [Hero.SHAMAN])
+	hush(s)
+	var p := s.players[0]
+	var foes := PackedInt32Array()
+	for k in 5:
+		foes.append(s.horde.spawn(EnemyTypes.BRUTE, Vector2(0, 5 + k * 3.0), 1e6))
+	s.horde._build_grid()
+	p.facing = 0.0
+	Hero.of(Hero.SHAMAN).shoot(s, 0)
+	var struck := 0
+	for i in foes:
+		struck += 1 if s.horde.hp[i] < 1e6 else 0
+	check(struck == p.chain_jumps + 1, "lightning leaps on from the first enemy (%d struck)" % struck)
+	p.bolt_damage = 0.0
+	var c := idle()
+	c[0].cast = true
+	c[0].aim = Vector2(8, 0)
+	for k in 60 * 9:
+		p.hp = p.max_hp
+		s.tick(c)
+	check(s.pets.size() == p.totem_count and s.pets[0]["kind"] == &"totem" and s.horde.tally[Arsenal.index(&"totem")] > 0.0, "a totem stands and strikes, a new one replaces it")
+	p.totem_count = 2
+	for k in 60 * 9:
+		p.hp = p.max_hp
+		s.tick(c)
+	check(s.pets.size() == 2, "later two may stand")
+	var before := s.horde.tally[Arsenal.index(&"chain")]
+	p.bolt_damage = 20.0
+	p.spirits = p.spirits_needed
+	s.horde.spawn(EnemyTypes.BRUTE, p.pos + Vector2(2, 0), 1e6)
+	s.horde._build_grid()
+	s.tick(idle())
+	check(p.spirits < 10 and s.horde.tally[Arsenal.index(&"chain")] > before, "the ancestors shake the ground")
+
+
+func test_druid() -> void:
+	var s := RunSim.new(7, [Hero.DRUID, Hero.MAGE])
+	hush(s)
+	var p := s.players[0]
+	var friend := s.players[1]
+	friend.pos = Vector2(-30, -30)
+	for q in s.players:
+		q.regen = 0.0
+	for k in 22:
+		Hero.of(Hero.DRUID).on_kill(p)
+	s.tick(idle(2))
+	check(s.loot.items.size() == 1 and s.loot.items[0]["kind"] == Loot.FLOWER, "a flower opens after 22 kills")
+	friend.hp = 50.0
+	friend.pos = s.loot.items[0]["at"]
+	s.tick(idle(2))
+	check(friend.hp > 55.0 and s.loot.items.is_empty(), "and heals a friend who steps on it")
+	friend.pos = Vector2(-40, -40)
+	p.bolt_wait = 1e6
+	friend.bolt_wait = 1e6
+	p.max_hp = 1e6
+	p.hp = 1e6
+	var foe := s.horde.spawn(EnemyTypes.GRUNT, p.pos + Vector2(9, 0), 1e6)
+	var c := idle(2)
+	c[0].cast = true
+	c[0].aim = p.pos + Vector2(9, 0)
+	s.tick(c)
+	var from := s.horde.px[foe]
+	for k in 60 * 2:
+		p.bolt_wait = 1e6
+		s.tick(idle(2))
+	check(absf(s.horde.px[foe] - from) < 0.6 and s.horde.hp[foe] < 1e6, "roots hold and hurt (%.2f m)" % absf(s.horde.px[foe] - from))
+	p.level = PlayerState.ULT_LEVEL
+	c = idle(2)
+	c[0].ultimate = true
+	s.tick(c)
+	check(p.bear_left > 0.0 and p.shield > p.max_hp * 0.5, "the bear has a thick hide")
+	for k in 60 * 9:
+		s.tick(idle(2))
+	check(p.bear_left == 0.0 and p.shield == 0.0, "and becomes a man again")
+
+
+func test_dice_and_locks() -> void:
+	var s := RunSim.new(3, [Hero.MAGE], [Perks.pack([], [&"golem", &"slot5"])])
+	var p := s.players[0]
+	check(&"boomerang" in p.locked and not &"golem" in p.locked and p.passive_slots == Arsenal.PASSIVE_SLOTS - 1, "locks travel with the player")
+	check(not Upgrades.allowed(p, &"boomerang") and Upgrades.allowed(p, &"golem"), "what is locked is never offered")
+	hush(s)
+	p.rerolls = 1
+	p.pending_levels = 1
+	s._offer_levels()
+	var before := p.offers.duplicate()
+	var picks := p.picks
+	s.choose(0, RunSim.REROLL - 1)
+	check(p.offers.size() == 3 and p.offers != before and p.rerolls == 0 and p.picks == picks + 1, "the dice bring other cards")
+	before = p.offers.duplicate()
+	s.choose(0, RunSim.REROLL - 1)
+	check(p.offers == before, "but only as often as allowed")
+
+
+func test_maps_and_rocks() -> void:
+	for map in Maps.LIST.size():
+		var s := RunSim.new(5, [Hero.MAGE], [], 0, map)
+		var again := RunSim.new(6, [Hero.MAGE], [], 0, map)
+		var rocks := s.horde.terrain.rocks
+		check(rocks.size() > 8 and rocks == again.horde.terrain.rocks, "%s has the same rocks for everyone (%d)" % [Maps.LIST[map]["name"], rocks.size()])
+		var free := true
+		for f in Loot.FOUNTAINS:
+			free = free and s.horde.terrain.push(f, 0.5) == f
+		check(free, "and none on a fountain")
+	var s := RunSim.new(5, [Hero.MAGE])
+	hush(s)
+	s.horde.terrain = Terrain.new(0, [])
+	var rock: Vector3 = s.horde.terrain.rocks[0]
+	var p := s.players[0]
+	p.bolt_damage = 0.0
+	p.pos = Vector2(rock.x - rock.z - 3.0, rock.y + 0.1)
+	var c := idle()
+	c[0].move = Vector2.RIGHT
+	var closest := INF
+	for k in 90:
+		s.tick(c)
+		closest = minf(closest, p.pos.distance_to(Vector2(rock.x, rock.y)))
+	check(closest >= rock.z + 0.2, "nobody walks through a rock (%.2f m from the middle of %.2f)" % [closest, rock.z])
+	p.pos = Vector2(rock.x + rock.z + 4.0, rock.y)
+	p.max_hp = 1e6
+	p.hp = 1e6
+	var foe := s.horde.spawn(EnemyTypes.GRUNT, Vector2(rock.x - rock.z - 4.0, rock.y), 1e6)
+	closest = INF
+	for k in 60 * 12:
+		s.tick(idle())
+		closest = minf(closest, Vector2(s.horde.px[foe], s.horde.pz[foe]).distance_to(Vector2(rock.x, rock.y)))
+	check(closest >= rock.z and Vector2(s.horde.px[foe], s.horde.pz[foe]).distance_to(p.pos) < 2.5, "enemies find their way around it")
+
+
+func test_structures() -> void:
+	var s := quiet_sim()
+	s.structure.ready_at.fill(0.0)
+	var p := s.players[0]
+	p.hp = 10.0
+	p.pos = Vector2(1, 0)
+	for k in 60 * 4:
+		s.tick(idle())
+	check(p.hp > 10.0 + p.max_hp * 0.45 and s.structure.ready_at[0] > s.time, "the great fountain heals and then rests")
+	s = RunSim.new(7, [Hero.MAGE], [], 0, Maps.VAULT)
+	hush(s)
+	s.structure.ready_at.fill(0.0)
+	p = s.players[0]
+	p.pos = Structure.SPOTS[Maps.VAULT][0]
+	p.bolt_damage = 0.0
+	var foe := s.horde.spawn(EnemyTypes.BRUTE, p.pos + Vector2(15, 0), 1e6)
+	for k in 60 * 3:
+		s.tick(idle())
+	check(s.horde.now < s.horde.frozen[foe], "the ice rune freezes the horde")
+	s = RunSim.new(7, [Hero.MAGE], [], 0, Maps.DESERT)
+	hush(s)
+	p = s.players[0]
+	p.max_hp = 1e6
+	p.hp = 1e6
+	p.pos = Vector2(20, 0)
+	s.loot.drop(s, Loot.POWDER, p.pos)
+	s.tick(idle())
+	check(p.carrying == &"powder", "a powder keg is picked up")
+	p.pos = Vector2(1, 0)
+	s.tick(idle())
+	check(p.carrying == &"" and s.structure.firing_until > s.time, "and feeds the trebuchet")
+	p.bolt_damage = 0.0
+	foe = s.horde.spawn(EnemyTypes.BRUTE, Vector2(8, 0), 1e6)
+	for k in 60 * 5:
+		s.tick(idle())
+	check(s.horde.hp[foe] < 1e6, "which throws rocks at them")
+
+
+func _win_trial(s: RunSim, kind: int) -> void:
+	var p := s.players[0]
+	match kind:
+		Quest.HUNT:
+			s.kills += 1
+		Quest.SIEGE, Quest.CHAIN:
+			p.pos = s.quest.points[0]
+		Quest.WAVE:
+			p.pos = Vector2(0, 40)
+		Quest.SLAYER:
+			if s.horde.count[EnemyTypes.WARLORD] > 0:
+				s.horde.damage(EnemyTypes.WARLORD * Horde.SEG, 1e7, Vector2.ZERO, 0)
+
+
+func test_towers() -> void:
+	var s := quiet_sim()
+	s.next_quest = 0
+	s.time = float(Waves.TOWERS[0][0])
+	s.tick(idle())
+	check(s.quest != null and not s.quest.taken and s.quest.family == Waves.TOWERS[0][1], "towers rise by the clock")
+	s.quest.until = s.time
+	for k in 3:
+		s.tick(idle())
+	check(s.quest == null and s.phase == RunSim.Phase.PLAYING, "and fall if nobody comes")
+	s = quiet_sim()
+	s.quest = Quest.new(Quest.Family.BOON, 0, s.players[0].pos, s.time)
+	s.quest.boon = &"overload"
+	for k in 60 * 3:
+		s.tick(idle())
+	check(s.players[0].boon == &"overload" and s.boons_done == 1, "the commander's tower gives a boon")
+	for kind in Quest.TRIALS:
+		s = quest_sim(kind)
+		var p := s.players[0]
+		check(s.quest.taken, "%s starts at its tower" % Quest.NAMES[kind])
+		play_quest(s, _win_trial.bind(s, kind))
+		var kinds := s.loot.items.map(func(d: Dictionary) -> int: return d["kind"])
+		check(s.trials_done == 1 and Loot.SOUL in kinds and kinds.count(Loot.CHEST) >= 2, "%s can be won, for a soul and two chests" % Quest.NAMES[kind])
+	s = quest_sim(Quest.WAVE)
+	play_quest(s, func() -> void: s.players[0].pos = s.quest.tower + Vector2(6, 0))
+	check(s.trials_done == 0, "caught by the wave, the trial is lost")
+	s = quest_sim(Quest.SIEGE)
+	s.players[0].pos += Vector2(20, 0)
+	for k in 60 * 5:
+		s.tick(idle())
+	check(s.players[0].hp < 0.8e6, "outside the siege's circle health runs out")
+
+
+func test_boons() -> void:
+	for id: StringName in Boons.LIST:
+		var s := quiet_sim()
+		var p := s.players[0]
+		p.max_hp = 1e6
+		p.hp = 1e6
+		p.regen = 0.0
+		p.bolt_damage = 0.0
+		for k in 40:
+			s.horde.spawn(EnemyTypes.GRUNT, Exact.from_angle(k * 0.7) * (2.0 + k * 0.15), 1e5 if not id in [&"leech", &"bounty"] else 1.0)
+		var was := [p.might, p.haste, p.area, p.speed, p.extra]
+		Powers.give(s, 0, id)
+		var better := p.shield > 0.0
+		if id == &"leech":
+			p.hp = 100.0
+		for k in 60 * 3:
+			s.tick(idle())
+			better = better or p.haste > was[1] or p.area > was[2] or p.speed > was[3] or p.extra > was[4]
+			if id in [&"leech", &"bounty"] and k == 30:
+				p.hp = 100.0
+				for i in range(0, s.horde.count[0]):
+					s.horde.damage(i, 1e6, Vector2.ZERO, 0)
+				s._collect_deaths()
+				better = p.hp > 100.0 or not s.loot.items.is_empty()
+				p.hp = 1e6
+		better = better or s.horde.tally[Arsenal.index(&"dragonfire")] > 0.0 or (id == &"leech" and p.hp > 100.0) or (id == &"bounty" and p.gold + s.loot.items.size() > 0.0)
+		check(better, "%s does something" % Boons.LIST[id]["name"])
+		for k in 60 * 17:
+			p.hp = 1e6
+			s.tick(idle())
+			while s.phase == RunSim.Phase.CHOOSING:
+				s.choose(0, 0)
+				was = [p.might, p.haste, p.area, p.speed, p.extra]
+		check(p.boon == &"", "%s ends by itself (%s, %.1f, phase %d, alive %s)" % [Boons.LIST[id]["name"], p.boon, p.boon_left, s.phase, p.alive])
+	var s := quiet_sim()
+	var p := s.players[0]
+	var speed := p.speed
+	Powers.give(s, 0, &"gale")
+	for k in 60 * 17:
+		p.hp = 100.0
+		s.tick(idle())
+		while s.phase == RunSim.Phase.CHOOSING:
+			s.phase = RunSim.Phase.PLAYING
+			p.pending_levels = 0
+			p.offers.clear()
+	check(absf(p.speed - speed) < 0.001, "and leaves nothing behind (%.3f, %.3f)" % [p.speed, speed])
+
+
+func test_new_powers() -> void:
+	# Every ancient power can be carried for a while without upsetting the numbers.
+	var fine := true
+	for id: StringName in Arsenal.LIST:
+		if Arsenal.kind(id) != Arsenal.Kind.RUNE:
+			continue
+		var s := RunSim.new(9, [Hero.ARCHER])
+		var bot := Bot.new(3)
+		Upgrades.apply(s.players[0], id)
+		for k in 60 * 12:
+			s.players[0].hp = maxf(s.players[0].hp, 30.0)
+			var c: Array[PlayerCommand] = [bot.decide(s, 0)]
+			s.tick(c)
+			while s.phase == RunSim.Phase.CHOOSING:
+				bot.choose(s, 0)
+		var p := s.players[0]
+		if not (p.might > 0.2 and p.haste > 0.3 and p.area > 0.5 and p.speed > 3.0 and p.speed < 20.0 and is_finite(p.hp) and p.max_hp > 20.0):
+			fine = false
+			print("      ", id, " ", [p.might, p.haste, p.area, p.speed, p.hp, p.max_hp])
+	check(fine, "all ancient powers keep the hero's numbers sane")
+	var s := quiet_sim()
+	var p := s.players[0]
+	p.regen = 0.0
+	Upgrades.apply(p, &"statue")
+	for k in 60 * 3:
+		s.tick(idle())
+	check(p.haste > 1.8, "standing still speeds the weapons up")
+	s = quiet_sim()
+	p = s.players[0]
+	p.regen = 0.0
+	Upgrades.apply(p, &"icearmor")
+	for k in 60 * 12:
+		s.tick(idle())
+		if p.ice_ready:
+			break
+	var hp := p.hp
+	s.hurt_player(0, 30.0)
+	check(p.hp == hp and not p.ice_ready, "the ice armour swallows a blow and breaks")
+
+
+func test_pets() -> void:
+	var s := arena_with(&"golem", 3)
+	for k in 60 * 3:
+		s.tick(idle())
+	check(s.pets.size() >= 1 and s.pets[0]["kind"] == &"golem", "the golem walks along")
+	s.players[0].pos = Vector2(30, 30)
+	for k in 60 * 8:
+		s.tick(idle())
+	check((s.pets[0]["at"] as Vector2).distance_to(s.players[0].pos) < 20.0, "and follows its master")
+
+
+func king_sim(map: int) -> RunSim:
+	var s := RunSim.new(11, [Hero.MAGE], [], 0, map)
+	hush(s)
+	var p := s.players[0]
+	p.max_hp = 1e7
+	p.hp = 1e7
+	p.bolt_damage = 0.0
+	s.time = Waves.RUN_SECONDS
+	for k in 60 * 8:
+		s.tick(idle())
+		if s.boss:
+			break
+	return s
+
+
+func test_kings() -> void:
+	for map in Maps.LIST.size():
+		var s := king_sim(map)
+		check(s.boss != null and s.boss.kind == map, "%s brings its own king" % Maps.LIST[map]["boss"])
+		var blows := 0
+		var thrown := 0
+		var stayed := true
+		for k in 60 * 40:
+			s.players[0].hp = 1e7
+			s.players[0].pos = Exact.from_angle(k * 0.004) * 8.0 + (s.cage_at if s.cage_at != Vector2.INF else s.players[0].pos * 0.0)
+			s.tick(idle())
+			while s.phase == RunSim.Phase.CHOOSING:
+				s.choose(0, 0)
+			blows += s.dangers.size()
+			thrown = maxi(thrown, s.shots.count)
+			stayed = stayed and absf(s.horde.px[Boss.INDEX]) < RunSim.ARENA + 1.0 and absf(s.horde.pz[Boss.INDEX]) < RunSim.ARENA + 1.0
+		check(blows > 10 and stayed, "he announces his blows and stays inside (%d blows, %d missiles)" % [blows, thrown])
+		s.horde.damage(Boss.INDEX, s.boss.max_hp * 0.6, Vector2.ZERO, 0)
+		for k in 60 * 10:
+			s.players[0].hp = 1e7
+			s.players[0].pos = Vector2(-20, 0)
+			s.tick(idle())
+		check(s.boss.furious and (s.flood < INF) == (map == Maps.KEEP), "his second phase begins" + (" and the lava rises" if map == Maps.KEEP else ""))
+	var s := king_sim(Maps.DESERT)
+	s.horde.boss_shell = true
+	var before := s.horde.hp[Boss.INDEX]
+	s.horde.damage(Boss.INDEX, 1000.0, Vector2.ZERO, 0)
+	check(s.horde.hp[Boss.INDEX] == before, "under the sand nothing hurts him")
+	s = king_sim(Maps.COURT)
+	s.horde.hp[Boss.INDEX] = 10.0
+	s.players[0].pos = s.nearest_player(Vector2.ZERO)
+	s.loot.drop(s, Loot.FIRE, s.players[0].pos)
+	s.horde.place(Boss.INDEX, s.players[0].pos + Vector2(6, 0))
+	s.horde._build_grid()
+	for k in 60 * 8:
+		s.tick(idle())
+	check(s.phase == RunSim.Phase.WON, "the king may fall to anything, also to dragon fire from a crate")
+	s = king_sim(Maps.COURT)
+	s.boss.rage_from = s.time - Boss.ENRAGE_AFTER - Boss.DOOM_AFTER + 2.0
+	var told := false
+	for k in 60 * 4:
+		s.tick(idle())
+		told = told or s.news.has(&"doom")
+	check(told and s.phase == RunSim.Phase.LOST, "whoever takes too long meets his doom")
+

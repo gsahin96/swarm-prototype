@@ -8,7 +8,7 @@ L=$((S + 40))
 sleep 2
 i=1
 while [ $i -lt $N ]; do
-	h=$(echo "archer warrior mage archer" | cut -d' ' -f$i)
+	h=$(echo "${HEROES:-necromancer shaman druid barbarian}" | cut -d' ' -f$i)
 	( timeout $L "$G" --headless --path . -- bot join=127.0.0.1:24680:77 name=Dost$i hero=$h lag=$LAG jitter=15 loss=$LOSS quit=$S 2>&1 | grep -E "^room|SCRIPT ERROR|at: _|at: res" ) &
 	i=$((i + 1))
 done

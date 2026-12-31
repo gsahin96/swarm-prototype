@@ -11,6 +11,7 @@ var owner := PackedInt32Array()         ## player slot it is flying to, or -1
 var pull := PackedFloat32Array()        ## current flying speed
 var buffer := PackedFloat32Array()
 var dirty := true
+var picked := PackedInt32Array([0, 0, 0, 0, 0])      ## crystals per player this tick
 var _merge_at := 0
 
 
@@ -39,6 +40,7 @@ func drop(at: Vector2, xp: int) -> void:
 ## Moves flying crystals and returns the XP picked up this tick.
 func tick(dt: float, players: Array[PlayerState]) -> int:
 	var gained := 0
+	picked.fill(0)
 	var i := count - 1
 	while i >= 0:
 		var old := pos[i]
@@ -56,6 +58,7 @@ func tick(dt: float, players: Array[PlayerState]) -> int:
 				owner[i] = -1
 			elif to.length() < stride + 0.4:
 				gained += value[i]
+				picked[owner[i]] += 1
 				_remove(i)
 			else:
 				pos[i] = old + to.normalized() * stride

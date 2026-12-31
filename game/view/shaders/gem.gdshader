@@ -16,7 +16,8 @@ void vertex() {
 	tier = COLOR.z;
 }
 void fragment() {
-	vec3 c = tier < 0.25 ? vec3(0.03, 0.55, 0.1) : (tier < 0.75 ? vec3(0.06, 0.2, 1.0) : vec3(1.0, 0.25, 0.03));
+	// Turquoise, violet, gold: none of them is the colour of a goblin or of grass.
+	vec3 c = tier < 0.25 ? vec3(0.0, 0.5, 0.62) : (tier < 0.75 ? vec3(0.42, 0.1, 1.0) : vec3(1.0, 0.42, 0.03));
 	ALBEDO = c;
 	EMISSION = c * 0.9;
 	ROUGHNESS = 0.3;

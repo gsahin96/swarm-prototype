@@ -1,0 +1,46 @@
+shader_type spatial;
+render_mode shadows_disabled;
+// Every missile shares one buffer; `kind` picks the ones this mesh stands for (see Bolts).
+// COLOR.xy = movement since the last tick, COLOR.z = 1 special + 2 evolved, COLOR.w = kind.
+global uniform float tick_alpha;
+global uniform float horde_time;
+uniform float kind = 0.0;
+uniform float size = 1.0;
+uniform float size_evolved = 1.4;
+uniform float tail = 1.0;               // stretches what lies behind the middle
+uniform float tail_evolved = 1.0;
+uniform float spin = 0.0;               // around the vertical, radians per second
+uniform float spin_evolved = 0.0;
+uniform float glow = 1.0;               // 0 = painted by its vertex colours
+uniform vec3 dark : source_color = vec3(0.1, 0.4, 1.0);
+uniform vec3 light : source_color = vec3(0.7, 0.9, 1.0);
+uniform vec3 dark_special : source_color = vec3(0.6, 0.1, 1.0);
+uniform vec3 dark_evolved : source_color = vec3(1.0, 0.55, 0.1);
+uniform vec3 light_evolved : source_color = vec3(1.0, 0.95, 0.6);
+varying vec3 paint;
+varying float evolved;
+varying float special;
+varying float back;
+void vertex() {
+	evolved = step(1.5, INSTANCE_CUSTOM.z);
+	special = INSTANCE_CUSTOM.z - 2.0 * evolved;
+	paint = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
+	back = clamp(-VERTEX.z * 2.0, 0.0, 1.0);
+	VERTEX.z *= VERTEX.z < 0.0 ? mix(tail, tail_evolved, evolved) : 1.0;
+	float a = horde_time * mix(spin, spin_evolved, evolved);
+	mat2 turn = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
+	VERTEX.xz = turn * VERTEX.xz;
+	NORMAL.xz = turn * NORMAL.xz;
+	VERTEX *= abs(INSTANCE_CUSTOM.w - kind) < 0.5 ? mix(size, size_evolved, evolved) * (1.0 + 0.35 * special) : 0.0;
+	VERTEX += transpose(mat3(MODEL_MATRIX)) * (vec3(INSTANCE_CUSTOM.x, 0.0, INSTANCE_CUSTOM.y) * (1.0 - tick_alpha));
+}
+void fragment() {
+	float face = pow(clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+	vec3 low = mix(mix(dark, dark_special, special), dark_evolved, evolved);
+	vec3 high = mix(light, light_evolved, evolved);
+	vec3 shine = mix(low, high, face) * (1.0 - back * 0.6);
+	float g = max(glow, evolved * 0.75);
+	ALBEDO = mix(paint, shine, g);
+	EMISSION = mix(paint * 0.25, shine * 1.7, g);
+	ROUGHNESS = 0.5;
+}

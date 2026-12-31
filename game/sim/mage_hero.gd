@@ -4,6 +4,8 @@ extends Hero
 
 const FLOW_SECONDS := 3.0
 const FLOW_RATE := 1.5
+const METEORS := 3              ## once evolved
+const METEOR_GAP := 0.28
 
 
 func tick(sim: RunSim, slot: int, _ran: float) -> void:
@@ -17,25 +19,35 @@ func fire_rate(p: PlayerState) -> float:
 
 func shoot(sim: RunSim, slot: int) -> void:
 	var p := sim.players[slot]
-	fan(sim, slot, p.bolt_count, 9.0, p.facing)
+	fan(sim, slot, p.bolt_count + p.extra, 9.0, p.facing)
 
 
 func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	var p := sim.players[slot]
 	# Always where the cursor is: auto aim is for the missiles only.
 	var at := target(p, c)
+	var evolved := p.evolved(&"meteor")
 	p.flow = FLOW_SECONDS
-	sim.meteors.append({"at": at, "radius": p.meteor_radius, "damage": p.meteor_damage,
-			"lands": sim.time + RunSim.METEOR_DELAY, "by": slot})
-	sim.warnings.append({"at": at, "radius": p.meteor_radius})
+	for n in METEORS if evolved else 1:
+		var spot := at + Exact.from_angle(sim.fight_rng.randf() * TAU) * p.meteor_radius * 0.75 if n > 0 else at
+		sim.meteors.append({"at": spot, "radius": p.meteor_radius * p.area, "damage": p.meteor_damage,
+				"lands": sim.time + RunSim.METEOR_DELAY + n * METEOR_GAP, "by": slot, "burns": evolved})
+		sim.warnings.append({"at": spot, "radius": p.meteor_radius * p.area, "delay": RunSim.METEOR_DELAY + n * METEOR_GAP})
 
 
 func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:
 	var p := sim.players[slot]
 	p.flow = FLOW_SECONDS
-	sim.horde.freeze_area(p.pos, p.ice_radius, p.ice_seconds)
-	sim.horde.damage_area(p.pos, p.ice_radius, p.ice_damage, 0.0, slot)
-	sim.novas.append({"at": p.pos, "radius": p.ice_radius, "seconds": p.ice_seconds})
+	burst(sim, slot, p.pos, p.ice_seconds * p.lasting)
+	if p.evolved(&"ice"):
+		sim.later.append({"time": sim.time + p.ice_seconds * p.lasting, "what": &"ice", "by": slot, "at": p.pos})
+
+
+static func burst(sim: RunSim, slot: int, at: Vector2, seconds: float) -> void:
+	var p := sim.players[slot]
+	sim.horde.freeze_area(at, p.ice_radius * p.area, seconds)
+	sim.blast(slot, &"ice", at, p.ice_radius * p.area, p.ice_damage)
+	sim.novas.append({"at": at, "radius": p.ice_radius * p.area, "seconds": seconds})
 
 
 func passive_share(p: PlayerState) -> float:

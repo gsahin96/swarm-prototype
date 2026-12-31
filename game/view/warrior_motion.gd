@@ -8,8 +8,8 @@ const SLASHES := [[&"slash_a", 0.3, 0.63, 1.1], [&"slash_b", 0.28, 0.61, 1.05]]
 
 
 func _act(p: PlayerState, ready: bool, target: Array[Quaternion], sink: Vector3, _dt: float) -> Vector3:
-	var period := p.bolt_interval / Hero.of(p.hero).fire_rate(p)
-	var left := p.bolt_wait / Hero.of(p.hero).fire_rate(p)
+	var period := p.bolt_interval / Hero.of(p.hero).pace(p)
+	var left := p.bolt_wait / Hero.of(p.hero).pace(p)
 	var follow := minf(period * 0.5, 0.42)
 	var lead := minf(period * 0.5, 0.36)
 	if shot < follow:

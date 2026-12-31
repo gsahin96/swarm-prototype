@@ -7,6 +7,13 @@ const FIRST_ELITE := 90.0
 const ELITE_EVERY := 60.0
 const MAX_ALIVE := 950              ## what an ordinary computer still runs smoothly
 const BOSS_ARRIVES_AFTER := 3.0      ## seconds of quiet between the horde and the boss
+const WARLORD_AT := 330.0           ## the black knight takes the elite's place at this moment
+## Moments when many come at once: a closing ring, or a stampede from one side.
+const FORMATIONS: Array[Array] = [[150.0, &"ring"], [200.0, &"stampede"], [250.0, &"ring"], [335.0, &"stampede"],
+		[380.0, &"ring"], [430.0, &"stampede"], [500.0, &"ring"], [545.0, &"stampede"]]
+const RING_RADIUS := 17.0
+## Towers: when, and whose (Quest.Family: 0 the commander, 1 the sage, 2 the cursed one).
+const TOWERS: Array[Array] = [[45.0, 0], [90.0, 1], [155.0, 2], [205.0, 0], [250.0, 1], [310.0, 2], [375.0, 1], [430.0, 0], [470.0, 2], [530.0, 1]]
 ## seconds -> living enemies the spawner aims for (one player)
 const TARGET: Array[Vector2] = [Vector2(0, 8), Vector2(25, 20), Vector2(60, 52),
 		Vector2(180, 135), Vector2(300, 230), Vector2(420, 380), Vector2(600, 660)]
@@ -26,8 +33,10 @@ static func spawns_per_second(time: float, player_count: int) -> float:
 	return lerpf(12.0, 75.0, clampf(time / RUN_SECONDS, 0.0, 1.0)) * Party.pick(Party.ENEMIES, player_count)
 
 
+## Grows with what weapons, evolutions and passives add up to by then.
 static func hp_scale(time: float) -> float:
-	return 1.0 + time / 210.0 + (time / 360.0) * (time / 360.0)
+	var t := time / 60.0
+	return 1.0 + t * 0.3 + t * t * 0.04 + t * t * t * 0.0235
 
 
 static func damage_scale(time: float) -> float:
@@ -47,4 +56,9 @@ static func pick_type(time: float, roll: float) -> int:
 		return EnemyTypes.RUNNER
 	if roll < runner + brute:
 		return EnemyTypes.BRUTE
+	var bomber := clampf((time - 120.0) / 4000.0, 0.0, 0.05)
+	if roll < runner + brute + bomber:
+		return EnemyTypes.BOMBER
+	if roll < runner + brute + bomber + clampf((time - 165.0) / 7500.0, 0.0, 0.03):
+		return EnemyTypes.CASTER
 	return EnemyTypes.GRUNT

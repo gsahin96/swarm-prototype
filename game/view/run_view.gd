@@ -6,8 +6,7 @@ const CAMERA_OFFSET := Vector3(0, 19.0, 12.5)
 
 var sim: RunSim
 var horde: Array[MultiMesh] = []
-var bolts: MultiMesh
-var arrows: MultiMesh
+var missiles: Array[MultiMesh] = []     ## all share one buffer; each draws its own kind
 var gems: MultiMesh
 var heroes: Array[HeroView] = []
 var effects := Effects.new()
@@ -15,6 +14,11 @@ var boss_view := BossView.new()
 var ice := IceView.new()
 var rain := RainView.new()
 var melee := MeleeView.new()
+var gear := GearView.new()
+var loot := LootView.new()
+var quests := QuestView.new()
+var guide := GuideView.new()
+var arena: Arena
 var lead := Vector2.ZERO        ## how far ahead of the rules my own character is drawn (co-op)
 var _lead := Vector2.ZERO
 var camera := Camera3D.new()
@@ -29,13 +33,21 @@ func _init(run: RunSim) -> void:
 
 
 func _ready() -> void:
-	add_child(Arena.new())
+	arena = Arena.new(sim.map)
+	add_child(arena)
+	arena.furnish(sim)
 	for t in Horde.TYPES:
-		var mm := Multi.make(self, CharacterRig.monster_mesh(t), Horde.SEG, true, true, "horde", true)
+		var mm := Multi.make(self, CharacterRig.monster_mesh(t, sim.map), Horde.SEG, true, true, "horde", true)
 		var mat: ShaderMaterial = mm.get_meta("material")
-		mat.set_shader_parameter("bone_tex", CharacterRig.bake_monster_clips(t))
-		mat.set_shader_parameter("rim", 1.2 if t >= EnemyTypes.ELITE else 0.0)
-		mat.set_shader_parameter("hit_flash", [1.0, 1.0, 0.8, 0.4, 0.18][t])
+		mat.set_shader_parameter("bone_tex", CharacterRig.bake_monster_clips(t, sim.map))
+		mat.set_shader_parameter("rim", 0.35 if t >= EnemyTypes.ELITE else 0.0)
+		if t < EnemyTypes.ELITE:
+			var tint: Color = Color.WHITE.lerp(Maps.LIST[sim.map]["tint"], 0.5)
+			mat.set_shader_parameter("map_tint", Vector3(tint.r, tint.g, tint.b))
+		mat.set_shader_parameter("hit_flash", [1.0, 1.0, 0.8, 1.0, 1.0, 0.4, 0.3, 0.18][t])
+		if t == EnemyTypes.WARLORD:
+			mat.set_shader_parameter("rim", 0.3)
+			mat.set_shader_parameter("rim_tint", Vector3(1.0, 0.1, 0.05))
 		if t == EnemyTypes.BOSS:
 			mat.set_shader_parameter("rim", 0.12)
 			mat.set_shader_parameter("rim_tint", Vector3(1.0, 0.06, 0.1))
@@ -45,8 +57,24 @@ func _ready() -> void:
 	ball.height = 0.34
 	ball.radial_segments = 8
 	ball.rings = 4
-	bolts = Multi.make(self, ball, Bolts.CAP, true, false, "bolt")
-	arrows = Multi.make(self, CharacterRig.arrow_mesh(), Bolts.CAP, true, false, "arrow")
+	var knife := Models.knife()
+	_missile(Bolts.STAR, ball, {"tail": 2.6, "size_evolved": 1.7, "tail_evolved": 6.5, "dark_evolved": Color(1.0, 0.25, 0.75), "light_evolved": Color(1.0, 0.92, 0.7)})
+	_missile(Bolts.ORB, ball, {"size": 1.5, "size_evolved": 2.1, "tail": 1.6, "tail_evolved": 4.0, "dark": Color(1.0, 0.7, 0.2), "light": Color(1.0, 0.97, 0.85), "dark_evolved": Color(1.0, 0.6, 0.1)})
+	_missile(Bolts.KNIFE, knife, {"glow": 0.0, "size": 1.1, "size_evolved": 1.35, "dark_evolved": Color(0.05, 0.7, 0.65), "light_evolved": Color(0.6, 1.0, 0.95)})
+	_missile(Bolts.FANG, knife, {"glow": 0.35, "size": 1.05, "size_evolved": 1.8, "spin_evolved": 26.0, "dark": Color(0.4, 0.15, 0.8), "light": Color(0.85, 0.7, 1.0), "dark_evolved": Color(0.75, 0.05, 0.3), "light_evolved": Color(1.0, 0.7, 0.85)})
+	missiles.append(Multi.make(self, CharacterRig.arrow_mesh(), Bolts.CAP, true, false, "arrow"))
+	var lance := Multi.make(self, CharacterRig.arrow_mesh(), Bolts.CAP, true, false, "arrow")
+	(lance.get_meta("material") as ShaderMaterial).set_shader_parameter("kind", float(Bolts.LANCE))
+	(lance.get_meta("material") as ShaderMaterial).set_shader_parameter("size", 2.0)
+	missiles.append(lance)
+	missiles.append(Multi.make(self, Models.flat(), Bolts.CAP, false, true, "wave"))
+	_missile(Bolts.BLADE, Models.boomerang(), {"glow": 0.15, "size": 1.25, "size_evolved": 1.6, "spin": 18.0, "spin_evolved": 24.0, "dark": Color(0.6, 0.7, 0.9), "light": Color(0.9, 0.95, 1.0), "dark_evolved": Color(0.2, 0.7, 0.2), "light_evolved": Color(0.95, 1.0, 0.5)})
+	_missile(Bolts.BALL, ball, {"glow": 0.7, "size": 2.4, "size_evolved": 3.2, "dark": Color(0.12, 0.1, 0.12), "light": Color(0.75, 0.45, 0.3), "dark_evolved": Color(0.8, 0.12, 0.02), "light_evolved": Color(1.0, 0.75, 0.3)})
+	_missile(Bolts.CRESCENT, Models.crescent(), {"size": 1.5, "size_evolved": 2.7, "dark": Color(1.0, 0.75, 0.3), "light": Color(1.0, 0.95, 0.75), "dark_evolved": Color(1.0, 0.85, 0.45), "light_evolved": Color(1.0, 1.0, 0.92)})
+	_missile(Bolts.SPHERE, ball, {"size": 1.5, "size_evolved": 1.5, "tail": 2.2, "tail_evolved": 2.2, "dark": Color(0.15, 0.75, 0.9), "light": Color(0.8, 1.0, 1.0), "dark_evolved": Color(0.45, 0.1, 0.8), "light_evolved": Color(0.85, 0.6, 1.0)})
+	_missile(Bolts.FIREBALL, ball, {"size": 2.4, "tail": 3.2, "dark": Color(1.0, 0.25, 0.03), "light": Color(1.0, 0.9, 0.5)})
+	_missile(Bolts.SKULL, Models.skull(), {"glow": 0.75, "size": 1.35, "size_evolved": 1.55, "tail": 2.0, "tail_evolved": 2.6, "dark": Color(0.05, 0.6, 0.35), "light": Color(0.75, 1.0, 0.85), "dark_evolved": Color(0.3, 0.75, 0.1), "light_evolved": Color(0.92, 1.0, 0.6)})
+	_missile(Bolts.SPEAR, Models.bone_spear(), {"glow": 0.12, "size": 1.35, "size_evolved": 1.6, "dark": Color(0.8, 0.75, 0.55), "light": Color(1.0, 0.98, 0.88), "dark_evolved": Color(0.2, 0.75, 0.45), "light_evolved": Color(0.95, 1.0, 0.85)})
 	var gem := SphereMesh.new()
 	gem.radius = 0.17
 	gem.height = 0.5
@@ -62,6 +90,10 @@ func _ready() -> void:
 	add_child(ice)
 	add_child(rain)
 	add_child(melee)
+	add_child(gear)
+	add_child(loot)
+	add_child(quests)
+	add_child(guide)
 	camera.fov = 45.0
 	add_child(camera)
 	var torus := TorusMesh.new()
@@ -80,6 +112,15 @@ func _ready() -> void:
 	render(1.0, 1.0)
 
 
+func _missile(kind: int, mesh: Mesh, looks: Dictionary) -> void:
+	var mm := Multi.make(self, mesh, Bolts.CAP, false, true, "missile")
+	var mat: ShaderMaterial = mm.get_meta("material")
+	mat.set_shader_parameter("kind", float(kind))
+	for k: String in looks:
+		mat.set_shader_parameter(k, looks[k])
+	missiles.append(mm)
+
+
 func show_heroes(on: bool) -> void:
 	for h in heroes:
 		h.visible = on
@@ -95,8 +136,7 @@ func upload_horde() -> void:
 func after_tick() -> void:
 	if sim.step % 2 == 0:
 		upload_horde()
-	# Both draw the same buffer; each shader hides what is not its own.
-	for mm: MultiMesh in [bolts, arrows]:
+	for mm in missiles:
 		mm.buffer = sim.bolts.buffer
 		mm.visible_instance_count = sim.bolts.count
 	if sim.gems.dirty:
@@ -107,6 +147,8 @@ func after_tick() -> void:
 		heroes[i].after_tick(sim.players[i], sim.hurt[i])
 	effects.after_tick(sim)
 	melee.after_tick(sim, heroes)
+	effects.shake = maxf(effects.shake, gear.after_tick(sim, effects))
+	loot.after_tick(sim, effects, gear)
 	effects.shake = maxf(effects.shake, maxf(boss_view.after_tick(sim), ice.after_tick(sim)))
 	if sim.news.has(&"boss_furious"):
 		(horde[EnemyTypes.BOSS].get_meta("material") as ShaderMaterial).set_shader_parameter("rim", 0.9)
@@ -134,6 +176,11 @@ func render(fraction: float, dt: float) -> void:
 	boss_view.render(sim, time)
 	ice.render(dt)
 	rain.render(sim, time)
+	gear.render(sim, heroes, fraction, time, dt)
+	loot.render(sim, fraction, time)
+	quests.render(sim, heroes[local_slot].position, fraction, time, dt)
+	guide.render(sim, fraction, dt)
+	arena.render(sim, heroes[local_slot].position, time)
 	var focus := heroes[local_slot].position
 	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.22 * effects.shake * effects.shake
 	camera.position = focus + CAMERA_OFFSET * zoom + jolt

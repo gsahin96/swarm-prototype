@@ -35,7 +35,7 @@ func after_tick(sim: RunSim, heroes: Array[HeroView]) -> void:
 		m.transform = Transform3D(Basis(Vector3.UP, p.facing) * Basis.from_scale(Vector3(r, 1, r)), Vector3.ZERO)
 		m.set_instance_shader_parameter("arc", deg_to_rad(s["arc"]))
 		m.set_instance_shader_parameter("side", 1.0 if heroes[s["slot"]].motion.shots % 2 == 0 else -1.0)
-		m.set_instance_shader_parameter("tint", Color(1.0, 0.25, 0.12) if s["raging"] else Color(1.0, 0.86, 0.62))
+		m.set_instance_shader_parameter("tint", Color(1.0, 0.25, 0.12) if s["raging"] else (Color(1.0, 0.55, 0.15) if s["evolved"] else Color(1.0, 0.86, 0.62)))
 		m.visible = true
 
 

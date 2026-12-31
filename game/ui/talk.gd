@@ -1,0 +1,31 @@
+class_name Talk
+extends RefCounted
+## Who says what when something happens. {icon, tone, name} and lines to choose from.
+
+const WHO := {
+	"knight": {"name": "Komutan Aybars", "icon": "hero2", "tone": Color(0.45, 0.7, 1.0)},
+	"sage": {"name": "Bilge Ilgın", "icon": "wisdom", "tone": Color(1.0, 0.8, 0.35)},
+	"curse": {"name": "Lanetli Ses", "icon": "kills", "tone": Color(1.0, 0.35, 0.5)}}
+
+const LINES := {
+	&"start": ["knight", ["Sürü yaklaşıyor. Dağılma, kristalleri topla!", "Buradayım, birlikte dayanacağız.", "On dakika. Sonra kral uyanır."]],
+	&"tower_boon": ["knight", ["Kulemi diktim! Çembere gir, desteğim seninle.", "Mavi kuleye koş, sana güç yolluyorum."]],
+	&"tower_task": ["sage", ["Kuleme gel yolcu, sana bir işim var.", "Kadim bir güç mü istiyorsun? Önce kuleme uğra."]],
+	&"tower_trial": ["curse", ["Kızıl kuleye dokunmaya cesaretin var mı?", "Gel... Ödül büyük, bedeli de öyle."]],
+	&"boon": ["knight", ["Desteğim sende. Kısa sürer, iyi kullan!", "Şimdi! Üstlerine yürü!"]],
+	&"quest_done": ["sage", ["Güzel iş. Kadim güçlerden birini seç.", "Sana güvenmekte haklıymışım."]],
+	&"trial_done": ["curse", ["İmkânsız... Al ödülünü ve git.", "Bu yalnızca başlangıçtı."]],
+	&"quest_failed": ["sage", ["Olsun. Bir sonraki kulede yine konuşuruz.", "Zaman doldu. Pes etme."]],
+	&"warlord_here": ["knight", ["Kara Şövalye bu! Kızıl izlerden uzak dur.", "Zırhı kalın, sandığı dolu. Devirin onu!"]],
+	&"ring": ["knight", ["Çevreni sarıyorlar! Bir yerden yar!"]],
+	&"stampede": ["knight", ["Goblin akını! Yana kaç!"]],
+	&"boss_coming": ["knight", ["Sürü dağılıyor... Bu iyiye işaret değil."]],
+	&"boss_here": ["knight", ["İşte o. Mavi mührü gözle, bizi o kurtaracak.", "Kral uyandı. Son nefese kadar!"]],
+	&"seal_here": ["knight", ["Mühür yandı! Biri çembere girsin!"]],
+	&"seal_broken": ["knight", ["Sersemledi! Ne varsa üstüne boşalt!"]],
+	&"flood": ["knight", ["Lav yükseliyor! Batıya koşun!"]],
+	&"doom": ["curse", ["Vaktiniz doldu...", "Birazdan hepiniz küle döneceksiniz."]],
+	&"powder": ["knight", ["Bir barut fıçısı düştü. Mancınık'a taşı!"]],
+	&"trebuchet": ["knight", ["Mancınık ateşliyor! Başını eğ!"]],
+	&"boss_dead": ["knight", ["Devrildi! Bunu şarkılara yazacaklar."]],
+	&"friend_down": ["knight", ["Biri düştü! Yanına git, onu kaldır."]]}

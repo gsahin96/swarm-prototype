@@ -60,8 +60,10 @@ var host: HostSession
 var bots := {}
 
 
-func add_client(peer: int, called: String, hero: int, secret := 77) -> ClientSession:
+func add_client(peer: int, called: String, hero: int, secret := 77, perks: Array[int] = []) -> ClientSession:
 	var c := ClientSession.new()
+	if not perks.is_empty():
+		c.my_perks = perks
 	c.my_name = called
 	c.my_hero = hero
 	c.send = func(_to: int, b: PackedByteArray, r: bool) -> void: line.to_host(peer, b, r)
@@ -84,7 +86,7 @@ func room(friends: int, lag := 0.05, jitter := 0.02, loss := 0.03) -> void:
 	line.host = host
 	bots = {1: Bot.new(1, 2.0)}
 	for i in friends:
-		add_client(10 + i, "Arkadas", (i + 1) % 3)
+		add_client(10 + i, "Arkadas", (i + 5) % Hero.COUNT)      # barbarian, necromancer, shaman, druid
 	wait(1.0)
 
 
@@ -138,6 +140,7 @@ func agrees(c: ClientSession) -> bool:
 func _initialize() -> void:
 	lobby()
 	five_players()
+	maps_and_unlocks()
 	keys_arrive_once()
 	drift_is_repaired()
 	leaving_and_returning()
@@ -181,6 +184,23 @@ func five_players() -> void:
 	var kbit := line.bytes_down * 8.0 / 75.0 / 1000.0
 	print("      upload for the host with four friends: %.0f kbit/s, reserve %.1f frames" % [kbit, line.clients[10].reserve])
 	check(kbit < 900.0, "the host needs little upload")
+
+
+## The host picks place and difficulty; what everyone has unlocked travels along.
+func maps_and_unlocks() -> void:
+	room(1)
+	add_client(20, "Usta", Hero.ROGUE, 77, Perks.pack([5], [&"golem", &"slot5"]))
+	wait(1.0)
+	host.map = Maps.KEEP
+	host.level = 1
+	host.start(99)
+	wait(0.3)
+	play(20.0)
+	var c: ClientSession = line.clients[20]
+	var p := c.sim.players[c.slot]
+	check(c.sim.map == Maps.KEEP and c.sim.level == 1 and host.sim.map == Maps.KEEP, "all are in the place the host chose")
+	check(&"bell" in p.locked and not &"golem" in p.locked and p.passive_slots == Arsenal.PASSIVE_SLOTS - 1, "with what they have unlocked themselves")
+	check(agrees(c) and agrees(line.clients[10]) and host.repairs == 0, "and all still have the same game")
 
 
 func keys_arrive_once() -> void:

@@ -1,0 +1,36 @@
+Third-party material in this game
+=================================
+
+Icons (game/assets/icons)
+  From https://game-icons.net, licence CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+  Changed: background removed, coloured by the game, file names. Authors and original names:
+
+    carl-olsen: crossbow
+    caro-asercion: cloaked-figure-on-horseback, tarot-10-wheel-of-fortune
+    darkzaitzev: hooded-assassin, ram
+    delapouite: barbarian, barrel, bear-head, black-knight-helm, boomerang, bow-arrow, camping-tent, charging-bull, chest, coins, coins-pile, desert-camp, executioner-hood, expand, fairy-wings, giant, golem-head, health-potion, heart-beats, heaven-gate, hunter-eyes, knight-banner, nested-hearts, party-popper, plant-roots, pope-crown, rock-golem, rolling-dices, shield-bash, soul, spell-book, split-arrows, stone-wall, sunrise, templar-shield, thor-hammer, totem, trebuchet, tree-roots, two-coins, wizard-face
+    lorc: angel-outfit, angel-wings, archery-target, arrow-cluster, arrow-flights, aura, barbed-sun, battle-axe, bell-shield, big-wave, bloody-sword, boot-prints, bouncing-sword, bowman, broadsword, broken-bone, bullets, burning-meteor, campfire, cannon-ball, chicken-leg, cloak-dagger, comet-spark, concentric-crescents, crescent-blade, crossed-axes, crossed-bones, crossed-chains, crossed-swords, crown-coin, crown-of-thorns, crowned-skull, crystal-ball, crystal-shine, curling-vines, daemon-skull, daggers, dervish-swords, dragon-breath, dust-cloud, eagle-emblem, earth-crack, expanded-rays, fairy, fairy-wand, feathered-wing, fire-bomb, fire-zone, fist, flaming-arrow, flat-hammer, flying-flag, fountain, ghost, ghost-ally, holy-symbol, hourglass, hunting-horn, ice-bomb, ice-shield, icicles-aura, knapsack, layered-armor, lightning-arc, lightning-branches, lightning-helix, lightning-storm, lion, lotus-flower, magnet, magnet-blast, mailed-fist, meditation, meteor-impact, mouse, muscle-up, night-sky, open-book, over-infinity, padlock, paw-print, pentarrows-tornado, poison-bottle, poison-gas, prayer, quake-stomp, quick-slash, raven, reaper-scythe, ringing-bell, rolling-bomb, rune-stone, scale-mail, shadow-follower, shattered-sword, shining-sword, shouting, snowflake-1, snowflake-2, snowing, spectre, spiked-armor, spinning-blades, spinning-sword, sprint, stag-head, star-swirl, sunbeams, surrounded-shield, sword-array, sword-spin, thorny-vine, thrown-daggers, thunder-struck, time-trap, tornado-discs, totem-head, tribal-mask, trophy, volcano, vortex, waves, whirlwind, wingfoot
+    sbed: death-skull, lava, regeneration
+    skoll: ballista, blood, bullseye, mounted-knight, open-treasure-chest, raise-skeleton, skeleton
+    sparker: bear-face
+
+Fonts (game/assets/fonts), SIL Open Font License 1.1, texts next to the files
+  Cinzel          Copyright 2020 The Cinzel Project Authors
+  Alegreya Sans   Copyright 2013 The Alegreya Sans Project Authors
+
+Models (game/assets/models)
+  Made for this game by the scripts in tools/models with Blender 5.3, no third-party material.
+
+Ground pictures (game/assets/ground, originals in art/gemini)
+  Generated for this game with Google Gemini (Nano Banana 3) on 31 December 2026 and made seamless by
+  tools/make_grounds.py. AI generated: a store page such as Steam's must say so.
+  art/gemini/concept_court.jpeg is a concept picture from the same source and is not in the game.
+
+Motion (game/assets/motion.res)
+  Baked from Mixamo animations (Adobe). The raw files are not included.
+
+Engine
+  Godot Engine, MIT licence, https://godotengine.org/license
+
+Sounds and music (game/assets/sounds)
+  Made for this game by tools/make_sounds.py, no third-party material.

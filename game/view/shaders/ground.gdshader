@@ -1,27 +1,43 @@
 shader_type spatial;
+render_mode diffuse_lambert;
+// Painted slabs, and what has grown or drifted over them. Alpha of both pictures is their height:
+// gaps between stones fill first. `patches` says where it grows (the same picture places the grass, see Arena).
+uniform sampler2D slabs : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D over : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D patches : filter_linear, repeat_disable;     // r = growth, g = light and dark areas
+uniform float slab_size = 9.0;
+uniform float over_size = 8.0;
+uniform float cover = 0.5;             // how much of the floor is grown over
+uniform float edge = 50.0;             // the wall; beyond it nothing but `over`
+uniform float bumps = 1.0;
+uniform float heat = 0.0;              // glowing cracks in `over`
+uniform float heat_outside = 0.0;
+uniform vec3 warm : source_color = vec3(1.0);
+uniform vec3 cool : source_color = vec3(1.0);
 varying vec2 at;
-float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = smoothstep(vec2(0.0), vec2(1.0), fract(p));
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 void fragment() {
-	vec2 p = at / 3.0;
-	p.x += 0.5 * mod(floor(p.y), 2.0);
-	vec2 cell = floor(p);
-	vec2 q = abs(fract(p) - vec2(0.5));
-	float gap = smoothstep(0.47, 0.495, max(q.x, q.y));
-	vec3 stone = mix(vec3(0.028, 0.034, 0.05), vec3(0.05, 0.058, 0.078), hash(cell));
-	stone *= 0.85 + 0.3 * noise(at * 2.5);
-	vec3 moss = vec3(0.018, 0.045, 0.024);
-	float grown = smoothstep(0.55, 0.8, noise(at * 0.16) * 0.7 + noise(at * 0.9) * 0.3);
-	ALBEDO = mix(mix(stone, stone * 0.45, gap), moss * (0.8 + 0.4 * noise(at * 5.0)), grown * 0.85);
+	vec2 a = at / slab_size;
+	vec2 b = at / over_size;
+	vec4 stone = texture(slabs, a);
+	vec4 grown = texture(over, b);
+	vec2 map = texture(patches, at / 140.0 + 0.5).rg;
+	float out_ = smoothstep(edge - 0.5, edge + 2.5, max(abs(at.x), abs(at.y)));
+	float drift = smoothstep(edge - 9.0, edge + 1.0, max(abs(at.x), abs(at.y))) * 0.35;
+	float want = map.r + (cover - 0.5) + drift + out_ * 2.0;
+	float k = smoothstep(0.42, 0.62, want + (grown.a - stone.a) * 0.16);
+	vec3 c = mix(stone.rgb, grown.rgb, k);
+	c *= mix(1.0, 0.72, smoothstep(0.0, 0.5, k) * smoothstep(1.0, 0.5, k));      // a soft shadow where the two meet
+	c *= mix(cool, warm, map.g) * mix(0.84, 1.14, map.g);
+	ALBEDO = c;
+	float e = 0.012;
+	float hx = mix(texture(slabs, a + vec2(e, 0.0)).a - stone.a, texture(over, b + vec2(e, 0.0)).a - grown.a, k);
+	float hz = mix(texture(slabs, a + vec2(0.0, e)).a - stone.a, texture(over, b + vec2(0.0, e)).a - grown.a, k);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(-hx * bumps, 1.0, -hz * bumps)), 0.0)).xyz);
+	float fire = smoothstep(0.12, 0.6, grown.r - grown.b * 1.2) * k;
+	EMISSION = grown.rgb * fire * mix(heat, heat_outside, out_) * (0.8 + 0.2 * sin(TIME * 1.3 + at.x * 0.31 + at.y * 0.17));
 	ROUGHNESS = 0.95;
-	SPECULAR = 0.2;
+	SPECULAR = 0.12;
 }

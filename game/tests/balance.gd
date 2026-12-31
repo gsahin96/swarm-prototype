@@ -9,6 +9,8 @@ func _initialize() -> void:
 	var assist := 0.0
 	var players := 1             ## players=3 plays with three bots, classes in turn
 	var hero := Hero.MAGE        ## hero=1 plays the archer, hero=2 the warrior
+	var map := 0                 ## map=3 is the keep, see Maps
+	var level := 0               ## level=2 is the hardest Difficulty
 	var boss_level := 0          ## boss_level=40 skips the horde and starts at the boss with that level
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
@@ -17,13 +19,15 @@ func _initialize() -> void:
 		if kv[0] == "assist": assist = float(kv[1])
 		if kv[0] == "hero": hero = int(kv[1])
 		if kv[0] == "players": players = int(kv[1])
+		if kv[0] == "level": level = int(kv[1])
+		if kv[0] == "map": map = int(kv[1])
 		if kv[0] == "boss_level": boss_level = int(kv[1])
 	var heroes: Array[int] = []
 	var bots: Array[Bot] = []
 	for i in players:
 		heroes.append((hero + i) % Hero.COUNT)
 		bots.append(Bot.new(seed_value + i * 101, skill))
-	var sim := RunSim.new(seed_value, heroes)
+	var sim := RunSim.new(seed_value, heroes, [], level, map)
 	var line := "%d players, seed %d skill %.0f assist %.2f |" % [players, seed_value, skill, assist]
 	for p in sim.players:
 		p.pickup *= 1.0 + assist
@@ -39,8 +43,6 @@ func _initialize() -> void:
 		line += " boss at level %d," % boss_level
 	var worst_us := 0
 	var total_us := 0
-	var total_bolt := 0.0
-	var total_area := 0.0
 	var downs := 0
 	while sim.phase == RunSim.Phase.PLAYING:
 		var c: Array[PlayerCommand] = []
@@ -53,17 +55,15 @@ func _initialize() -> void:
 			if sim.players[i].alive:
 				sim.players[i].heal(sim.hurt[i] * assist)
 		downs += sim.news.count(&"friend_down")
-		total_bolt += sim.bolts.dealt
-		total_area += sim.area_dealt
 		worst_us = maxi(worst_us, us)
 		total_us += us
 		_pick(sim, bots)
 		if sim.time >= mark:
 			line += " %d:L%d/%de" % [int(mark / 60.0), sim.players[0].level, sim.horde.alive]
 			mark += 60.0
-	print("%s | %s at %s, level %d, kills %d, downs %d, boss %s, around it at the end %s, area share %.0f %%, tick avg %.2f ms worst %.1f ms" % [line,
+	print("%s | %s at %s, level %d, kills %d, downs %d, boss %s, gold %d, quests %d of %d, %s | %s | tick avg %.2f ms worst %.1f ms" % [line,
 			"WON" if sim.phase == RunSim.Phase.WON else "LOST", Hud.clock(sim.time), sim.players[0].level,
-			sim.kills, downs, _boss_state(sim), sim.horde.count, 100.0 * total_area / maxf(total_bolt + total_area, 1.0), total_us / 1000.0 / sim.step, worst_us / 1000.0])
+			sim.kills, downs, _boss_state(sim), sim.players[0].gold, sim.quests_done, sim.next_quest, _build(sim.players[0]), _shares(sim), total_us / 1000.0 / sim.step, worst_us / 1000.0])
 	quit()
 
 
@@ -72,6 +72,24 @@ func _pick(sim: RunSim, bots: Array[Bot]) -> void:
 		for i in bots.size():
 			if not sim.players[i].offers.is_empty():
 				bots[i].choose(sim, i)
+
+
+func _build(p: PlayerState) -> String:
+	return " ".join(p.weapons.map(func(id: StringName) -> String: return "%s%d" % [id, p.rank(id)])) \
+			+ " + " + " ".join(p.passives.map(func(id: StringName) -> String: return "%s%d" % [id, p.rank(id)]))
+
+
+## Which weapon did how much, for the first player.
+func _shares(sim: RunSim) -> String:
+	var total := 0.0
+	var list := []
+	for id: StringName in Arsenal.LIST:
+		var n := sim.horde.tally[Arsenal.index(id)]
+		total += n
+		if n > 0.0:
+			list.append([n, id])
+	list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	return " ".join(list.map(func(e: Array) -> String: return "%s %d%%" % [e[1], roundi(100.0 * e[0] / total)]))
 
 
 func _boss_state(sim: RunSim) -> String:

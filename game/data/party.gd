@@ -6,13 +6,13 @@ const MAX_PLAYERS := 5
 ## Living enemies and how fast they are replaced.
 const ENEMIES: Array[float] = [1.0, 1.0, 1.8, 2.5, 3.1, 3.6]
 ## Health of common enemies.
-const HEALTH: Array[float] = [1.0, 1.0, 1.47, 1.8, 2.25, 2.5]
+const HEALTH: Array[float] = [1.0, 1.0, 1.9, 2.9, 3.8, 4.6]
 ## Friends draw enemies away from each other, so each blow has to count for more.
-const DAMAGE: Array[float] = [1.0, 1.0, 1.22, 1.35, 1.5, 1.6]
+const DAMAGE: Array[float] = [1.0, 1.0, 1.42, 1.7, 1.92, 2.1]
 const BOSS_HEALTH: Array[float] = [1.0, 1.0, 2.3, 3.7, 5.2, 6.8]
 const BOSS_HELPERS: Array[int] = [90, 90, 130, 165, 195, 220]
 ## Everybody gets all XP, so more kills must not mean faster levels for all.
-const XP_SHARE: Array[float] = [1.0, 1.0, 1.5, 1.85, 2.15, 2.3]
+const XP_SHARE: Array[float] = [1.0, 1.0, 1.6, 2.05, 2.45, 2.7]
 
 const REVIVE_RADIUS := 2.6
 const REVIVE_SECONDS := 3.0         ## one friend standing next to you; more friends are faster

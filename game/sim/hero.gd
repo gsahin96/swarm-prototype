@@ -6,18 +6,25 @@ extends RefCounted
 const MAGE := 0
 const ARCHER := 1
 const WARRIOR := 2
-const COUNT := 3
+const PRIEST := 3
+const ROGUE := 4
+const BARBARIAN := 5
+const NECROMANCER := 6
+const SHAMAN := 7
+const DRUID := 8
+const COUNT := 9
 
 static var _all: Array[Hero] = []
 
 
 static func of(id: int) -> Hero:
 	if _all.is_empty():
-		_all = [MageHero.new(), ArcherHero.new(), WarriorHero.new()]
+		_all = [MageHero.new(), ArcherHero.new(), WarriorHero.new(), PriestHero.new(), RogueHero.new(),
+				BarbarianHero.new(), NecromancerHero.new(), ShamanHero.new(), DruidHero.new()]
 	return _all[id]
 
 
-## Starting numbers.
+## Starting numbers that no card changes. The rest comes from Arsenal.
 func setup(_p: PlayerState) -> void:
 	pass
 
@@ -27,9 +34,19 @@ func tick(_sim: RunSim, _slot: int, _ran: float) -> void:
 	pass
 
 
-## How fast the weapon recovers right now, 1 = normal.
+## How fast the weapon recovers because of the passive, 1 = normal.
 func fire_rate(_p: PlayerState) -> float:
 	return 1.0
+
+
+## The same with everything else that speeds it up.
+func pace(p: PlayerState) -> float:
+	return fire_rate(p) * p.haste
+
+
+## Metres per second right now.
+func run_speed(p: PlayerState) -> float:
+	return p.speed
 
 
 ## One attack in the direction the player faces.
@@ -44,6 +61,14 @@ func skill(_sim: RunSim, _slot: int, _c: PlayerCommand) -> void:
 
 ## R
 func ultimate(_sim: RunSim, _slot: int, _c: PlayerCommand) -> void:
+	pass
+
+
+func on_kill(_p: PlayerState) -> void:
+	pass
+
+
+func on_hurt(_p: PlayerState) -> void:
 	pass
 
 
@@ -65,4 +90,5 @@ static func fan(sim: RunSim, slot: int, amount: int, spread_degrees: float, faci
 	var p := sim.players[slot]
 	for n in amount:
 		var angle := facing + (n - (amount - 1) * 0.5) * deg_to_rad(spread_degrees)
-		sim.bolts.fire(p.pos + Exact.facing(angle) * 0.6, angle, p, slot, scale, n == power_at)
+		sim.bolts.fire(p.pos + Exact.facing(angle) * 0.6, angle, p, slot, scale * sim.blow(slot), n == power_at, sim.horde.loud)
+	sim.horde.loud = false

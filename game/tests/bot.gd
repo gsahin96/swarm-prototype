@@ -2,10 +2,10 @@ class_name Bot
 extends RefCounted
 ## A simple player for balance runs and unattended screenshots: runs from crowds, fetches crystals.
 
-const LIKES: Array[StringName] = [&"bolt_count", &"bolt_splash", &"bolt_damage", &"bolt_rate", &"armor",
-		&"meteor_damage", &"ice_power", &"bolt_pierce",
-		&"arrow_count", &"arrow_damage", &"arrow_pierce", &"arrow_rate", &"crit", &"rain_power", &"leap_power",
-		&"blade_damage", &"blade_rate", &"lifesteal", &"blade_reach", &"blade_arc", &"rage", &"charge_power", &"regen", &"max_hp"]
+const LIKES: Array[StringName] = [&"count", &"might", &"haste", &"area", &"armor", &"regen", &"max_hp", &"crit", &"lasting", &"speed", &"wisdom", &"pickup",
+		&"phoenix", &"giant", &"bulwark", &"vampire", &"master", &"wind", &"flurry", &"echo", &"sage", &"thorns", &"midas", &"glass",
+		&"wheel", &"nomad", &"feast", &"collector", &"plates", &"timeless", &"hunter", &"beast", &"tide", &"scholar", &"small", &"bloom", &"sniper", &"heavy",
+		&"picnic", &"tonic", &"vacuum", &"mania", &"momentum", &"sprinter", &"brawler", &"tax", &"overdrive", &"statue"]
 
 var rng := RandomNumberGenerator.new()
 var heading := Vector2.RIGHT
@@ -42,6 +42,32 @@ func decide(sim: RunSim, slot: int) -> PlayerCommand:
 				c.aim = p.pos + heading * 8.0 if weak else best["at"]
 				c.cast = _threats(sim.horde, p.pos, 2.5).size() / 4 >= 3 if weak else best["weight"] >= 4.0
 			c.ultimate = _threats(sim.horde, p.pos, 5.0).size() / 4 >= 8
+		Hero.PRIEST:
+			if p.skill_wait <= 0.0 and sim.step % 6 == 0:
+				var best := _thickest(sim.horde, p.pos)
+				c.aim = p.pos if p.hp < p.max_hp * 0.6 else best["at"]
+				c.cast = best["weight"] >= 3.0
+			var hurt := sim.players.any(func(o: PlayerState) -> bool: return not o.gone and o.pos.distance_to(p.pos) < p.miracle_radius and (not o.alive or o.hp < o.max_hp * 0.4))
+			c.ultimate = hurt or _threats(sim.horde, p.pos, 5.0).size() / 4 >= 14
+		Hero.ROGUE:
+			if p.skill_wait <= 0.0 and sim.step % 6 == 0:
+				var best := _thickest(sim.horde, p.pos)
+				var crowded := _threats(sim.horde, p.pos, 2.4).size() / 4 >= 3
+				c.aim = p.pos + heading * 8.0
+				c.cast = crowded and best["weight"] >= 3.0
+			c.ultimate = _threats(sim.horde, p.pos, 5.0).size() / 4 >= 9
+		Hero.BARBARIAN:
+			if p.skill_wait <= 0.0 and sim.step % 6 == 0:
+				var best := _thickest(sim.horde, p.pos)
+				c.aim = best["at"]
+				c.cast = best["weight"] >= 4.0
+			c.ultimate = p.hp < p.max_hp * 0.3 and not _threats(sim.horde, p.pos, 4.0).is_empty()
+		Hero.NECROMANCER, Hero.SHAMAN, Hero.DRUID:
+			if p.skill_wait <= 0.0 and sim.step % 6 == 0:
+				var best := _thickest(sim.horde, p.pos)
+				c.aim = best["at"]
+				c.cast = best["weight"] >= 3.0
+			c.ultimate = _threats(sim.horde, p.pos, 5.0).size() / 4 >= (9 if p.hp > p.max_hp * 0.5 else 5)
 	if skill <= 0.0:
 		return c
 	if sim.step % 6 == 0:
@@ -76,6 +102,9 @@ func _steer(sim: RunSim, p: PlayerState) -> void:
 		if d < gem_d:
 			gem_d = d
 			gem = (sim.gems.pos[i] - p.pos).normalized()
+	var errand := _errand(sim, p)
+	if errand != Vector2.INF:
+		gem = gem * 0.4 + (errand - p.pos).normalized() * 1.5
 	var near := _threats(sim.horde, p.pos, 7.5)
 	# A fallen friend is worth a detour, unless one is about to fall oneself.
 	var friend := Vector2.ZERO
@@ -87,13 +116,19 @@ func _steer(sim: RunSim, p: PlayerState) -> void:
 					friend = to.normalized() * 3.0 if to.length() > Party.REVIVE_RADIUS * 0.6 else -heading * 0.8
 	var fear := 1.0
 	var lure := Vector2.ZERO
-	if p.hero == Hero.WARRIOR and not _weak(p):
+	if (p.hero == Hero.WARRIOR or p.hero == Hero.BARBARIAN or p.bear_left > 0.0) and (not _weak(p) or p.wrath_left > 0.0):
 		# He has to stand in reach of them: ignore small risks and close the distance.
 		fear = 0.22
 		var j := sim.horde.nearest(p.pos, 14.0)
 		if j >= 0:
 			var to := Vector2(sim.horde.px[j], sim.horde.pz[j]) - p.pos
-			lure = to.normalized() * 1.6 if to.length() > p.blade_reach * 0.8 else Vector2.ZERO
+			lure = to.normalized() * 1.6 if to.length() > (DruidHero.BEAR_REACH if p.bear_left > 0.0 else p.blade_reach) * 0.8 else Vector2.ZERO
+	# Giants hit four times as hard as anybody else; people keep well away from them.
+	var giants := PackedVector3Array()
+	for t: int in [EnemyTypes.ELITE, EnemyTypes.WARLORD]:
+		for i in range(t * Horde.SEG, t * Horde.SEG + sim.horde.count[t]):
+			if sim.horde.state[i] == Horde.ALIVE and Vector2(sim.horde.px[i], sim.horde.pz[i]).distance_to(p.pos) < 16.0:
+				giants.append(Vector3(sim.horde.px[i], sim.horde.pz[i], 3.5 + EnemyTypes.SCALE[t]))
 	var best := -INF
 	var pick := heading
 	for k in 20:
@@ -105,31 +140,120 @@ func _steer(sim: RunSim, p: PlayerState) -> void:
 				var gap := Vector2(near[i], near[i + 1]).distance_to(me) - near[i + 2] * t * 0.8 - near[i + 3]
 				if gap < 0.3:
 					score -= minf(0.3 - gap, 1.0) * 0.9 * fear
-		if sim.boss:
-			score -= _boss_danger(sim, p, dir)
+		for g in giants:
+			score -= clampf(g.z - (p.pos + dir * p.speed * 0.8).distance_to(Vector2(g.x, g.y)), 0.0, 6.0) * 1.1 * fear
+		if not sim.strikes.is_empty() or sim.shots.count > 0:
+			score -= _announced(sim, p, dir)
 		for reach: float in [8.0, 12.0]:
 			var at := p.pos + dir * reach
 			var edge := RunSim.ARENA - maxf(absf(at.x), absf(at.y))
 			if edge < 10.0:
 				score -= (10.0 - edge) * 0.25
 			score -= _crowd(sim.horde, at) * 0.25 * fear
+			if at.x > sim.flood - 5.0:
+				score -= 6.0
+		for near_by: float in [1.2, 2.4]:
+			var step := p.pos + dir * near_by
+			if sim.horde.terrain.push(step, 0.5) != step:
+				score -= 1.6
 		if score > best:
 			best = score
 			pick = dir
 	heading = pick
 
 
-## How bad a second of walking this way would be, given what the boss has announced.
-func _boss_danger(sim: RunSim, p: PlayerState, dir: Vector2) -> float:
+## Somewhere worth going: a fountain when hurt, a quest, a seal, loot close by.
+func _errand(sim: RunSim, p: PlayerState) -> Vector2:
+	if p.hp < p.max_hp * 0.5:
+		for i in Loot.FOUNTAINS.size():
+			if sim.time >= sim.loot.fountains[i] and p.pos.distance_to(Loot.FOUNTAINS[i]) < 30.0:
+				return Loot.FOUNTAINS[i]
+	if sim.quest:
+		var q := sim.quest
+		var to := _task(sim, p, q)
+		if to != Vector2.INF:
+			return to
+	# Something can evolve: fetch the closest chest, however far. Otherwise one stays on the ground for later.
+	var chests := sim.loot.items.filter(func(d: Dictionary) -> bool: return int(d["kind"]) == Loot.CHEST)
+	if Upgrades.due(p) and not chests.is_empty():
+		chests.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return p.pos.distance_squared_to(a["at"]) < p.pos.distance_squared_to(b["at"]))
+		return chests[0]["at"]
+	for i in sim.structure.spots().size():
+		var spot: Vector2 = sim.structure.spots()[i]
+		var far := p.pos.distance_to(spot)
+		match sim.structure.kind:
+			Maps.COURT:
+				if sim.time >= sim.structure.ready_at[i] and p.hp < p.max_hp * 0.45 and far < 25.0 and far > 1.5:
+					return spot
+			Maps.DESERT:
+				if p.carrying != &"":
+					return spot
+			Maps.VAULT:
+				if sim.time >= sim.structure.ready_at[i] and far < 14.0 and far > 1.5:
+					return spot
+	if sim.boss and sim.boss.seal != Vector2.INF and p.pos.distance_to(sim.boss.seal) > 1.0:
+		return sim.boss.seal
+	var best := 12.0
+	var out := Vector2.INF
+	for d in sim.loot.items:
+		var far := p.pos.distance_to(d["at"])
+		if int(d["kind"]) == Loot.CHEST and not Upgrades.due(p) and chests.size() < 2 and sim.time < 520.0:
+			continue                            # better wait until something can evolve
+		if far < best and (int(d["kind"]) != Loot.POTION or p.hp < p.max_hp):
+			best = far
+			out = d["at"]
+	return out
+
+
+## Where the tower and its task want the player.
+func _task(sim: RunSim, p: PlayerState, q: Quest) -> Vector2:
+	if not q.taken:
+		return q.tower if p.pos.distance_to(q.tower) < 32.0 and p.pos.distance_to(q.tower) > 1.0 else Vector2.INF
+	match q.kind:
+		Quest.HOLD, Quest.SIEGE, Quest.CHAIN:
+			return q.points[0] if p.pos.distance_to(q.points[0]) > q.radius * 0.45 else Vector2.INF
+		Quest.RACE:
+			return q.target()
+		Quest.WAVE:
+			return p.pos + (p.pos - q.tower).normalized() * 10.0
+		Quest.SUPPLY:
+			if p.sacks >= Quest.SACKS_CARRIED or (p.sacks > 0 and q.points.is_empty()):
+				return q.tower
+			return _closest(p.pos, q.points)
+		Quest.FAIRIES:
+			var left: Array[Vector2] = []
+			for m in q.movers:
+				if not m["done"]:
+					left.append(m["at"])
+			return _closest(p.pos, left)
+		Quest.ROLL:
+			for m in q.movers:
+				if not m["done"]:                      # get behind the ball, seen from the goal
+					var ball: Vector2 = m["at"]
+					var behind := ball + (ball - q.points[0]).normalized() * 1.3
+					return behind if p.pos.distance_to(behind) > 0.8 and (p.pos - ball).normalized().dot((ball - q.points[0]).normalized()) < 0.8 else ball
+	return Vector2.INF
+
+
+static func _closest(from: Vector2, list: Array[Vector2]) -> Vector2:
+	var best := Vector2.INF
+	for at in list:
+		if best == Vector2.INF or from.distance_squared_to(at) < from.distance_squared_to(best):
+			best = at
+	return best
+
+
+## How bad a second of walking this way would be, given what has been announced on the ground.
+func _announced(sim: RunSim, p: PlayerState, dir: Vector2) -> float:
 	var bad := 0.0
-	for s in sim.boss.strikes:
+	for s in sim.strikes:
 		var left := maxf(float(s["lands"]) - sim.time, 0.0)
 		if Boss.covers(s, p.pos + dir * p.speed * left, 0.8):
 			bad += 6.0
 	for t: float in [0.15, 0.35, 0.6, 0.9]:
 		var me := p.pos + dir * p.speed * t
-		for i in sim.boss.shards:
-			if me.distance_to(sim.boss.shard_pos[i] + sim.boss.shard_vel[i] * t) < 1.2:
+		for i in sim.shots.count:
+			if me.distance_to(sim.shots.pos[i] + sim.shots.vel[i] * t) < 1.2:
 				bad += 1.5
 	return bad
 
@@ -169,13 +293,32 @@ func choose(sim: RunSim, slot: int) -> void:
 
 ## The card it would take.
 func like(sim: RunSim, slot: int) -> int:
-	var offers := sim.players[slot].offers
+	var p := sim.players[slot]
+	var offers := p.offers
 	var index := rng.randi() % offers.size()
 	if skill >= 2.0:
 		var best := 99
 		for i in offers.size():
-			var at := LIKES.find(offers[i])
-			if at >= 0 and at < best:
+			var at := _wish(p, offers[i])
+			if at < best:
 				best = at
 				index = i
 	return index
+
+
+## Smaller = better. Evolutions first, then depth over breadth.
+static func _wish(p: PlayerState, id: StringName) -> int:
+	var rank := p.rank(id)
+	match Arsenal.kind(id):
+		Arsenal.Kind.WEAPON:
+			if rank == Arsenal.TOP:
+				return 0
+			return 2 if rank > 0 else (4 if p.weapons.size() < 4 else 9)
+		Arsenal.Kind.SKILL, Arsenal.Kind.ULT:
+			return 1 if rank == Arsenal.TOP else 7
+		Arsenal.Kind.PASSIVE:
+			for w in p.weapons:
+				if rank == 0 and Arsenal.LIST[w]["pair"] == id:
+					return 3
+			return 10 + LIKES.find(id)
+	return 10 + LIKES.find(id)

@@ -19,9 +19,10 @@ const ATTACK := 1
 const DIE := 2
 const SWING := 0.8
 const DEATH_TIME := 0.65
+const SOURCES := 128
 const BOSS_DEATH_TIME := 3.0
 
-var count: Array[int] = [0, 0, 0, 0, 0]
+var count: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]
 var px := PackedFloat32Array()
 var pz := PackedFloat32Array()
 var kx := PackedFloat32Array()
@@ -30,6 +31,7 @@ var hp := PackedFloat32Array()
 var until := PackedFloat32Array()   ## next swing lands, or corpse disappears
 var slowed := PackedFloat32Array()  ## walks slowly until this time
 var frozen := PackedFloat32Array()  ## thaws at this time
+var hold := PackedFloat32Array()    ## a giant stands still for his blow until this time
 var rad := PackedFloat32Array()
 var state := PackedByteArray()
 var clip := PackedByteArray()
@@ -43,20 +45,37 @@ var now := 0.0
 var prev_now := 0.0
 var alive := 0
 var dying := 0
+var boss_shell := false             ## nothing hurts him right now
+var crits := PackedInt32Array()     ## critical hits per player since Powers last looked
 var boss_holds := false             ## he stands still while a special move is under way
 var haste := 1.0                    ## speed multiplier, grows during a run
 var next_uid := 1
 var dealt := 0.0                    ## health removed this tick, overkill not counted
+var loud := false                   ## the damage being dealt right now is critical
+var source := 0                     ## and comes from this weapon (Arsenal.index)
+var tally := PackedFloat64Array()   ## health removed so far: player slot * SOURCES + weapon
+var terrain := Terrain.new()
+## Per player slot, for powers that look at distance or size: where he stands, bonus far (+) or near (-), bonus against giants.
+var stand := PackedVector2Array()
+var keen := PackedFloat32Array()
+var giant := PackedFloat32Array()
 var rng := RandomNumberGenerator.new()
 # Cleared by RunSim every tick; the view and the rules read them in between.
-var hits := PackedFloat32Array()    ## x, z, amount
+var hits := PackedFloat32Array()    ## x, z, amount, critical
 var deaths := PackedFloat32Array()  ## x, z, type, killer
 var attacks := PackedInt32Array()   ## player slot, type
+var throws := PackedFloat32Array()  ## x, z of casters letting go of a bolt, and the slot they aim at
+var kegs := PackedFloat32Array()    ## x, z where bombers reached somebody
 
 
 func _init(seed_value := 0) -> void:
 	rng.seed = seed_value
-	for a: PackedFloat32Array in [px, pz, kx, kz, hp, until, frozen, slowed, rad]:
+	tally.resize(Party.MAX_PLAYERS * SOURCES)
+	stand.resize(Party.MAX_PLAYERS)
+	crits.resize(Party.MAX_PLAYERS)
+	keen.resize(Party.MAX_PLAYERS)
+	giant.resize(Party.MAX_PLAYERS)
+	for a: PackedFloat32Array in [px, pz, kx, kz, hp, until, frozen, slowed, hold, rad]:
 		a.resize(CAP)
 	state.resize(CAP)
 	clip.resize(CAP)
@@ -92,6 +111,7 @@ func spawn(t: int, at: Vector2, health: float) -> int:
 	b[k + 5] = EnemyTypes.SCALE[t]
 	frozen[i] = 0.0
 	slowed[i] = 0.0
+	hold[i] = 0.0
 	b[k + 14] = 0.0
 	b[k + 15] = 0.0
 	b[k + 19] = -10.0
@@ -129,12 +149,22 @@ func damage(i: int, amount: float, push: Vector2, by: int) -> void:
 	if state[i] != ALIVE:
 		return
 	var t := i / SEG
+	if t == EnemyTypes.BOSS and boss_shell:
+		return
+	if loud:
+		crits[by] += 1
+	if keen[by] != 0.0:
+		var far := clampf(stand[by].distance_to(Vector2(px[i], pz[i])) / 14.0, 0.0, 1.0)
+		amount *= 1.0 + (keen[by] * far if keen[by] > 0.0 else -keen[by] * (1.0 - far))
+	if t >= EnemyTypes.ELITE:
+		amount *= 1.0 + giant[by]
 	dealt += minf(amount, hp[i])
+	tally[by * SOURCES + source] += minf(amount, hp[i])
 	hp[i] -= amount
 	kx[i] += push.x * EnemyTypes.PUSH[t]
 	kz[i] += push.y * EnemyTypes.PUSH[t]
 	buffers[t][(i - t * SEG) * STRIDE + 19] = now
-	hits.append_array([px[i], pz[i], amount])
+	hits.append_array([px[i], pz[i], amount, 1.0 if loud else 0.0])
 	if hp[i] <= 0.0:
 		_start_dying(t, i)
 		deaths.append_array([px[i], pz[i], float(t), float(by)])
@@ -178,6 +208,22 @@ func slow_area(at: Vector2, radius: float, seconds: float) -> void:
 		for i in range(t * SEG, t * SEG + count[t]):
 			if state[i] == ALIVE and Vector2(px[i], pz[i]).distance_to(at) < radius + rad[i]:
 				slowed[i] = now + seconds
+
+
+## Holds everyone's feet for a while; only the king tears himself loose. They can still strike whoever is in reach.
+func root_area(at: Vector2, radius: float, seconds: float) -> void:
+	for t in TYPES:
+		if t == EnemyTypes.BOSS:
+			continue
+		for i in range(t * SEG, t * SEG + count[t]):
+			if state[i] == ALIVE and Vector2(px[i], pz[i]).distance_to(at) < radius + rad[i]:
+				hold[i] = maxf(hold[i], now + seconds)
+
+
+## A giant stops and raises his weapon for a special blow.
+func swing(i: int) -> void:
+	hold[i] = now + 0.9
+	_set_clip(i / SEG, i, ATTACK, now)
 
 
 ## Shows the boss raising his weapon for a special move.
@@ -283,8 +329,17 @@ func first_hit(x: float, z: float, radius: float, ignore: PackedInt32Array) -> i
 	return -1
 
 
-## Closest living enemy within max_range, or -1. Searches outward ring by ring.
-func nearest(at: Vector2, max_range: float) -> int:
+## Living enemies whose centre lies within the circle.
+func within(at: Vector2, radius: float) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for j in _around(at, radius):
+		if (px[j] - at.x) * (px[j] - at.x) + (pz[j] - at.y) * (pz[j] - at.y) < radius * radius:
+			out.append(j)
+	return out
+
+
+## Closest living enemy within max_range and not in `ignore`, or -1. Searches outward ring by ring.
+func nearest(at: Vector2, max_range: float, ignore := PackedInt32Array()) -> int:
 	var cx := clampi(int((at.x + HALF) / CELL), 0, GRID - 1)
 	var cz := clampi(int((at.y + HALF) / CELL), 0, GRID - 1)
 	var best := -1
@@ -303,7 +358,7 @@ func nearest(at: Vector2, max_range: float) -> int:
 					var dx := px[j] - at.x
 					var dz := pz[j] - at.y
 					var d := dx * dx + dz * dz
-					if d < best_d and state[j] == ALIVE:
+					if d < best_d and state[j] == ALIVE and (ignore.is_empty() or not ignore.has(uid[j])):
 						best_d = d
 						best = j
 					j = next[j]
@@ -339,6 +394,7 @@ func _remove_dead() -> void:
 					until[i] = until[last]
 					frozen[i] = frozen[last]
 					slowed[i] = slowed[last]
+					hold[i] = hold[last]
 					state[i] = state[last]
 					clip[i] = clip[last]
 					uid[i] = uid[last]
@@ -387,9 +443,15 @@ func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt
 	var boss := t == EnemyTypes.BOSS
 	var scale := EnemyTypes.SCALE[t]
 	var my_rad := 0.45 * scale
-	var reach := PlayerState.RADIUS + my_rad + 0.5
+	var reach := maxf(PlayerState.RADIUS + my_rad + 0.5, EnemyTypes.STANDOFF[t])
+	var bomber := t == EnemyTypes.BOMBER
+	var caster := t == EnemyTypes.CASTER
+	if bomber:
+		reach += 0.9
 	var reach2 := reach * reach
 	var pcount := targets.size()
+	var cells := terrain.cells
+	var rocks := terrain.rocks
 	var k := -STRIDE
 	for i in range(s, s + count[t]):
 		k += STRIDE
@@ -426,7 +488,7 @@ func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt
 		lkx[i] = vx * 0.75
 		lkz[i] = vz * 0.75
 		var seek := 0.0
-		if boss and boss_holds:
+		if (boss and boss_holds) or hold[i] > now:
 			pass
 		elif d2 > reach2:
 			seek = speed * (0.4 if ice[i] > now else (0.5 if mud[i] > now else 1.0))
@@ -436,9 +498,21 @@ func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt
 			_set_clip(t, i, ATTACK, now)
 			until[i] = now + windup
 		elif now >= until[i]:
-			attacks.append(slots[slot])
-			attacks.append(t)
-			until[i] = now + SWING
+			if bomber:
+				kegs.append_array([x, z])
+				hp[i] = 0.0
+				_start_dying(t, i)
+				b[k + 12] = 0.0
+				b[k + 13] = 0.0
+				continue
+			elif caster:
+				throws.append_array([x, z, float(slots[slot])])
+				_set_clip(t, i, ATTACK, now)
+				until[i] = now + EnemyTypes.CASTER_REST
+			else:
+				attacks.append(slots[slot])
+				attacks.append(t)
+				until[i] = now + SWING
 		# Separation: the four cells nearest to this enemy, at most 12 neighbours from each.
 		# An enemy touching someone ahead of it queues instead of pushing, so crowds do not collapse.
 		var sx := 0.0
@@ -481,6 +555,20 @@ func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt
 		vz += sz + dz * seek
 		var x2 := clampf(x + vx * dt, -LIMIT, LIMIT)
 		var z2 := clampf(z + vz * dt, -LIMIT, LIMIT)
+		if not boss:
+			var w := cells[int((z2 + HALF) / CELL) * GRID + int((x2 + HALF) / CELL)]
+			if w >= 0:
+				var rock := rocks[w]
+				var wx := x2 - rock.x
+				var wz := z2 - rock.y
+				var w2 := wx * wx + wz * wz
+				var body := rock.z + my_rad * 0.8
+				if w2 < body * body and w2 > 0.0001:
+					# Out of the rock, and a step along it, so nobody gets stuck head-on.
+					var wi := 1.0 / sqrt(w2)
+					var turn := -1.0 if wx * dz - wz * dx >= 0.0 else 1.0
+					x2 = rock.x + wx * wi * body + wz * wi * turn * seek * dt * 0.7
+					z2 = rock.y + wz * wi * body - wx * wi * turn * seek * dt * 0.7
 		lx[i] = x2
 		lz[i] = z2
 		b[k] = dz * scale

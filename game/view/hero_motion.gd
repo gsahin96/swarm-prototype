@@ -36,6 +36,9 @@ static func of(hero: int) -> HeroMotion:
 	match hero:
 		Hero.ARCHER: return ArcherMotion.new()
 		Hero.WARRIOR: return WarriorMotion.new()
+		Hero.PRIEST, Hero.NECROMANCER, Hero.SHAMAN, Hero.DRUID: return PriestMotion.new()
+		Hero.BARBARIAN: return BarbarianMotion.new()
+		Hero.ROGUE: return RogueMotion.new()
 	return MageMotion.new()
 
 

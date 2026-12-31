@@ -27,6 +27,8 @@ func _initialize() -> void:
 func start(hero: int) -> Array:
 	var sim := RunSim.new(3, [hero])
 	sim.next_elite = INF
+	sim.loot.items.clear()
+	sim.loot.next_crate = INF
 	return [sim, HeroMotion.of(hero)]
 
 

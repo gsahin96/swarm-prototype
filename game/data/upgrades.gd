@@ -1,121 +1,161 @@
 class_name Upgrades
 extends RefCounted
-## Level-up choices. `hero` limits a card to one class. Ids are stable; saves and co-op refer to them.
-
-const LIST := {
-	&"bolt_damage": {"hero": Hero.MAGE, "name": "Güçlü Füze", "text": "Füze hasarı +%25", "max": 6},
-	&"bolt_rate": {"hero": Hero.MAGE, "name": "Hızlı Büyü", "text": "Füzeler %12 daha sık çıkar", "max": 6},
-	&"bolt_count": {"hero": Hero.MAGE, "name": "Çoklu Füze", "text": "Her atışta +1 füze", "max": 3},
-	&"bolt_pierce": {"hero": Hero.MAGE, "name": "Delici Füze", "text": "Füze +1 düşmanı delip geçer", "max": 2},
-	&"bolt_splash": {"hero": Hero.MAGE, "name": "Patlayan Füze", "text": "Füzeler çevreye de hasar verir, alan büyür", "max": 4},
-	&"meteor_damage": {"hero": Hero.MAGE, "name": "Kızgın Meteor", "text": "Meteor hasarı +%40", "max": 5},
-	&"meteor_radius": {"hero": Hero.MAGE, "name": "Dev Meteor", "text": "Meteor alanı +%15", "max": 4},
-	&"meteor_cooldown": {"hero": Hero.MAGE, "name": "Çabuk Meteor", "text": "Meteor %15 daha çabuk dolar", "max": 5},
-	&"ice_power": {"hero": Hero.MAGE, "name": "Derin Don", "text": "Buz Çağı hasarı +%40, donma +0,5 sn", "max": 4, "level": PlayerState.ULT_LEVEL},
-	&"ice_cooldown": {"hero": Hero.MAGE, "name": "Sonsuz Kış", "text": "Buz Çağı %15 daha çabuk dolar", "max": 4, "level": PlayerState.ULT_LEVEL},
-	&"move_speed": {"name": "Rüzgâr Adımı", "text": "Hareket hızı +%8", "max": 4},
-	&"max_hp": {"name": "Yaşam Özü", "text": "Azami can +25 ve 25 can yeniler", "max": 5},
-	&"regen": {"name": "Yenilenme", "text": "Saniyede +0,6 can", "max": 5},
-	&"armor": {"name": "Sağlam Zırh", "text": "Alınan her darbe 1,5 azalır (en çok dörtte üçü)", "max": 5},
-	&"pickup": {"name": "Kristal Mıknatısı", "text": "Toplama alanı +%35", "max": 4},
-	&"arrow_damage": {"hero": Hero.ARCHER, "name": "Sert Yay", "text": "Ok hasarı +%25", "max": 6},
-	&"arrow_rate": {"hero": Hero.ARCHER, "name": "Çevik Eller", "text": "Oklar %12 daha sık çıkar", "max": 6},
-	&"arrow_count": {"hero": Hero.ARCHER, "name": "Çoklu Ok", "text": "Her atışta +1 ok", "max": 3},
-	&"arrow_pierce": {"hero": Hero.ARCHER, "name": "Zırh Delen", "text": "Ok +1 düşmanı daha delip geçer", "max": 3},
-	&"crit": {"hero": Hero.ARCHER, "name": "Keskin Göz", "text": "Kritik şansı +%12, kritik atış iki kat vurur", "max": 4},
-	&"stride": {"hero": Hero.ARCHER, "name": "Uzun Koşu", "text": "Dev ok için %15 daha az koşman yeter", "max": 3},
-	&"leap_power": {"hero": Hero.ARCHER, "name": "Geniş Yelpaze", "text": "Sıçrayan Atış +2 ok atar, hasarı +%15", "max": 4},
-	&"leap_cooldown": {"hero": Hero.ARCHER, "name": "Hafif Adımlar", "text": "Sıçrayan Atış %15 daha çabuk dolar", "max": 5},
-	&"rain_power": {"hero": Hero.ARCHER, "name": "Ok Fırtınası", "text": "Ok Yağmuru hasarı +%40, alanı +%8", "max": 4, "level": PlayerState.ULT_LEVEL},
-	&"rain_cooldown": {"hero": Hero.ARCHER, "name": "Dinmeyen Yağmur", "text": "Ok Yağmuru %15 daha çabuk dolar", "max": 4, "level": PlayerState.ULT_LEVEL},
-	&"blade_damage": {"hero": Hero.WARRIOR, "name": "Bilenmiş Kılıç", "text": "Kılıç hasarı +%25", "max": 6},
-	&"blade_rate": {"hero": Hero.WARRIOR, "name": "Seri Savuruş", "text": "Kılıç %12 daha sık savrulur", "max": 6},
-	&"blade_reach": {"hero": Hero.WARRIOR, "name": "Uzun Kılıç", "text": "Kılıcın menzili +%12", "max": 4},
-	&"blade_arc": {"hero": Hero.WARRIOR, "name": "Geniş Savuruş", "text": "Savuruş açısı +40 derece", "max": 3},
-	&"lifesteal": {"hero": Hero.WARRIOR, "name": "Kan Bağı", "text": "Vurduğun her düşman +0,1 can yeniler", "max": 4},
-	&"rage": {"hero": Hero.WARRIOR, "name": "Çabuk Öfke", "text": "Savaş Öfkesi %15 daha az vuruşla dolar", "max": 4},
-	&"charge_power": {"hero": Hero.WARRIOR, "name": "Koçbaşı", "text": "Kalkan Hücumu hasarı +%40, genişliği +%12", "max": 4},
-	&"charge_cooldown": {"hero": Hero.WARRIOR, "name": "Durdurulamaz", "text": "Kalkan Hücumu %15 daha çabuk dolar", "max": 5},
-	&"roar_power": {"hero": Hero.WARRIOR, "name": "Sarsılmaz", "text": "Meydan Okuma koruması +1 sn, hasarı +%40", "max": 4, "level": PlayerState.ULT_LEVEL},
-	&"roar_cooldown": {"hero": Hero.WARRIOR, "name": "Gür Ses", "text": "Meydan Okuma %15 daha çabuk dolar", "max": 4, "level": PlayerState.ULT_LEVEL}}
-## Offered when everything else is maxed out.
-const HEAL := &"heal"
-const HEAL_INFO := {"name": "Şifa", "text": "30 can yeniler", "max": 0}
+## Which cards are offered, and what taking one does.
 
 
-static func info(id: StringName) -> Dictionary:
-	return HEAL_INFO if id == HEAL else LIST[id]
+static func starter(p: PlayerState) -> void:
+	for id: StringName in [Arsenal.HERO_WEAPON[p.hero], Arsenal.HERO_SKILL[p.hero], Arsenal.HERO_ULT[p.hero]]:
+		apply(p, id)
+
+
+## Ready to evolve: every rank learnt, and a weapon also needs its passive.
+static func can_evolve(p: PlayerState, id: StringName) -> bool:
+	return p.rank(id) == Arsenal.TOP and (not Arsenal.LIST[id].has("pair") or p.rank(Arsenal.LIST[id]["pair"]) > 0)
 
 
 static func allowed(p: PlayerState, id: StringName) -> bool:
-	return p.level >= int(LIST[id].get("level", 1)) and int(LIST[id].get("hero", p.hero)) == p.hero
+	var info: Dictionary = Arsenal.LIST[id]
+	var have := p.rank(id)
+	if int(info.get("hero", p.hero)) != p.hero or have >= Arsenal.top(id) or (have == 0 and id in p.locked):
+		return false
+	match info["kind"]:
+		Arsenal.Kind.WEAPON:
+			if have == 0:
+				return p.weapons.size() < Arsenal.WEAPON_SLOTS
+			return have < Arsenal.TOP or can_evolve(p, id)
+		Arsenal.Kind.ULT:
+			return p.level >= PlayerState.ULT_LEVEL
+		Arsenal.Kind.PASSIVE:
+			return have > 0 or p.passives.size() < p.passive_slots
+	return true
 
 
-static func roll_offers(p: PlayerState, rng: RandomNumberGenerator, amount: int) -> Array[StringName]:
+## What you already carry comes up more often than something new. However many weapons are unlocked, `fresh`
+## of them, together they come up equally often: a bigger choice must not make every build thinner.
+static func weight(p: PlayerState, id: StringName, fresh := 10) -> int:
+	match Arsenal.kind(id):
+		Arsenal.Kind.WEAPON: return 50 if p.rank(id) > 0 else 200 / maxi(fresh, 10)
+		Arsenal.Kind.PASSIVE: return 30 if p.rank(id) > 0 else 20
+	return 30
+
+
+## Anything ready to evolve? Then it is worth opening a chest.
+static func due(p: PlayerState) -> bool:
+	return p.ranks.keys().any(func(id: StringName) -> bool: return Arsenal.LIST[id].has("evo") and can_evolve(p, id))
+
+
+## Three cards for a level. A chest shows a single one: an evolution if one is due, and evolutions come from nowhere else.
+static func roll_offers(p: PlayerState, rng: RandomNumberGenerator, amount: int, chest := false) -> Array[StringName]:
+	var out: Array[StringName] = []
 	var pool: Array[StringName] = []
-	for id: StringName in LIST:
-		if p.rank(id) < int(LIST[id]["max"]) and allowed(p, id):
+	for id: StringName in Arsenal.LIST:
+		if Arsenal.kind(id) < Arsenal.Kind.RUNE and allowed(p, id):
+			if p.rank(id) == Arsenal.TOP and Arsenal.top(id) == Arsenal.EVOLVED:
+				if chest and out.is_empty():
+					out.append(id)
+			elif not chest or p.rank(id) > 0:
+				pool.append(id)
+	if chest:
+		amount = 1
+		if out.is_empty() and pool.is_empty():
+			return roll_offers(p, rng, 1) if p.weapons.size() < Arsenal.WEAPON_SLOTS else ([&"heal", &"gold"] as Array[StringName])
+	var fresh := pool.filter(func(id: StringName) -> bool: return Arsenal.kind(id) == Arsenal.Kind.WEAPON and p.rank(id) == 0).size()
+	while out.size() < amount and not pool.is_empty():
+		var total := 0
+		for id in pool:
+			total += weight(p, id, fresh)
+		var roll := rng.randi() % total
+		var at := 0
+		while roll >= weight(p, pool[at], fresh):
+			roll -= weight(p, pool[at], fresh)
+			at += 1
+		out.append(pool[at])
+		pool.remove_at(at)
+	if out.is_empty():
+		out.append_array([&"heal", &"gold"])
+	return out
+
+
+static func roll_runes(p: PlayerState, rng: RandomNumberGenerator, amount: int) -> Array[StringName]:
+	var pool: Array[StringName] = []
+	for id: StringName in Arsenal.LIST:
+		if Arsenal.kind(id) == Arsenal.Kind.RUNE and p.rank(id) == 0:
 			pool.append(id)
 	var out: Array[StringName] = []
 	while out.size() < amount and not pool.is_empty():
 		var at := rng.randi() % pool.size()
 		out.append(pool[at])
 		pool.remove_at(at)
-	if out.is_empty():
-		out.append(HEAL)
 	return out
 
 
 static func apply(p: PlayerState, id: StringName) -> void:
-	p.ranks[id] = p.rank(id) + 1
+	var info: Dictionary = Arsenal.LIST[id]
+	if info["kind"] == Arsenal.Kind.GIFT:
+		if id == &"heal":
+			p.heal(p.max_hp * 0.25)
+		else:
+			p.gold += 25
+		return
+	var rank := p.rank(id) + 1
+	p.ranks[id] = rank
+	match info["kind"]:
+		Arsenal.Kind.PASSIVE:
+			if rank == 1:
+				p.passives.append(id)
+			for field: String in info["add"]:
+				p.set(field, p.get(field) + info["add"][field])
+			if id == &"max_hp":
+				p.heal(25.0)
+		Arsenal.Kind.RUNE:
+			_rune(p, id)
+		_:
+			if rank == 1 and info["kind"] == Arsenal.Kind.WEAPON:
+				p.weapons.append(id)
+				p.gear_wait[id] = 0.4
+			if info.has("hero"):
+				var now := Arsenal.stats(id, rank)
+				for field: String in now:
+					p.set(field, now[field])
+
+
+static func _rune(p: PlayerState, id: StringName) -> void:
 	match id:
-		&"bolt_damage": p.bolt_damage *= 1.25
-		&"bolt_rate": p.bolt_interval /= 1.12
-		&"bolt_count": p.bolt_count += 1
-		&"bolt_pierce": p.bolt_pierce += 1
-		&"bolt_splash": p.bolt_splash = 1.1 if p.bolt_splash == 0.0 else p.bolt_splash + 0.25
-		&"meteor_damage": p.meteor_damage *= 1.4
-		&"meteor_radius": p.meteor_radius *= 1.15
-		&"meteor_cooldown": p.skill_cooldown *= 0.85
-		&"ice_power":
-			p.ice_damage *= 1.4
-			p.ice_seconds += 0.5
-		&"ice_cooldown": p.ult_cooldown *= 0.85
-		&"move_speed": p.speed *= 1.08
-		&"max_hp":
-			p.max_hp += 25.0
-			p.heal(25.0)
-		&"regen": p.regen += 0.6
-		&"armor": p.armor += 1.5
-		&"pickup": p.pickup *= 1.35
-		&"arrow_damage": p.bolt_damage *= 1.25
-		&"arrow_rate": p.bolt_interval /= 1.12
-		&"arrow_count": p.bolt_count += 1
-		&"arrow_pierce": p.bolt_pierce += 1
-		&"crit": p.crit += 0.12
-		&"stride": p.stride_needed *= 0.85
-		&"leap_power":
-			p.leap_arrows += 2
-			p.leap_power *= 1.15
-		&"leap_cooldown": p.skill_cooldown *= 0.85
-		&"rain_power":
-			p.rain_damage *= 1.4
-			p.rain_radius *= 1.08
-		&"rain_cooldown": p.ult_cooldown *= 0.85
-		&"blade_damage": p.bolt_damage *= 1.25
-		&"blade_rate": p.bolt_interval /= 1.12
-		&"blade_reach":
-			p.blade_reach *= 1.12
-			p.aim_range = p.blade_reach + 1.3
-		&"blade_arc": p.blade_arc += 40.0
-		&"lifesteal": p.lifesteal += 0.1
-		&"rage": p.rage_needed *= 0.85
-		&"charge_power":
-			p.charge_damage *= 1.4
-			p.charge_width *= 1.12
-		&"charge_cooldown": p.skill_cooldown *= 0.85
-		&"roar_power":
-			p.guard_seconds += 1.0
-			p.roar_damage *= 1.4
-		&"roar_cooldown": p.ult_cooldown *= 0.85
-		HEAL: p.heal(30.0)
+		&"glass":
+			p.might += 0.45
+			p.max_hp *= 0.7
+			p.hp = minf(p.hp, p.max_hp)
+		&"bulwark": p.armor += 5.0
+		&"flurry":
+			p.extra += 3
+			p.might -= 0.25
+		&"giant":
+			p.area += 0.3
+			p.max_hp += 40.0
+			p.heal(40.0)
+			p.speed *= 0.94
+		&"sage": p.pending_levels += 2
+		&"small":
+			p.max_hp *= 0.8
+			p.hp = minf(p.hp, p.max_hp)
+			p.speed *= 1.14
+			p.haste += 0.16
+		&"mania":
+			p.might -= 0.15
+			p.mark_level = p.level
+		&"momentum": p.mark_level = p.level
+		&"heavy":
+			p.might += 0.45
+			p.haste -= 0.22
+		&"overdrive":
+			p.max_hp *= 0.5
+			p.hp = minf(p.hp, p.max_hp)
+		&"vacuum": p.pickup *= 0.5
+		&"scholar": p.wisdom += 0.08
+		&"sprinter":
+			p.mark_speed = p.speed
+			p.speed *= 1.08
+		&"timeless": p.lasting += 0.55
+		&"master":
+			p.crit += 0.12
+			p.crit_power = 3.0

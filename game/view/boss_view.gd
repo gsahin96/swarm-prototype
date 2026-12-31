@@ -1,9 +1,9 @@
 class_name BossView
 extends Node3D
-## The Bone King's warnings on the ground, spikes and flying shards. His body is drawn with the horde.
+## Warnings on the ground for every announced blow, bone spikes, and what flies at the players.
 
 const SPIKES := 256
-const MARKS := 8
+const MARKS := 48
 
 var marks: Array[Dictionary] = []       ## {circle, line, id}
 var spikes: MultiMesh
@@ -36,7 +36,7 @@ func _ready() -> void:
 	bone.height = 1.0
 	bone.radial_segments = 6
 	bone.rings = 1
-	shards = Multi.make(self, bone, Boss.MAX_SHARDS, true, false, "shard")
+	shards = Multi.make(self, bone, EnemyShots.CAP, true, false, "shard")
 
 
 func _mark(mesh: Mesh, shader: String) -> MeshInstance3D:
@@ -59,8 +59,9 @@ func after_tick(sim: RunSim) -> float:
 		_show(d)
 	for d in sim.landed:
 		_hide(d["id"])
-		_erupt(d, sim.horde.now)
-		shake = 0.7
+		if d["boss"] or d["line"]:
+			_erupt(d, sim.horde.now)
+			shake = 0.7
 	if sim.news.has(&"boss_here"):
 		var at := Vector2(sim.horde.px[Boss.INDEX], sim.horde.pz[Boss.INDEX])
 		for n in 26:
@@ -70,9 +71,8 @@ func after_tick(sim: RunSim) -> float:
 		for m in marks:
 			_hide(m["id"])
 		shake = 1.0
-	if sim.boss:
-		shards.buffer = sim.boss.shard_buffer
-		shards.visible_instance_count = sim.boss.shards
+	shards.buffer = sim.shots.buffer
+	shards.visible_instance_count = sim.shots.count
 	if dirty:
 		spikes.buffer = spike_buf
 		dirty = false
@@ -80,12 +80,10 @@ func after_tick(sim: RunSim) -> float:
 
 
 func render(sim: RunSim, time: float) -> void:
-	if sim.boss == null:
-		return
-	for d in sim.boss.strikes:
+	for d in sim.strikes:
 		for m in marks:
 			if m["id"] == d["id"]:
-				var total := Boss.SPIKE_WARNING if d["line"] else Boss.SLAM_WARNING
+				var total := float(d["lands"]) - float(d["born"])
 				var node: MeshInstance3D = m["line"] if d["line"] else m["circle"]
 				node.set_instance_shader_parameter("progress", clampf(1.0 - (float(d["lands"]) - time) / total, 0.0, 1.0))
 
@@ -97,14 +95,14 @@ func _show(d: Dictionary) -> void:
 		if m["id"] != 0:
 			continue
 		m["id"] = d["id"]
-		var height := 0.09 + 0.01 * i
+		var height := 0.09 + 0.002 * i
 		var r: float = d["radius"]
 		if d["line"]:
 			var dir: Vector2 = d["dir"]
-			var mid := at + dir * Boss.SPIKE_LENGTH * 0.5
+			var mid := at + dir * float(d["length"]) * 0.5
 			var node: MeshInstance3D = m["line"]
 			node.transform = Transform3D(Basis(Vector3(dir.y, 0, -dir.x) * r, Vector3.UP,
-					Vector3(dir.x, 0, dir.y) * Boss.SPIKE_LENGTH * 0.5), Vector3(mid.x, height, mid.y))
+					Vector3(dir.x, 0, dir.y) * float(d["length"]) * 0.5), Vector3(mid.x, height, mid.y))
 			node.visible = true
 		else:
 			var node: MeshInstance3D = m["circle"]
@@ -128,7 +126,7 @@ func _erupt(d: Dictionary, now: float) -> void:
 		var dir: Vector2 = d["dir"]
 		for n in 18:
 			var side := dir.orthogonal() * randf_range(-r, r) * 0.7
-			_spike(at + dir * (1.5 + n * (Boss.SPIKE_LENGTH - 2.0) / 18.0) + side, now + n * 0.008, 0.75)
+			_spike(at + dir * (1.5 + n * (float(d["length"]) - 2.0) / 18.0) + side, now + n * 0.008, 0.75)
 	else:
 		for n in 16:
 			_spike(at + Vector2.from_angle(randf() * TAU) * r * sqrt(randf()) * 0.95, now, 0.75)

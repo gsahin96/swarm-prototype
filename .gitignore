@@ -12,3 +12,6 @@ build/
 # Local settings
 .claude/settings.local.json
 *.log
+
+# Python cache
+__pycache__/
