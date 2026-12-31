@@ -47,7 +47,7 @@ func _initialize() -> void:
 			await _shot(room, RoomScreen.Page.LOBBY, "lobby_hero%d" % h)
 	if "live" in args:                       # the hero page over time: weapon, E, R
 		room.go(RoomScreen.Page.HEROES)
-		for h: int in [Hero.PALADIN, Hero.MONK, Hero.BARD, Hero.ARCHER]:
+		for h: int in Array(args.slice(args.find("live") + 1)).map(func(a: String) -> int: return HeroInfo.KEYS.find(a)):
 			seats[0]["hero"] = h
 			for k in 3:
 				await create_timer([1.6, 1.6, 2.7][k]).timeout

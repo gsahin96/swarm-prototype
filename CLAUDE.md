@@ -40,12 +40,14 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - Deneyim ve seviye takımındır: deneyim veren her şey bütün oyunculara (kopmuş olana da) aynı miktarı verir, yoksa seviyeler kayar ve herkes birbirinin kart seçmesini bekler. Tek oyuncuya fazladan kart seçtiren bir şey takım oyununa koyma. `RunSim.together()` bunu denetler.
 - Sıradan düşmanlar paketlenmiş dizidir, MultiMesh ile çizilir, 30 Hz düşünür. Onlara node ya da fizik gövdesi verme.
 - Boss aynı dizilerde tek kayıttır (`Boss.INDEX`) ve tür listesinin sonunda kalmalı; devler (seçkin, şövalye) hemen önünde.
-- Bir sınıf = `sim/` içinde durumsuz bir `Hero` alt sınıfı (silah, pasif, E, R), metni `data/hero_info.gd`, silahı, E ve R'si `data/arsenal.gd`, simgesi `assets/icons/hero<no>.svg`, modeli `tools/models/heroes.py` (adı `CharacterRig.HEROES` içinde), hareketi `view/*_motion.gd`. Her sınıfın kendi pasifi olur. Yeni sınıf ayrıca `Bolts.HERO_KIND`, `HeroInfo.KEYS`, `Progress.DEEDS` (nasıl açılacağı), `tests/bot.gd` ve `shoot_<ad>` sesi ister.
+- On iki sınıf var. Bir sınıf = `sim/` içinde durumsuz bir `Hero` alt sınıfı (silah, pasif, E, R), metni `data/hero_info.gd`, silahı, E ve R'si `data/arsenal.gd`, simgesi `assets/icons/hero<no>.svg`, modeli `tools/models/heroes.py` (adı `CharacterRig.HEROES` içinde), hareketi `view/*_motion.gd` (`HeroMotion.of`), kendine özgü çizimi `view/class_view.gd`. Her sınıfın kendi pasifi olur. E'si birikebilen sınıf `charge_top` ve `charges` kullanır; E'nin kullanıldığı `p.casts`'tan okunur. Yeni sınıf ayrıca `Bolts.HERO_KIND`, `HeroInfo.KEYS`, `Progress.DEEDS` (nasıl açılacağı), `tests/bot.gd` ve `shoot_<ad>` sesi ister.
 - Ham Mixamo FBX dosyalarını projeye koyma. Dışarıdan alınan her şeyi (simge, yazı tipi) `CREDITS.txt`'ye yaz.
 - Modeller elle düzenlenmez: `tools/models/*.py` değişir, Blender `.swm` yazar, Godot `assets/models/*.res` yapar (komutlar aşağıda). Boya köşelerdedir (sRGB, alfa = parlama) ve malzeme `Models.painted()`.
+- **Haritaların anıtları** (`Maps.SITES`): model `tools/models/sites.py`, yolu kesen daireler `maps.gd`. İkisi birlikte değişir, daireler arasında en az 1 m boşluk kalır; `test_maps_and_rocks` sürünün aralarından geçtiğini dener. Yollar, meydanlar ve çiçek yerleri `Arena.ART` içinde.
+- Haritada kımıldayan süs (kelebek, kuş, çalı, lav kabarcığı, savrulan kar) `view/wildlife.gd` içindedir, ekran kartı oynatır, kurallara dokunmaz.
 - Duvarın dışındakiler ve `decor_*` yolu kesmez; içerideki süsler 0,35 m'yi geçmesin. Kameraya yakın (güney) duvar alçak kalsın.
 - Efektler `view/blasts.gd` ile: patlama başına düğüm ya da `GPUParticles3D` açma. Yeni patlama = `sim.bursts` türü + `GearView.BURST_KIND` rengi. Kalabalıkta kahraman görünür kalmalı.
-- Arayüz çizimi `ui/look.gd` ve `ui/stage.gd` üzerinden; uzunluğu bilinmeyen yazı `say_in()` ile. Yeni sayfa `tests/test_layout.gd`'ye eklenir. Boyalı resimler `assets/art/` (aslı `art/gemini/`), yüzlerin yeri `Look.FACES`. Başlık yazı tipi elle çizilirken "i" noktasını kaybeder; `Look.words` bunu düzeltir.
+- Arayüz çizimi `ui/look.gd` ve `ui/stage.gd` üzerinden; uzunluğu bilinmeyen yazı `say_in()` ile. Yeni sayfa `tests/test_layout.gd`'ye eklenir. Kahraman sayfasındaki canlı sahne `ui/demo.gd`: kendi dünyası ve kendi `RunSim`'i vardır, lobiye, ağa ve kayda dokunmaz. Boyalı resimler `assets/art/` (aslı `art/gemini/`), yüzlerin yeri `Look.FACES`. Başlık yazı tipi elle çizilirken "i" noktasını kaybeder; `Look.words` bunu düzeltir.
 
 ### Co-op'u bozmamak için
 
@@ -78,9 +80,14 @@ Godot PATH'te değil:
 | Derleme | `--export-release Windows build/SwarmPrototype.exe` |
 | Model kurma (kökten, Blender) | `blender -b --factory-startup -P tools/models/build.py -- <klasör> [ad ...]` |
 | Modeli oyuna alma | `--script res://tools/bake_models.gd -- <klasör> [ad ...]` |
+| Tek bir kural testi | `--script res://tests/test_sim.gd -- only=maps` |
 | Modele bakma (`--headless` olmadan) | `--script res://tools/preview_models.gd -- <resim.png> near mage king_ice` |
 | Efektlere bakma (pencereyle) | `--windowed --resolution 1280x960 --script res://tools/preview_fx.gd -- <klasör> [map=0] [fire meteor ...]` |
-| Lobi sayfalarına bakma (pencereyle) | `--windowed --resolution 1920x1080 --script res://tools/preview_pages.gd -- <klasör> [lobby places report5 guard5 ...]` |
+| Bir kahramanın bütün hareketleri (pencereyle) | `--script res://tools/preview_motion.gd -- <klasör> [back] monk bard` |
+| Yeni sınıfların E ve R'si, sade ve evrimli (pencereyle) | `--windowed --resolution 1280x900 --script res://tools/preview_class.gd -- <klasör> [map=0] paladin` |
+| Canavarların ölümü (pencereyle) | `--script res://tools/preview_deaths.gd -- <resim.png> grunt brute` |
+| Haritalar: tepeden, her anıt, duvar dipleri, fırtına (pencereyle) | `--windowed --resolution 1280x720 --script res://tools/preview_maps.gd -- <klasör> [0 1 2 3]` |
+| Lobi sayfalarına bakma (pencereyle) | `--windowed --resolution 1920x1080 --script res://tools/preview_pages.gd -- <klasör> [lobby places report5 guard5 live mage bard ...]` |
 | Zemin dokuları (kökten) | `python tools/make_grounds.py`, sonra `--import` |
 | Kare süresi (pencereyle, tek başına) | `--script res://tools/measure_frames.gd -- bot god seed=2 skip=520 map=0` |
 

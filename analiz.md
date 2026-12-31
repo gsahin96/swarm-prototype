@@ -36,4 +36,4 @@
 | Sağ kenarda arkadaş portreleri, R ışığı, ölünce portrede geri sayım | Var | 0.11.0 |
 | Silahın üstüne gelince açıklama ve ölçeklendiği değerler | Duraklatınca | 0.8.0 |
 | Müzik ve sesler | Kendi ürettiğimiz sesler | 0.8.0 |
-| 9 karakter: 2'si açık başlar, 7'si silah kademesi, harita ve Zor hedefleriyle açılır | 9 sınıf, aynı merdiven | 0.9.0 |
+| 9 karakter: 2'si açık başlar, 7'si silah kademesi, harita ve Zor hedefleriyle açılır | 9 sınıf, aynı merdiven; üstüne üç kendi sınıfımız (Paladin, Keşiş, Ozan) | 0.9.0, 0.13.0 |

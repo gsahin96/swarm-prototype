@@ -11,8 +11,8 @@ const EXTRA_ARC := 35.0
 const KICK_SECONDS := 0.24
 const KICK_SPEED := 27.0        ## about 6.5 m, untouchable on the way
 const FOCUS_SECONDS := 2.2
-const FOCUS_RATE := 1.45
-const FOCUS_POWER := 1.25
+const FOCUS_RATE := 1.32
+const FOCUS_POWER := 1.2
 const WYRM_EVERY := 0.12
 const WYRM_BODY := 3            ## places along its body that hurt
 const WYRM_RADIUS := 1.35
@@ -21,7 +21,7 @@ const WYRM_RADIUS := 1.35
 func setup(p: PlayerState) -> void:
 	p.max_hp = 105.0
 	p.hp = 105.0
-	p.regen = 0.4
+	p.regen = 0.3
 	p.crit = 0.06
 	p.aim_range = 4.0
 
@@ -87,7 +87,7 @@ func shoot(sim: RunSim, slot: int) -> void:
 				sim.bolts.reach[i] = 1.1 * p.area
 				sim.bolts.from[i] = Arsenal.index(&"fists")
 	sim.horde.loud = false
-	p.heal(mini(hits, 5) * p.lifesteal, &"fists")
+	p.heal(mini(hits, 4) * p.lifesteal, &"fists")
 	sim.swings.append({"slot": slot, "arc": arc, "reach": far, "raging": false, "evolved": p.evolved(&"fists")})
 
 

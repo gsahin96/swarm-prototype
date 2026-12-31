@@ -4,13 +4,13 @@ extends Hero
 ## Passive "Kutsal Yemin": his armour gives weight to the mace, and enough hits put a shield around him and his friends.
 
 const OATH_RADIUS := 9.0
-const OATH_SHIELD := 0.14       ## share of full health
+const OATH_SHIELD := 0.13       ## share of full health
 const OATH_SECONDS := 6.0
 const ARMOR_POWER := 0.04       ## damage for every point of armour
 const GIANT_SLAYER := 1.7
 const AFTERSHOCK := 0.6         ## what smashes further ahead are worth
-const CATCH := 1.6              ## shield for every enemy the thrown one strikes
-const CATCH_TOP := 0.35         ## share of full health it can add up to
+const CATCH := 1.2              ## shield for every enemy the thrown one strikes
+const CATCH_TOP := 0.28         ## share of full health it can add up to
 const FORT_SHARE := 0.5         ## damage that does not get into the fortress
 
 
@@ -18,7 +18,7 @@ func setup(p: PlayerState) -> void:
 	p.max_hp = 115.0
 	p.hp = 115.0
 	p.regen = 0.2
-	p.armor = 1.0
+	p.armor = 0.5
 	p.aim_range = 4.4
 
 

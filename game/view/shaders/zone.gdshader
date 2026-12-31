@@ -40,7 +40,7 @@ void fragment() {
 		float heart = smoothstep(0.36, 0.34, r) * (0.35 + 0.65 * smoothstep(0.0, 0.08, sin(a * 8.0 + t * 0.6)));
 		float breath = 0.75 + 0.25 * sin(t * 4.0 - r * 9.0);
 		c = mix(vec3(1.0, 0.55, 0.12), vec3(1.0, 0.86, 0.5), clamp(ring + heart * 0.4, 0.0, 1.0)) * (1.15 + 0.35 * evolved);
-		alpha = clamp(ring * 0.9 + (ray * 0.42 + tri * 0.32 + heart * 0.26) * breath + 0.07, 0.0, 0.92) * step(r, 1.0);
+		alpha = clamp(ring * 0.8 + (ray * 0.24 + tri * 0.18 + heart * 0.16) * breath + 0.04, 0.0, 0.85) * step(r, 1.0);
 	} else if (kind > 5.5) {
 		// Twisted roots: thin lines where two fields of noise cross, growing out from the middle.
 		vec2 q = at * 0.9 + vec2(noise(at * 1.3), noise(at * 1.3 + vec2(9.0))) * 1.6;

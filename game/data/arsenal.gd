@@ -143,8 +143,8 @@ const LIST := {
 
 	&"mace": {"kind": Kind.WEAPON, "hero": Hero.PALADIN, "name": "Işık Gürzü", "text": "Önünde yeri döver. Zırhın gürze ağırlık katar", "pair": &"armor",
 		"base": {"bolt_damage": 27.0, "bolt_interval": 1.0, "bolt_count": 1, "smash_reach": 1.9, "smash_radius": 2.1},
-		"ranks": [{"bolt_damage": 37.0}, {"smash_radius": 2.5}, {"bolt_damage": 48.0, "bolt_interval": 0.88}, {"bolt_count": 2, "bolt_damage": 54.0}],
-		"evo": {"bolt_damage": 62.0, "smash_radius": 2.8},
+		"ranks": [{"bolt_damage": 35.0}, {"smash_radius": 2.4}, {"bolt_damage": 43.0, "bolt_interval": 0.9}, {"bolt_count": 2, "bolt_damage": 46.0}],
+		"evo": {"bolt_damage": 52.0, "smash_radius": 2.7},
 		"evo_name": "Güneş Gürzü", "evo_text": "Her vuruştan üç yöne art arda ışık patlamaları yürür"},
 	&"discus": {"kind": Kind.SKILL, "hero": Hero.PALADIN, "name": "Dönen Kalkan", "text": "Düşmandan düşmana seker ve koluna döner, her isabeti sana kalkan verir",
 		"base": {"discus_damage": 48.0, "discus_bounces": 4, "discus_count": 1, "skill_cooldown": 6.5},
@@ -156,9 +156,9 @@ const LIST := {
 		"evo": {"fort_damage": 78.0, "fort_radius": 7.5}, "evo_name": "Göklerin Kalesi", "evo_text": "Kale dağılırken içindeki bütün ışık patlar"},
 
 	&"fists": {"kind": Kind.WEAPON, "hero": Hero.MONK, "name": "Demir Yumruk", "text": "Çok hızlı yumruklar, her dördüncüsü tam daire bir tekme", "pair": &"crit",
-		"base": {"bolt_damage": 12.0, "bolt_interval": 0.46, "bolt_count": 1, "blade_reach": 2.6, "blade_arc": 120.0, "lifesteal": 0.04},
-		"ranks": [{"bolt_damage": 16.0}, {"blade_reach": 3.1, "blade_arc": 150.0}, {"bolt_damage": 21.0, "bolt_interval": 0.4}, {"bolt_damage": 27.0, "blade_reach": 3.5, "lifesteal": 0.08}],
-		"evo": {"bolt_damage": 34.0, "blade_reach": 3.9, "blade_arc": 180.0},
+		"base": {"bolt_damage": 10.5, "bolt_interval": 0.46, "bolt_count": 1, "blade_reach": 2.6, "blade_arc": 120.0, "lifesteal": 0.04},
+		"ranks": [{"bolt_damage": 13.5}, {"blade_reach": 3.1, "blade_arc": 150.0}, {"bolt_damage": 17.0, "bolt_interval": 0.41}, {"bolt_damage": 21.0, "blade_reach": 3.5, "lifesteal": 0.07}],
+		"evo": {"bolt_damage": 27.0, "blade_reach": 3.9, "blade_arc": 180.0},
 		"evo_name": "Ejder Yumruğu", "evo_text": "Her dördüncü vuruş ileriye bir ejder başı fırlatır"},
 	&"kick": {"kind": Kind.SKILL, "hero": Hero.MONK, "name": "Uçan Tekme", "text": "Yoldaki herkesi devirir, birkaç hakkı birikir",
 		"base": {"kick_damage": 42.0, "kick_width": 1.5, "charge_top": 2, "skill_cooldown": 4.5},
