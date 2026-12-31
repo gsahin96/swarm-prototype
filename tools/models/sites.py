@@ -2,7 +2,7 @@
 origin, front towards +Z where the camera is. What stands in the way must match the circles in game/data/maps.gd (SITES)."""
 from sculpt import *
 from monsters import ease, horn, arc3, skull, BONE, IRON, WOOD, LEATHER, GOLD
-from places import block, boulder, column, ivy, tuft, MARBLE, SAND, FROST, BASALT, MOSS, LEAF, SNOW, ICE
+from places import block, boulder, column, ivy, leaves, tuft, MARBLE, SAND, FROST, BASALT, MOSS, LEAF, SNOW, ICE
 
 WARM = dict(noise=0.06, tint=(0.78, 0.6, 0.62), reach=0.8)
 COLD = dict(noise=0.05, tint=(0.55, 0.66, 0.95), reach=0.8)
@@ -146,7 +146,8 @@ def garden():
         a = math.tau * (i + 0.5) / 6
         x, z = 6.0 * math.sin(a), 6.0 * math.cos(a)
         m.solid(move(lathe([(0.95, 0), (1.0, 0.1), (0.9, 0.32), (0.75, 0.34)], 12), (x, 0, z)), stone, 0, angle=35)
-        m.blob([ball((x, 0.95, z), 0.82), ball((x, 1.62, z), 0.55, None, light(hedge, 0.1))], hedge, 0, k=0.12, voxel=0.08, tris=260, blend=0.3)
+        m.blob([ball((x, 0.95, z), 0.82), ball((x, 1.62, z), 0.55, None, light(hedge, 0.1))], dark(hedge, 0.1), 0, k=0.12, voxel=0.08, tris=180, blend=0.3)
+        leaves(m, [((x, 0.95, z), 0.82), ((x, 1.62, z), 0.55)], 110, 0.18, hedge, 40 + i)
         for q in range(16):
             b, y = q * 2.4, 0.55 + 0.095 * q
             r = 0.86 * math.sqrt(max(0.05, 1 - ((y - 0.95) / 0.86) ** 2)) if y < 1.45 else 0.5

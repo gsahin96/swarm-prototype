@@ -85,6 +85,43 @@ def ivy(m, points, seed=0, size=0.09, tone=LEAF):
 
 # --- rocks ------------------------------------------------------------------------------------------------------------
 
+def leaves(m, balls, count, size, tone, seed=0):
+    """Leaves standing off a crown made of balls [(centre, radius), ...]: lighter on top, each its own shade."""
+    k = np.random.default_rng(seed)
+    v, n, c, tris = [], [], [], []
+    at = np.array([b[0] for b in balls], float)
+    far = np.array([np.broadcast_to(np.asarray(b[1], float), 3) for b in balls])
+    share = (far.prod(axis=1) ** (2 / 3))
+    for i in range(count * 3):
+        if len(v) >= count * 4:
+            break
+        j = k.choice(len(balls), p=share / share.sum())
+        d = k.normal(size=3)
+        d[1] = abs(d[1]) * 0.95 - 0.12
+        d /= np.linalg.norm(d)
+        p = at[j] + d * far[j]
+        if min(np.linalg.norm((p - at[q]) / far[q]) for q in range(len(balls)) if q != j) < 0.97:
+            continue                                         # inside another part of the crown
+        out = d + np.array((0, 0.25, 0)) + 0.35 * k.normal(size=3)
+        out /= np.linalg.norm(out)
+        side = np.cross(out, k.normal(size=3))
+        side /= np.linalg.norm(side)
+        along = np.cross(side, out) - 0.45 * d * np.array((1, 0, 1)) - np.array((0, 0.35, 0))
+        along /= np.linalg.norm(along)
+        s = size * (0.75 + 0.6 * k.uniform())
+        o = len(v)
+        lift = p + d * 0.03
+        v += [lift - along * s * 0.5, lift + side * s * 0.34 + d * 0.05, lift + along * s * 0.62 + d * 0.02, lift - side * s * 0.34 + d * 0.05]
+        shade = np.asarray(tone) * (0.74 + 0.3 * max(d[1], 0) + 0.3 * k.uniform())
+        c += [shade * 0.8, shade, light(shade, 0.12), shade]
+        soft = d * 0.75 + np.array((0, 0.45, 0)) + 0.2 * out
+        n += [soft / np.linalg.norm(soft)] * 4
+        for t in ((0, 1, 2), (0, 2, 3)):
+            q = [np.asarray(v[o + x]) for x in t]
+            tris.append(tuple(o + x for x in (t if np.dot(np.cross(q[1] - q[0], q[2] - q[0]), d) > 0 else (t[0], t[2], t[1]))))
+    m._add(np.array(v), np.array(n), np.array(c), (0, 0, 0, 0), (1, 0, 0, 0), tris, 0.0, False)
+
+
 def rocks():
     out = []
     # Kadim Avlu
@@ -360,12 +397,16 @@ def beyond():
             a = i * 1.6
             m.solid(horn([(0, 0.35, 0), (math.sin(a) * 0.45, 0.12, math.cos(a) * 0.45), (math.sin(a) * 0.9, -0.05, math.cos(a) * 0.9)], 0.18, 5), col("5f4230"), 0, angle=60)
         tone = (col("5f8a33"), col("8a9a35"))[no]
-        prims = [ball((0.1, 3.5, 0), (1.35, 0.95, 1.3))] + [ball((math.sin(i * 1.05) * 1.15, 3.0 + 0.5 * k.uniform(), math.cos(i * 1.05) * 1.15), 0.72 + 0.25 * k.uniform(), None, np.asarray(tone) * (0.85 + 0.3 * k.uniform())) for i in range(6)] + [ball((0.2, 4.2, 0.1), 0.75, None, light(tone, 0.12))]
-        m.blob(prims, tone, 0, k=0.15, voxel=0.13, tris=620, blend=0.2)
+        crown = [((0.1, 3.5, 0), (1.35, 0.95, 1.3))] + [((math.sin(i * 1.05) * 1.15, 3.0 + 0.5 * k.uniform(), math.cos(i * 1.05) * 1.15), 0.72 + 0.25 * k.uniform()) for i in range(6)] + [((0.2, 4.2, 0.1), 0.75)]
+        prims = [ball(a, r) for a, r in crown]
+        m.blob(prims, dark(tone, 0.12), 0, k=0.15, voxel=0.13, tris=420, blend=0.2)
+        leaves(m, crown, 720, 0.27, tone, 610 + no)
         out.append(m.finish(noise=0.14, reach=1.2, ground=0.6, top=1.15))
     m = Model("far_court_2")                       # bushes
     k = np.random.default_rng(620)
-    m.blob([ball((math.sin(i * 1.3) * 0.55, 0.42 + 0.15 * k.uniform(), math.cos(i * 1.3) * 0.5), 0.45 + 0.15 * k.uniform(), None, LEAF * (0.8 + 0.4 * k.uniform())) for i in range(5)], LEAF, 0, k=0.12, voxel=0.08, tris=300, blend=0.15)
+    crown = [((math.sin(i * 1.3) * 0.55, 0.42 + 0.15 * k.uniform(), math.cos(i * 1.3) * 0.5), 0.45 + 0.15 * k.uniform()) for i in range(5)]
+    m.blob([ball(a, r) for a, r in crown], dark(LEAF, 0.12), 0, k=0.12, voxel=0.08, tris=200, blend=0.15)
+    leaves(m, crown, 260, 0.18, LEAF, 621)
     for i in range(12):
         a, y = i * 2.4, 0.35 + 0.05 * i
         m.solid(move(lathe([(0, -0.05), (0.07, 0), (0, 0.05)], 5), (math.sin(a) * (1.02 - 0.05 * i), y, math.cos(a) * (0.98 - 0.05 * i))), (col("f2e6ff"), col("ffc4d8"))[i % 2], 0, ao=False)
