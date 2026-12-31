@@ -42,6 +42,7 @@ const ART: Array[Dictionary] = [
 var map := 0
 var look: Dictionary
 var patches: Image
+var chart: ImageTexture                     ## the floor from above, for the little map
 var rings: Array[MeshInstance3D] = []       ## around the great structure's spots
 var hearts: Array[StandardMaterial3D] = []  ## what glows on it while it is ready
 var lamps: Array[OmniLight3D] = []
@@ -137,6 +138,16 @@ func _patches() -> void:
 	for place: Vector3 in art["plazas"]:
 		_lay(both, Vector2(place.x, place.y), Vector2(place.x, place.y), place.z * 0.8, clear, 0.8)
 	patches = Image.create_from_data(256, 256, false, Image.FORMAT_RG8, both)
+	var wide := int(RunSim.ARENA * 2.0 / 140.0 * 256.0)
+	var skip := (256 - wide) / 2
+	var paper := Image.create_empty(wide, wide, false, Image.FORMAT_RGB8)
+	var bare: Color = (look["low"] as Color).lightened(0.1)
+	var grown_over: Color = (look["growth"] as Color).lerp(look["low"], 0.35)
+	var cover := float(art["floor"]["cover"]) - 0.5
+	for z in wide:
+		for x in wide:
+			paper.set_pixel(x, z, bare.lerp(grown_over, smoothstep(0.42, 0.62, both[((z + skip) * 256 + x + skip) * 2] / 255.0 + cover)))
+	chart = ImageTexture.create_from_image(paper)
 
 
 ## Pulls the growth within `wide` metres of a line towards `goal`, softer at the edge, and leaves some of what was there.

@@ -248,4 +248,31 @@ def horizon():
     return out
 
 
-ALL = [ground_things, horizon]
+def cages():
+    """What closes around whoever fights a king, instead of the Bone King's ribs. About 2.4 m high, bent inwards (+Z)."""
+    out = []
+    m = Model("cage_desert")
+    m.solid(lathe([(0.36, -0.2), (0.33, 0.9), (0.26, 1.9), (0.0, 2.35)], 4, start=45), lambda v: np.where((np.sin(v[:, 1] * 9) > 0.86)[:, None], col("e8b45a"), mix(np.tile(col("b87a48"), (len(v), 1)), np.tile(col("e0b078"), (len(v), 1)), np.clip(v[:, 1:2] / 2.2, 0, 1))), 0, angle=20)
+    m.solid(move(chunk((0.16, 0.16, 0.05), 0.02), (0, 1.25, 0.24), turn(0, 0, 45)), col("ff7a3a"), 0, glow=0.9)
+    m.blob([ball((0, -0.1, 0), (0.75, 0.3, 0.7))], light(SAND, 0.15), 0, voxel=0.09, tris=60)
+    out.append(m.finish(**WARM))
+    m = Model("cage_vault")
+    for x, z, h, lx, lz, r in ((0, 0, 2.5, 0, 0.35, 0.27), (0.32, -0.1, 1.6, 0.35, 0.1, 0.19), (-0.32, 0.05, 1.3, -0.35, 0.2, 0.17)):
+        m.solid(tube([(x, -0.2, z), (x + lx * 0.4, h * 0.55, z + lz * 0.3), (x + lx, h, z + lz)], [r, r * 0.95, 0.0], 6), lambda v, t=h: mix(np.tile(col("3f8fd0"), (len(v), 1)), np.tile(col("e8fcff"), (len(v), 1)), np.clip(v[:, 1:2] / t, 0, 1)), 0, angle=10, glow=0.2)
+    m.blob([ball((0, -0.1, 0), (0.7, 0.26, 0.55))], SNOW, 0, voxel=0.09, tris=50)
+    out.append(m.finish(**COLD))
+    m = Model("cage_keep")
+    m.solid(tube([(0, -0.2, 0), (0, 0.8, -0.06), (0, 1.7, 0.08), (0, 2.45, 0.42)], [0.2, 0.17, 0.13, 0.0], 5), IRON, 0, angle=25)
+    for y, a in ((0.7, 40), (1.15, -50), (1.6, 60)):
+        r = turn(0, a)
+        for side in (-1, 1):
+            m.solid(move(horn([(0, 0, 0), (0.22 * side, 0.06, 0), (0.36 * side, 0.26, 0)], 0.07, 5), (0, y, 0), r), light(IRON, 0.1), 0, angle=40)
+    for y in (0.42, 0.95, 1.42):
+        m.solid(move(lathe([(0.17, -0.035), (0.205 - 0.03 * y, 0), (0.17, 0.035)], 8), (0, y, -0.02)), col("ff5a14"), 0, glow=1.0)
+    for i in range(5):
+        boulder(m, (0.34 * math.sin(i * 1.26), 0.0, 0.34 * math.cos(i * 1.26)), (0.2, 0.16, 0.18), BASALT, 500 + i)
+    out.append(m.finish(**HOT))
+    return out
+
+
+ALL = [ground_things, horizon, cages]

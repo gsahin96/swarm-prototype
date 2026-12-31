@@ -95,6 +95,7 @@ func _ready() -> void:
 		one.set("blasts", blasts)
 	add_child(blasts)
 	add_child(effects)
+	boss_view.map = sim.map
 	add_child(boss_view)
 	add_child(ice)
 	add_child(rain)

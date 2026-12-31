@@ -4,6 +4,14 @@ extends Node3D
 
 const SPIKES := 256
 const MARKS := 48
+## What the ground of each map throws up: colour of the spikes, of their tips, what glows at their foot, what the king throws, how it bursts.
+const STUFF: Array[Array] = [
+	[Color(0.86, 0.82, 0.73), Color(0.96, 0.94, 0.88), Color(0.5, 0.0, 0.15), Color(0.95, 0.91, 0.83), Blasts.DUST],
+	[Color(0.72, 0.5, 0.32), Color(0.93, 0.74, 0.5), Color(0.45, 0.16, 0.04), Color(0.82, 0.6, 0.38), Blasts.DUST],
+	[Color(0.42, 0.72, 0.95), Color(0.9, 0.99, 1.0), Color(0.1, 0.4, 0.75), Color(0.8, 0.97, 1.0), Blasts.FROST],
+	[Color(0.2, 0.15, 0.17), Color(0.42, 0.3, 0.3), Color(1.0, 0.42, 0.08), Color(1.0, 0.6, 0.25), Blasts.FIRE]]
+
+var map := 0
 
 var marks: Array[Dictionary] = []       ## {circle, line, id}
 var spikes: MultiMesh
@@ -26,6 +34,10 @@ func _ready() -> void:
 	cone.radial_segments = 6
 	cone.rings = 1
 	spikes = Multi.make(self, cone, SPIKES, false, true, "spike", true)
+	var rock: ShaderMaterial = spikes.get_meta("material")
+	rock.set_shader_parameter("body", STUFF[map][0])
+	rock.set_shader_parameter("tip", STUFF[map][1])
+	rock.set_shader_parameter("heat", STUFF[map][2])
 	spike_buf.resize(SPIKES * 16)
 	for i in SPIKES:
 		spike_buf[i * 16 + 12] = -100.0
@@ -38,6 +50,7 @@ func _ready() -> void:
 	bone.radial_segments = 6
 	bone.rings = 1
 	shards = Multi.make(self, bone, EnemyShots.CAP, true, false, "shard")
+	(shards.get_meta("material") as ShaderMaterial).set_shader_parameter("body", STUFF[map][3])
 
 
 func _mark(mesh: Mesh, shader: String) -> MeshInstance3D:
@@ -127,12 +140,16 @@ func _erupt(d: Dictionary, now: float) -> void:
 		var dir: Vector2 = d["dir"]
 		for n in 8:
 			var spot := at + dir * (1.0 + n * float(d["length"]) / 8.0)
-			blasts.puff(Vector3(spot.x, 0.2, spot.y), Vector3(randf_range(-2, 2), 2.5, randf_range(-2, 2)), 0.3, randf_range(0.5, 0.8), 0.6, Blasts.DUST, 24.0, n * 0.02)
+			blasts.puff(Vector3(spot.x, 0.2, spot.y), Vector3(randf_range(-2, 2), 2.5, randf_range(-2, 2)), 0.3, randf_range(0.5, 0.8), 0.6, STUFF[map][4], 24.0, n * 0.02)
 		for n in 18:
 			var side := dir.orthogonal() * randf_range(-r, r) * 0.7
 			_spike(at + dir * (1.5 + n * (float(d["length"]) - 2.0) / 18.0) + side, now + n * 0.008, 0.75)
 	else:
-		blasts.burst(at, r, Blasts.DUST)
+		blasts.burst(at, r, STUFF[map][4])
+		if map == Maps.DESERT:                            # the sand stands in the air for a while
+			for n in 9:
+				var way := Vector2.from_angle(n * TAU / 9.0 + randf()) * r * 0.55
+				blasts.puff(Vector3(at.x + way.x, 0.3, at.y + way.y), Vector3(way.x * 0.5, randf_range(3.0, 6.5), way.y * 0.5), 0.4, randf_range(0.8, 1.3), 0.85, Blasts.DUST, 24.0, randf() * 0.08)
 		for n in 16:
 			_spike(at + Vector2.from_angle(randf() * TAU) * r * sqrt(randf()) * 0.95, now, 0.75)
 

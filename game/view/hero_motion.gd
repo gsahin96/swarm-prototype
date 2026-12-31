@@ -104,8 +104,23 @@ func update(p: PlayerState, yaw: float, ready: bool, dt: float) -> void:
 	if won:
 		sink = _cheer(target, sink, dt)
 	_settle(target, sink, 1.0 - exp(-32.0 * dt))
+	_bend_knees()
 
 
+## Whoever crouches bends his knees: legs that would reach into the ground fold until the foot stands on it.
+func _bend_knees() -> void:
+	for leg: int in [R_LEG, L_LEG]:
+		var foot := R_FOOT if leg == R_LEG else L_FOOT
+		for again in 3:
+			var deep := FOOT_LOW - bone_place(foot).y
+			if deep < 0.01:
+				break
+			var fold := acos(clampf(1.0 - deep / (CharacterRig.offsets[leg + 1].length() + CharacterRig.offsets[foot].length()), 0.0, 1.0)) * 0.6
+			pose[leg] = rx(-fold) * pose[leg]
+			pose[leg + 1] = rx(fold) * pose[leg + 1]
+
+
+const FOOT_LOW := -0.04
 var hip_run := Vector3.ZERO
 
 

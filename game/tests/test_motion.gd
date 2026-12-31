@@ -125,6 +125,7 @@ func sane_poses(hero: int) -> void:
 	c.ultimate = true
 	var fine := [true]
 	var above := [true]
+	var low := [0.0, 0.0, 0]
 	for way: Vector2 in [Vector2.UP, Vector2.LEFT, Vector2(1, 1), Vector2.ZERO]:
 		c.move = way
 		c.aim = sim.players[0].pos + Vector2(5, 5)
@@ -132,9 +133,12 @@ func sane_poses(hero: int) -> void:
 			for q in m.pose:
 				fine[0] = fine[0] and q.is_finite() and absf(q.length() - 1.0) < 0.01
 			for foot: int in [14, 15]:
-				above[0] = above[0] and m.bone_place(foot).y > -0.12)
+				above[0] = above[0] and m.bone_place(foot).y > -0.12
+				if m.bone_place(foot).y < low[0]:
+					low[0] = m.bone_place(foot).y
+					low[1] = sim.time)
 	check(fine[0], "%s: every pose is valid" % HeroInfo.LIST[hero]["name"])
-	check(above[0], "%s: feet stay above the ground" % HeroInfo.LIST[hero]["name"])
+	check(above[0], "%s: feet stay above the ground (%.2f m at %.2f s)" % [HeroInfo.LIST[hero]["name"], low[0], low[1]])
 	var still: Array = m.pose.duplicate()
 	m.update(sim.players[0], 0.0, true, 0.0)
 	check(still == Array(m.pose), "%s: nothing moves while the game is paused" % HeroInfo.LIST[hero]["name"])

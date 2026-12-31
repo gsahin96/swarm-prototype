@@ -413,11 +413,14 @@ func _ability(r: Rect2, key: String, id: StringName, p: PlayerState, wait: float
 ## The arena from above: friends, giants, loot, fountains, quest.
 func _map(r: Rect2) -> void:
 	Look.panel(self, r.grow(7), 14.0)
-	draw_rect(r, Color((Maps.LIST[sim.map]["low"] as Color).lightened(0.04), 0.92))
+	if view and view.arena.chart:
+		draw_texture_rect(view.arena.chart, r, false, Color(1, 1, 1, 0.94))
+	else:
+		draw_rect(r, Color((Maps.LIST[sim.map]["low"] as Color).lightened(0.04), 0.92))
 	var put := func(at: Vector2) -> Vector2: return r.position + (at / (RunSim.ARENA * 2.0) + Vector2(0.5, 0.5)) * r.size
 	var h := sim.horde
 	for rock in h.terrain.rocks:
-		draw_circle(put.call(Vector2(rock.x, rock.y)), rock.z / (RunSim.ARENA * 2.0) * r.size.x + 0.5, (Maps.LIST[sim.map]["stone"] as Color).darkened(0.1))
+		draw_circle(put.call(Vector2(rock.x, rock.y)), rock.z / (RunSim.ARENA * 2.0) * r.size.x + 0.5, (Maps.LIST[sim.map]["stone"] as Color).lightened(0.12))
 	if sim.flood < INF:
 		var from: Vector2 = put.call(Vector2(sim.flood, -RunSim.ARENA))
 		draw_rect(Rect2(from, r.end - from), Color(1.0, 0.35, 0.05, 0.75))

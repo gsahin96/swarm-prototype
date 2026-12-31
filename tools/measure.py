@@ -1,6 +1,6 @@
 """Plays many bot runs at once and prints tables. See main() for the ready-made sets.
 
-    python tools/measure.py classes            nine classes, first map
+    python tools/measure.py classes            twelve classes, first map
     python tools/measure.py maps|levels|kings|party|smith
     python tools/measure.py classes seeds=6 assist=0 workers=10 out=file.txt
 
@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 GODOT = os.environ.get("GODOT", "C:/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe")
 GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game")
-HEROES = ["Büyücü", "Okçu", "Savaşçı", "Rahip", "Suikastçı", "Barbar", "Nekromant", "Şaman", "Druid"]
+HEROES = ["Büyücü", "Okçu", "Savaşçı", "Rahip", "Suikastçı", "Barbar", "Nekromant", "Şaman", "Druid", "Paladin", "Keşiş", "Ozan"]
 MAPS = ["Avlu", "Çöl", "Mahzen", "Kale"]
 LEVELS = ["Macera", "Zor", "Kâbus"]
 FIELDS = "job result time level kills tasks trials boons elites chests downs left boss_time hurt dealt parts".split()
@@ -84,7 +84,7 @@ def weapons(runs):
 def main():
     what = sys.argv[1]; opt = dict(a.split("=") for a in sys.argv[2:])
     seeds = range(int(opt.get("first", 1)), int(opt.get("first", 1)) + int(opt.get("seeds", 4))); assist = opt.get("assist", "0.65")
-    heroes = [int(h) for h in opt["heroes"].split("+")] if "heroes" in opt else range(9)
+    heroes = [int(h) for h in opt["heroes"].split("+")] if "heroes" in opt else range(len(HEROES))
     job = lambda h, s, m=0, l=0, p=1, k=0, b=0: f"{h}:{s}:{m}:{l}:{assist}:{p}:{k}:{b}"
     m = int(opt.get("map", 0)); l = int(opt.get("level", 0)); k = int(opt.get("perks", 0))
     sets = {
@@ -93,7 +93,7 @@ def main():
         "levels": lambda: [job(h, s, m, ll, 1, k) for s in seeds for h in heroes for ll in range(3)],
         "smith": lambda: [job(h, s, m, l, 1, kk) for s in seeds for h in heroes for kk in range(4)],
         "kings": lambda: [job(h, s, mm, l, 1, k, int(opt.get("start", 50))) for s in seeds for h in heroes for mm in range(4)],
-        "party": lambda: [job((s * 2 + p) % 9, s, m, l, p, k) for p in (5, 4, 3, 2) for s in seeds]}
+        "party": lambda: [job((s * 2 + p) % len(HEROES), s, m, l, p, k) for p in (5, 4, 3, 2) for s in seeds]}
     keys = {"classes": (lambda r: int(r["hero"]), lambda h: HEROES[h]), "maps": (lambda r: int(r["map"]), lambda h: MAPS[h]), "levels": (lambda r: int(r["level_"]), lambda h: LEVELS[h]),
             "smith": (lambda r: int(r["perks"]), lambda h: ["yok", "yarısı", "tamamı", "yeni oyuncu"][h]), "kings": (lambda r: int(r["map"]), lambda h: MAPS[h]), "party": (lambda r: int(r["players"]), lambda h: "%d kişi" % h)}
     if what == "show":

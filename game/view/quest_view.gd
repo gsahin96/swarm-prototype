@@ -217,9 +217,17 @@ func _cage(sim: RunSim, dt: float) -> void:
 	cage.visible_instance_count = BONES if cage_up > 0.0 else 0
 	if cage_up <= 0.0 or sim.cage_at == Vector2.INF:
 		return
+	var own := sim.map != Maps.COURT              # every king closes it with what his land is made of
+	var made := CharacterRig.model("cage_%s" % Arena.NAMES[sim.map] if own else "rib")
+	if cage.mesh != made:
+		cage.mesh = made
 	for i in BONES:
 		var way := Vector2.from_angle(i * TAU / BONES)
 		var at := sim.cage_at + way * (Boss.CAGE + 0.9)
+		if own:
+			var turned := Basis(Vector3.UP, atan2(-way.x, -way.y) + 0.5 * sin(i * 3.7)) * Basis(Vector3.RIGHT, 0.12 + 0.1 * sin(i * 2.4))
+			cage.set_instance_transform(i, Transform3D(turned.scaled(Vector3.ONE * (0.95 + 0.25 * sin(i * 5.1))), Vector3(at.x, lerpf(-3.8, 0.0, cage_up), at.y)))
+			continue
 		var lean := Basis(Vector3(way.y, 0, -way.x).normalized(), -0.35 - 0.2 * sin(i * 2.4))
 		cage.set_instance_transform(i, Transform3D(lean.scaled(Vector3.ONE * (0.8 + 0.3 * sin(i * 5.1))), Vector3(at.x, lerpf(-3.5, 1.6, cage_up), at.y)))
 

@@ -64,7 +64,7 @@ func _initialize() -> void:
 	check(main.hero == Hero.ARCHER and room.page == RoomScreen.Page.LOBBY, "key 2 takes the archer")
 	check(await click(main, &"deeds") and room.page == RoomScreen.Page.DEEDS, "the objectives open over the lobby")
 	var rows := DeedsPage.list(0, false).size()
-	check(rows == Progress.DEEDS.size() and DeedsPage.list(2, false).size() == 7, "all of them, or only those that open heroes")
+	check(rows == Progress.DEEDS.size() and DeedsPage.list(2, false).size() == Hero.COUNT - Progress.FREE.size(), "all of them, or only those that open heroes")
 	await tap(KEY_ESCAPE)
 	check(room.page == RoomScreen.Page.LOBBY and main.in_lobby, "Esc closes them")
 	await tap(KEY_1)
