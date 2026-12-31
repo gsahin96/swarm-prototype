@@ -99,8 +99,11 @@ func _draw() -> void:
 
 ## The map's name, everybody's portrait card, and a piece of advice.
 func _start(a: float, t: float, mid: Vector2) -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.04, 0.93 * a))
 	var info := Maps.LIST[sim.map]
+	var back := Look.art("map%d" % sim.map)
+	var k := maxf(size.x / back.get_width(), size.y / back.get_height()) * (1.12 - 0.03 * t)
+	draw_texture_rect(back, Rect2(mid - back.get_size() * k * 0.5, back.get_size() * k), false, Color(0.5, 0.52, 0.6, a))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.015, 0.03, 0.45 * a))
 	draw_texture_rect(Look.icon("map%d" % sim.map), Rect2(mid.x - 45, 96, 90, 90), false, Color(info["glow"], a))
 	Look.words(self, Vector2(mid.x, 262), info["name"], 64, Color(Look.GOLD, a), HORIZONTAL_ALIGNMENT_CENTER, Look.title(), 10)
 	Look.words(self, Vector2(mid.x, 306), "%s   ·   10:00'da %s" % [Difficulty.NAMES[sim.level], info["boss"]], 26, Color(Look.TEXT, a), HORIZONTAL_ALIGNMENT_CENTER, Look.plain())
@@ -110,14 +113,15 @@ func _start(a: float, t: float, mid: Vector2) -> void:
 		var who := HeroInfo.LIST[sim.players[i].hero]
 		var tone: Color = who["tone"]
 		var r := Rect2(mid.x + (i - (n - 1) * 0.5) * 270.0 - 122, 370 + 40.0 * (1.0 - born), 244, 380)
-		draw_polygon(Look.cut(r, 22.0), PackedColorArray([Color(tone.darkened(0.55), a * born), Color(tone.darkened(0.55), a * born), Color(tone.darkened(0.6), a * born), Color(0.03, 0.03, 0.05, a * born), Color(0.03, 0.03, 0.05, a * born), Color(0.03, 0.03, 0.05, a * born), Color(0.03, 0.03, 0.05, a * born), Color(tone.darkened(0.6), a * born)]))
-		var edge := Look.cut(r, 22.0)
-		edge.append(edge[0])
-		draw_polyline(edge, Color(tone, a * born), 3.0, true)
-		draw_texture_rect(Look.icon("hero%d" % sim.players[i].hero), Rect2(r.position + Vector2(32, 40), Vector2(180, 180)), false, Color(tone, a * born))
-		Look.words(self, r.position + Vector2(122, 272), names[i] if i < names.size() else "", 28, Color(Look.TEXT, a * born))
-		Look.words(self, r.position + Vector2(122, 310), who["name"], 24, Color(tone, a * born), HORIZONTAL_ALIGNMENT_CENTER, Look.title())
-		draw_texture_rect(Look.icon(Arsenal.HERO_WEAPON[sim.players[i].hero]), Rect2(r.position + Vector2(100, 324), Vector2(44, 44)), false, Color(Look.TEXT, a * born))
+		var night := Color(0.015, 0.02, 0.035, a * born)
+		draw_rect(r, night)
+		Look.face(self, sim.players[i].hero, Rect2(r.position, Vector2(r.size.x, 300)), Color(1, 1, 1, a * born), 1.25)
+		draw_polygon(PackedVector2Array([r.position + Vector2(0, 170), r.position + Vector2(r.size.x, 170), r.position + Vector2(r.size.x, 300), r.position + Vector2(0, 300)]), PackedColorArray([Color(night, 0.0), Color(night, 0.0), night, night]))
+		draw_rect(r, Color(Look.EDGE.lerp(tone, 0.4), a * born), false, 2.5)
+		draw_line(r.position + Vector2(40, 284), r.position + Vector2(r.size.x - 40, 284), Color(Look.EDGE, a * born), 1.5)
+		Look.words(self, r.position + Vector2(122, 262), names[i] if i < names.size() else "", 28, Color(Look.TEXT, a * born))
+		Look.words(self, r.position + Vector2(122, 316), who["name"], 24, Color(tone, a * born), HORIZONTAL_ALIGNMENT_CENTER, Look.title())
+		draw_texture_rect(Look.icon(Arsenal.HERO_WEAPON[sim.players[i].hero]), Rect2(r.position + Vector2(100, 328), Vector2(44, 44)), false, Color(tone, a * born))
 	Look.words(self, Vector2(mid.x, size.y - 110), tip, 25, Color(Look.DIM, a), HORIZONTAL_ALIGNMENT_CENTER, Look.plain())
 
 
@@ -141,7 +145,11 @@ func _unlock(t: float, mid: Vector2) -> void:
 	var r := Rect2(mid - Vector2(95, 135) * grow, Vector2(190, 190) * grow)
 	draw_rect(r, Color(0.05, 0.05, 0.08))
 	draw_rect(r, tone, false, 3.0)
-	draw_texture_rect(icon, r.grow(-18), false, tone.lightened(0.25))
+	if str(id).begins_with("hero"):
+		Look.face(self, int(str(id).trim_prefix("hero")), r, Color.WHITE, 2.1)
+		draw_rect(r, tone, false, 3.0)
+	else:
+		draw_texture_rect(icon, r.grow(-18), false, tone.lightened(0.25))
 	var what: String = prize["full"]
 	Look.words(self, Vector2(mid.x, mid.y + 118), what, 36, tone, HORIZONTAL_ALIGNMENT_CENTER, Look.title())
 	if what != "":

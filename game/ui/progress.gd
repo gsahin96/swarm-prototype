@@ -62,11 +62,17 @@ static var keep := true             ## bots leave no trace
 static var all_open := false         ## started with "open": every hero can be tried, nothing is saved differently
 
 
+## The save lies in the user's own folder, not next to the game, so every new version finds it again. Things are saved by
+## name, never by place in a list, so a version may add upgrades or objectives anywhere. If the file is broken the copy
+## from the run before is read.
 static func load_all() -> void:
 	var f := ConfigFile.new()
-	f.load(path)
+	if f.load(path) != OK or not f.has_section("run"):
+		var spare := ConfigFile.new()
+		if spare.load(path + ".bak") == OK:
+			f = spare
 	gold = maxi(int(f.get_value("run", "gold", 0)), 0)
-	perks = Perks.clean(f.get_value("run", "perks", []))
+	perks = ranks_from(f.get_value("run", "ranks", f.get_value("run", "perks", [])))
 	opened = clampi(int(f.get_value("run", "opened", 0)), 0, Difficulty.NAMES.size() - 1)
 	level = clampi(int(f.get_value("run", "level", 0)), 0, opened)
 	maps = Maps.clean(int(f.get_value("run", "maps", 0)))
@@ -80,16 +86,34 @@ static func load_all() -> void:
 	music = clampf(float(f.get_value("sound", "music", 0.5)), 0.0, 1.0)
 
 
+## Ranks by name. Up to 0.10.1 there was only a plain list in the order of that time; it is still written for those versions.
+static func ranks_from(saved: Variant) -> Array[int]:
+	if saved is Array:
+		return Perks.clean(saved)
+	var out: Array[int] = []
+	for perk in Perks.LIST:
+		out.append(int((saved as Dictionary).get(str(perk["id"]), 0)) if saved is Dictionary else 0)
+	return Perks.clean(out)
+
+
 static func save_all() -> void:
 	if not keep:
 		return
 	var f := ConfigFile.new()
-	for key: String in ["gold", "perks", "opened", "level", "maps", "map", "deeds", "best", "winners", "total_kills", "best_time"]:
-		f.set_value("run", key, {"gold": gold, "perks": perks, "opened": opened, "level": level, "maps": maps, "map": map, "deeds": deeds,
+	var ranks := {}
+	for i in Perks.LIST.size():
+		ranks[str(Perks.LIST[i]["id"])] = perks[i]
+	for key: String in ["gold", "perks", "opened", "level", "maps", "map", "deeds", "best", "winners", "total_kills", "best_time", "ranks"]:
+		f.set_value("run", key, {"gold": gold, "perks": perks, "ranks": ranks, "opened": opened, "level": level, "maps": maps, "map": map, "deeds": deeds,
 				"best": best, "winners": winners, "total_kills": total_kills, "best_time": best_time}[key])
 	f.set_value("sound", "volume", volume)
 	f.set_value("sound", "music", music)
-	f.save(path)
+	# Written aside first: a crash or a power cut in between must not cost anybody their progress.
+	if f.save(path + ".new") != OK:
+		return
+	if FileAccess.file_exists(path):
+		DirAccess.rename_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(path + ".bak"))
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(path + ".new"), ProjectSettings.globalize_path(path))
 
 
 ## Everything objectives have opened so far.

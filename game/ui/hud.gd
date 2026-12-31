@@ -350,7 +350,9 @@ func _hero_panel(foot: Vector2, p: PlayerState) -> void:
 	var on := Hero.of(p.hero).passive_on(p)
 	draw_circle(face, 62, Color(0.03, 0.03, 0.05))
 	draw_circle(face, 54, tone.darkened(0.72))
-	draw_texture_rect(Look.icon("hero%d" % p.hero), Rect2(face - Vector2(42, 42), Vector2(84, 84)), false, tone if p.alive else DIM)
+	Look.round_face(self, p.hero, face, 54, Color.WHITE if p.alive else Color(0.26, 0.26, 0.32))
+	if not p.alive and sim.players.size() > 1:
+		_text(face + Vector2(0, 17), str(ceili(p.returns_in)), 48, Color(1.0, 0.5, 0.45))
 	draw_arc(face, 58, 0, TAU, 48, Look.EDGE, 7.0, true)
 	var share := clampf(Hero.of(p.hero).passive_share(p), 0.0, 1.0)
 	if share > 0.0:
@@ -462,9 +464,9 @@ func _map(r: Rect2) -> void:
 ## Big short messages in the upper half of the screen.
 func announce(news: Array[StringName]) -> void:
 	for n in news:
-		talk(n)
 		if n == &"friend_down" and not sim.players[slot].alive:
 			continue                     # the team display already says so, bigger
+		talk(n)
 		if n == &"boon":
 			_tell(Boons.LIST[sim.players[slot].boon]["name"], Boons.LIST[sim.players[slot].boon]["text"])
 		elif n == &"quest_new" and sim.quest:
@@ -492,7 +494,7 @@ func _banner(w: float) -> void:
 	var grow := 1.0 + 0.25 * clampf((toast_left - TOAST_SECONDS + 0.18) / 0.18, 0.0, 1.0)
 	var px := int(36 * grow)
 	var wide := maxf(Look.title().get_string_size(Look.caps(toast[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, Look.plain().get_string_size(toast[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x) + 180
-	var y := 262.0
+	var y := 262.0 if sim.players[slot].alive else 640.0      # up there stands how long I am down
 	var tall := 104.0 if toast[1] != "" else 72.0
 	var shade := PackedColorArray([Color(0, 0, 0, 0), Color(0.03, 0.02, 0.05, 0.85 * a), Color(0.03, 0.02, 0.05, 0.85 * a), Color(0, 0, 0, 0)])
 	var l := w * 0.5 - wide * 0.5

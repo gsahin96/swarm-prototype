@@ -26,6 +26,10 @@ Ground pictures (game/assets/ground, originals in art/gemini)
   tools/make_grounds.py. AI generated: a store page such as Steam's must say so.
   art/gemini/concept_court.jpeg is a concept picture from the same source and is not in the game.
 
+Paintings (game/assets/art, originals in art/gemini: hero_*.png, map_*.png, world.png)
+  Nine heroes, four places and the map of the land, generated for this game with Google Gemini (Nano Banana 3)
+  on 31 December 2026 from our own descriptions. AI generated: a store page such as Steam's must say so.
+
 Motion (game/assets/motion.res)
   Baked from Mixamo animations (Adobe). The raw files are not included.
 

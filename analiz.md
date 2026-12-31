@@ -26,6 +26,14 @@
 | Tur sonunda açılan ödüllerin tek tek gösterilmesi, hedef çubukları | Var | 0.8.0 |
 | Zafer/yenilgi perdesi, düşünce gri ekran | Var | 0.8.0 |
 | Seçim yaparken kim hazır | Var | 0.8.0 |
+| Tek lobi: ortada kahramanın büyük resmi, solda isim ve harita, sağda Hedefler, Demirci ve parti, altta tek büyük düğme | Var, 1-5 kişi | 0.11.0 |
+| Demirci lobinin üstünde açılır: 4 sütun, kademe çubukları, sağda "şimdi › sonra" | Var | 0.11.0 |
+| Hedefler solda çekmece, sekmeler, "biteni gizle" | Var | 0.11.0 |
+| Kahraman seçme: 3x3 portre, kilitlilerde baklava kilit | Var, yanında yetenek açıklamaları | 0.11.0 |
+| Harita seçme: ülke haritasında parlayan bölgeler, zorluk simgeleri, konuşan karakter, altta küçük resimler | Var | 0.11.0 |
+| Arkadaş listesi, "açık parti" anahtarı, odaya tek tıkla girme, çağırma | Var, sunucusuz (`net/beacon.gd`) | 0.11.0 |
+| Tur sonu tablosu: seviye, silahlar, pasifler, hasar, öldürme, altın ve dakikada ne kadar; "tekrar oyna" partiyle lobiye döner | Var, ayrıca her yeteneğin hasar dökümü | 0.11.0 |
+| Sağ kenarda arkadaş portreleri, R ışığı, ölünce portrede geri sayım | Var | 0.11.0 |
 | Silahın üstüne gelince açıklama ve ölçeklendiği değerler | Duraklatınca | 0.8.0 |
 | Müzik ve sesler | Kendi ürettiğimiz sesler | 0.8.0 |
 | 9 karakter: 2'si açık başlar, 7'si silah kademesi, harita ve Zor hedefleriyle açılır | 9 sınıf, aynı merdiven | 0.9.0 |

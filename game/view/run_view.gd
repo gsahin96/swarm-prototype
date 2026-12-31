@@ -121,11 +121,6 @@ func _missile(kind: int, mesh: Mesh, looks: Dictionary) -> void:
 	missiles.append(mm)
 
 
-func show_heroes(on: bool) -> void:
-	for h in heroes:
-		h.visible = on
-
-
 func upload_horde() -> void:
 	for t in Horde.TYPES:
 		if sim.horde.count[t] > 0:

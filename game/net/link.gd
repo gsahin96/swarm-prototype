@@ -18,7 +18,8 @@ var hosting := false
 var outside := ""                   ## our address on the internet
 var door := Door.ASKING
 var port := PORT
-var _threads: Array[Thread] = []
+var _thread: Thread
+var _jobs: Array[Callable] = []
 var _mapped := false
 var _reached := false
 # Artificial trouble for tests: seconds, seconds, share.
@@ -76,16 +77,19 @@ func close() -> void:
 
 ## Talking to a router takes seconds, so it happens aside; one conversation at a time.
 func _run(job: Callable) -> void:
-	_finish_threads()
-	var t := Thread.new()
-	t.start(job)
-	_threads.append(t)
+	_jobs.append(job)
+	_next_job()
 
 
-func _finish_threads() -> void:
-	for t in _threads:
-		t.wait_to_finish()
-	_threads.clear()
+func _next_job() -> void:
+	if _thread:
+		if _thread.is_alive():
+			return
+		_thread.wait_to_finish()
+		_thread = null
+	if not _jobs.is_empty():
+		_thread = Thread.new()
+		_thread.start(_jobs.pop_front())
 
 
 ## Gets the last words out before closing.
@@ -99,7 +103,11 @@ func flush() -> void:
 
 func _exit_tree() -> void:
 	close()
-	_finish_threads()
+	while _thread or not _jobs.is_empty():       # the door must be shut before we are gone
+		if _thread:
+			_thread.wait_to_finish()
+			_thread = null
+		_next_job()
 
 
 func kick(id: int) -> void:
@@ -128,6 +136,7 @@ func _post(id: int, bytes: PackedByteArray, reliable: bool) -> void:
 
 ## Call every tick.
 func poll() -> void:
+	_next_job()
 	if peer == null:
 		return
 	if not _late.is_empty():

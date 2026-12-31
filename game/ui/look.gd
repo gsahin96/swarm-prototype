@@ -59,8 +59,48 @@ static func icon(called: String) -> Texture2D:
 	return _icons[called]
 
 
+## Things without a card of their own that still turn up in the damage table.
+const BORROWED := {&"powder": "keg", &"dragonfire": "breath"}
+
+static var _art := {}
+## Where the face is in each hero's painting, 0 to 1, and how wide a portrait around it is.
+const FACES: Array[Vector2] = [Vector2(0.512, 0.33), Vector2(0.508, 0.31), Vector2(0.493, 0.32), Vector2(0.498, 0.33), Vector2(0.5, 0.3), Vector2(0.5, 0.31), Vector2(0.508, 0.3), Vector2(0.504, 0.31), Vector2(0.508, 0.32)]
+
+
+## A painting: "hero0" to "hero8", "map0" to "map3", "world".
+static func art(called: String) -> Texture2D:
+	if not _art.has(called):
+		_art[called] = load("res://assets/art/%s.webp" % called)
+	return _art[called]
+
+
+## A hero's face in a circle or a square.
+static func face(c: CanvasItem, hero: int, r: Rect2, tint := Color.WHITE, closer := 2.6) -> void:
+	var t := art("hero%d" % hero)
+	var s := t.get_size()
+	var tall := s.y / closer
+	var part := Vector2(tall * r.size.x / r.size.y, tall)
+	c.draw_texture_rect_region(t, r, Rect2((FACES[hero] * s - part * 0.5).clamp(Vector2.ZERO, s - part), part), tint)
+
+
+static func round_face(c: CanvasItem, hero: int, mid: Vector2, radius: float, tint := Color.WHITE, closer := 2.9) -> void:
+	var t := art("hero%d" % hero)
+	var s := t.get_size()
+	var tall := s.y / closer
+	var at := (FACES[hero] * s).clamp(Vector2(tall, tall) * 0.5, s - Vector2(tall, tall) * 0.5)
+	var points := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	for n in 40:
+		var way := Vector2.from_angle(n * TAU / 40.0)
+		points.append(mid + way * radius)
+		uvs.append((at + way * tall * 0.5) / s)
+	c.draw_colored_polygon(points, tint, uvs, t)
+
+
 ## The picture of a weapon, ability or passive as it is at `rank`.
 static func picture(id: StringName, rank := 1) -> Texture2D:
+	if BORROWED.has(id):
+		return icon(BORROWED[id])
 	return icon(str(id) + "_evo" if rank >= Arsenal.EVOLVED and Arsenal.LIST[id].has("evo") else str(id))
 
 
@@ -73,6 +113,10 @@ static func caps(what: String) -> String:
 	return what.replace("i", "İ").to_upper()
 
 
+## Tests set this to a list to learn where every line of text went.
+static var written: Variant = null
+
+
 static func words(c: CanvasItem, at: Vector2, what: String, px: int, tint: Color, align := HORIZONTAL_ALIGNMENT_CENTER, font: Font = null, outline := 5) -> float:
 	if font == null:
 		font = bold()
@@ -83,6 +127,8 @@ static func words(c: CanvasItem, at: Vector2, what: String, px: int, tint: Color
 		at.x -= wide * 0.5
 	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
 		at.x -= wide
+	if written != null:
+		written.append([Rect2(at.x, at.y - px * 0.72, wide, px * 0.74), what, c])
 	if outline > 0:
 		c.draw_string_outline(font, at, what, HORIZONTAL_ALIGNMENT_LEFT, -1, px, outline, Color(0, 0, 0, 0.75 * tint.a))
 	c.draw_string(font, at, what, HORIZONTAL_ALIGNMENT_LEFT, -1, px, tint)

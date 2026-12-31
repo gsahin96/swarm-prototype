@@ -16,12 +16,15 @@ var send: Callable
 var my_name := ""
 var my_hero := 0
 var my_perks: Array[int] = []
-var ready := false
+var state := Wire.Seat.CHOOSING
 var slot := 0
 var list: Array = []                ## roster in the lobby
+var map := 0                        ## where the host wants to go next
+var level := 0
 var names: Array = []
 var sim: RunSim
 var running := false
+var sent_away := false              ## the host has said why; no use in trying again
 var frame := 0
 var inbox := {}                     ## frame number -> line
 var reserve := float(CALM)          ## how many frames we like to have waiting
@@ -44,10 +47,22 @@ func hello(secret: int) -> void:
 	send.call(HOST, b, true)
 
 
-func set_hero(hero: int, is_ready: bool) -> void:
+func set_hero(hero: int, what: int) -> void:
 	my_hero = hero
-	ready = is_ready
-	send.call(HOST, PackedByteArray([Wire.HERO, hero, 1 if is_ready else 0]), true)
+	state = what
+	send.call(HOST, PackedByteArray([Wire.HERO, hero, what]), true)
+
+
+## After shopping: the next run is played with these.
+func set_perks(perks: Array[int]) -> void:
+	my_perks = perks
+	var b := PackedByteArray([Wire.PERKS])
+	b.append_array(PackedByteArray(Perks.clean(perks)))
+	send.call(HOST, b, true)
+
+
+func over() -> bool:
+	return sim != null and (sim.phase == RunSim.Phase.LOST or sim.phase == RunSim.Phase.WON)
 
 
 func receive(_peer: int, b: PackedByteArray) -> void:
@@ -55,18 +70,23 @@ func receive(_peer: int, b: PackedByteArray) -> void:
 		return
 	match b[0]:
 		Wire.REFUSED:
+			sent_away = true
 			refused.emit(str(Wire.unpack(b)))
 		Wire.ROSTER:
 			var r: Dictionary = Wire.unpack(b)
 			slot = r["you"]
 			list = r["list"]
+			map = r["map"]
+			level = r["level"]
 			my_name = list[slot]["name"]
+			state = list[slot]["state"]
+			running = false              # the room only talks like this between runs
 			roster_changed.emit()
 		Wire.START:
 			_start(Wire.unpack(b))
 		Wire.LOBBY:
 			running = false
-			ready = false
+			state = Wire.Seat.CHOOSING
 			lobby.emit()
 		Wire.FRAMES:
 			if running:
@@ -114,6 +134,8 @@ func _frames(b: PackedByteArray) -> void:
 ## Call once per 1/60 s. Plays 0, 1 or more ticks and calls `played` after each.
 func step(mine: PlayerCommand, played: Callable) -> void:
 	_send_input(mine)
+	if over():
+		return
 	var waiting := 0
 	while waiting < 90 and inbox.has(frame + waiting):
 		waiting += 1

@@ -28,24 +28,49 @@ func ticks(n: int) -> void:
 		await physics_frame
 
 
+## Clicks a painted button by its name, once the page has been painted.
+func click(main: Node, id: StringName) -> bool:
+	for k in 3:
+		await process_frame
+	var done: bool = main.room.press(id)
+	for k in 3:
+		await process_frame
+	return done
+
+
+## From wherever we are to a fresh run with this hero, by keys.
+func play_as(main: Node, code: Key) -> void:
+	main._to_lobby()
+	await create_timer(0.3).timeout
+	await tap(code)
+	await tap(KEY_ENTER)
+
+
 func _initialize() -> void:
 	Progress.path = "user://test_progress_input.cfg"      # the rule tests run at the same time
 	var main: Node3D = (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	await ticks(20)
 	Progress.all_open = true            # after the game has started; the locks have their own check below
-	check(main.room.page == RoomScreen.Page.MENU and main.sim.time == 0.0, "the game opens with the main menu and waits")
-	await create_timer(0.4).timeout
-	await tap(KEY_3)
-	check(main.room.page == RoomScreen.Page.JOIN, "key 3 asks for a room code")
+	var room: RoomScreen = main.room
+	check(room.page == RoomScreen.Page.LOBBY and main.in_lobby and main.sim.time == 0.0, "the game opens in the lobby and waits")
+	check(room.seats.size() == 1 and room.hosting and not room.party and not room.open, "alone, with the room closed")
 	main._join("not a code")
 	await ticks(3)
-	check(main.room.page == RoomScreen.Page.MENU, "a wrong code leads back to the menu")
+	check(room.page == RoomScreen.Page.LOBBY and "geçerli" in room.notice, "a wrong code only gets a word")
+	check(await click(main, &"hero") and room.page == RoomScreen.Page.HEROES, "a click on my name opens the heroes")
+	await create_timer(0.3).timeout
+	await tap(KEY_2)
+	check(main.hero == Hero.ARCHER and room.page == RoomScreen.Page.LOBBY, "key 2 takes the archer")
+	check(await click(main, &"deeds") and room.page == RoomScreen.Page.DEEDS, "the objectives open over the lobby")
+	var rows := DeedsPage.list(0, false).size()
+	check(rows == Progress.DEEDS.size() and DeedsPage.list(2, false).size() == 7, "all of them, or only those that open heroes")
+	await tap(KEY_ESCAPE)
+	check(room.page == RoomScreen.Page.LOBBY and main.in_lobby, "Esc closes them")
 	await tap(KEY_1)
-	check(main.choosing_hero and main.overlay.visible and not main.room.visible, "key 1 leads to the class screen")
-	await create_timer(0.4).timeout
-	await tap(KEY_1)
-	check(not main.choosing_hero and main.sim.players[0].hero == Hero.MAGE, "key 1 starts a run with the mage")
+	check(main.hero == Hero.MAGE, "key 1 takes the mage again")
+	await tap(KEY_ENTER)
+	check(not main.in_lobby and not room.visible and main.sim.players[0].hero == Hero.MAGE, "Enter starts a run with him")
 	var p: PlayerState = main.sim.players[0]
 	var at := p.pos
 	key(KEY_W, true)
@@ -99,25 +124,29 @@ func _initialize() -> void:
 	var spot: Vector2 = p.pos + Vector2(4, -3)
 	var seen: Vector2 = main.view.point_at(main.view.camera.unproject_position(Vector3(spot.x, 0.5, spot.y)))
 	check(seen.distance_to(spot) < 0.05, "the cursor maps to the right place in the arena")
+	for one: StringName in [&"missiles", &"meteor", &"ice"]:
+		main.sim.horde.tally[Arsenal.index(one)] += 400.0
 	main.sim.hurt_player(0, 1e6)
 	await ticks(5)
-	check(main.ended and main.overlay.visible, "dying shows the end screen")
+	check(main.ended, "dying ends the run")
+	await create_timer(2.2).timeout
+	check(room.page == RoomScreen.Page.REPORT and room.visible, "and shows the results")
+	var dealt := Report.sources(main.sim, 0)
+	var sum := 0.0
+	for one in dealt:
+		sum += one[0]
+	check(dealt.size() >= 3 and is_equal_approx(sum, Report.total(main.sim, 0)), "with the damage of every weapon and ability, which adds up (%d)" % dealt.size())
+	check(await click(main, &"goals") and not room.report["damage"] and await click(main, &"damage") and room.report["damage"], "the objectives are one click away")
 	await tap(KEY_R)
-	check(not main.ended and main.sim.time < 1.0 and main.sim.players[0].alive, "R starts a new run")
-	var change: Button = null
+	check(not main.ended and main.sim.time < 1.0 and main.sim.players[0].alive and not room.visible, "R starts a new run at once")
 	main.sim.hurt_player(0, 1e6)
-	await ticks(5)
-	for b: Button in main.overlay.find_children("*", "Button", true, false):
-		if b.text == "Kahraman değiştir":
-			change = b
-	check(change != null, "the end screen offers another class")
-	change.pressed.emit()
-	await create_timer(0.4).timeout
+	await create_timer(2.4).timeout
+	check(await click(main, &"main") and room.page == RoomScreen.Page.LOBBY and main.in_lobby, "or it goes back to the lobby")
 	await tap(KEY_R)
-	check(main.choosing_hero, "R does not skip the class screen")
-	await tap(KEY_2)
+	check(main.in_lobby, "where R does nothing")
+	await play_as(main, KEY_2)
 	p = main.sim.players[0]
-	check(p.hero == Hero.ARCHER and not main.overlay.visible, "key 2 starts a run with the archer")
+	check(p.hero == Hero.ARCHER and not main.overlay.visible, "to play on with the archer")
 	at = p.pos
 	await tap(KEY_E)
 	await ticks(15)
@@ -125,9 +154,7 @@ func _initialize() -> void:
 	p.level = PlayerState.ULT_LEVEL
 	await tap(KEY_R)
 	check(main.sim.rains.size() == 1, "R starts the rain of arrows")
-	main._choose_hero()
-	await create_timer(0.4).timeout
-	await tap(KEY_3)
+	await play_as(main, KEY_3)
 	p = main.sim.players[0]
 	check(p.hero == Hero.WARRIOR and not main.overlay.visible, "key 3 starts a run with the warrior")
 	at = p.pos
@@ -139,26 +166,20 @@ func _initialize() -> void:
 	await tap(KEY_R)
 	check(p.guard_left > 4.0, "R is the challenge")
 	main.sim.victory_at = 0.0
-	await ticks(5)
-	var words := ""
-	for l: Label in main.overlay.find_children("*", "Label", true, false):
-		words += l.text
-	check(main.ended and "Zafer" in words, "beating the boss shows the victory screen")
+	await create_timer(2.4).timeout
+	check(main.ended and main.sim.phase == RunSim.Phase.WON and room.page == RoomScreen.Page.REPORT, "beating the boss shows the results too")
 	Progress.all_open = false
 	Progress.deeds = []
-	main._choose_hero()
-	await create_timer(0.4).timeout
-	await tap(KEY_7)
-	check(main.choosing_hero, "a locked hero cannot be chosen")
+	main.hero = Hero.MAGE
+	await play_as(main, KEY_7)
+	check(main.sim.players[0].hero == Hero.MAGE, "a locked hero cannot be chosen")
 	Progress.deeds = ["win2"]
-	await tap(KEY_7)
-	check(not main.choosing_hero and main.sim.players[0].hero == Hero.NECROMANCER, "once opened he can")
+	await play_as(main, KEY_7)
+	check(main.sim.players[0].hero == Hero.NECROMANCER, "once opened he can")
 	Progress.all_open = true
 	for more: Array in [[KEY_4, Hero.PRIEST, "priest"], [KEY_5, Hero.ROGUE, "rogue"], [KEY_6, Hero.BARBARIAN, "barbarian"], [KEY_8, Hero.SHAMAN, "shaman"], [KEY_9, Hero.DRUID, "druid"]]:
-		main._choose_hero()
-		await create_timer(0.4).timeout
-		await tap(more[0])
-		check(main.sim.players[0].hero == more[1] and not main.overlay.visible, "a number key starts a run with the %s" % more[2])
+		await play_as(main, more[0])
+		check(main.sim.players[0].hero == more[1] and not main.overlay.visible, "a run with the %s" % more[2])
 		await tap(KEY_E)
 		check(main.sim.players[0].skill_wait > 0.0, "and E works")
 	key(KEY_TAB, true)
@@ -185,27 +206,48 @@ func _initialize() -> void:
 	check(not main.overlay.visible, "and then one is taken")
 	main.me().gold = 40.0
 	var purse: int = Progress.gold
-	main._to_menu()
-	check(Progress.gold == purse + 40, "leaving a run halfway keeps its gold")
+	main._break_off()
+	check(Progress.gold == purse + 40 and main.in_lobby, "leaving a run halfway keeps its gold")
 	Progress.maps = 1
-	main._choose_hero()
-	var places: Array = main.overlay.find_children("*", "Button", true, false)
-	check(not places[1].disabled and places[2].disabled, "only places reached so far can be chosen")
-	places[1].pressed.emit()
-	await create_timer(0.4).timeout
-	await tap(KEY_1)
-	check(main.sim.map == Maps.DESERT and Progress.map == Maps.DESERT, "a click on the second leads there")
+	main._update_room()
+	check(await click(main, &"map") and room.page == RoomScreen.Page.PLACES, "the map picture opens the land")
+	check(not await click(main, &"map2") and await click(main, &"map1") and Progress.map == Maps.DESERT, "only places reached so far can be chosen")
+	await tap(KEY_ESCAPE)
+	await tap(KEY_ENTER)
+	check(main.sim.map == Maps.DESERT, "and there it goes")
 	check(main.sounds.wanted == &"horde" or main.sim.time < 0.2, "and the music starts")
-	main._to_menu()
-	check(main.sounds.wanted == &"menu", "the menu has its own")
-	await create_timer(0.4).timeout
-	await tap(KEY_4)
-	check(main.room.page == RoomScreen.Page.SMITH, "key 4 leads to the blacksmith")
-	Progress.gold = 1000
-	main.room.show_smith()
-	var before: int = Progress.perks[0]
-	(main.room.find_children("*", "Button", true, false)[0] as Button).pressed.emit()
-	check(Progress.perks[0] == before + 1 and Progress.gold < 1000, "a click buys an upgrade")
+	main._to_lobby()
+	check(main.sounds.wanted == &"menu", "the lobby has its own")
+	await shopping_in_a_room(main)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path + ".bak"))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	print("%d failed" % failed)
 	quit(1 if failed else 0)
+
+
+## The complaint of 0.10.1: whoever wanted to spend gold had to close the room and send a new code.
+func shopping_in_a_room(main: Node) -> void:
+	var room: RoomScreen = main.room
+	main.args["norouter"] = "1"
+	main.beacon.only_here = true
+	check(await click(main, &"open") and main.mode == main.Mode.HOST and room.open and not room.codes.is_empty(), "one switch opens the room to friends")
+	var secret: int = main.host.secret
+	Progress.gold = 1000
+	Progress.perks = Perks.clean([])
+	check(await click(main, &"smith") and room.page == RoomScreen.Page.SMITH, "the blacksmith opens over it")
+	check(await click(main, &"perk0") and Progress.perks[0] == 1 and Progress.gold < 1000, "a click buys an upgrade")
+	check(main.host != null and main.host.secret == secret and main.host.slots[0]["perks"][0] == 1, "the room is the same, code and all, and knows about it")
+	await tap(KEY_ESCAPE)
+	await tap(KEY_ENTER)
+	check(not main.in_lobby and is_equal_approx(main.sim.players[0].might, 1.03), "and the next run has it (%.2f)" % main.sim.players[0].might)
+	await tap(KEY_ESCAPE)
+	var t: float = main.sim.time
+	await ticks(20)
+	check(main.sim.time == t, "alone in an open room Esc still stops the game")
+	await tap(KEY_ESCAPE)
+	main.sim.hurt_player(0, 1e6)
+	await create_timer(2.4).timeout
+	check(main.ended and room.page == RoomScreen.Page.REPORT and not main.host.running, "the run ends, the room stays")
+	main.me().gold = 0.0
+	check(await click(main, &"main") and main.in_lobby and main.host.secret == secret and main.link.hosting, "back in the same lobby")
+	check(await click(main, &"open") and main.mode == main.Mode.SOLO and not main.link.hosting, "the switch closes it again")

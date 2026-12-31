@@ -3,7 +3,9 @@ extends RefCounted
 ## Message kinds and the byte layout of commands. Everything read here may come from a stranger,
 ## so lengths are always checked first.
 
-enum { HELLO, REFUSED, ROSTER, HERO, START, INPUT, FRAMES, CHECK, STATE, LOBBY }
+enum { HELLO, REFUSED, ROSTER, HERO, START, INPUT, FRAMES, CHECK, STATE, LOBBY, PERKS }
+## What somebody in the room is doing between two runs.
+enum Seat { CHOOSING, READY, REPORT, SMITH }
 
 const COMMAND_BYTES := 9
 const AIM_SCALE := 400.0            ## 2.5 mm steps

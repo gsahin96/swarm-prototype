@@ -19,7 +19,10 @@ extends Node3D
 ##                              tab            show what the Tab key shows
 ##                              god            the bot cannot die, to look at late minutes
 ## Rooms:                       host=<n>       open a room, start by itself when n players are in
-##                              join=<code>    or <ip>:<port>:<secret>
+##                              join=<code>    or <ip>:<port>:<secret>, or "find": the room of whose=<name> (Ev) on this computer
+##                              share          the room can be found, but only from this computer
+##                              rounds=<n>     play this many runs in the same room, with some shopping in between
+##                              idle           stands still, to lose soon
 ##                              name=<text>  secret=<n>  norouter
 ##                              lag=<ms> jitter=<ms> loss=<percent>   make the line worse, for tests
 ##                              wise=<0-5>     this bot bought so much experience at the blacksmith
@@ -49,12 +52,15 @@ var auto_aim := false
 var cast_pressed := false
 var ultimate_pressed := false
 var hero := Hero.MAGE
-var choosing_hero := false
+var in_lobby := false
+var seat := 0                       ## my place in `sim`; the place in the room may change between runs
 var user_paused := false            ## the pause menu is open; in a room the game goes on behind it
 var ended := false
 var my_pick := 0                    ## card chosen, sent until the rules have taken it
 var pick_for := -1
-var last_code := ""
+var last_room := {}                 ## ip, port, secret and the name I had there, to come back to
+var beacon := Beacon.new()
+var sharing := false                ## friends may see my room, remembered for the next time
 var reaching := 0.0                 ## seconds spent trying to reach a room
 var tries_left := 0
 var ticked := true                  ## did the rules move in the last 1/60 s
@@ -67,6 +73,7 @@ var frame_ms := PackedFloat32Array()
 var evolved := 0                    ## of mine, to celebrate a new one
 var show_names: Array = []
 var booked := true                  ## this run's gold is already in the purse
+var rounds := 0
 
 
 func _ready() -> void:
@@ -92,7 +99,9 @@ func _ready() -> void:
 	link.left.connect(_on_link_left)
 	link.failed.connect(_on_link_failed)
 	link.message.connect(_on_message)
-	link.door_checked.connect(_show_lobby)
+	link.door_checked.connect(_update_room)
+	add_child(beacon)
+	beacon.invited.connect(_on_called)
 	add_child(layer)
 	hud = Hud.new()
 	layer.add_child(hud)
@@ -111,27 +120,33 @@ func _ready() -> void:
 	layer.add_child(curtain)
 	overlay.picked.connect(_on_picked)
 	overlay.resumed.connect(_set_paused.bind(false))
-	overlay.restarted.connect(_again)
-	overlay.change_hero_asked.connect(_back_to_choice)
-	overlay.left_asked.connect(_to_menu)
-	overlay.quit_asked.connect(_quit)
-	overlay.level_asked.connect(_on_level)
-	room.level_asked.connect(_on_level)
-	overlay.map_asked.connect(_on_map)
-	room.map_asked.connect(_on_map)
+	overlay.restarted.connect(_start)
+	overlay.lobby_asked.connect(_break_off)
+	overlay.left_asked.connect(_leave_party)
 	overlay.reroll_asked.connect(func() -> void: _on_picked(RunSim.REROLL - 1))
-	room.menu_asked.connect(_to_menu)
-	room.quit_asked.connect(_quit)
-	room.solo_asked.connect(_choose_hero)
-	room.host_asked.connect(_open_room)
+	room.beacon = beacon
+	room.start_asked.connect(_start)
+	room.ready_asked.connect(func() -> void: friend.set_hero(hero, Wire.Seat.CHOOSING if friend.state == Wire.Seat.READY else Wire.Seat.READY))
+	room.again_asked.connect(_to_lobby)
+	room.leave_asked.connect(_if_sure.bind(_leave_party))
+	room.quit_asked.connect(_if_sure.bind(_quit))
+	room.hero_asked.connect(_on_hero)
+	room.level_asked.connect(func(n: int) -> void: _on_place(Progress.map, n))
+	room.map_asked.connect(func(n: int) -> void: _on_place(n, Progress.level))
+	room.open_asked.connect(_on_open)
 	room.join_asked.connect(_join)
-	room.left_asked.connect(_to_menu)
-	room.hero_asked.connect(_on_lobby_hero)
-	room.ready_asked.connect(func() -> void: friend.set_hero(hero, not friend.ready))
-	room.start_asked.connect(_start_room)
+	room.room_asked.connect(func(found: Dictionary) -> void: _join_at(found["ip"], found["port"], found["secret"]))
+	room.call_asked.connect(beacon.call_in)
+	room.bought.connect(_send_perks)
+	room.page_changed.connect(_sync_state)
 	room.name_changed.connect(func(t: String) -> void:
 		my_name = Wire.clean_name(t)
-		_save_settings())
+		if mode == Mode.HOST:
+			host.slots[0]["name"] = my_name
+		_save_settings()
+		_update_room())
+	if not Progress.hero_open(hero):
+		hero = Hero.MAGE
 	if "hero" in args:
 		hero = maxi(HeroInfo.KEYS.find(args["hero"]), 0)
 	if "name" in args:
@@ -140,18 +155,23 @@ func _ready() -> void:
 		bot = Bot.new(int(args.get("seed", "1")) + hash(my_name) % 1000, 2.0 if "host" in args or "join" in args else 1.0)
 		AudioServer.set_bus_mute(0, not "sound" in args)
 		auto_aim = true
-	start_run()
-	if "host" in args:
-		_open_room()
-	elif "join" in args:
+		sharing = "share" in args
+		beacon.only_here = true
+	room.name_box.text = my_name
+	sim = RunSim.new(1, [hero])
+	if ("bot" in args or "hero" in args) and not ("host" in args or "join" in args):
+		start_run()
+		return
+	_to_lobby()
+	if "join" in args and args["join"] != "find":
 		_join(args["join"])
-	elif not ("bot" in args or "hero" in args):
-		_to_menu()
+	elif "host" in args or sharing:
+		_open_room()
 
 
 ## Leaving halfway keeps the gold found so far.
 func _bank() -> void:
-	if not booked and bot == null and sim and slot() < sim.players.size():
+	if not booked and bot == null and sim and seat < sim.players.size():
 		Progress.gold += int(me().gold)
 		Progress.save_all()
 	booked = true
@@ -170,7 +190,9 @@ func _notification(what: int) -> void:
 
 
 func _leave_room() -> void:
-	if mode == Mode.HOST and host:
+	var was := mode
+	mode = Mode.SOLO                 # what the closing line still says is no longer our business
+	if was == Mode.HOST and host:
 		link.lag = 0.0
 		link.loss = 0.0
 		host.say_goodbye()
@@ -182,11 +204,21 @@ func _load_settings() -> void:
 	var f := ConfigFile.new()
 	if f.load(SETTINGS) == OK:
 		my_name = Wire.clean_name(str(f.get_value("player", "name", my_name)))
+		hero = clampi(int(f.get_value("player", "hero", 0)), 0, Hero.COUNT - 1)
+		sharing = bool(f.get_value("player", "open", false))
+		for ip: Variant in f.get_value("friends", "known", []):
+			if ip is String and Beacon.near(ip) and beacon.known.size() < 8:
+				beacon.known.append(ip)
 
 
 func _save_settings() -> void:
+	if "bot" in args or Progress.path != "user://progress.cfg":
+		return
 	var f := ConfigFile.new()
 	f.set_value("player", "name", my_name)
+	f.set_value("player", "hero", hero)
+	f.set_value("player", "open", sharing)
+	f.set_value("friends", "known", Array(beacon.known))
 	f.save(SETTINGS)
 
 
@@ -195,7 +227,7 @@ func _bind_keys() -> void:
 	var keys := {"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN], "move_left": [KEY_A, KEY_LEFT],
 			"move_right": [KEY_D, KEY_RIGHT], "cast": [KEY_E], "ultimate": [KEY_R], "toggle_aim": [KEY_C], "pause": [KEY_ESCAPE],
 			"restart": [KEY_R], "pick_1": [KEY_1], "pick_2": [KEY_2], "pick_3": [KEY_3],
-			"pick_4": [KEY_4], "pick_5": [KEY_5], "pick_6": [KEY_6], "pick_7": [KEY_7], "pick_8": [KEY_8], "pick_9": [KEY_9], "details": [KEY_TAB]}
+			"pick_4": [KEY_4], "pick_5": [KEY_5], "pick_6": [KEY_6], "pick_7": [KEY_7], "pick_8": [KEY_8], "pick_9": [KEY_9], "details": [KEY_TAB], "confirm": [KEY_ENTER, KEY_KP_ENTER]}
 	for action: String in keys:
 		if InputMap.has_action(action):
 			continue
@@ -206,18 +238,20 @@ func _bind_keys() -> void:
 			InputMap.action_add_event(action, e)
 
 
-func slot() -> int:
-	return friend.slot if mode == Mode.FRIEND else 0
-
-
 func me() -> PlayerState:
-	return sim.players[slot()]
+	return sim.players[seat]
+
+
+## Nobody else would have to wait for me.
+func _alone() -> bool:
+	return mode == Mode.SOLO or (mode == Mode.HOST and host.slots.size() == 1)
 
 
 ## A run on this computer alone.
 func start_run() -> void:
 	_bank()
 	mode = Mode.SOLO
+	seat = 0
 	var seed_value := int(args["seed"]) if "seed" in args else int(Time.get_unix_time_from_system())
 	sim = RunSim.new(seed_value, [hero], [Progress.loadout()] if bot == null else [], Progress.level, Progress.map)
 	if bot and not ("host" in args or "join" in args):
@@ -242,11 +276,12 @@ func start_run() -> void:
 func _show_run(names: Array) -> void:
 	if view:
 		view.queue_free()
+	seat = friend.slot if mode == Mode.FRIEND else 0
 	view = RunView.new(sim)
-	view.local_slot = slot()
+	view.local_slot = seat
 	add_child(view)
 	hud.sim = sim
-	hud.slot = slot()
+	hud.slot = seat
 	hud.shown_hp = me().hp
 	hud.shown_boss = 1.0
 	hud.toast_left = 0.0
@@ -258,9 +293,9 @@ func _show_run(names: Array) -> void:
 	evolved = 0
 	team.sim = sim
 	team.view = view
-	team.slot = slot()
+	team.slot = seat
 	team.names = names
-	choosing_hero = false
+	in_lobby = false
 	booked = false
 	user_paused = false
 	hud.details = false
@@ -269,6 +304,7 @@ func _show_run(names: Array) -> void:
 	ultimate_pressed = false
 	my_pick = 0
 	pick_for = -1
+	_phase_shown = RunSim.Phase.PLAYING
 	overlay.close()
 	room.close()
 	curtain.close()
@@ -277,39 +313,36 @@ func _show_run(names: Array) -> void:
 		hud.talk(&"start")
 
 
-func _choose_hero() -> void:
-	_bank()
-	room.close()
-	choosing_hero = true
-	_hide_run()
-	overlay.show_heroes(Progress.level, Progress.opened, Progress.map, Progress.maps, hero)
-
-
-func _on_map(map: int) -> void:
-	Progress.map = clampi(map, 0, Progress.maps)
-	_on_level(Progress.level)
-
-
-func _on_level(level: int) -> void:
-	Progress.level = clampi(level, 0, Progress.opened)
-	Progress.save_all()
-	if mode == Mode.HOST:
-		_show_lobby()
-	else:
-		overlay.show_heroes(Progress.level, Progress.opened, Progress.map, Progress.maps, hero)
-
-
 func _hide_run() -> void:
 	hud.hide()
 	team.sim = null
-	view.show_heroes(false)
+	if view:
+		view.hide()
 	sounds.wanted = &"menu"
 	sounds.hushed = false
 
 
-# --- rooms ------------------------------------------------------------------------------------
+# --- the lobby and the room ---------------------------------------------------------------------
+# There is one lobby. Alone it is just mine; opened, friends see it and walk in. Runs start from it and end in it, and
+# nothing in between (results, blacksmith, objectives, another hero) breaks the party up.
 
-func _to_menu(notice := "") -> void:
+## Where everybody goes between runs. Whoever is in the room stays in it.
+func _to_lobby(notice := "") -> void:
+	_bank()
+	in_lobby = true
+	ended = false
+	user_paused = false
+	overlay.close()
+	curtain.close()
+	_hide_run()
+	_update_room()
+	if notice != "":
+		room.tell_all(notice)
+	room.go(RoomScreen.Page.LOBBY)
+
+
+## Alone again: my own friends, if any, are told that the room is closed.
+func _leave_party(notice := "") -> void:
 	_bank()
 	_leave_room()
 	host = null
@@ -317,30 +350,72 @@ func _to_menu(notice := "") -> void:
 	mode = Mode.SOLO
 	reaching = 0.0
 	tries_left = 0
-	overlay.close()
-	choosing_hero = true
-	curtain.close()
-	sim = RunSim.new(1, [hero], [], 0, Progress.map)
-	view.queue_free()
-	view = RunView.new(sim)
-	add_child(view)
-	hud.sim = sim
-	hud.slot = 0
-	_hide_run()
-	room.show_menu(my_name, notice)
+	beacon.hide_room()
+	_to_lobby(notice)
+	if sharing:
+		_open_room()
+
+
+var _sure_until := 0
+
+
+## The host takes the room along, so with friends inside one careless click is not enough.
+func _if_sure(action: Callable) -> void:
+	if mode == Mode.HOST and host.slots.size() > 1 and Time.get_ticks_msec() > _sure_until:
+		_sure_until = Time.get_ticks_msec() + 5000
+		room.tell_all("Sen çıkarsan oda herkese kapanır. Eminsen bir daha bas.")
+		return
+	action.call()
 
 
 func _open_room() -> void:
 	if not link.open_room(not "norouter" in args):
-		_to_menu("Oda kurulamadı: ağ kapısı açılamıyor.")
+		room.tell_all("Oda açılamadı: ağ kapısı meşgul. Oyun iki kez açık olabilir.")
+		sharing = false
 		return
 	mode = Mode.HOST
 	host = HostSession.new(my_name, hero)
 	host.slots[0]["perks"] = _loadout()
+	host.map = Progress.map
+	host.level = Progress.level
 	host.secret = int(args["secret"]) if "secret" in args else randi() & 0xFFFF
 	host.send = link.send
 	host.roster_changed.connect(_on_roster)
-	_show_lobby()
+	_update_room()
+	_show_beacon()
+
+
+## The switch at the right. Closing hides the room from friends who are not in it; those inside may stay.
+func _on_open(on: bool) -> void:
+	sharing = on
+	if on and mode == Mode.SOLO:
+		_open_room()
+	elif not on:
+		beacon.hide_room()
+		if mode == Mode.HOST and host.slots.size() == 1:
+			_leave_room()
+			host = null
+			mode = Mode.SOLO
+	_save_settings()
+	_update_room()
+
+
+## What friends read about my room.
+func _show_beacon() -> void:
+	if mode != Mode.HOST or not sharing:
+		return
+	var here := host.slots.filter(func(s: Dictionary) -> bool: return not s["away"])
+	var away := host.slots.filter(func(s: Dictionary) -> bool: return s["away"])
+	var playing := host.running and not host.over()
+	beacon.show_room({"port": link.port, "secret": host.secret, "players": here.size() if not playing else host.slots.size(), "running": playing, "seconds": host.sim.time if playing else 0.0,
+			"map": host.map, "level": host.level, "names": here.map(func(s: Dictionary) -> String: return s["name"]), "seats": away.map(func(s: Dictionary) -> String: return s["name"])})
+
+
+## A friend asks me into his room.
+func _on_called(found: Dictionary) -> void:
+	if in_lobby and found["same"] and not (mode == Mode.HOST and host.slots.size() > 1) and not (mode == Mode.FRIEND and int(last_room.get("secret", -1)) == int(found["secret"])):
+		room.calling = found
+		sounds.play(&"bell")
 
 
 func _loadout() -> Array[int]:
@@ -350,37 +425,60 @@ func _loadout() -> Array[int]:
 	return mine
 
 
+## The room must know what I bought and unlocked before the next run starts.
+func _send_perks() -> void:
+	if mode == Mode.HOST:
+		host.slots[0]["perks"] = _loadout()
+	elif mode == Mode.FRIEND and not friend.list.is_empty():
+		friend.set_perks(_loadout())
+
+
 func _join(code: String) -> void:
 	var to := Link.read_code(code)
 	var plain := code.strip_edges().split(":")
 	if to.is_empty() and plain.size() == 3 and plain[0].is_valid_ip_address():
 		to = {"ip": plain[0], "port": int(plain[1]), "secret": int(plain[2])}
 	if to.is_empty():
-		_to_menu("Bu kod geçerli değil. 13 harf ve rakamdan oluşmalı.")
+		room.tell_all("Bu kod geçerli değil. 13 harf ve rakamdan oluşmalı.")
 		return
-	last_code = code
+	_join_at(to["ip"], to["port"], to["secret"])
+
+
+func _join_at(ip: String, port: int, secret: int) -> void:
+	if mode == Mode.HOST:
+		_leave_room()
+		host = null
+		beacon.hide_room()
+	var called: String = last_room["name"] if last_room.get("secret", -1) == secret and last_room.get("mine", "") == my_name else my_name
+	last_room = {"ip": ip, "port": port, "secret": secret, "name": called, "mine": my_name}
 	mode = Mode.FRIEND
 	friend = ClientSession.new()
-	friend.my_name = my_name
+	friend.my_name = called
 	friend.my_hero = hero
 	friend.my_perks = _loadout()
 	friend.send = link.send
-	friend.roster_changed.connect(_show_lobby)
+	friend.roster_changed.connect(_on_seated)
 	friend.started.connect(func() -> void:
 		reaching = 0.0
 		tries_left = 0
 		hero = friend.my_hero as int
 		sim = friend.sim
 		_show_run(friend.names))
-	friend.lobby.connect(_show_lobby)
-	friend.refused.connect(func(why: String) -> void: _to_menu.call_deferred(why))
-	friend.repaired.connect(func() -> void: _follow_choice())
+	friend.lobby.connect(func() -> void: _to_lobby("Oda sahibi turu bitirdi"))
+	friend.refused.connect(func(why: String) -> void: _leave_party.call_deferred(why))
+	friend.repaired.connect(func() -> void:
+		_follow_choice()
+		if friend.over():
+			_after_tick())
 	reaching = 0.001
-	if not link.join(to["ip"], to["port"]):
-		_to_menu("Bağlantı kurulamadı.")
+	if not link.join(ip, port):
+		_leave_party("Bağlantı kurulamadı.")
 		return
-	link.set_meta("secret", to["secret"])
-	room.show_wait("Odaya bağlanılıyor" if tries_left == 0 else "Bağlantı koptu, yeniden deneniyor")
+	link.set_meta("secret", secret)
+	if in_lobby:
+		room.show_wait("Odaya bağlanılıyor" if tries_left == 0 else "Bağlantı koptu, yeniden deneniyor")
+	else:
+		hud.say("Bağlantı koptu, yeniden deneniyor")
 
 
 func _on_link_joined(peer: int) -> void:
@@ -395,25 +493,25 @@ func _on_link_left(peer: int) -> void:
 		host.dropped(peer)
 		if host.running and at > 0:
 			hud.say("%s oyundan ayrıldı" % before[at])
-	elif mode == Mode.FRIEND:
-		if friend.running and tries_left == 0:
+	elif mode == Mode.FRIEND and not friend.sent_away:
+		if tries_left == 0 and (friend.running or not friend.list.is_empty()):
 			tries_left = 4
 		_retry_or_give_up()
 
 
 func _on_link_failed() -> void:
-	if mode == Mode.FRIEND:
+	if mode == Mode.FRIEND and not friend.sent_away:
 		_retry_or_give_up()
 
 
-## A run under way is worth a few more attempts: the seat is kept.
+## Whoever was in the room gets a few more attempts: a run under way keeps the seat, and a party is worth it too.
 func _retry_or_give_up() -> void:
 	if tries_left > 1:
 		tries_left -= 1
 		friend.running = false
-		_join.call_deferred(last_code)
+		_join_at.call_deferred(last_room["ip"], last_room["port"], last_room["secret"])
 	else:
-		_to_menu.call_deferred("Odaya ulaşılamıyor. Oda açık mı, kod doğru mu?")
+		_leave_party.call_deferred("Odaya ulaşılamıyor. Oda açık mı, kod doğru mu?")
 
 
 func _on_message(peer: int, bytes: PackedByteArray) -> void:
@@ -423,27 +521,90 @@ func _on_message(peer: int, bytes: PackedByteArray) -> void:
 		friend.receive(peer, bytes)
 
 
+## The host's list of players changed.
 func _on_roster() -> void:
 	if host.running:
 		team.names = host.names()
+		return
+	_update_room()
+	_sync_state()
+	if "host" in args and in_lobby and host.slots.size() >= int(args["host"]) and rounds < int(args.get("rounds", "1")) and (rounds == 0 or host.waiting_for() == 0):
+		rounds += 1
+		_start.call_deferred()
+
+
+## The same for a friend; the first one means that he is in.
+func _on_seated() -> void:
+	reaching = 0.0
+	tries_left = 0
+	last_room["name"] = friend.my_name
+	if Beacon.near(last_room["ip"]) and last_room["ip"] != "127.0.0.1" and not last_room["ip"] in beacon.known:
+		beacon.known.insert(0, last_room["ip"])
+		beacon.known = beacon.known.slice(0, 8)
+		_save_settings()
+	_update_room()
+	if room.page == RoomScreen.Page.WAIT:
+		room.go(RoomScreen.Page.LOBBY)
+	elif not in_lobby and not ended and (friend.sim == null or not friend.over()):
+		_to_lobby()                      # came back to a room whose run is over by now
+	_sync_state()
+
+
+var _seen_names: Array = []
+var _seen_room := -1
+
+
+## Shows the lobby as it is now, whatever page is open on top of it.
+func _update_room() -> void:
+	room.party = mode != Mode.SOLO
+	room.hosting = mode != Mode.FRIEND
+	room.open = mode == Mode.HOST and sharing
+	room.opened = Progress.opened
+	room.maps = Progress.maps
+	room.map = Progress.map
+	room.level = Progress.level
+	room.me = 0
+	room.codes = []
+	room.door = ""
+	if mode == Mode.HOST:
+		room.seats = host.roster()
+		room.codes = _codes()
+		room.door = _door_words()
+	elif mode == Mode.FRIEND and not friend.list.is_empty():
+		room.seats = friend.list
+		room.me = friend.slot
+		room.map = friend.map
+		room.level = friend.level
 	else:
-		_show_lobby()
-		if "host" in args and host.slots.size() >= int(args["host"]):
-			_start_room.call_deferred()
+		room.seats = [{"name": my_name, "hero": hero, "state": Wire.Seat.CHOOSING}]
+	var names := room.seats.map(func(w: Dictionary) -> String: return w["name"])
+	var here := host.secret if mode == Mode.HOST else int(last_room.get("secret", -1)) if mode == Mode.FRIEND else -1
+	if here >= 0 and here == _seen_room and (names.size() > 1 or _seen_names.size() > 1):
+		for n: String in names:
+			if not n in _seen_names:
+				room.say_who("%s odaya girdi" % n)
+				sounds.play(&"rise")
+		for n: String in _seen_names:
+			if not n in names:
+				room.say_who("%s odadan çıktı" % n)
+	_seen_names = names
+	_seen_room = here if mode != Mode.FRIEND or not friend.list.is_empty() else -1
 
 
-func _show_lobby() -> void:
-	if mode == Mode.HOST and not host.running:
-		overlay.close()
-		_hide_run()
-		choosing_hero = true
-		room.show_lobby(host.roster(), 0, _codes(), _door_words(), Progress.level, Progress.opened, Progress.map, Progress.maps)
-	elif mode == Mode.FRIEND and not friend.running and not friend.list.is_empty():
-		reaching = 0.0
-		overlay.close()
-		_hide_run()
-		choosing_hero = true
-		room.show_lobby(friend.list, friend.slot, [], "Oda sahibi başlatınca oyun açılır")
+## Tells the room what I am doing: choosing, ready, at the blacksmith, or still reading my results.
+func _sync_state() -> void:
+	if not in_lobby and not ended:
+		return
+	var to := Wire.Seat.CHOOSING
+	if ended:
+		to = Wire.Seat.REPORT
+	elif room.page == RoomScreen.Page.SMITH:
+		to = Wire.Seat.SMITH
+	if mode == Mode.FRIEND and not friend.list.is_empty() and not friend.running:
+		if friend.state != to and not (to == Wire.Seat.CHOOSING and friend.state == Wire.Seat.READY):
+			friend.set_hero(hero, to)
+	elif mode == Mode.HOST and not host.running and host.slots[0]["state"] != to:
+		host.set_state(to)
 
 
 func _codes() -> Array:
@@ -463,53 +624,68 @@ func _door_words() -> String:
 	return "Modem kapıyı açmadı. UDP %d kapısını elle yönlendir, odayı başka biri kursun ya da ortak bir VPN kullanın." % link.port
 
 
-func _on_lobby_hero(index: int) -> void:
+func _on_hero(index: int) -> void:
 	if index >= Hero.COUNT or not Progress.hero_open(index):
 		return
 	hero = index
 	if mode == Mode.HOST:
 		host.set_hero(index)
-	elif mode == Mode.FRIEND:
-		friend.set_hero(index, friend.ready)
+	elif mode == Mode.FRIEND and not friend.list.is_empty():
+		friend.set_hero(index, friend.state)
+	_save_settings()
+	_update_room()
 
 
-func _start_room() -> void:
+func _on_place(map: int, level: int) -> void:
+	Progress.map = clampi(map, 0, Progress.maps)
+	Progress.level = clampi(level, 0, Progress.opened)
+	Progress.save_all()
+	if mode == Mode.HOST:
+		host.set_place(Progress.map, Progress.level)
+	_update_room()
+
+
+## Starts a run for everybody who is here, also straight from the results of the last one.
+func _start() -> void:
+	if mode == Mode.FRIEND:
+		return
+	_bank()
+	if mode == Mode.SOLO:
+		start_run()
+		return
+	host.slots[0]["perks"] = _loadout()
 	host.level = Progress.level
 	host.map = Progress.map
-	host.start(int(args["seed"]) if "seed" in args else randi())
+	host.start(int(args["seed"]) + rounds if "seed" in args else randi())
 	sim = host.sim
 	_show_run(host.names())
 
 
-## "Play again" at the end of a run.
-func _again() -> void:
-	match mode:
-		Mode.SOLO: start_run()
-		Mode.HOST: _start_room()
-
-
-func _back_to_choice() -> void:
-	match mode:
-		Mode.SOLO: _choose_hero()
-		Mode.HOST:
-			host.back_to_lobby()
-			_show_lobby()
+## Out of a run that is not over yet; the host takes everybody along.
+func _break_off() -> void:
+	if mode == Mode.HOST:
+		host.back_to_lobby()
+	_to_lobby()
 
 
 # --- input ------------------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause") and not ended and not choosing_hero and sim.phase == RunSim.Phase.PLAYING:
+	if event.is_action_pressed("pause") and room.visible:
+		room.back()
+	elif event.is_action_pressed("pause") and not ended and sim.phase == RunSim.Phase.PLAYING:
 		_set_paused(not user_paused)
-	elif event.is_action_pressed("restart") and ended and not choosing_hero and mode != Mode.FRIEND:
-		_again()
+	elif event.is_action_pressed("confirm") and room.visible and not curtain.visible:
+		room.confirm()
+	elif event.is_action_pressed("restart") and ended and room.visible:
+		_start()
 	elif event.is_action_pressed("toggle_aim"):
 		auto_aim = not auto_aim
 	elif event.is_action_pressed("cast"):
 		cast_pressed = true
 	elif event.is_action_pressed("ultimate"):
 		ultimate_pressed = true
-	elif event is InputEventMouseButton and event.pressed:
+	elif event is InputEventMouseButton and event.pressed and not room.visible:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			view.zoom = maxf(view.zoom - 0.06, 0.65)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -530,20 +706,12 @@ func _set_paused(on: bool) -> void:
 	user_paused = on
 	hud.details = on
 	if on:
-		overlay.show_pause(hero, mode != Mode.SOLO)
+		overlay.show_pause(me().hero, _alone(), mode != Mode.FRIEND)
 	else:
 		overlay.close()
 
 
 func _on_picked(index: int) -> void:
-	if choosing_hero:
-		if index >= Hero.COUNT or not Progress.hero_open(index):
-			overlay.describe(clampi(index, 0, Hero.COUNT - 1))
-			sounds.play(&"thud")
-			return
-		hero = index
-		start_run()
-		return
 	if index == RunSim.REROLL - 1 and me().rerolls <= 0:
 		return
 	my_pick = index + 1
@@ -580,21 +748,22 @@ func _physics_process(dt: float) -> void:
 			_retry_or_give_up()
 	match mode:
 		Mode.SOLO:
-			if user_paused or ended or choosing_hero or sim.phase == RunSim.Phase.CHOOSING:
+			if user_paused or ended or in_lobby or sim.phase == RunSim.Phase.CHOOSING:
 				return
 			_protect()
 			commands[0] = _my_command()
 			sim.tick(commands)
 			_after_tick()
 		Mode.HOST:
-			if host.running:
+			if host.running and not (user_paused and _alone()):
 				_protect()
 				host.step(_my_command())
-				_after_tick()
+				if not ended and not in_lobby:
+					_after_tick()
 		Mode.FRIEND:
 			if friend.running:
 				friend.step(_my_command(), _after_tick)
-				hud.lost_line = friend.starved > 30
+				hud.lost_line = friend.starved > 30 and not friend.over()
 
 
 var _phase_shown := RunSim.Phase.PLAYING
@@ -617,9 +786,9 @@ func _after_tick() -> void:
 			overlay.show_ready(sim, show_names)
 	if sim.phase == RunSim.Phase.PLAYING or _phase_shown == RunSim.Phase.PLAYING:
 		view.after_tick()
-		hud.note_hurt(sim.hurt[slot()])
+		hud.note_hurt(sim.hurt[seat])
 		hud.announce(sim.news)
-		sounds.after_tick(sim, slot())
+		sounds.after_tick(sim, seat)
 	sounds.hushed = sim.phase == RunSim.Phase.CHOOSING
 	if sim.phase == RunSim.Phase.CHOOSING and _phase_shown == RunSim.Phase.PLAYING:
 		stops += 1
@@ -639,20 +808,33 @@ func _after_tick() -> void:
 		RunSim.Phase.LOST, RunSim.Phase.WON:
 			ended = true
 			booked = true
+			user_paused = false
+			overlay.close()
 			var fresh: Array[Dictionary] = []
 			if bot == null:
-				fresh = Progress.finish(sim, slot())
-			overlay.show_end(sim, slot(), mode, show_names, fresh)
+				fresh = Progress.finish(sim, seat)
+			_send_perks()                    # objectives may have opened something for the next run
 			curtain.finish(sim)
 			sounds.wanted = &""
 			sounds.play(&"victory" if sim.phase == RunSim.Phase.WON else &"defeat", 1.0, 0.0, 0.0)
-			if not fresh.is_empty():
-				_show_unlocks(fresh)
+			_show_results(sim, fresh)
+
+
+## The picture of victory or defeat first, then the numbers.
+func _show_results(run: RunSim, fresh: Array[Dictionary]) -> void:
+	await get_tree().create_timer(1.9).timeout
+	if not ended or sim != run:
+		return                               # the next one has already begun
+	_hide_run()
+	room.show_report(run, seat, show_names, fresh)
+	_update_room()
+	if not fresh.is_empty():
+		_show_unlocks(fresh)
 
 
 ## After the victory picture, one page per thing that was opened.
 func _show_unlocks(fresh: Array[Dictionary]) -> void:
-	await get_tree().create_timer(2.3).timeout
+	await get_tree().create_timer(0.5).timeout
 	if ended:
 		sounds.play(&"chest")
 		curtain.unlocks(fresh)
@@ -684,7 +866,7 @@ func _my_command() -> PlayerCommand:
 		c = PlayerCommand.new()
 		c.auto_aim = auto_aim
 	elif bot:
-		c = bot.decide(sim, slot())
+		c = bot.decide(sim, seat) if not "idle" in args else PlayerCommand.new()
 	elif user_paused:
 		c = PlayerCommand.new()
 		c.auto_aim = auto_aim
@@ -724,8 +906,21 @@ func _read_input() -> PlayerCommand:
 	return c
 
 
+var _beacon_wait := 0.0
+
+
 func _process(dt: float) -> void:
-	var held := (user_paused and mode == Mode.SOLO) or choosing_hero
+	beacon.my_name = my_name
+	beacon.seeking = in_lobby and (bot == null or args.get("join", "") == "find")
+	_beacon_wait -= dt
+	if _beacon_wait <= 0.0:
+		_beacon_wait = 0.5
+		_show_beacon()
+	if "bot" in args:
+		_unattended(dt)
+	if in_lobby or view == null:
+		return
+	var held := user_paused and _alone()
 	var running := not held and sim.phase == RunSim.Phase.PLAYING
 	view.frozen = held
 	view.lead = friend.lead() if mode == Mode.FRIEND and friend.running else Vector2.ZERO
@@ -738,12 +933,40 @@ func _process(dt: float) -> void:
 	if view.aim_mark.visible:
 		var m := view.mouse_point()
 		view.aim_mark.position = Vector3(m.x, 0.1, m.y)
-	if "bot" in args:
-		_unattended(dt)
+
+
+var _between := 0.0
+
+
+## Bots between two runs behave like people: read, go back to the lobby, shop, get ready.
+func _bot_shops(dt: float) -> void:
+	_between += dt
+	if _between < 1.2 or not (in_lobby or (ended and room.page == RoomScreen.Page.REPORT)):
+		return
+	_between = 0.0
+	if args.get("join", "") == "find" and mode == Mode.SOLO:
+		for i in beacon.rooms.size():
+			var found := beacon.rooms[i]
+			if found["same"] and not found["running"] and found["name"] == args.get("whose", "Ev"):
+				print("%s sees the room of %s, %d inside" % [my_name, found["name"], found["players"]])
+				room.press(StringName("room%d" % i))
+				return
+	elif ended:
+		room.press(&"main")
+	elif room.page == RoomScreen.Page.SMITH:
+		room.press(&"perk0")
+		room.back()
+	elif Progress.perks[0] < rounds + (0 if mode == Mode.HOST else 1):
+		Progress.gold += 5000
+		room.press(&"smith")
+	elif mode == Mode.FRIEND and not friend.list.is_empty() and friend.state != Wire.Seat.READY:
+		room.press(&"main")
 
 
 func _unattended(dt: float) -> void:
 	ran += dt
+	if "rounds" in args:
+		_bot_shops(dt)
 	if ran > 1.5:
 		frame_ms.append(dt * 1000.0)
 		if dt > 0.02 and "slow" in args:
@@ -762,15 +985,17 @@ func _unattended(dt: float) -> void:
 	if not overlay.visible:
 		overlay_shot = false
 	if sim.phase == RunSim.Phase.CHOOSING and overlay.cards > 0 and Time.get_ticks_msec() - overlay.opened_at > 1000.0 * float(args.get("think", "0.7")):
-		_on_picked(bot.like(sim, slot()))
+		_on_picked(bot.like(sim, seat))
 	if "quit" in args and ran > float(args["quit"]):
 		if "join" in args and mode == Mode.SOLO:
-			print("room is gone, back in the menu: ", room.page == RoomScreen.Page.MENU)
+			print("room is gone, back in the lobby: ", room.page == RoomScreen.Page.LOBBY)
 		frame_ms.sort()
 		print("frames %d  median %.2f ms  p99 %.2f ms  worst %.2f ms  enemies %d  level %d  time %.0f" % [frame_ms.size(),
 				frame_ms[frame_ms.size() / 2], frame_ms[int(frame_ms.size() * 0.99)], frame_ms[-1],
 				sim.horde.alive, me().level, sim.time])
+		if mode != Mode.SOLO and "rounds" in args:
+			print("round trips %s: might of all %s, seats %s" % [my_name, sim.players.map(func(p: PlayerState) -> float: return snappedf(p.might, 0.001)), room.seats.map(func(w: Dictionary) -> int: return w["state"])])
 		if mode != Mode.SOLO:
-			print("room %s: slot %d of %d, frame %d, repairs %d, delay %.0f ms, cards %d times, somebody idle %d" % [my_name, slot(), sim.players.size(),
+			print("room %s: slot %d of %d, frame %d, repairs %d, delay %.0f ms, cards %d times, somebody idle %d" % [my_name, seat, sim.players.size(),
 					host.frame if host else (friend.frame if friend else -1), host.repairs if host else 0, friend.delay_ms if friend else 0.0, stops, uneven])
 		_quit()

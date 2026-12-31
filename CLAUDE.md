@@ -27,6 +27,8 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - Oyun `game/` içinde. `perf-test/` bitmiş bir ölçüm, üstüne bir şey kurma.
 - "Swarm" yalnızca çalışma adı. Riot isimleri, görselleri, sesleri, harita düzenleri kullanılmaz. Oyun içi metin Türkçe.
 - `game/sim/` bütün kuralları tutar; node, girdi, çizim içermez. `RunSim.tick(commands)` saniyede 60 kez, oyuncu başına bir `PlayerCommand` ile ilerler.
+- **Oda dağılmaz:** iki tur arasındaki her şey (`ui/room.gd` ve üstüne açılan sayfalar) odayı kapatmadan çalışır. Kahraman, güçlendirme ya da kilit değişince odaya bildirilmeli (`_send_perks`, `set_hero`), yoksa sonraki tura işlemez.
+- **Kayıt sürümler arasında yaşar:** `config/name`, güçlendirme ve hedef `id`'leri değişmez; yeni kayıt alanı eskisini okuyabilmeli (`test_saves_outlive_versions`).
 - `game/view/` ve `game/ui/` kuralları yalnızca okur. Tek istisna `Gems.dirty`. Kalıcı kayıt yalnızca `ui/progress.gd` içinde; botlar ona yazmaz, testler `Progress.path`'i değiştirir.
 - Denge sayıları `game/data/` içinde: silah, yetenek, evrim ve pasifler `arsenal.gd`, düşmanlar `enemy_types.gd`, zaman çizelgesi `waves.gd`, haritalar `maps.gd`.
 - Swarm'daki her mekaniğin bizdeki karşılığı [analiz.md](analiz.md) içinde. Bir mekanik eklemeden önce oraya bak, ekleyince güncelle.
@@ -41,7 +43,7 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - Ham Mixamo FBX dosyalarını projeye koyma. Dışarıdan alınan her şeyi (simge, yazı tipi) `CREDITS.txt`'ye yaz.
 - Modeller elle düzenlenmez: `tools/models/*.py` değişir, Blender `.swm` yazar, Godot `assets/models/*.res` yapar (komutlar aşağıda). Boya köşelerdedir (sRGB, alfa = parlama) ve malzeme `Models.painted()`.
 - Duvarın dışındakiler ve `decor_*` yolu kesmez; içerideki süsler 0,35 m'yi geçmesin. Kameraya yakın (güney) duvar alçak kalsın.
-- Arayüz çizimi `ui/look.gd` üzerinden. Başlık yazı tipi elle çizilirken "i" noktasını kaybeder; `Look.words` bunu düzeltir.
+- Arayüz çizimi `ui/look.gd` ve `ui/stage.gd` üzerinden; uzunluğu bilinmeyen yazı `say_in()` ile. Yeni sayfa `tests/test_layout.gd`'ye eklenir. Boyalı resimler `assets/art/` (aslı `art/gemini/`), yüzlerin yeri `Look.FACES`. Başlık yazı tipi elle çizilirken "i" noktasını kaybeder; `Look.words` bunu düzeltir.
 
 ### Co-op'u bozmamak için
 
@@ -64,7 +66,9 @@ Godot PATH'te değil:
 | Kurallar (altı parçada, 10 sn) | `sh tests/test_sim.sh` |
 | Tuşlar, menüler | `--script res://tests/test_input.gd` |
 | Hareket ile kural uyumu | `--script res://tests/test_motion.gd` |
-| Ağ, kötü hatta 5 oyuncu | `--script res://tests/test_net.gd` |
+| Ağ, kötü hatta 5 oyuncu (üç parçada, 17 sn) | `sh tests/test_net.sh` |
+| Lobi sayfalarında yazılar taşıyor mu (penceresiz) | `--script res://tests/test_layout.gd` |
+| Oda dağılmadan iki tur, kodsuz giriş (`repairs 0`, herkeste aynı `might of all`) | `sh tests/rounds.sh [kişi] [saniye]` |
 | Shader'lar (`SHADER ERROR` ara) | `--script res://tests/compile_shaders.gd` |
 | Gerçek oda, ayrı programlar (`repairs 0` ve `somebody idle 0` olmalı) | `sh tests/room.sh [saniye] [kişi] [gecikme] [kayıp]` |
 | Denge taraması (kökten) | `python tools/measure.py classes seeds=8` (ayrıca `maps`, `levels`, `kings`, `smith`, `party`) |
@@ -73,6 +77,7 @@ Godot PATH'te değil:
 | Model kurma (kökten, Blender) | `blender -b --factory-startup -P tools/models/build.py -- <klasör> [ad ...]` |
 | Modeli oyuna alma | `--script res://tools/bake_models.gd -- <klasör> [ad ...]` |
 | Modele bakma (`--headless` olmadan) | `--script res://tools/preview_models.gd -- <resim.png> near mage king_ice` |
+| Lobi sayfalarına bakma (pencereyle) | `--windowed --resolution 1920x1080 --script res://tools/preview_pages.gd -- <klasör> [lobby places report5 ...]` |
 | Zemin dokuları (kökten) | `python tools/make_grounds.py`, sonra `--import` |
 | Kare süresi (pencereyle, tek başına) | `--script res://tools/measure_frames.gd -- bot god seed=2 skip=520 map=0` |
 
@@ -81,3 +86,4 @@ Resim çekmek için `--headless` olmadan: `-- bot seed=2 skip=150 gear=axes6,fro
 - Bağımsız testleri aynı anda çalıştır. Hız ölçümlerini tek başına yap, yoksa sonuç yanıltır.
 - Bu bilgisayarda kullanıcının başka Godot süreçleri olabilir ("beylikler" projesi). Yalnızca kendi başlattığını kapat.
 - Oyun açıkken derleme exe'nin üstüne yazamaz; önce açık mı diye bak.
+- Oyun tam ekran açılır. Kullanıcı bilgisayarda bir şey izliyor ya da "ekran açma" dediyse pencere açan hiçbir şey çalıştırma; testlerin hepsi `--headless` çalışır.

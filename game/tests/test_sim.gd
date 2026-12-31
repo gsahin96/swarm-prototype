@@ -1217,6 +1217,39 @@ func test_rogue() -> void:
 	check(back and s.bolts.count == 0, "moon blades come back to his hand")
 
 
+## Nobody starts over because of a new version: a save of 0.10.1 is read, upgrades are kept by name, a broken file is replaced.
+func test_saves_outlive_versions() -> void:
+	var path := Progress.path
+	var keep := Progress.keep
+	Progress.path = "user://test_saves_%d.cfg" % OS.get_process_id()
+	Progress.keep = true
+	var old := FileAccess.open(Progress.path, FileAccess.WRITE)
+	old.store_string("[run]\n\ngold=156\nperks=Array[int]([1, 2, 1, 1, 1, 2, 1, 5, 3, 1, 2, 0, 0, 1, 0, 0, 0, 0])\nopened=1\nlevel=0\nmaps=2\nmap=1\ndeeds=[\"rank2\", \"rank4\", \"golemsiz\"]\nbest={\n\"kills\": 17513\n}\nwinners=[2]\ntotal_kills=57936\nbest_time=579.1\n\n[sound]\n\nvolume=0.4\nmusic=0.0\n")
+	old.close()
+	Progress.load_all()
+	check(Progress.gold == 156 and Progress.perks.slice(0, 5) == [1, 2, 1, 1, 1] and Progress.perks[7] == 5 and Progress.maps == 2 and Progress.opened == 1, "a save of 0.10.1 is read as it was")
+	check(Progress.hero_open(Hero.WARRIOR) and Progress.hero_open(Hero.PRIEST) and Progress.total_kills == 57936, "heroes and objectives included")
+	Progress.save_all()
+	var f := ConfigFile.new()
+	f.load(Progress.path)
+	var ranks: Dictionary = f.get_value("run", "ranks")
+	check(ranks["wisdom"] == 5 and ranks["might"] == 1 and f.get_value("run", "perks").size() == Perks.size(), "from now on upgrades are kept by name, and older versions can still read them")
+	var moved := {"wisdom": 4, "gelecekten": 3, "might": 2}
+	check(Progress.ranks_from(moved)[7] == 4 and Progress.ranks_from(moved)[0] == 2 and Progress.ranks_from(moved)[1] == 0, "so their order may change, and unknown ones do no harm")
+	Progress.gold = 300
+	Progress.save_all()
+	var broken := FileAccess.open(Progress.path, FileAccess.WRITE)
+	broken.store_string("[run\ngold=")
+	broken.close()
+	Progress.load_all()
+	check(Progress.gold == 156 and Progress.perks[7] == 5, "a broken file is replaced by the copy from before")
+	for file: String in [Progress.path, Progress.path + ".bak", Progress.path + ".new"]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	Progress.path = path
+	Progress.keep = keep
+
+
 func test_perks_and_levels() -> void:
 	var clean := Perks.clean([99, -3, 2])
 	check(clean.size() == Perks.size() and clean[0] == 5 and clean[1] == 0 and clean[2] == 2 and clean[5] == 0, "ranks from outside are kept within bounds")
@@ -1275,6 +1308,7 @@ func test_objectives() -> void:
 		all = all and opens.count(id) == 1
 	check(all and opens.size() == Perks.LOCKS.size(), "every locked thing has exactly one objective that opens it")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path + ".bak"))
 
 
 ## Two heroes at the start, seven to earn, each by an objective of its own.
@@ -1305,6 +1339,7 @@ func test_heroes_open_one_by_one() -> void:
 	check(Progress.hero_open(Hero.DRUID) and not Progress.hero_open(Hero.NECROMANCER), "and all that is still so next time")
 	check(not Progress.unlocked().any(func(id: StringName) -> bool: return str(id).begins_with("hero")), "heroes do not travel as unlocked weapons")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path + ".bak"))
 
 
 func test_barbarian() -> void:

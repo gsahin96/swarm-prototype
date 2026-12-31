@@ -1,6 +1,7 @@
 class_name TeamView
 extends Control
-## Friends: a list at the left, names over their heads, and arrows to those out of sight.
+## Friends: their faces at the right edge, names over those who are down, arrows to those out of sight,
+## and the big countdown when I am down myself.
 
 var sim: RunSim
 var view: RunView
@@ -25,36 +26,64 @@ func _draw() -> void:
 	if sim == null or view == null or not is_instance_valid(view) or view.heroes.size() != sim.players.size():
 		return
 	taken.clear()
-	var y := 128.0
+	var y := 300.0 - minf(sim.players.size() - 2, 2) * 40.0
 	for i in sim.players.size():
 		var p := sim.players[i]
 		var tone: Color = HeroInfo.LIST[p.hero]["tone"]
 		if i != slot:
 			if not details:
-				_row(Vector2(24, y), p, tone, names[i])
-			y += 58.0
+				_friend(Vector2(size.x - 54, y), p, tone, names[i])
+			y += 108.0
 			if not p.gone:
 				_marker(i, p, tone)
 	if not sim.players[slot].alive and sim.phase == RunSim.Phase.PLAYING:
-		var me := sim.players[slot]
-		_text(Vector2(size.x * 0.5, size.y * 0.36), "Düştün", 54, Color(1.0, 0.45, 0.4))
-		_text(Vector2(size.x * 0.5, size.y * 0.36 + 40), "Bir arkadaşın yanında durursa hemen kalkarsın. Yoksa %d saniye" % ceili(me.returns_in), 24, Hud.TEXT)
+		_down(sim.players[slot])
 
 
-func _row(at: Vector2, p: PlayerState, tone: Color, called: String) -> void:
-	draw_rect(Rect2(at, Vector2(236, 50)), Hud.PANEL)
-	draw_rect(Rect2(at, Vector2(5, 50)), tone)
-	_text(at + Vector2(16, 22), called, 19, tone, false)
-	var bar := Rect2(at + Vector2(16, 30), Vector2(206, 12))
-	draw_rect(bar, Color(0, 0, 0, 0.6))
+## I am down: how long until I am back, large and from the first moment on, and that a friend can make it faster.
+func _down(p: PlayerState) -> void:
+	var mid := Vector2(size.x * 0.5, 352)
+	var full := minf(Party.RETURN_FIRST + Party.RETURN_STEP * (p.downs - 1), Party.RETURN_MAX)
+	var helper := ""
+	for i in sim.players.size():
+		if sim.players[i].alive and sim.players[i].pos.distance_to(p.pos) < Party.REVIVE_RADIUS:
+			helper = names[i]
+	var helped := helper != ""
+	_text(mid - Vector2(0, 74), "Kaldırılıyorsun!" if helped else "Düştün", 34, Look.GOLD if helped else Color(1.0, 0.45, 0.4))
+	draw_circle(mid, 56, Color(0.01, 0.015, 0.03, 0.82))
+	draw_arc(mid, 56, 0, TAU, 64, Color(1, 1, 1, 0.16), 9.0, true)
+	if helped:
+		draw_arc(mid, 56, -PI / 2, -PI / 2 + TAU * clampf(p.revive, 0.0, 1.0), 64, Look.GOLD, 9.0, true)
+	else:
+		draw_arc(mid, 56, -PI / 2, -PI / 2 + TAU * clampf(p.returns_in / maxf(full, 1.0), 0.0, 1.0), 64, Color(1.0, 0.42, 0.36), 9.0, true)
+	_text(mid + Vector2(0, 20), str(ceili((1.0 - p.revive) * Party.REVIVE_SECONDS if helped else p.returns_in)), 56, Look.TEXT)
+	var line := "%s yanında, birazdan ayaktasın" % helper if helped else "saniye sonra kalkarsın. Bir arkadaşın yanında durursa çok daha çabuk"
+	var wide := Look.bold().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 48
+	draw_rect(Rect2(mid.x - wide * 0.5, mid.y + 66, wide, 38), Color(0.01, 0.015, 0.03, 0.78))
+	_text(mid + Vector2(0, 92), line, 22, Look.TEXT)
+
+
+## One friend at the right edge: face, level, health, and a light while the ultimate is ready.
+func _friend(mid: Vector2, p: PlayerState, tone: Color, called: String) -> void:
+	draw_circle(mid, 36, Color(0.01, 0.015, 0.03, 0.85))
+	Look.round_face(self, p.hero, mid, 32, Color.WHITE if p.alive else Color(0.28, 0.28, 0.34))
+	draw_arc(mid, 34, 0, TAU, 40, tone if p.alive else Color(0.55, 0.2, 0.2), 3.0, true)
+	_text(Vector2(mid.x - 48 - Look.bold().get_string_size(called, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, mid.y - 6), called, 17, tone, false)
+	draw_circle(mid + Vector2(-28, 24), 12, Color(0.01, 0.015, 0.03))
+	_text(mid + Vector2(-28, 30), str(p.level), 15, Look.GOLD)
+	var bar := Rect2(mid + Vector2(-36, 42), Vector2(72, 9))
+	draw_rect(bar.grow(2), Color(0, 0, 0, 0.75))
 	if p.gone:
-		_text(at + Vector2(150, 22), "bağlantı yok", 14, Hud.DIM, false)
+		_text(mid + Vector2(-48 - Look.bold().get_string_size("bağlantı yok", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, 14), "bağlantı yok", 14, Hud.DIM, false)
 	elif not p.alive:
-		draw_rect(Rect2(bar.position, Vector2(206 * p.revive, 12)), Hud.GOLD)
-		_text(at + Vector2(160, 22), "düştü %d" % ceili(p.returns_in), 16, Color(1.0, 0.45, 0.4), false)
+		_text(mid + Vector2(0, 13), str(ceili(p.returns_in)), 36, Color(1.0, 0.5, 0.45))
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * p.revive, bar.size.y)), Look.GOLD)
 	else:
 		var share := clampf(p.hp / p.max_hp, 0.0, 1.0)
-		draw_rect(Rect2(bar.position, Vector2(206 * share, 12)), Color(0.8, 0.2, 0.2) if share < 0.3 else Color(0.3, 0.68, 0.32))
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), Color(0.8, 0.2, 0.2) if share < 0.3 else Color(0.3, 0.75, 0.35))
+		if p.level >= PlayerState.ULT_LEVEL:
+			draw_circle(mid + Vector2(0, -36), 8, Color(0.01, 0.015, 0.03))
+			draw_circle(mid + Vector2(0, -36), 5.5, Color(0.35, 1.0, 0.5) if p.ult_wait <= 0.0 else Color(0.25, 0.27, 0.3))
 
 
 func _marker(i: int, p: PlayerState, tone: Color) -> void:

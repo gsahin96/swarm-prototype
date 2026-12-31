@@ -1,6 +1,6 @@
 # Handoff: Swarm prototipi
 
-Son güncelleme: 31 Aralık 2026, sürüm **0.10.1**. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
+Son güncelleme: 31 Aralık 2026, sürüm **0.11.0**. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
 
 ## 1. Proje nedir
 
@@ -12,6 +12,17 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 - "Swarm" yalnızca çalışma adı. Riot'un isimleri, karakterleri, görselleri, sesleri ve harita düzenleri kullanılamaz. Yayınlanırsa ad değişmeli.
 
 ## 2. Şu anki durum
+
+**0.11.0 (31 Aralık 2026): tek lobi, kodsuz oda, hasar dökümü.** Kullanıcı 0.10.1'i oynayıp yedi madde yazdı (bölüm 9, madde 9). Video menüler için yeniden incelendi: YouTube'un küçük resim şeritlerinden 5 saat 43 dakikanın tamamı 10 saniyede bir tarandı, 14 menü bölümü tam boy okundu. Orada her şey **tek bir lobide**: demirci ve hedefler odanın üstünde pencere olarak açılır. Bizde de artık öyle:
+
+- **Oda dağılmaz.** Tur bitince oda kendiliğinden yeniden açılır (`HostSession._wind_down`); herkes sonuçlara bakar, demirciye gider, kahraman değiştirir, sonraki tur aynı odada ve aynı kodla başlar. Aradaki alışveriş hemen odaya bildirilir (`Wire.PERKS`). Önceden oda kurulurken alınmış olanlar geçerliydi: sonradan alınan ya da açılan şeyler oda yeniden kurulana kadar **hiç işlemiyordu**.
+- **Kodsuz giriş.** "Oda açık" anahtarı (hatırlanır) açıkken arkadaşlar odayı sağdaki listede görür ve tek tıkla girer; çağrı da gönderilebilir. Ayrıntı bölüm 7.
+- **Yeni ekranlar:** lobi, kahraman seçme, harita seçme, demirci, hedefler, yükleme ve sonuç ekranı; dokuz kahraman, dört harita ve dünya haritası için Gemini resimleri (`game/assets/art`).
+- **Tur sonunda hasar dökümü:** her oyuncu için her silah, yetenek ve gücün verdiği hasar ve payı.
+- **Düşene büyük geri sayım**, arkadaşlar sağ kenarda portre olarak.
+- **Kayıt** artık güçlendirmeleri adıyla tutar, önceki kaydın yedeğini saklar.
+
+`sim/` içine dokunulmadı, denge aynı. Bütün sayfalara ve iki kişilik gerçek bir odada düşme, kaldırılma, yükleme ve sonuç ekranlarına resimle bakıldı. **Kullanıcı bu sürümü henüz oynayıp yorumlamadı.** Yayın için onay verdi ("Bak, sonra yayınla"); sonraki commit, gönderme ve yayın yine onay ister.
 
 **0.10.1 (31 Aralık 2026): takım aynı anda seviye atlar.** Kullanıcı 0.10.0'ı arkadaşlarıyla oynadı ve kızdı: "herkes aynı anda seviye atlamıyor, birbirimizin geliştirme seçmesini bekliyoruz." Sebep: ortak deneyim herkeste kendi Bilgelik çarpanıyla çarpılıyordu, seviyeler kayıyordu ve her seçimde oyun herkesi durduruyordu (2 kişi, 10 dakika: 121 duruşun 102'sinde biri boş bekledi). Şimdi deneyim ve seviye takımın; kişisel artı takıma bölüşülür (`RunSim.wisdom()`), toplam aynı kalır. Kopan oyuncunun seçimleri hemen kendiliğinden yapılır, dönünce kimseyi durdurmaz. Bilge Taşı (iki ek seçim) yalnızca tek kişilikte çıkar. Aynı turlarda sonra: 67 duruş, boş bekleyen 0. **Neden kaçmıştı:** oda botlarının hepsi aynı hızda öğreniyor ve anında seçiyordu. Artık `room.sh` farklı oyuncularla oynar ve `somebody idle` sayısını yazar.
 
@@ -42,12 +53,13 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 | 0.9.1 | test et, ölç, dengeye bak | 1500'den fazla bot turu, iki büyük hata ve denge düzeltmesi |
 | 0.10.0 | görsel geliştirmeye başla | bütün karakterler, canavarlar, haritalar ve eşyalar yeniden modellendi |
 | 0.10.1 | takım aynı anda seviye atlasın | ortak deneyim ve seviye, beklemeyi yakalayan testler |
+| 0.11.0 | oda dağılmasın, kodsuz girilsin, menüler videodaki gibi olsun, hasar dökümü | tek lobi, oda bulma, yeni ekranlar ve resimler |
 
-0.10.1'in son hali: bütün testler geçti (`test_sim` 363 denetim, `test_net` 26, `test_motion` 34, `test_input`, 27 shader), exe derlendi (128 MB) ve açılıp denendi, beş kişilik oda `repairs 0`, `somebody idle 0`. Takım dengesi yeniden ölçülmedi; aynı turlarda seviyeler en çok 2 değişti. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
+0.11.0'ın son hali: bütün testler geçti (`test_sim` 368 denetim, `test_net` 52, `test_layout` 432, `test_motion` 34, `test_input`), exe derlendi (131 MB). Derlenen oyunla dört ayrı program aynı odada iki tur oynadı: arkadaşlar odayı kodsuz buldu, arada demirciden alınanlar herkeste işledi, `repairs 0`, `somebody idle 0`. Takım dengesi 0.9.1'den beri ölçülmedi. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
 
 ## 3. Çalıştırma
 
-Oyuncu sürümü `game/build/SwarmPrototype.exe` (depoda yok, derlenir). Arkadaşlara verilen bağlantı, her zaman son sürüm: <https://github.com/gsahin96/swarm-prototype/releases/latest> (depo herkese açık, tek dosya `SwarmPrototype.exe`, 122 MB). 0.10.1 orada yayında; eski sürümlerle aynı odaya giremez, herkes yenisini indirmeli.
+Oyuncu sürümü `game/build/SwarmPrototype.exe` (depoda yok, derlenir). Arkadaşlara verilen bağlantı, her zaman son sürüm: <https://github.com/gsahin96/swarm-prototype/releases/latest> (depo herkese açık, tek dosya `SwarmPrototype.exe`, 125 MB). 0.11.0 orada yayında; eski sürümlerle aynı odaya giremez, herkes yenisini indirmeli.
 
 Yeni sürüm yayınlamak: `config/version` değerini artır, testleri çalıştır, derle, değişikliği GitHub'a gönder, sonra `gh release create v<sürüm> game/build/SwarmPrototype.exe --title "Swarm Prototype <sürüm>" --notes-file <not dosyası>`. Dosya adı aynı kalsın, yoksa bağlantılar bozulur. Önceki notları örnek al: `gh release view`.
 
@@ -127,7 +139,7 @@ Hareket hızı hepsinde 5,6 m/sn. Seviye için gereken XP: `5 + 4l + 0,6l²`.
 - Yerde: kırılan sandıklar (üstüne yürü), iksir (yarısı yakındaki dostlara), mıknatıs, ejder ateşi, altın. Dört **can çeşmesi**, haritada yeşil artı.
 - **Zorluk** ([game/data/difficulty.gd](game/data/difficulty.gd)): Macera, Zor, Kâbus. Sonraki, zaferle açılır.
 - **Demirci** ([game/data/perks.gd](game/data/perks.gd)): 16 kalıcı güçlendirme, sonuncusu (Ruh Gücü) sonsuz. İade edilebilir.
-- **Hedefler** (`Progress.DEEDS`): 30 tane; altın verir, 14'ü silah, pasif ya da yuva, 7'si kahraman açar. Kayıt `user://progress.cfg`. Botlar kayda dokunmaz ve her şeyi açık oynar, testler ayrı dosya kullanır.
+- **Hedefler** (`Progress.DEEDS`): 30 tane; altın verir, 14'ü silah, pasif ya da yuva, 7'si kahraman açar. Kayıt `user://progress.cfg` (Windows'ta `%APPDATA%\Godot\app_userdata\Swarm Prototype`), exe'den ayrı durur: yeni sürüm aynı kaydı bulur, kimse yeniden kasmaz. **Bu klasörün adı `config/name`'den gelir:** oyunun adı değişirse eski kayıt taşınmalı. Botlar kayda dokunmaz ve her şeyi açık oynar, testler ayrı dosya kullanır.
 
 ## 5. Mimari
 
@@ -137,11 +149,11 @@ Ana fikir: **kurallar görüntüden tamamen ayrı.** `RunSim.tick(commands)` san
 |---|---|
 | `game/data/` | Denge sayıları ve metinler: düşmanlar, dalgalar, kartlar, sınıf bilgileri, takım zorluğu |
 | `game/sim/` | Bütün kurallar. Node, çizim, girdi yok. `run_sim.gd` merkez; `horde.gd` sürü; `gear.gd` ortak silahlar; `bolts.gd` oyuncu mermileri; `enemy_shots.gd` düşman mermileri; `loot.gd`, `quest.gd` (kuleler), `structure.gd` (dev yapılar), `terrain.gd` (engeller), `powers.gd` (geçici güçler), `pets.gd` (golem, peri, iskeletler, totemler), `giants.gd` (seçkin ve şövalye vuruşları), `boss.gd` (dört kral); `hero.gd` ve dokuz `*_hero.gd` |
-| `game/net/` | Co-op: `host_session.gd`, `client_session.gd`, `snapshot.gd` (tüm durumu bayta çevirir), `wire.gd` (bayt düzeni), `link.gd` (ENet, oda kodu, UPnP) |
+| `game/net/` | Co-op: `host_session.gd`, `client_session.gd`, `snapshot.gd` (tüm durumu bayta çevirir), `wire.gd` (bayt düzeni), `link.gd` (ENet, oda kodu, UPnP), `beacon.gd` (arkadaşların odalarını bulma) |
 | `game/view/` | Çizim: `run_view.gd`, `hero_view.gd`, `*_motion.gd` (animasyon), `character_rig.gd` (iskelet, model adları, canavar hareketlerini pişirme), `monster_motion.gd` (türe özel yürüyüş, vuruş, ölüm), `cape_motion.gd`, `models.gd` (silah ve eşya modelleri), `gear_view.gd`, `loot_view.gd`, `quest_view.gd`, `guide_view.gd` (komutan), `arena.gd` (haritalar), `boss_view.gd` (yerdeki bütün uyarılar), `sounds.gd`, efektler, `shaders/` |
-| `game/ui/` | `look.gd` (yazı tipi, renk, simge, ortak çizimler), `hud.gd`, `build_panel.gd` (Tab), `tip.gd` (üstüne gelince açıklama), `talk.gd` (konuşmalar), `curtain.gd` (yükleme, zafer, ödül ekranları), `card.gd`, `overlay.gd`, `report.gd` (tur sonu), `room.gd` (menü, demirci, hedefler, oda), `team.gd`, `progress.gd` (kayıt) |
+| `game/ui/` | `look.gd` (yazı tipi, renk, simge, ortak çizimler), `hud.gd`, `build_panel.gd` (Tab), `tip.gd` (üstüne gelince açıklama), `talk.gd` (konuşmalar), `curtain.gd` (yükleme, zafer, ödül ekranları), `card.gd`, `overlay.gd` (oyun içinde kartlar ve duraklatma), `team.gd`, `progress.gd` (kayıt). İki tur arasındaki her şey tek ekranda: `stage.gd` (her karede yeniden çizilen, tıklanan alanları `area()` ile bildiren taban), `room.gd` (lobi, arkadaş listesi, kod), üstüne açılanlar `heroes_page.gd`, `places_page.gd`, `smith_page.gd`, `deeds_page.gd`, sonuçlar `report.gd` |
 | `game/tests/` | Testler, bot, denge ölçümü |
-| `game/tools/` | `bake_mixamo.gd`, `bake_models.gd` (Blender çıktısını `.res` yapar), `preview_models.gd` (modelleri hareket halinde resimler), `measure_frames.gd` |
+| `game/tools/` | `bake_mixamo.gd`, `bake_models.gd` (Blender çıktısını `.res` yapar), `preview_models.gd` (modelleri hareket halinde resimler), `preview_pages.gd` (lobi sayfalarını ve sonuç ekranını resimler), `measure_frames.gd` |
 | `tools/models/` | Bütün modellerin kaynağı: `sculpt.py` (araç takımı), `monsters.py`, `heroes.py`, `places.py` (haritalar), `things.py` (eşya), `build.py` |
 | `art/gemini/` | Gemini'nin ürettiği asıl görseller; `tools/make_grounds.py` bunları döşenebilir zemine çevirir |
 | `tools/` | `make_sounds.py`: bütün sesleri ve müziği sıfırdan üretir (numpy ve ffmpeg gerekir) |
@@ -166,7 +178,12 @@ Yeni ortak silah eklemek: `arsenal.gd`'ye kayıt, `gear.gd`'de `_use` dalı, `ge
 2. Her bilgisayar kareleri sırayla oynar. Kayıp paketlere karşı onaylanmamış kareler yeniden gönderilir.
 3. Saniyede bir parmak izi karşılaştırılır. Fark çıkarsa oda sahibi tüm durumu yollar (`repairs` sayacı). Testlerde bu sayı hep 0 olmalı.
 4. Kendi karakterin, gecikme hissedilmesin diye biraz ileride çizilir (`ClientSession.lead`).
-5. Kopan oyuncu aynı adla dönerse eski yerini alır. Oda sahibi çıkarsa oyun biter.
+5. Kopan oyuncu aynı adla dönerse eski yerini alır. Oda sahibi çıkarsa oda kapanır (içeride biri varsa iki kez basması gerekir).
+6. Tur bitince (`HostSession.over()`) oda sahibi herkesin son kareyi görmesini bekler (en çok 3 sn, geciken tüm durumu alır), sonra oda yeniden açılır: yeni biri girebilir, kahraman ve güçlendirmeler değişebilir, sonraki `start()` buradan başlar. Oyuncunun odadaki yeri iki tur arasında değişebilir; `main.gd` içindeki `seat`, o anki turdaki yerdir.
+
+**Oda bulma** (`net/beacon.gd`): lobideki oyun 1,5 saniyede bir "oda var mı" diye sorar: bu bilgisayara, ev ağına (yayın adresi), Radmin ve Hamachi'ye, Tailscale'de çevrimiçi olan herkese (`tailscale status --json`) ve daha önce girilen odaların adreslerine. Açık odası olan, UDP 24670-24672'de dinler ve adı, kişi sayısını, haritayı, süreyi ve gizli sayıyı söyler. Hiçbir sunucu yoktur; internetten gelen yabancıya yanıt verilmez (`Beacon.near`), yanıt sorudan uzun değildir. Çağrı, sorana verilen yanıtın içindeki bir işarettir.
+- Tailscale'de **paylaşılan makine** tek yönlüdür: paylaşılan kişi paylaşanın bilgisayarına ulaşır, tersi olmaz. Soruyu hep giren taraf gönderdiği için bu yeterli; ama odayı makinesini paylaşan açmalı.
+- Aynı ağda olmayan arkadaş için kod yolu duruyor ("Kodla katıl ya da kod gönder").
 
 Oda kodu 13 karakter: adres, kapı (UDP 24680) ve odanın gizli sayısı. Farklı sürümler birbirini reddeder; sürüm `project.godot` içindeki `config/version`. Zorluğu oda sahibi seçer; haritayı da o seçer; herkesin demirci güçlendirmeleri ve açtıkları odaya girerken gönderilir (`Perks.pack`) ve sınırları denetlenir (`Perks.clean`).
 
@@ -190,6 +207,7 @@ Takım kuralları: düşenin yanında 3 sn durunca kalkar (yarım can, 2 sn doku
 6. 0.7.0 için: iş yüzeysel kalmış. Bir kaynağı incelerken tamamını incele, eksikleri kullanıcıya saydırma, soru sorma.
 7. 0.9.1 için: "Şimdilik oyun fena değil, iyi gözüküyor." Görsellik, animasyonlar, karakterler ve haritalar daha iyi olabilir. Blender, Cascadeur ve Gemini Pro kullanımı onaylandı.
 8. 0.10.0 için (arkadaşlarıyla oynadı): takım aynı anda seviye atlamalı, kimse başkasının seçimini beklememeli. Böyle bir hatanın testlerde görülmemesine kızdı: co-op'u gerçek insanlar gibi, birbirinden farklı oyuncularla dene.
+9. 0.10.1 için (arkadaşlarıyla oynadı): demirciden sonra oda yeniden kurulmasın; düşen kişi ne zaman kalkacağını hemen görsün; arkadaşlar kod olmadan, LoL'deki gibi odayı görüp girsin; demirci ve hedefler yeni sürüme geçsin (geçiyor); menüler videodaki gibi olsun; oyun sonunda hangi yetenek ne kadar vurmuş görünsün. Hepsi 0.11.0'da.
 
 ## 10. Denge ölçümü
 
@@ -253,6 +271,9 @@ Aynı anda en çok 950 düşman.
 - `SceneTree` betiğinde ilk iş `await process_frame`; yoksa `_ready` çalışmaz. Hata veren betik kapanmaz, bu yüzden her çalıştırmaya `timeout` koy.
 - Kapanışta çok sayıda "Unreferenced static string" hatası, süreç süre sınırına takılıp öldürüldü demektir.
 - 2000 düşmanda ekran kartı süresi arada 15 ms'ye fırlıyor, nedeni bulunamadı. Oyunu 1000'in üstüne göre tasarlama.
+- **Menü testleri aynı anda çalışırsa odalar birbirini bulur:** her test kendi oda adını versin (`name=`, `whose=`).
+- **Gemini resmi almak:** pencereyi 1344x756 yap, resmi sayfanın üstüne tam boy koy, `zoom` ile bütün alanı al; PNG olarak `tool-results` içine düşer (1280x720).
+- **YouTube videosunu hızlı taramak:** oynatıcının küçük resim şeritleri (storyboard) 10 saniyede bir kare verir; 5 saatlik video dokuz ekran görüntüsüne sığar.
 - Dahili tarayıcıdan başlatılan indirme İndirilenler'e hemen düşmeyebilir; birkaç dakika sonra ortaya çıktı.
 
 - **Üst üste binen uyarı alanları toplanmamalı:** yelpaze açan her saldırı dibinde katlanır.
@@ -270,6 +291,7 @@ Aynı anda en çok 950 düşman.
 
 - Arada tek karelik takılma (en kötüsü 70-80 ms) görülebiliyor. Ekran eşitlemesi kapalıyken görülmedi, kesin nedeni bilinmiyor.
 - Kamera açısı tahminle seçildi; Swarm'ın gerçek değerleri bulunamadı. Kullanıcı kamerayı beğendi.
+- Oda bulma gerçek bir Tailscale paylaşımında denenmedi (yalnızca bu bilgisayarda, ayrı programlarla). Arkadaşın Windows Güvenlik Duvarı giden soruyu engellemez; oda sahibinin exe'ye verdiği izin yeni kapıları da kapsar, ama izin yeni indirilen dosya için yeniden sorulabilir.
 - Farklı işlemcilerde kuralların bire bir aynı sonucu verdiği gerçek makinelerde doğrulanmadı. Fark çıkarsa düzeltme sistemi devreye girer.
 - Exe imzasız: arkadaşlar SmartScreen uyarısı görür, oda kuran da Windows Güvenlik Duvarı izni görür.
 - Godot 4.8 çıktı (10 Aralık 2026). 4.8.1'e kadar 4.7.2'de kalma kararı alındı. Kurulu Godot skill'leri 4.8'i hedefliyor.
@@ -332,7 +354,6 @@ Kahraman 3000-4100, sıradan düşman 1500-2150, dev 2750-3000, kral 1900-4100 �
 - **Kullanıcının izlenimi:** okunaklılık, renkler, parlaklık, devlerin boyu.
 - Rahip, Nekromant, Şaman ve Druid hâlâ aynı hareketi paylaşıyor (`PriestMotion`); canavarların ölümü tek hareket.
 - Efektler eski: Kutsal Çekiç'in halkası, ejder nefesi, patlamalar, zehir izi.
-- Kahraman seçme ekranında 3D model yok, yalnızca simge var. Menü arka planı düz.
 - `models.gd` içinde hâlâ basit şekilden kurulanlar: bıçak, bumerang, atlı, peri, diken, çiçek, kurukafa mermisi, mıknatıs, ejder ateşi.
 
 ### Görsel iş dışında bekleyenler

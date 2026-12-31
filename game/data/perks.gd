@@ -35,6 +35,22 @@ static func price(index: int, rank: int) -> int:
 	return int(LIST[index]["price"]) + (int(LIST[index]["price"]) * rank if LIST[index]["id"] != &"spirit" else rank * 20)
 
 
+## What `rank` ranks add up to, in words.
+static func gain(index: int, rank: int) -> String:
+	var perk := LIST[index]
+	var sum := float(perk["add"]) * rank
+	match perk["id"]:
+		&"max_hp": return "+%d can" % roundi(sum)
+		&"armor": return "%s zırh" % Arsenal.number(snappedf(sum, 0.1))
+		&"regen": return "+%s can/sn" % Arsenal.number(snappedf(sum, 0.1))
+		&"speed": return "+%%%s" % Arsenal.number(snappedf(1.5 * rank, 0.1))
+		&"pickup": return "+%%%d" % (10 * rank)
+		&"dice": return "+%d zar" % rank
+		&"count": return "+%d mermi" % rank
+		&"spirit": return "Kademe %d" % rank
+	return "+%%%d" % roundi(sum * 100.0)
+
+
 ## Ranks and locks as they travel: one number per perk, then the opened things as bits.
 static func pack(ranks: Array, opened: Array) -> Array[int]:
 	var bits := 0

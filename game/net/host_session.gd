@@ -10,11 +10,12 @@ const HISTORY := 1200               ## frames kept for slow or returning players
 const PER_PACKET := 24
 const CHECK_EVERY := 60
 const SILENT_MS := 600              ## after this a player stops running on the last known keys
+const LAST_FRAMES_MS := 3000        ## how long a friend may take to see the end of a run
 
 var send: Callable                  ## (peer: int, bytes: PackedByteArray, reliable: bool)
 var clock: Callable = Time.get_ticks_msec
 var secret := 0
-## Slot 0 is the host. {peer, name, hero, ready, away} + what was last heard from them.
+## Slot 0 is the host. {peer, name, hero, state (Wire.Seat), away} + what was last heard from them.
 var slots: Array[Dictionary] = []
 var sim: RunSim
 var running := false
@@ -26,6 +27,8 @@ var first_kept := 0
 var history: Array[PackedByteArray] = []
 var prints := {}                    ## frame -> fingerprint
 var repairs := 0
+var over_at := -1                   ## when the run was decided
+var terms := {}                     ## what the present run was started with, also for those who come back
 
 
 func _init(my_name: String, my_hero: int) -> void:
@@ -33,7 +36,7 @@ func _init(my_name: String, my_hero: int) -> void:
 
 
 func _new_slot(peer: int, called: String, hero: int) -> Dictionary:
-	return {"peer": peer, "name": Wire.clean_name(called), "hero": clampi(hero, 0, Hero.COUNT - 1), "ready": false, "away": false, "perks": [],
+	return {"peer": peer, "name": Wire.clean_name(called), "hero": clampi(hero, 0, Hero.COUNT - 1), "state": Wire.Seat.CHOOSING, "away": false, "perks": [],
 			"command": PlayerCommand.new(), "seq": 0, "casts": 0, "ults": 0, "press_cast": false, "press_ult": false,
 			"pick": 0, "pick_tag": -1, "acked": 0, "heard": 0, "repair_after": 0}
 
@@ -41,6 +44,23 @@ func _new_slot(peer: int, called: String, hero: int) -> Dictionary:
 func set_hero(hero: int) -> void:
 	slots[0]["hero"] = clampi(hero, 0, Hero.COUNT - 1)
 	_send_roster()
+
+
+## Where the next run goes, for all to see.
+func set_place(where: int, difficulty: int) -> void:
+	map = where
+	level = difficulty
+	_send_roster()
+
+
+func set_state(state: int) -> void:
+	slots[0]["state"] = state
+	_send_roster()
+
+
+## Is everybody but the host done with shopping?
+func waiting_for() -> int:
+	return slots.slice(1).filter(func(s: Dictionary) -> bool: return s["state"] != Wire.Seat.READY).size()
 
 
 func names() -> Array:
@@ -59,8 +79,11 @@ func start(seed_number: int) -> void:
 		s["press_ult"] = false
 		s["pick"] = 0
 		s["command"] = PlayerCommand.new()
-	sim = RunSim.new(seed_value, heroes, _perks(), level, map)
+	terms = {"seed": seed_value, "level": level, "map": map, "names": names(), "heroes": heroes,
+			"perks": slots.map(func(s: Dictionary) -> Array: return Perks.clean(s["perks"]))}
+	sim = RunSim.new(seed_value, heroes, terms["perks"], level, map)
 	running = true
+	over_at = -1
 	frame = 0
 	first_kept = 0
 	history.clear()
@@ -70,27 +93,55 @@ func start(seed_number: int) -> void:
 	roster_changed.emit()
 
 
-func _perks() -> Array:
-	return slots.map(func(s: Dictionary) -> Array: return Perks.clean(s["perks"]))
-
-
 func _start_info(slot: int) -> Dictionary:
-	return {"seed": seed_value, "level": level, "map": map, "perks": _perks(), "slot": slot, "names": names(), "heroes": slots.map(func(s: Dictionary) -> int: return s["hero"])}
+	return terms.merged({"slot": slot})
 
 
+## The host breaks a run off: everybody is back in the lobby at once.
 func back_to_lobby() -> void:
+	if not running:
+		return
+	for i in range(1, slots.size()):
+		if not slots[i]["away"]:
+			send.call(slots[i]["peer"], PackedByteArray([Wire.LOBBY]), true)
+	_open_again(Wire.Seat.CHOOSING)
+
+
+## A run that is won or lost leaves the room as it was: people read their results, shop and come back to the lobby
+## each in their own time, new friends may walk in, and the next run starts from here.
+func _open_again(state: int) -> void:
 	running = false
 	slots = slots.filter(func(s: Dictionary) -> bool: return not s["away"])
-	for i in range(1, slots.size()):
-		slots[i]["ready"] = false
-		send.call(slots[i]["peer"], PackedByteArray([Wire.LOBBY]), true)
+	for s in slots:
+		s["state"] = state
 	_send_roster()
+
+
+func over() -> bool:
+	return sim != null and (sim.phase == RunSim.Phase.LOST or sim.phase == RunSim.Phase.WON)
+
+
+## Waits until all have seen the end; whoever is too slow gets the last picture as a whole.
+func _wind_down(now: int, at_once := false) -> void:
+	if over_at < 0:
+		over_at = now
+	var slow := slots.slice(1).filter(func(s: Dictionary) -> bool: return not s["away"] and int(s["acked"]) < frame)
+	if slow.is_empty() or at_once or now - over_at > LAST_FRAMES_MS:
+		for s: Dictionary in slow:
+			_send_state(s)
+		_open_again(Wire.Seat.REPORT)
 
 
 ## One tick of the game.
 func step(mine: PlayerCommand) -> void:
-	var line := PackedByteArray()
 	var now: int = clock.call()
+	if over():
+		for i in range(1, slots.size()):
+			if not slots[i]["away"]:
+				_send_frames(slots[i])
+		_wind_down(now)
+		return
+	var line := PackedByteArray()
 	for i in slots.size():
 		line.append_array(Wire.put_command(mine, 0) if i == 0 else _command_of(i, now))
 	history.append(line)
@@ -173,10 +224,14 @@ func receive(peer: int, b: PackedByteArray) -> void:
 	var s := slots[i]
 	match b[0]:
 		Wire.HERO:
-			if b.size() == 3 and not running:
+			if b.size() == 3:
 				s["hero"] = clampi(b[1], 0, Hero.COUNT - 1)
-				s["ready"] = b[2] == 1
-				_send_roster()
+				s["state"] = clampi(b[2], 0, Wire.Seat.size() - 1)
+				if not running:
+					_send_roster()
+		Wire.PERKS:
+			if b.size() == 1 + Perks.size():           # counts from the next run on
+				s["perks"] = Perks.clean(Array(b.slice(1)))
 		Wire.INPUT:
 			if b.size() == 5 + Wire.COMMAND_BYTES + 6 and running:
 				_input(s, b)
@@ -220,6 +275,8 @@ func _hello(peer: int, b: PackedByteArray) -> void:
 	if b.size() < from or b.size() > from + Wire.NAME_MAX * 4:
 		return
 	var called := Wire.clean_name(b.slice(from).get_string_from_utf8())
+	if running and over():
+		_wind_down(clock.call(), true)
 	if running:
 		# Someone who lost the connection takes the old seat again.
 		for i in range(1, slots.size()):
@@ -275,11 +332,11 @@ func dropped(peer: int) -> void:
 
 
 func roster() -> Array:
-	return slots.map(func(s: Dictionary) -> Dictionary: return {"name": s["name"], "hero": s["hero"], "ready": s["ready"]})
+	return slots.map(func(s: Dictionary) -> Dictionary: return {"name": s["name"], "hero": s["hero"], "state": s["state"]})
 
 
 func _send_roster() -> void:
 	for i in range(1, slots.size()):
 		if not slots[i]["away"]:
-			send.call(slots[i]["peer"], Wire.pack(Wire.ROSTER, {"you": i, "list": roster()}), true)
+			send.call(slots[i]["peer"], Wire.pack(Wire.ROSTER, {"you": i, "list": roster(), "map": map, "level": level}), true)
 	roster_changed.emit()
