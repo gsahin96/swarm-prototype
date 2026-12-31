@@ -137,7 +137,8 @@ func render(sim: RunSim, heroes: Array[HeroView], now: float) -> void:
 		m.scale = Vector3(r, 1, r) * 1.15
 		m.set_instance_shader_parameter("back", 1.0 if e["back"] else 0.0)
 		m.set_instance_shader_parameter("evolved", 1.0 if sim.players[e["by"]].evolved(&"resound") else 0.0)
-		m.set_instance_shader_parameter("fade", clampf(r * 0.8, 0.0, 1.0))
+		m.set_instance_shader_parameter("metres", r)
+		m.set_instance_shader_parameter("fade", clampf(r * 0.8, 0.0, 1.0) * lerpf(1.0, 0.62, clampf((r - 6.0) / 8.0, 0.0, 1.0)))
 	for i in range(used, RINGS):
 		rings[i].visible = false
 	for i in JINGLES:
