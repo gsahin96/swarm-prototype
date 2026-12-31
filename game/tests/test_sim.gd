@@ -29,7 +29,7 @@ func quiet_sim(players := 1) -> RunSim:
 
 
 ## Nothing on the map but what the test puts there.
-func hush(s: RunSim) -> void:
+func hush(s: RunSim, rocks := false) -> void:
 	s.next_elite = INF
 	s.next_quest = Waves.TOWERS.size()
 	s.next_formation = Waves.FORMATIONS.size()
@@ -40,12 +40,15 @@ func hush(s: RunSim) -> void:
 	s.guide = Vector2(46, 46)           # the commander stays out of it
 	s.guide_was = s.guide
 	s.guide_goal = s.guide
+	if rocks:
+		return
 	s.horde.terrain = Terrain.new(0, [])
 	s.horde.terrain.rocks.clear()
 	s.horde.terrain.cells.fill(-1)
 
 
 ## All tests, or every n-th of them: -- part=2/4 runs the second quarter, so four programs can share the work.
+## -- only=maps runs those with that word in their name.
 func _initialize() -> void:
 	var part := 1
 	var of := 1
@@ -54,9 +57,13 @@ func _initialize() -> void:
 			part = int(a.trim_prefix("part=").get_slice("/", 0))
 			of = int(a.get_slice("/", 1))
 	var n := 0
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("only="):
+			only = a.trim_prefix("only=")
 	for m in get_script().get_script_method_list():
 		if str(m["name"]).begins_with("test_"):
-			if n % of == part - 1:
+			if (n % of == part - 1) if only.is_empty() else str(m["name"]).contains(only):
 				call(m["name"])
 			n += 1
 	print("%d checks, %d failed" % [checks, failed])
@@ -1778,6 +1785,38 @@ func test_maps_and_rocks() -> void:
 		for f in Loot.FOUNTAINS:
 			free = free and s.horde.terrain.push(f, 0.5) == f
 		check(free, "and none on a fountain")
+		var tight := INF
+		for i in rocks.size():
+			for j in range(maxi(i + 1, s.horde.terrain.loose), rocks.size()):
+				tight = minf(tight, Vector2(rocks[i].x, rocks[i].y).distance_to(Vector2(rocks[j].x, rocks[j].y)) - rocks[i].z - rocks[j].z)
+		check(tight > 0.9 and s.horde.terrain.loose >= 5, "room to pass everywhere (%.2f m), %d loose rocks" % [tight, s.horde.terrain.loose])
+		# A crowd runs right through every place and nobody stays behind.
+		for site: Dictionary in Maps.SITES[map]:
+			var at: Vector2 = site["at"]
+			if at == Vector2.ZERO:
+				continue
+			var way := at.normalized()
+			var walk := RunSim.new(5, [Hero.MAGE], [], 0, map)
+			hush(walk, true)
+			walk.spawn_budget = -1e9
+			var goal := walk.players[0]
+			goal.bolt_damage = 0.0
+			goal.max_hp = 1e9
+			goal.hp = 1e9
+			var home := walk.horde.terrain.push(at - way * 15.0, 1.0)
+			for n in 24:
+				walk.horde.spawn(EnemyTypes.GRUNT, at + way * 11.0 + way.orthogonal() * (n - 11.5) * 0.7, 1e9)
+			walk.horde.spawn(EnemyTypes.WARLORD, at + way * 11.0, 1e9)
+			for k in 60 * 24:
+				goal.pos = home
+				goal.hp = 1e9
+				walk.tick(idle())
+			var late := 0
+			for t in Horde.TYPES:
+				for i in range(t * Horde.SEG, t * Horde.SEG + walk.horde.count[t]):
+					if walk.horde.state[i] == Horde.ALIVE and Vector2(walk.horde.px[i], walk.horde.pz[i]).distance_to(home) > 8.5:
+						late += 1
+			check(late == 0, "nobody gets stuck in %s (%d of 25)" % [site["model"], late])
 	var s := RunSim.new(5, [Hero.MAGE])
 	hush(s)
 	s.horde.terrain = Terrain.new(0, [])

@@ -3,21 +3,41 @@ extends Node3D
 ## Ground, light, rocks and wall of a map, what lies behind it, its great structure, and the lava.
 
 ## How each map looks. `floor` goes to the ground shader; `beyond` is the mix of its three models behind the wall,
-## `strewn` how many of its three small things lie around and `grows` which of them need grown-over ground.
+## `strewn` how many of its six small things lie around and `grows` which of them need grown-over ground; `fields` are the
+## places (x, z, radius) where the last three of them gather. `roads` are kept clear ([width, points...]), `veins` are grown over.
+## `clouds` drift over the floor. What moves about there is in wildlife.gd.
 const NAMES: Array[String] = ["court", "desert", "vault", "keep"]
 const ART: Array[Dictionary] = [
 	{"slabs": "court_slabs", "over": "court_grass", "floor": {"cover": 0.5, "bumps": 0.5, "warm": Color(1.0, 0.97, 0.9), "cool": Color(0.9, 0.95, 1.0)},
 		"sun": Color(1.0, 0.87, 0.66), "sun_energy": 1.35, "shade": Color(0.52, 0.6, 0.85), "shade_energy": 0.6, "haze": Color(0.42, 0.5, 0.5),
-		"rocks": 3, "beyond": [0.42, 0.28], "strewn": [620, 150, 130], "grows": [true, true, false]},
+		"rocks": 3, "beyond": [0.42, 0.28], "strewn": [620, 150, 130, 46, 110, 170], "grows": [true, true, false, true, true, true],
+		"fields": [Vector3(-14, 34, 12), Vector3(-34, -12, 13), Vector3(34, 13, 14), Vector3(33, -13, 12), Vector3(14, 36, 10)], "clouds": 0.2,
+		"roads": [[3.2, Vector2(0, -5), Vector2(-1, -16), Vector2(0, -28)], [3.2, Vector2(5, 0), Vector2(17, 1), Vector2(28, 0)], [3.2, Vector2(0, 5), Vector2(2, 16), Vector2(1, 28)], [3.2, Vector2(-5, 0), Vector2(-17, -1), Vector2(-28, 0)],
+			[1.7, Vector2(-6, -5), Vector2(-15, -16), Vector2(-27, -25)], [1.7, Vector2(6, -5), Vector2(17, -13), Vector2(28, -23)], [1.7, Vector2(-6, 5), Vector2(-13, 17), Vector2(-24, 27)], [1.7, Vector2(6, 5), Vector2(16, 15), Vector2(26, 26)]],
+		"plazas": [Vector3(0, 0, 9), Vector3(0, -34, 9), Vector3(-27, -25, 4), Vector3(28, -23, 4), Vector3(-24, 27, 4), Vector3(26, 26, 4)],
+		"veins": [Vector3(35, 0, 8), Vector3(-37, -4, 9), Vector3(1, 35, 8), Vector3(14, -28, 8), Vector3(-15, 22, 8)]},
 	{"slabs": "desert_slabs", "over": "desert_sand", "floor": {"cover": 0.62, "bumps": 0.5, "slab_size": 9.5, "over_size": 11.0, "warm": Color(1.0, 0.97, 0.9), "cool": Color(1.0, 0.92, 0.88)},
 		"sun": Color(1.0, 0.86, 0.65), "sun_energy": 1.3, "shade": Color(0.68, 0.6, 0.72), "shade_energy": 0.55, "haze": Color(0.72, 0.56, 0.4),
-		"rocks": 4, "beyond": [0.5, 0.38], "strewn": [240, 160, 60], "grows": [true, false, true]},
+		"rocks": 4, "beyond": [0.5, 0.38], "strewn": [240, 160, 60, 70, 60, 60], "grows": [true, false, true, true, false, true],
+		"fields": [Vector3(36, 1, 12), Vector3(18, -35, 12), Vector3(0, 33, 12), Vector3(-18, 15, 12), Vector3(20, 14, 10)], "clouds": 0.1,
+		"roads": [[3.4, Vector2(0, 6), Vector2(-5, 14), Vector2(3, 22), Vector2(0, 30)], [3.0, Vector2(5, 0), Vector2(14, -5), Vector2(22, 3), Vector2(29, 1)], [3.0, Vector2(-1, -6), Vector2(5, -15), Vector2(-2, -24), Vector2(1, -31)],
+			[1.8, Vector2(-5, 2), Vector2(-14, -5), Vector2(-27, -25)]],
+		"plazas": [Vector3(0, 0, 8), Vector3(0, 35, 8), Vector3(-27, -25, 5), Vector3(28, -23, 5), Vector3(-24, 27, 5), Vector3(26, 26, 5)],
+		"veins": [Vector3(-37, 0, 13), Vector3(36, 1, 9), Vector3(14, 14, 7), Vector3(-14, -34, 9)]},
 	{"slabs": "vault_slabs", "over": "vault_snow", "floor": {"cover": 0.47, "bumps": 0.6, "over_size": 12.0, "warm": Color(1.0, 0.98, 0.95), "cool": Color(0.84, 0.92, 1.0)},
 		"sun": Color(1.0, 0.95, 0.88), "sun_energy": 0.95, "shade": Color(0.5, 0.61, 0.88), "shade_energy": 0.62, "haze": Color(0.38, 0.5, 0.62),
-		"rocks": 4, "beyond": [0.4, 0.25], "strewn": [260, 110, 110], "grows": [true, false, false]},
+		"rocks": 4, "beyond": [0.4, 0.25], "strewn": [260, 110, 110, 120, 80, 34], "grows": [true, false, false, true, true, false],
+		"fields": [Vector3(0, 34, 12), Vector3(-34, 14, 11), Vector3(35, -15, 11), Vector3(0, -32, 12), Vector3(-36, -34, 10)], "clouds": 0.0,
+		"roads": [[3.6, Vector2(0, -9), Vector2(0, -30)], [3.6, Vector2(0, 8), Vector2(0, 28)], [2.6, Vector2(-9, 0), Vector2(-25, 3)], [2.6, Vector2(9, 0), Vector2(25, -3)], [2.2, Vector2(-25, 3), Vector2(-27, -25)], [2.2, Vector2(25, -3), Vector2(28, -23)], [2.2, Vector2(-25, 3), Vector2(-24, 27)], [2.2, Vector2(25, -3), Vector2(26, 26)]],
+		"plazas": [Vector3(0, 34, 7), Vector3(-25, 3, 6), Vector3(25, -3, 6)],
+		"veins": [Vector3(0, 0, 8), Vector3(-13, -15, 8), Vector3(14, 15, 8), Vector3(38, 8, 8), Vector3(-39, -10, 8), Vector3(0, -42, 9)]},
 	{"slabs": "keep_slabs", "over": "keep_lava", "floor": {"cover": 0.36, "bumps": 0.6, "over_size": 7.0, "heat": 0.8, "heat_outside": 3.0, "warm": Color(1.0, 0.93, 0.88), "cool": Color(0.95, 0.9, 0.95)},
 		"sun": Color(1.0, 0.76, 0.6), "sun_energy": 1.35, "shade": Color(0.62, 0.45, 0.52), "shade_energy": 0.75, "haze": Color(0.26, 0.1, 0.07),
-		"rocks": 4, "beyond": [0.45, 0.35], "strewn": [170, 90, 60], "grows": [false, true, false]}]
+		"rocks": 4, "beyond": [0.45, 0.35], "strewn": [170, 90, 60, 34, 60, 34], "grows": [false, true, false, false, true, false],
+		"fields": [Vector3(-35, 0, 12), Vector3(35, 0, 12), Vector3(0, 33, 12), Vector3(-15, -33, 11), Vector3(20, 18, 10)], "clouds": 0.0,
+		"roads": [[3.4, Vector2(0, -28), Vector2(0, 0), Vector2(0, 40)], [2.6, Vector2(-28, 0), Vector2(0, 0), Vector2(28, 0)]],
+		"plazas": [Vector3(0, 0, 9), Vector3(0, -33, 8), Vector3(35, 0, 7), Vector3(-35, 0, 6)],
+		"veins": [Vector3(-17, -14, 5), Vector3(-23, -20, 4), Vector3(17, 14, 5), Vector3(22, 20, 4), Vector3(-16, 18, 5), Vector3(18, -17, 5), Vector3(-11, -8, 3), Vector3(12, 9, 3), Vector3(36, 40, 8), Vector3(-38, -38, 8), Vector3(40, -38, 8), Vector3(-40, 38, 8)]}]
 
 var map := 0
 var look: Dictionary
@@ -75,12 +95,14 @@ func _ready() -> void:
 	gm.set_shader_parameter("over", load("res://assets/ground/%s.png" % art["over"]))
 	gm.set_shader_parameter("patches", ImageTexture.create_from_image(patches))
 	gm.set_shader_parameter("edge", RunSim.ARENA)
+	gm.set_shader_parameter("clouds", art["clouds"])
 	for k: String in art["floor"]:
 		gm.set_shader_parameter(k, art["floor"][k])
 	Models.place(self, Models.flat(260.0), gm, Vector3.ZERO, false)
 	_wall()
 	_beyond()
 	_air()
+	add_child(Wildlife.new(self))
 
 
 ## Where the floor is grown over (red) and where it is light or dark (green), 140 m across.
@@ -104,11 +126,35 @@ func _patches() -> void:
 	for i in a.size():
 		both[i * 2] = a[i]
 		both[i * 2 + 1] = b[i]
+	# What somebody laid out here before it was left alone: `_lay` pulls the growth down on roads and places and up in the veins.
+	var art: Dictionary = ART[map]
+	var clear := 0.24 - (float(art["floor"]["cover"]) - 0.5)
+	for road: Array in art["roads"]:
+		for i in range(1, road.size() - 1):
+			_lay(both, road[i], road[i + 1], road[0], clear, 0.8)
+	for vein: Vector3 in art["veins"]:
+		_lay(both, Vector2(vein.x, vein.y), Vector2(vein.x, vein.y), vein.z * 0.72, 0.86 - (float(art["floor"]["cover"]) - 0.5), 0.75)
+	for place: Vector3 in art["plazas"]:
+		_lay(both, Vector2(place.x, place.y), Vector2(place.x, place.y), place.z * 0.8, clear, 0.8)
 	patches = Image.create_from_data(256, 256, false, Image.FORMAT_RG8, both)
 
 
+## Pulls the growth within `wide` metres of a line towards `goal`, softer at the edge, and leaves some of what was there.
+func _lay(both: PackedByteArray, from: Vector2, to: Vector2, wide: float, goal: float, force: float) -> void:
+	var reach := wide * 1.75
+	var low := ((from.min(to) - Vector2(reach, reach)) / 140.0 + Vector2(0.5, 0.5)) * 255.0
+	var high := ((from.max(to) + Vector2(reach, reach)) / 140.0 + Vector2(0.5, 0.5)) * 255.0
+	for z in range(maxi(int(low.y), 0), mini(int(high.y) + 1, 255) + 1):
+		for x in range(maxi(int(low.x), 0), mini(int(high.x) + 1, 255) + 1):
+			var at := (Vector2(x, z) / 255.0 - Vector2(0.5, 0.5)) * 140.0
+			var far := at.distance_to(Geometry2D.get_closest_point_to_segment(at, from, to)) if from != to else at.distance_to(from)
+			var i := (z * 256 + x) * 2
+			var share := smoothstep(reach, wide * 0.6, far + (both[i] / 255.0 - 0.5) * wide * 1.4) * force
+			both[i] = clampi(int(lerpf(both[i], goal * 255.0, share)), 0, 255)
+
+
 ## How far the ground at this place is grown over, 0..1, as the ground shader sees it.
-func _growth(at: Vector2) -> float:
+func growth(at: Vector2) -> float:
 	var p := (at / 140.0 + Vector2(0.5, 0.5)) * 255.0
 	return patches.get_pixel(clampi(int(p.x), 0, 255), clampi(int(p.y), 0, 255)).r + float(ART[map]["floor"]["cover"]) - 0.5
 
@@ -153,6 +199,15 @@ func _beyond() -> void:
 	var sets: Array = [[] as Array[Transform3D], [] as Array[Transform3D], [] as Array[Transform3D]]
 	var share: Array = ART[map]["beyond"]
 	var edge := RunSim.ARENA + 1.6
+	# Something large to steer by on three sides; to the south it would stand in front of the camera.
+	var bigs: Array[Vector3] = []            # x, z, turned by
+	for side: int in [1, 2, 3]:
+		var turn := Basis(Vector3.UP, side * PI / 2.0)
+		for k in 2:
+			var at := turn * Vector3((-21.0 if k == 0 else 22.0) + rng.randf_range(-4, 4), 0, edge + 8.5)
+			bigs.append(at)
+			var big := Models.place(self, CharacterRig.model("big_%s_%d" % [NAMES[map], (k + side) % 2]), Models.painted(), at)
+			big.rotation.y = side * PI / 2.0 + PI
 	for row in 3:
 		var far := edge + 5.0 + row * 6.0
 		var count := int(far * 2.0 / 6.2)
@@ -164,7 +219,9 @@ func _beyond() -> void:
 				var kind := 0 if pick < share[0] else 1 if pick < share[0] + share[1] else 2
 				var size := rng.randf_range(0.8, 1.3) * (1.0 + 0.14 * row)
 				var where := turn * Vector3(along, 0, far + rng.randf_range(-1.5, 1.5))
-				sets[kind].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), where))
+				var turned := rng.randf() * TAU
+				if bigs.all(func(big: Vector3) -> bool: return Vector2(big.x - where.x, big.z - where.z).length() > 9.5):
+					sets[kind].append(Transform3D(Basis(Vector3.UP, turned).scaled(Vector3.ONE * size), where))
 	var paint := Models.painted()
 	paint.set_shader_parameter("rim", 0.05)
 	for k in 3:
@@ -175,15 +232,22 @@ func _beyond() -> void:
 func _strew(sim: RunSim) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 140 + map
-	var sets: Array = [[] as Array[Transform3D], [] as Array[Transform3D], [] as Array[Transform3D]]
+	var sets: Array = []
+	var fields: Array = ART[map]["fields"]
 	var wanted: Array = ART[map]["strewn"]
 	var grows: Array = ART[map]["grows"]
-	for kind in 3:
+	for kind in wanted.size():
+		sets.append([] as Array[Transform3D])
 		for attempt in int(wanted[kind]) * 6:
 			if sets[kind].size() >= int(wanted[kind]):
 				break
 			var at := Vector2(rng.randf_range(-49.5, 49.5), rng.randf_range(-49.5, 49.5))
-			var dense := _growth(at)
+			if kind >= 3 and rng.randf() < 0.8:
+				var field: Vector3 = fields[(attempt + kind) % fields.size()]
+				at = Vector2(field.x, field.y) + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * field.z
+				if maxf(absf(at.x), absf(at.y)) > 49.0:
+					continue
+			var dense := growth(at)
 			if grows[kind] and dense < rng.randf_range(0.5, 0.72) or not grows[kind] and dense > rng.randf_range(0.35, 0.7):
 				continue
 			var free := true
@@ -191,11 +255,13 @@ func _strew(sim: RunSim) -> void:
 				free = free and at.distance_to(spot) > 3.0
 			for rock in sim.horde.terrain.rocks:
 				free = free and at.distance_to(Vector2(rock.x, rock.y)) > rock.z * 1.02
+			for site: Dictionary in Maps.SITES[map]:
+				free = free and at.distance_to(site["at"]) > 4.2
 			if free:
 				var size := rng.randf_range(0.8, 1.45)
 				sets[kind].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(at.x, 0, at.y)))
-	for k in 3:
-		var plant := map == Maps.COURT and k < 2 or map == Maps.DESERT and k == 0
+	for k in sets.size():
+		var plant := map == Maps.COURT and k != 2 or map != Maps.KEEP and k == 0 and map != Maps.VAULT
 		var paint := Models.painted(0.0, 0.35 if plant else 0.0)
 		paint.set_shader_parameter("rim", 0.0)
 		_many("decor_%s_%d" % [NAMES[map], k], sets[k], paint, false)
@@ -234,11 +300,13 @@ func furnish(sim: RunSim) -> void:
 	var stone := Models.painted()
 	var kinds: int = ART[map]["rocks"]
 	var last := rng.randi() % kinds
-	for rock in sim.horde.terrain.rocks:
+	for rock: Vector3 in sim.horde.terrain.rocks.slice(0, sim.horde.terrain.loose):
 		last = (last + 1 + rng.randi() % (kinds - 1)) % kinds
 		var m := Models.place(self, CharacterRig.model("rock_%s_%d" % [NAMES[map], last]), stone, Vector3(rock.x, 0, rock.y))
 		m.scale = Vector3(rock.z, 0.62 + rock.z * 0.45, rock.z)
 		m.rotation.y = rng.randf() * TAU
+	for site: Dictionary in Maps.SITES[map]:
+		Models.place(self, CharacterRig.model(site["model"]), stone, Vector3(site["at"].x, 0, site["at"].y))
 	_strew(sim)
 	for spot: Vector2 in sim.structure.spots():
 		var at := Vector3(spot.x, 0, spot.y)

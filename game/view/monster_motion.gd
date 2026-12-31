@@ -191,11 +191,90 @@ static func attack(lib: MotionClips, style: int, t: float, blow: float, total: f
 	return hip
 
 
+## The whole figure turned around a point on the ground, `at` metres before its feet. Returns where its hips go.
+static func _topple(rot: Array[Quaternion], q: Quaternion, at := 0.0) -> Vector3:
+	for b in CharacterRig.BONES:
+		rot[b] = q * rot[b]
+	var hips := Vector3(0, 0.9, -at)
+	return q * hips - hips
+
+
+## Every kind falls in its own way. `t` runs 0..1 over two thirds of a second; the last frame stays until they dissolve.
 static func die(lib: MotionClips, style: int, t: float, rot: Array[Quaternion]) -> Vector3:
-	var hip := lib.sample(&"death", lerpf(0.15, 1.7, t), false, rot)
+	lib.sample(&"idle", 0.2, true, rot)
+	var hip := Vector3.ZERO
+	var fall := t * t
+	var drop := minf(fall * 2.2, 1.0)
 	_trail(rot, t * 4.0, 0.25 * (1.0 - t), 0.1)
-	if style == KING_DRAGON:
-		_wings(rot, -0.5 * t, 0.5 * t)
-	if style in FLOATING:
-		hip.y += 0.12 * (1.0 - t)
+	match style:
+		EnemyTypes.GRUNT, KING_BONE:
+			# Nothing holds the bones together any more: straight down, limbs to all sides, the skull last.
+			var splay := 1.0 - (1.0 - t) * (1.0 - t)
+			hip = Vector3(0.05 * splay, -0.74 * drop, -0.05 * splay)
+			rot[HIPS] = _x(-0.5 * splay) * _y(0.7 * splay)
+			rot[SPINE] = _x(-0.9 * splay) * _z(0.3 * splay)
+			rot[CHEST] = _x(-1.35 * splay) * _z(0.55 * splay)
+			rot[HEAD] = _x(-1.9 * splay) * _z(-1.2 * splay * t)
+			for right: bool in [true, false]:
+				var side := -1.0 if right else 1.0
+				_arm(rot, right, _z(1.45 * side * splay) * _x(-0.4 * side), _z(1.62 * side * splay) * _x(0.5 * splay), _z(1.4 * side) * _y(0.8 * side), splay)
+				rot[R_LEG if right else L_LEG] = _z(1.35 * side * splay) * _x(-0.7 * splay)
+				rot[R_SHIN if right else L_SHIN] = _z(1.0 * side * splay) * _x(-1.5 * splay)
+		EnemyTypes.RUNNER:
+			# Light as he is, he is knocked off his feet and tumbles over backwards.
+			for right: bool in [true, false]:
+				var side := -1.0 if right else 1.0
+				_arm(rot, right, _z(2.2 * side) * _x(-0.5), _z(2.6 * side), _z(2.2 * side), minf(t * 4.0, 1.0))
+				rot[R_LEG if right else L_LEG] = _x(-1.2 * minf(t * 3.0, 1.0) - 0.3 * side)
+				rot[R_SHIN if right else L_SHIN] = _x(-0.3 + 0.3 * side)
+			hip = _topple(rot, _x(-1.62 * minf(t * 1.25, 1.0))) * Vector3(1, 0.9, 1)
+			hip.y += 0.85 * sin(minf(t * 1.25, 1.0) * PI)
+			hip.z -= 0.7 * t
+		EnemyTypes.BRUTE, KING_SAND:
+			# He sways, does not believe it, and goes down on his face like a tree.
+			var sway := sin(minf(t * 2.6, 1.0) * PI)
+			var over := clampf((t - 0.3) / 0.6, 0.0, 1.0)
+			over = over * over
+			_hunch(rot, -0.25 * sway + 0.2 * over, 0.0)
+			for right: bool in [true, false]:
+				var side := -1.0 if right else 1.0
+				_arm(rot, right, _x(-0.4 * sway - 2.2 * over) * _z(0.5 * side), _x(-0.5 * sway - 2.6 * over) * _z(0.3 * side), _x(-2.4 * over), 1.0)
+			var bounce := 0.1 * sin(clampf((t - 0.88) / 0.12, 0.0, 1.0) * PI)
+			hip = _topple(rot, _x(1.45 * over - 0.12 * sway - bounce))
+			hip.y += 0.12 * over
+		EnemyTypes.BOMBER:
+			# Round and round under the weight of the keg.
+			_arm(rot, true, _z(-1.8), _z(-2.1), _z(-1.6), 1.0)
+			_arm(rot, false, _z(1.8), _z(2.1), _z(1.6), 1.0)
+			rot[R_LEG] = _x(-0.5 * drop)
+			rot[L_LEG] = _x(0.4 * drop)
+			hip = _topple(rot, _y(t * 7.5) * _z(-1.35 * drop)) * Vector3(1, 0.86, 1)
+		EnemyTypes.CASTER, KING_ICE:
+			# The robe turns once and there is nobody in it.
+			var gone := smoothstep(0.15, 1.0, t)
+			for right: bool in [true, false]:
+				var side := -1.0 if right else 1.0
+				_arm(rot, right, _z(2.7 * side), _z(3.0 * side), _z(2.6 * side), 1.0 - gone * 0.4)
+			rot[HEAD] = _x(-0.7 * (1.0 - gone) + 0.9 * gone)
+			for b in CharacterRig.BONES:
+				rot[b] = _y(t * 6.5) * rot[b]
+			hip = Vector3(0, 0.22 * sin(minf(t * 3.0, 1.0) * PI) - 1.0 * gone, 0)
+			rot[CharacterRig.CAPE] = _y(t * 6.5) * _x(0.9 * (1.0 - gone))
+			rot[CharacterRig.HEM] = _y(t * 6.5) * _x(1.3 * (1.0 - gone))
+		_:
+			# Giants and lords: to their knees first, then forward over the weapon.
+			var knees := smoothstep(0.0, 0.45, t)
+			var over := smoothstep(0.5, 1.0, t)
+			for b: int in [R_LEG, L_LEG]:
+				rot[b] = _x(-0.15 * knees)
+			for b: int in [R_SHIN, L_SHIN]:
+				rot[b] = _x(1.5 * knees)
+			_hunch(rot, 0.25 * knees + 0.35 * over, 0.4)
+			rot[HEAD] = _x(0.5 * knees + 0.4 * over)
+			_arm(rot, true, _x(-0.7 - 1.1 * over) * _z(-0.35), _x(-1.0 - 1.4 * over), _x(-0.4 + 0.3 * over), knees)
+			_arm(rot, false, _x(0.2 - 1.6 * over) * _z(0.5), _x(-0.3 - 1.9 * over), _x(-0.3 - 1.4 * over), knees)
+			hip = _topple(rot, _x(1.15 * over), 0.1)
+			hip.y -= 0.42 * knees * (1.0 - over * 0.3)
+			if style == KING_DRAGON:
+				_wings(rot, 0.5 * (1.0 - knees) - 0.6 * over, 0.2 + 0.5 * over)
 	return hip

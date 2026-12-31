@@ -18,7 +18,7 @@ const WALK := 0
 const ATTACK := 1
 const DIE := 2
 const SWING := 0.8
-const DEATH_TIME := 0.65
+const DEATH_TIME := 0.95         ## they have fallen after two thirds of it, then they dissolve
 const SOURCES := 128
 const BOSS_DEATH_TIME := 3.0
 

@@ -7,6 +7,9 @@ render_mode diffuse_lambert_wrap;
 // CUSTOM0 = bones, CUSTOM1 = weights, CUSTOM2 = paint, its alpha is how much a vertex glows.
 global uniform float horde_time;
 global uniform float horde_alpha;
+uniform float death_row = 54.0;         // where the last of the three clips begins
+uniform float death_time = 0.95;
+uniform vec3 ember : source_color = vec3(1.0, 0.45, 0.12);       // the edge of what is left while they dissolve
 uniform sampler2D bone_tex : filter_nearest, repeat_disable;
 uniform float rim = 0.0;
 uniform float hit_flash = 1.0;       // big enemies are hit all the time, so they flash less
@@ -16,6 +19,19 @@ varying float ice;
 varying float flash;
 varying float shine;
 varying vec3 tint;
+varying float gone;                      // 0 alive .. 1 nothing left
+varying vec3 spot;
+
+float lump(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = smoothstep(vec3(0.0), vec3(1.0), fract(p));
+	vec4 h = vec4(dot(i, vec3(1.0, 57.0, 113.0)));
+	vec4 a = fract(sin(h + vec4(0.0, 1.0, 57.0, 58.0)) * 43758.5453);
+	vec4 b = fract(sin(h + vec4(113.0, 114.0, 170.0, 171.0)) * 43758.5453);
+	vec4 c = mix(a, b, f.z);
+	vec2 d = mix(c.xz, c.yw, f.x);
+	return mix(d.x, d.y, f.y);
+}
 
 void vertex() {
 	float len = abs(INSTANCE_CUSTOM.y);
@@ -42,6 +58,8 @@ void vertex() {
 			r2 += w * mix(texelFetch(bone_tex, ivec2(b + 2, first + f0), 0), texelFetch(bone_tex, ivec2(b + 2, first + f1), 0), k);
 		}
 	}
+	spot = VERTEX;
+	gone = INSTANCE_CUSTOM.x > death_row - 0.5 ? smoothstep(0.62, 1.0, (horde_time - INSTANCE_CUSTOM.z) / death_time) : 0.0;
 	vec4 p = vec4(VERTEX, 1.0);
 	VERTEX = vec3(dot(r0, p), dot(r1, p), dot(r2, p));
 	NORMAL = normalize(vec3(dot(r0.xyz, NORMAL), dot(r1.xyz, NORMAL), dot(r2.xyz, NORMAL)) + vec3(0.0, 1e-5, 0.0));
@@ -64,6 +82,11 @@ void vertex() {
 	vec3 back = vec3(COLOR.x, 0.0, COLOR.y) * (1.0 - horde_alpha);
 	VERTEX += (transpose(m) * back) / dot(m[0], m[0]);
 	flash = clamp(1.0 - (horde_time - INSTANCE_CUSTOM.w) * 7.0, 0.0, 1.0) * hit_flash;
+	// A blow bends them back and squeezes them a little.
+	float jolt = flash * step(INSTANCE_CUSTOM.x, death_row - 0.5);
+	VERTEX.z -= VERTEX.y * 0.24 * jolt;
+	VERTEX.y *= 1.0 - 0.09 * jolt;
+	VERTEX.xz *= 1.0 + 0.05 * jolt;
 	// No two of a kind have quite the same colour: dark and cool to light and warm.
 	tint = pow(max(CUSTOM2.rgb, vec3(0.0)), vec3(2.2)) * map_tint * mix(vec3(0.72, 0.74, 0.86), vec3(1.2, 1.12, 1.0), own);
 	shine = CUSTOM2.a * (1.0 - ice);
@@ -73,12 +96,20 @@ void fragment() {
 	if (!(dot(NORMAL, NORMAL) > 0.5)) {
 		NORMAL = VIEW;              // opposite corners can cancel out to nothing, and nothing cannot be lit
 	}
+	float left = 1.0;
+	if (gone > 0.0) {
+		left = lump(spot * 9.0) * 0.65 + lump(spot * 21.0) * 0.35 - gone * 1.06 + 0.03;
+		if (left < 0.0) {
+			discard;
+		}
+	}
 	vec3 c = mix(tint, vec3(0.25, 0.6, 0.95), ice * 0.75);
 	// A blow makes them flare up in their own colour instead of turning into white shapes.
 	ALBEDO = mix(c, vec3(1.0, 0.93, 0.82), flash * 0.3);
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 	EMISSION = (c * 0.45 + vec3(0.1, 0.075, 0.05) + vec3(0.5, 0.42, 0.3) * edge) * flash + c * shine * 2.2
-			+ rim_tint * edge * rim + vec3(0.1, 0.4, 0.8) * (edge + 0.25) * ice;
+			+ rim_tint * edge * rim + vec3(0.1, 0.4, 0.8) * (edge + 0.25) * ice
+			+ ember * 2.2 * smoothstep(0.11, 0.02, left);
 	ROUGHNESS = mix(0.8, 0.2, ice);
 	SPECULAR = 0.3;
 }

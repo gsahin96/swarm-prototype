@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 args = sys.argv[sys.argv.index("--") + 1:]
 out, wanted = args[0], args[1:]
 os.makedirs(out, exist_ok=True)
-for module in ("monsters", "heroes", "places", "things"):
+for module in ("monsters", "heroes", "places", "things", "sites", "wild"):
     if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), module + ".py")):
         continue
     for make in importlib.import_module(module).ALL:

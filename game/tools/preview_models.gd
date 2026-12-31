@@ -25,6 +25,8 @@ func _initialize() -> void:
 	RenderingServer.global_shader_parameter_set("horde_alpha", 1.0)
 	RenderingServer.global_shader_parameter_set("horde_time", 100.0)
 	var wide := 0.0
+	for w: WorldEnvironment in arena.find_children("*", "WorldEnvironment", true, false):
+		w.environment.fog_enabled = false
 	for id in names:
 		wide += _room(id)
 	var x := -wide * 0.5
@@ -37,7 +39,7 @@ func _initialize() -> void:
 		else:
 			var mat := Models.painted()
 			var m := Models.place(stage, load("res://assets/models/%s.res" % id), mat, Vector3(x, 0, 0))
-			m.rotation.y = 0.5
+			m.rotation.y = 0.5 if not (id.begins_with("site_") or id.begins_with("big_")) else 0.0
 			if "small" in args:
 				m.position.y = 0.6 - m.get_aabb().get_center().y
 		x += _room(id) * 0.5
@@ -60,6 +62,8 @@ func _initialize() -> void:
 
 
 func _room(id: String) -> float:
+	if id.begins_with("site_") or id.begins_with("big_"):
+		return 16.0
 	if CharacterRig.TYPE_OF.has(id):
 		return 2.4 * EnemyTypes.SCALE[CharacterRig.TYPE_OF[id]]
 	return 2.6 if id == "bear" or id in CharacterRig.HEROES or not "small" in OS.get_cmdline_user_args() else 1.3

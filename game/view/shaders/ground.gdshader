@@ -14,6 +14,7 @@ uniform float heat = 0.0;              // glowing cracks in `over`
 uniform float heat_outside = 0.0;
 uniform vec3 warm : source_color = vec3(1.0);
 uniform vec3 cool : source_color = vec3(1.0);
+uniform float clouds = 0.0;            // how dark the shadows of passing clouds are
 varying vec2 at;
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
@@ -31,6 +32,8 @@ void fragment() {
 	vec3 c = mix(stone.rgb, grown.rgb, k);
 	c *= mix(1.0, 0.72, smoothstep(0.0, 0.5, k) * smoothstep(1.0, 0.5, k));      // a soft shadow where the two meet
 	c *= mix(cool, warm, map.g) * mix(0.84, 1.14, map.g);
+	float cloud = texture(patches, vec2(0.5) + 0.48 * sin(at / 260.0 + vec2(TIME * 0.021, TIME * 0.013))).g;
+	c *= 1.0 - clouds * smoothstep(0.5, 0.62, cloud);
 	ALBEDO = c;
 	float e = 0.012;
 	float hx = mix(texture(slabs, a + vec2(e, 0.0)).a - stone.a, texture(over, b + vec2(e, 0.0)).a - grown.a, k);

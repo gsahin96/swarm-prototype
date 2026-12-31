@@ -1,0 +1,52 @@
+extends SceneTree
+## Every place of the maps as a player sees it, and each map from above.
+## Run with a window: --windowed --resolution 1280x720 --script res://tools/preview_maps.gd -- <folder> [map ...]
+## Pictures: m<map>_top.png, m<map>_<place>.png, m<map>_n.png / _w.png / _e.png at the walls, m<map>_mid.png.
+
+var cam := Camera3D.new()
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _shoot(path: String) -> void:
+	for i in 4:
+		await process_frame
+	root.get_texture().get_image().save_png(path)
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var maps: Array = Array(args.slice(1)).map(func(a: String) -> int: return int(a)) if args.size() > 1 else [0, 1, 2, 3]
+	for map: int in maps:
+		var stage := Node3D.new()
+		root.add_child(stage)
+		var sim := RunSim.new(3, [Hero.MAGE], [], 0, map)
+		var arena := Arena.new(map)
+		stage.add_child(arena)
+		arena.furnish(sim)
+		stage.add_child(cam)
+		var spots := {"mid": Vector2.ZERO, "n": Vector2(14, -46), "w": Vector2(-46, -18), "e": Vector2(46, 18), "s": Vector2(-12, 46)}
+		var no := 0
+		for site: Dictionary in Maps.SITES[map]:
+			spots[str(no)] = site["at"]
+			no += 1
+		cam.fov = 45.0
+		cam.make_current()
+		for spot: String in spots:
+			var at := Vector3(spots[spot].x, 0, spots[spot].y)
+			cam.position = at + RunView.CAMERA_OFFSET
+			cam.look_at(at + Vector3(0, 0.6, 0))
+			arena.render(sim, at, 5.0)
+			await _shoot("%s/m%d_%s.png" % [args[0], map, spot])
+		for w: WorldEnvironment in arena.find_children("*", "WorldEnvironment", true, false):
+			w.environment.fog_enabled = false
+		cam.fov = 40.0
+		cam.position = Vector3(0, 165, 40)
+		cam.look_at(Vector3(0, 0, 0))
+		await _shoot("%s/m%d_top.png" % [args[0], map])
+		stage.remove_child(cam)
+		stage.queue_free()
+		await process_frame
+	quit()
