@@ -45,6 +45,14 @@ func _initialize() -> void:
 		seats[0]["hero"] = h
 		if "heroes" in args:
 			await _shot(room, RoomScreen.Page.LOBBY, "lobby_hero%d" % h)
+	if "live" in args:                       # the hero page over time: weapon, E, R
+		room.go(RoomScreen.Page.HEROES)
+		for h: int in [Hero.PALADIN, Hero.MONK, Hero.BARD, Hero.ARCHER]:
+			seats[0]["hero"] = h
+			for k in 3:
+				await create_timer([1.6, 1.6, 2.7][k]).timeout
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png("%s/live%d_%d.png" % [folder, h, k])
 	seats[0]["hero"] = Hero.MAGE
 	await _shot(room, RoomScreen.Page.LOBBY, "lobby")
 	await _shot(room, RoomScreen.Page.HEROES, "heroes")

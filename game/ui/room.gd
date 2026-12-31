@@ -83,6 +83,9 @@ func go(to: Page) -> void:
 	opened_at = Time.get_ticks_msec()
 	scroll = 0
 	visible = to != Page.NONE
+	if to == Page.NONE and demo:         # a run begins: the small one makes room
+		demo.queue_free()
+		demo = null
 	if to == Page.CODES:
 		code_box.text = ""
 	queue_redraw()
@@ -147,6 +150,9 @@ func _choose(hero: int) -> void:
 			go(Page.LOBBY)
 	else:
 		Sounds.ui(&"thud")
+
+
+var demo: Demo                       ## the hero under the cursor, fighting (HeroesPage)
 
 
 func _process(dt: float) -> void:
@@ -224,7 +230,7 @@ func _lobby(r: Rect2) -> void:
 	shade_down(Rect2(0, r.end.y - 300, r.size.x, 300), clear, Color(NIGHT, 0.94))
 	_sparks(r)
 	say(Vector2(36, 66), "Swarm", 44, Look.GOLD, HORIZONTAL_ALIGNMENT_LEFT, Look.title())
-	say(Vector2(38, 98), "Dokuz kahraman, dört diyar, bir sürü", 20, Look.DIM)
+	say(Vector2(38, 98), "On iki kahraman, dört diyar, bir sürü", 20, Look.DIM)
 	_mine(Rect2(32, r.end.y - 660, 436, 124))
 	_place(Rect2(32, r.end.y - 520, 436, 268))
 	for i in gossip.size():
