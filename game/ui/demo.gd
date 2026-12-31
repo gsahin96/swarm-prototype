@@ -22,9 +22,9 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _init() -> void:
-	size = Vector2i(1200, 540)
+	size = Vector2i(1200, 540) if Progress.rich else Vector2i(600, 270)
 	own_world_3d = true
-	msaa_3d = Viewport.MSAA_2X
+	msaa_3d = Viewport.MSAA_2X if Progress.rich else Viewport.MSAA_DISABLED
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
