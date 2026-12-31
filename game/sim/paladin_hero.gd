@@ -5,12 +5,13 @@ extends Hero
 
 const OATH_RADIUS := 9.0
 const OATH_SHIELD := 0.13       ## share of full health
+const OATH_HITS := 5            ## of one blow count at most, or a crowd would keep him whole for ever
 const OATH_SECONDS := 6.0
 const ARMOR_POWER := 0.04       ## damage for every point of armour
 const GIANT_SLAYER := 1.7
 const AFTERSHOCK := 0.6         ## what smashes further ahead are worth
-const CATCH := 1.2              ## shield for every enemy the thrown one strikes
-const CATCH_TOP := 0.24         ## share of full health it can add up to
+const CATCH := 1.0              ## shield for every enemy the thrown one strikes
+const CATCH_TOP := 0.2          ## share of full health it can add up to
 const FORT_SHARE := 0.5         ## damage that does not get into the fortress
 
 
@@ -63,7 +64,7 @@ static func smash(sim: RunSim, slot: int, n: int, yaw: float, from := Vector2.IN
 	var at := (p.pos if from == Vector2.INF else from) + Exact.facing(yaw) * (p.smash_reach + r * 1.35 * n)
 	var power := sim.blow(slot) * weight(p) * (1.0 if n == 0 else AFTERSHOCK)
 	sim.horde.source = Arsenal.index(&"mace")
-	p.oath += sim.horde.damage_area(at, r, p.bolt_damage * power, 4.0, slot, -1, GIANT_SLAYER)
+	p.oath += mini(sim.horde.damage_area(at, r, p.bolt_damage * power, 4.0, slot, -1, GIANT_SLAYER), OATH_HITS)
 	sim.horde.loud = false
 	sim.bursts.append({"at": at, "radius": r, "kind": &"smite"})
 
