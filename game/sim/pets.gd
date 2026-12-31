@@ -130,7 +130,7 @@ static func _move(sim: RunSim, d: Dictionary) -> void:
 				sim.gems.owner[i] = d["by"]
 	if evolved and float(d["done"]) > 900.0 * Waves.hp_scale(minf(sim.time, Waves.RUN_SECONDS)):
 		d["done"] = 0.0
-		sim.loot.drop(sim, Loot.POTION, at)
+		sim.loot.drop(sim, Loot.POTION, at, d["by"], &"fairy")
 
 
 ## The golem goes for the toughest, the fairy for whoever is close.

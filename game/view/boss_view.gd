@@ -11,6 +11,7 @@ var shards: MultiMesh
 var spike_buf := PackedFloat32Array()
 var spike_at := 0
 var dirty := false
+var blasts: Blasts
 
 
 func _ready() -> void:
@@ -124,10 +125,14 @@ func _erupt(d: Dictionary, now: float) -> void:
 	var r: float = d["radius"]
 	if d["line"]:
 		var dir: Vector2 = d["dir"]
+		for n in 8:
+			var spot := at + dir * (1.0 + n * float(d["length"]) / 8.0)
+			blasts.puff(Vector3(spot.x, 0.2, spot.y), Vector3(randf_range(-2, 2), 2.5, randf_range(-2, 2)), 0.3, randf_range(0.5, 0.8), 0.6, Blasts.DUST, 24.0, n * 0.02)
 		for n in 18:
 			var side := dir.orthogonal() * randf_range(-r, r) * 0.7
 			_spike(at + dir * (1.5 + n * (float(d["length"]) - 2.0) / 18.0) + side, now + n * 0.008, 0.75)
 	else:
+		blasts.burst(at, r, Blasts.DUST)
 		for n in 16:
 			_spike(at + Vector2.from_angle(randf() * TAU) * r * sqrt(randf()) * 0.95, now, 0.75)
 

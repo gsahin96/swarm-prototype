@@ -19,10 +19,15 @@ var downs := 0
 var returns_in := 0.0           ## seconds until getting up without help
 var revive := 0.0               ## 0..1, help so far
 var safe_left := 0.0            ## nothing hurts right after getting up
+var safe_from := &""            ## what gave it, nothing if it was the rule about getting up
+var safe_by := 0                ## and whose it is, a slot
 var hp := 100.0
 var max_hp := 100.0
 var regen := 0.4
+var tonic := 0.0                ## how much of it came from potions
+var born_regen := 0.4           ## and how much the class has from the start
 var armor := 0.0
+var born_armor := 0.0
 var speed := SPEED
 var pickup := 2.6
 
@@ -70,9 +75,10 @@ var bounty := 0
 
 var boon := &""                 ## from the commander's tower
 var boon_left := 0.0
-var shield := 0.0               ## soaks up damage first
+var shield := 0.0               ## soaks up damage first, change it with shield_to()
 var shield_until := 0.0
 var shield_icy := false         ## bursts into frost when it ends
+var shield_parts: Dictionary[StringName, float] = {}    ## which source gave how much of it
 var ice_ready := false          ## the ice armour will take the next blow
 var breath_until := 0.0
 var trail_at := Vector2.INF
@@ -93,6 +99,11 @@ var weapons: Array[StringName] = []     ## in the order learnt, the class weapon
 var passives: Array[StringName] = []
 var gear_wait: Dictionary[StringName, float] = {}
 var kills := 0
+# What kept him and his friends alive, by source, for the table after the run. No rule looks at it.
+var healed: Dictionary[StringName, float] = {}      ## health really given back
+var warded: Dictionary[StringName, float] = {}      ## damage that never reached anybody's health
+var healed_friends := 0.0       ## the part of it that went to others
+var warded_friends := 0.0
 var thorns_wait := 0.0
 var reborn := false             ## the phoenix feather is spent
 
@@ -220,8 +231,83 @@ func evolved(id: StringName) -> bool:
 	return ranks.get(id, 0) >= Arsenal.EVOLVED
 
 
-func heal(amount: float) -> void:
+## Gives health back and remembers what did it. `giver` is the friend it comes from, if it comes from one.
+func heal(amount: float, from: StringName, giver: PlayerState = null) -> void:
+	var before := hp
 	hp = minf(hp + amount, max_hp)
+	if hp > before and alive:
+		var to := self if giver == null else giver
+		note(to.healed, from, hp - before)
+		if to != self:
+			to.healed_friends += hp - before
+
+
+## Health that several things give at once: [[source, weight], ...].
+func heal_mixed(amount: float, parts: Array[Array]) -> void:
+	var before := hp
+	hp = minf(hp + amount, max_hp)
+	if hp > before and alive:
+		_split(healed, hp - before, parts)
+
+
+## Damage he was spared, and by what.
+func ward(amount: float, from: StringName, giver: PlayerState = null) -> void:
+	if amount <= 0.0:
+		return
+	var to := self if giver == null else giver
+	note(to.warded, from, amount)
+	if to != self:
+		to.warded_friends += amount
+
+
+func ward_mixed(amount: float, parts: Array[Array]) -> void:
+	if amount > 0.0:
+		_split(warded, amount, parts)
+
+
+static func note(book: Dictionary[StringName, float], from: StringName, amount: float) -> void:
+	book[from] = book.get(from, 0.0) + amount
+
+
+static func _split(book: Dictionary[StringName, float], amount: float, parts: Array[Array]) -> void:
+	var sum := 0.0
+	for part in parts:
+		sum += maxf(part[1], 0.0)
+	for part in parts:
+		if part[1] > 0.0001:
+			note(book, part[0], amount * part[1] / sum)
+
+
+## The shield is this strong from now on; whatever is new about it comes from `from`.
+func shield_to(amount: float, from: StringName) -> void:
+	if amount < shield:
+		shield_parts.clear()
+		shield_parts[from] = amount
+	elif amount > shield:
+		note(shield_parts, from, amount - shield)
+	shield = amount
+
+
+## Takes this much off the shield, the oldest part first.
+func shield_off(amount: float) -> void:
+	shield -= amount
+	for from: StringName in shield_parts.keys():
+		var part := minf(shield_parts[from], amount)
+		ward(part, from)
+		amount -= part
+		shield_parts[from] -= part
+		if shield_parts[from] <= 0.0:
+			shield_parts.erase(from)
+		if amount <= 0.0:
+			return
+
+
+## Nothing hurts him for this long. Whoever protects him the longest gets the credit.
+func shelter(seconds: float, from: StringName, by: int) -> void:
+	if seconds > safe_left:
+		safe_left = seconds
+		safe_from = from
+		safe_by = by
 
 
 func xp_needed() -> int:

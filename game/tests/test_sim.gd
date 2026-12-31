@@ -1506,6 +1506,96 @@ func test_druid() -> void:
 	check(p.bear_left == 0.0 and p.shield == 0.0, "and becomes a man again")
 
 
+## The table after a run: who healed and who was spared how much, and by what.
+func test_care_health() -> void:
+	var s := RunSim.new(7, [Hero.PRIEST, Hero.MAGE], [[0, 0, 0, 5], []])
+	hush(s)
+	var p := s.players[0]
+	var friend := s.players[1]
+	Upgrades.apply(p, &"regen")
+	Upgrades.apply(p, &"regen")
+	p.hp = 40.0
+	for k in 60:
+		s.tick(idle(2))
+	check(absf(p.healed[&"regen"] - 1.2) < 0.01 and absf(p.healed[&"born_regen"] - 0.5) < 0.01 and absf(p.healed[&"smith_regen"] - 0.5) < 0.01, "health per second is split between card, class and blacksmith %s" % p.healed)
+	check(absf(Report.care_total(p.healed) - (p.hp - 40.0)) < 0.001, "and adds up to what was gained")
+	p.healed.clear()
+	p.hp = p.max_hp
+	friend.hp = friend.max_hp - 5.0
+	friend.regen = 0.0
+	p.regen = 0.0
+	friend.pos = p.pos + Vector2(2, 0)
+	p.faith = p.faith_needed
+	s.tick(idle(2))
+	check(absf(p.healed[Care.PASSIVE] - 5.0) < 0.001 and absf(p.healed_friends - 5.0) < 0.001 and friend.healed.is_empty(), "only what was missing counts, and it counts for the healer")
+	friend.hp = 10.0
+	s.loot.drop(s, Loot.FLOWER, friend.pos, 0, Care.PASSIVE)
+	s.loot.drop(s, Loot.POTION, friend.pos)
+	s.tick(idle(2))
+	check(absf(p.healed_friends - 5.0 - friend.max_hp * Loot.FLOWER_HEAL) < 0.001 and absf(friend.healed[&"potion"] - friend.max_hp * Loot.POTION_HEAL) < 0.001, "a flower counts for the druid, a potion for whoever picks it up")
+	s = RunSim.new(7, [Hero.WARRIOR])
+	hush(s)
+	p = s.players[0]
+	p.lifesteal = 0.08
+	p.rage_left = 5.0
+	p.hp = 50.0
+	s.horde.spawn(EnemyTypes.BRUTE, p.pos + Vector2(1.5, 0), 1e6)
+	s.horde._build_grid()
+	Hero.of(Hero.WARRIOR).shoot(s, 0)
+	check(absf(p.healed[&"blade"] - 0.08) < 0.001 and absf(p.healed[Care.PASSIVE] - WarriorHero.RAGE_HEAL) < 0.001, "a raging swing heals by the sword and by the passive %s" % p.healed)
+
+
+func test_care_damage() -> void:
+	var s := quiet_sim(2)
+	var p := s.players[0]
+	p.max_hp = 200.0
+	p.hp = 200.0
+	Upgrades.apply(p, &"armor")
+	Upgrades.apply(p, &"armor")
+	Upgrades.apply(p, &"bulwark")
+	s.hurt_player(0, 16.0)
+	check(absf(p.hp - 192.0) < 0.001 and absf(p.warded[&"armor"] - 3.0) < 0.001 and absf(p.warded[&"bulwark"] - 5.0) < 0.001, "armour is split between what gave it %s" % p.warded)
+	p.warded.clear()
+	s.hurt_player(0, 10.0 + p.armor, true)
+	check(absf(p.hp - 182.0) < 0.001 and p.warded.is_empty(), "where armour does not help it gets no credit")
+	p.armor = 0.0
+	p.ranks.clear()
+	p.shield_to(10.0, &"trail")
+	p.shield_to(maxf(p.shield, 50.0), &"bear")
+	p.shield_until = INF
+	s.hurt_player(0, 30.0)
+	check(p.hp == 182.0 and p.shield == 20.0 and p.warded[&"trail"] == 10.0 and p.warded[&"bear"] == 20.0, "a shield made of two is used up in turn %s" % p.warded)
+	var other := quiet_sim(2)
+	check(Snapshot.load_into(other, Snapshot.save(s)) and other.players[0].warded == p.warded and other.players[0].shield_parts == p.shield_parts, "a friend who comes back knows all of it")
+	s.hurt_player(0, 50.0)
+	check(p.hp == 152.0 and p.shield == 0.0 and p.shield_parts.is_empty() and p.warded[&"bear"] == 40.0, "and breaks")
+	p.guard_left = 5.0
+	s.hurt_player(0, 10.0)
+	check(absf(p.warded[&"roar"] - 4.0) < 0.001, "the challenge takes its share")
+	p.guard_left = 0.0
+	p.ice_ready = true
+	s.hurt_player(0, 30.0)
+	check(p.warded[&"icearmor"] == 30.0, "the ice armour swallows a whole blow")
+	p.safe_left = 0.0
+	p.shelter(2.0, &"miracle", 1)
+	p.shelter(0.1, &"dance", 0)
+	s.hurt_player(0, 12.0)
+	check(s.players[1].warded[&"miracle"] == 12.0 and s.players[1].warded_friends == 12.0 and not p.warded.has(&"dance"), "a friend's protection counts for him")
+	p.safe_left = 0.0
+	p.dash_left = 0.1
+	s.hurt_player(0, 12.0)
+	check(p.warded[Arsenal.HERO_SKILL[p.hero]] == 12.0, "a dash dodges")
+	p.dash_left = 0.0
+	p.wrath_left = 1.0
+	s.hurt_player(0, 1e6)
+	check(p.hp == 1.0 and p.warded[&"wrath"] == p.max_hp, "one blow never counts for more than a life")
+	p.wrath_left = 0.0
+	s.get_up(0)
+	var before := Report.care_total(p.warded)
+	s.hurt_player(0, 12.0)
+	check(Report.care_total(p.warded) == before, "the pause after getting up is nobody's merit")
+
+
 func test_dice_and_locks() -> void:
 	var s := RunSim.new(3, [Hero.MAGE], [Perks.pack([], [&"golem", &"slot5"])])
 	var p := s.players[0]

@@ -121,6 +121,8 @@ func _init(seed_value := 0, heroes: Array[int] = [Hero.MAGE], perk_ranks: Array 
 		var p := PlayerState.new()
 		p.hero = heroes[i]
 		Hero.of(p.hero).setup(p)
+		p.born_regen = p.regen
+		p.born_armor = p.armor
 		Upgrades.starter(p)
 		if i < perks.size():
 			Perks.apply(p, perks[i])
@@ -255,13 +257,13 @@ func _tick_zones() -> void:
 				if z["evolved"] and hits > 0:
 					var runner := players[z["by"]]
 					runner.fleet = minf(runner.fleet + 0.01 * mini(hits, 4), 0.25)
-					runner.shield = minf(runner.shield + 0.5 * mini(hits, 4), maxf(runner.shield, 25.0))
+					runner.shield_to(minf(runner.shield + 0.5 * mini(hits, 4), maxf(runner.shield, 25.0)), &"trail")
 					runner.shield_until = maxf(runner.shield_until, time + 5.0)
 			&"ward":
 				horde.slow_area(at, r, 0.6)
 				for p in players:
 					if p.alive and p.pos.distance_to(at) < r + 0.4:
-						p.heal(float(z["heal"]) * float(z["every"]))
+						p.heal(float(z["heal"]) * float(z["every"]), &"ward", players[z["by"]])
 				if z["evolved"]:
 					var near := horde.within(at, r)
 					for n in mini(near.size(), 2):
@@ -353,7 +355,7 @@ func add_gold(amount: float) -> void:
 		var p := players[slot]
 		p.gold += amount * p.greed * Difficulty.GOLD[level]
 		if p.ranks.has(&"midas") and p.alive:
-			p.heal(amount * 1.5)
+			p.heal(amount * 1.5, &"midas")
 
 
 func _tick_quest() -> void:
@@ -461,7 +463,7 @@ func _tick_flood() -> void:
 	for slot in players.size():
 		var p := players[slot]
 		if p.alive and p.pos.x > flood:
-			hurt_player(slot, p.max_hp * 0.35 * TICK + p.armor)
+			hurt_player(slot, p.max_hp * 0.35 * TICK + p.armor, true)
 
 
 # --- the party ----------------------------------------------------------------------------------
@@ -521,6 +523,7 @@ func get_up(slot: int) -> void:
 	p.revive = 0.0
 	p.dash_left = 0.0
 	p.safe_left = Party.SAFE_SECONDS
+	p.safe_from = &""
 	news.append(&"back_up")
 
 
@@ -571,7 +574,7 @@ func _tick_player(slot: int, c: PlayerCommand) -> void:
 		p.pos = horde.terrain.push(p.pos, PlayerState.RADIUS)
 	if cage_at != Vector2.INF and p.pos.distance_to(cage_at) > Boss.CAGE:
 		p.pos = cage_at + (p.pos - cage_at).normalized() * Boss.CAGE
-	p.heal(p.regen * TICK)
+	p.heal_mixed(p.regen * TICK, Care.regen(p))
 	var ran := p.pos.distance_to(p.prev_pos)
 	Powers.tick(self, slot, ran)
 	hero.tick(self, slot, ran)
@@ -799,31 +802,42 @@ func _drop_keg(at: Vector2) -> void:
 		add_strike(at, EnemyTypes.KEG_RADIUS, EnemyTypes.KEG_SECONDS, enemy_blow(EnemyTypes.KEG_DAMAGE), false, EnemyTypes.KEG_FRIENDLY * Waves.hp_scale(_wave_time()))
 
 
-## The only place players lose health.
-func hurt_player(slot: int, amount: float) -> void:
+## The only place players lose health. `bare`: armour does not help, whoever calls has added it to the amount.
+## What is spared is noted for the table after the run, at most a whole life for one blow: the king's last word is endless.
+func hurt_player(slot: int, amount: float, bare := false) -> void:
 	var p := players[slot]
-	if not p.alive or victory_at < INF or p.dash_left > 0.0 or p.safe_left > 0.0:
+	if not p.alive or victory_at < INF:
 		return
 	amount *= Difficulty.DAMAGE[level]
 	var lost := maxf(amount - p.armor, amount * 0.25)
+	if p.dash_left > 0.0 or p.safe_left > 0.0:
+		if p.dash_left > 0.0:
+			p.ward(minf(lost, p.max_hp), Arsenal.HERO_SKILL[p.hero])
+		elif p.safe_from != &"":
+			p.ward(minf(lost, p.max_hp), p.safe_from, players[p.safe_by])
+		return
+	if not bare and p.armor > 0.0:
+		p.ward_mixed(minf(amount - lost, p.max_hp), Care.armor(p))
 	if p.guard_left > 0.0:
+		p.ward(minf(lost * WarriorHero.GUARD_SHARE, p.max_hp), &"roar")
 		lost *= 1.0 - WarriorHero.GUARD_SHARE
 	p.hp -= lost
 	if lost > 1.0 and p.ice_ready:
 		p.ice_ready = false
 		p.hp += lost
+		p.ward(minf(lost, p.max_hp), &"icearmor")
 		_crack(slot)
 		if p.evolved(&"icearmor"):
-			p.shield = maxf(p.shield, 25.0 + p.max_hp * 0.15)
+			p.shield_to(maxf(p.shield, 25.0 + p.max_hp * 0.15), &"icearmor")
 			p.shield_until = time + 5.0
 			p.shield_icy = true
-		p.safe_left = maxf(p.safe_left, 0.25)
+		p.shelter(0.25, &"icearmor", slot)
 		return
 	if p.shield > 0.0:
 		var soaked := minf(p.shield, lost)
 		p.hp += soaked
 		lost -= soaked
-		p.shield -= soaked
+		p.shield_off(soaked)
 		if p.shield <= 0.0:
 			_drop_shield(slot)
 	if p.ranks.has(&"plates") and lost > 1.0:
@@ -837,11 +851,13 @@ func hurt_player(slot: int, amount: float) -> void:
 		blast(slot, &"thorns", p.pos, 3.2 * p.area, 30.0 * Waves.hp_scale(_wave_time()), 6.0)
 		bursts.append({"at": p.pos, "radius": 3.2 * p.area, "kind": &"thorns"})
 	if p.wrath_left > 0.0:                      # the barbarian does not know when he is dead
+		p.ward(minf(1.0 - p.hp, p.max_hp), &"wrath")
 		p.hp = maxf(p.hp, 1.0)
 	if p.hp <= 0.0 and p.ranks.has(&"phoenix") and not p.reborn:
 		p.reborn = true
-		p.hp = p.max_hp * 0.5
-		p.safe_left = 2.5
+		p.hp = 0.0
+		p.heal(p.max_hp * 0.5, &"phoenix")
+		p.shelter(2.5, &"phoenix", slot)
 		blast(slot, &"phoenix", p.pos, 7.0, 120.0 * Waves.hp_scale(_wave_time()), 16.0)
 		bursts.append({"at": p.pos, "radius": 7.0, "kind": &"dragon"})
 		news.append(&"reborn")
@@ -868,6 +884,7 @@ func _crack(slot: int) -> void:
 func _drop_shield(slot: int) -> void:
 	var p := players[slot]
 	p.shield = 0.0
+	p.shield_parts.clear()
 	if p.shield_icy:
 		p.shield_icy = false
 		_crack(slot)
@@ -886,7 +903,7 @@ func _collect_deaths() -> void:
 		killer.kills += 1
 		Hero.of(killer.hero).on_kill(killer)
 		if killer.ranks.has(&"vampire") and killer.alive:
-			killer.heal(0.35)
+			killer.heal(0.35, &"vampire")
 		if killer.alive and type != EnemyTypes.BOSS:
 			var where := Vector2(d[i], d[i + 1])
 			var by := int(d[i + 3])
@@ -948,7 +965,7 @@ func _gain_level(p: PlayerState) -> void:
 	if p.level == PlayerState.ULT_LEVEL:
 		news.append(&"ult_unlocked")
 	if p.alive:
-		p.heal(PlayerState.LEVEL_HEAL)
+		p.heal(PlayerState.LEVEL_HEAL, &"level")
 
 
 func level_up() -> void:

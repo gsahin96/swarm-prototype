@@ -35,6 +35,7 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - Sesler `tools/make_sounds.py` ile üretilir, elle ses dosyası koyma. Hangi olayın hangi sesi çaldığı `view/sounds.gd`.
 - Hasar veren yeni bir şey `RunSim.tick` içinde `_collect_deaths`'ten önce çalışmalı, yoksa öldürdükleri sayılmaz. Kartların değiştirmediği başlangıç değerleri `sim/player_state.gd` ve `sim/*_hero.gd` içinde.
 - Oyuncunun verdiği hasar `RunSim.blast()` ya da `blow()` üzerinden geçer (kudret, kritik, hasar dökümü). Oyunculara vuran alan saldırısı `add_strike()` ya da `add_line()` ile önce yerde gösterilir.
+- Can veren her şey `p.heal(miktar, kaynak, veren)`, kalkan `p.shield_to()`, dokunulmazlık `p.shelter()` üzerinden geçer; yoksa sonuç ekranındaki savunma dökümünde görünmez. Kaynak adı `Arsenal.LIST`, `Boons.LIST` ya da `Care.LIST` içinde olmalı (sınıf pasifi `Care.PASSIVE`). Oyuncunun can barı `Look.life` ile çizilir.
 - Oyuncular her zaman bir listedir. Düşmanların kalıcı `uid`'si vardır.
 - Deneyim ve seviye takımındır: deneyim veren her şey bütün oyunculara (kopmuş olana da) aynı miktarı verir, yoksa seviyeler kayar ve herkes birbirinin kart seçmesini bekler. Tek oyuncuya fazladan kart seçtiren bir şey takım oyununa koyma. `RunSim.together()` bunu denetler.
 - Sıradan düşmanlar paketlenmiş dizidir, MultiMesh ile çizilir, 30 Hz düşünür. Onlara node ya da fizik gövdesi verme.
@@ -43,6 +44,7 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - Ham Mixamo FBX dosyalarını projeye koyma. Dışarıdan alınan her şeyi (simge, yazı tipi) `CREDITS.txt`'ye yaz.
 - Modeller elle düzenlenmez: `tools/models/*.py` değişir, Blender `.swm` yazar, Godot `assets/models/*.res` yapar (komutlar aşağıda). Boya köşelerdedir (sRGB, alfa = parlama) ve malzeme `Models.painted()`.
 - Duvarın dışındakiler ve `decor_*` yolu kesmez; içerideki süsler 0,35 m'yi geçmesin. Kameraya yakın (güney) duvar alçak kalsın.
+- Efektler `view/blasts.gd` ile: patlama başına düğüm ya da `GPUParticles3D` açma. Yeni patlama = `sim.bursts` türü + `GearView.BURST_KIND` rengi. Kalabalıkta kahraman görünür kalmalı.
 - Arayüz çizimi `ui/look.gd` ve `ui/stage.gd` üzerinden; uzunluğu bilinmeyen yazı `say_in()` ile. Yeni sayfa `tests/test_layout.gd`'ye eklenir. Boyalı resimler `assets/art/` (aslı `art/gemini/`), yüzlerin yeri `Look.FACES`. Başlık yazı tipi elle çizilirken "i" noktasını kaybeder; `Look.words` bunu düzeltir.
 
 ### Co-op'u bozmamak için
@@ -77,7 +79,8 @@ Godot PATH'te değil:
 | Model kurma (kökten, Blender) | `blender -b --factory-startup -P tools/models/build.py -- <klasör> [ad ...]` |
 | Modeli oyuna alma | `--script res://tools/bake_models.gd -- <klasör> [ad ...]` |
 | Modele bakma (`--headless` olmadan) | `--script res://tools/preview_models.gd -- <resim.png> near mage king_ice` |
-| Lobi sayfalarına bakma (pencereyle) | `--windowed --resolution 1920x1080 --script res://tools/preview_pages.gd -- <klasör> [lobby places report5 ...]` |
+| Efektlere bakma (pencereyle) | `--windowed --resolution 1280x960 --script res://tools/preview_fx.gd -- <klasör> [map=0] [fire meteor ...]` |
+| Lobi sayfalarına bakma (pencereyle) | `--windowed --resolution 1920x1080 --script res://tools/preview_pages.gd -- <klasör> [lobby places report5 guard5 ...]` |
 | Zemin dokuları (kökten) | `python tools/make_grounds.py`, sonra `--import` |
 | Kare süresi (pencereyle, tek başına) | `--script res://tools/measure_frames.gd -- bot god seed=2 skip=520 map=0` |
 

@@ -28,7 +28,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 	var p := sim.players[slot]
 	if p.spirits >= p.spirits_needed:
 		p.spirits = 0
-		p.heal(p.max_hp * SLAM_HEAL)
+		p.heal(p.max_hp * SLAM_HEAL, Care.PASSIVE)
 		_shake(sim, slot, p.pos)
 		for d in sim.pets:
 			if d["kind"] == &"totem" and d["by"] == slot:

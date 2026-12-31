@@ -80,7 +80,7 @@ func _friend(mid: Vector2, p: PlayerState, tone: Color, called: String) -> void:
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * p.revive, bar.size.y)), Look.GOLD)
 	else:
 		var share := clampf(p.hp / p.max_hp, 0.0, 1.0)
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), Color(0.8, 0.2, 0.2) if share < 0.3 else Color(0.3, 0.75, 0.35))
+		Look.life(self, bar, p, Color(0.8, 0.2, 0.2) if share < 0.3 else Color(0.3, 0.75, 0.35))
 		if p.level >= PlayerState.ULT_LEVEL:
 			draw_circle(mid + Vector2(0, -36), 8, Color(0.01, 0.015, 0.03))
 			draw_circle(mid + Vector2(0, -36), 5.5, Color(0.35, 1.0, 0.5) if p.ult_wait <= 0.0 else Color(0.25, 0.27, 0.3))

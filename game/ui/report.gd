@@ -1,11 +1,14 @@
 class_name Report
 extends RefCounted
-## After a run: the whole party in a table, below it what every weapon and ability of everybody did, or the objectives.
+## After a run: the whole party in a table, below it what every weapon and ability of everybody did, what kept them
+## alive, or the objectives.
 ## The room stays as it is behind this page.
 
 const ROW := 74.0
 const BAR := 44.0                   ## a line of the damage table; closer together when there are many
 const TIGHT := 29.0
+const TABS: Array[Array] = [[&"damage", "Hasar dökümü"], [&"guard", "Savunma dökümü"], [&"goals", "Hedefler"]]
+const BESIDE := 640.0               ## a player's box this wide shows health and protection side by side
 
 
 ## Everything one player hurt enemies with, the best first: [damage, id].
@@ -26,6 +29,23 @@ static func total(sim: RunSim, slot: int) -> float:
 	return sum
 
 
+## What gave health back or kept damage away, the best first: [amount, id]. `book` is p.healed or p.warded.
+static func care(book: Dictionary[StringName, float]) -> Array[Array]:
+	var out: Array[Array] = []
+	for id in book:
+		if book[id] >= 1.0:
+			out.append([book[id], id])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] or (a[0] == b[0] and str(a[1]) < str(b[1])))
+	return out
+
+
+static func care_total(book: Dictionary[StringName, float]) -> float:
+	var sum := 0.0
+	for id in book:
+		sum += book[id]
+	return sum
+
+
 static func draw(s: RoomScreen, main: Rect2) -> void:
 	var sim: RunSim = s.report["sim"]
 	var won := sim.phase == RunSim.Phase.WON
@@ -36,18 +56,19 @@ static func draw(s: RoomScreen, main: Rect2) -> void:
 	s.say(Vector2(126, 98), "%s   ·   %s   ·   %s" % [Maps.LIST[sim.map]["name"], Difficulty.NAMES[sim.level], Look.clock(sim.time)], 21, Look.DIM)
 	s.draw_line(Vector2(38, 116), Vector2(main.end.x - 38, 116), Stage.LINE, 1.5)
 	var y := _party(s, main, 126.0, sim)
-	for i in 2:
-		var tab := Rect2(38 + i * 206.0, y + 12, 196, 44)
-		var on: bool = (i == 0) == s.report["damage"]
-		var lit := s.area([&"damage", &"goals"][i], tab, func() -> void: s.report["damage"] = i == 0)
-		s.say(tab.get_center() + Vector2(0, 8), ["Hasar dökümü", "Hedefler"][i], 23, Look.GOLD if on else Look.DIM.lerp(Look.TEXT, lit), HORIZONTAL_ALIGNMENT_CENTER, Look.bold())
+	for i in TABS.size():
+		var tab := Rect2(38 + i * 216.0, y + 12, 206, 44)
+		var id: StringName = TABS[i][0]
+		var on: bool = id == s.report["tab"]
+		var lit := s.area(id, tab, func() -> void: s.report["tab"] = id)
+		s.say(tab.get_center() + Vector2(0, 8), TABS[i][1], 23, Look.GOLD if on else Look.DIM.lerp(Look.TEXT, lit), HORIZONTAL_ALIGNMENT_CENTER, Look.bold())
 		if on:
 			s.draw_rect(Rect2(tab.position.x, tab.end.y - 1, tab.size.x, 3), Look.GOLD)
 	var rest := Rect2(38, y + 68, main.size.x - 76, main.end.y - 124 - (y + 68))
-	if s.report["damage"]:
-		_damage(s, rest, sim)
-	else:
-		_goals(s, rest)
+	match s.report["tab"]:
+		&"damage": _damage(s, rest, sim)
+		&"guard": _guard(s, rest, sim)
+		_: _goals(s, rest)
 	_bottom(s, main)
 
 
@@ -57,7 +78,7 @@ static func _party(s: RoomScreen, main: Rect2, y: float, sim: RunSim) -> float:
 	var all := 0.0
 	for i in sim.players.size():
 		all += total(sim, i)
-	for head: Array in [[430.0, "Hasar"], [220.0, "Öldürme"], [70.0, "Altın"]]:
+	for head: Array in [[512.0, "Hasar"], [352.0, "Yenileme"], [246.0, "Soğurma"], [142.0, "Öldürme"], [48.0, "Altın"]]:
 		s.say(Vector2(end - head[0], y + 22), head[1], 18, Look.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	y += 32
 	for i in sim.players.size():
@@ -75,11 +96,11 @@ static func _party(s: RoomScreen, main: Rect2, y: float, sim: RunSim) -> float:
 		s.say(Vector2(r.position.x + 232, y + 56), who["name"], 18, who["tone"])
 		BuildPanel.kit(s, Vector2(r.position.x + 430, y + 13), p, 43.0, true)
 		var dealt := total(sim, i)
-		for part: Array in [[430.0, dealt, Look.TEXT], [220.0, p.kills, Look.TEXT], [70.0, p.gold, Look.GOLD]]:
+		for part: Array in [[512.0, dealt, Look.TEXT], [352.0, care_total(p.healed), Look.GREEN], [246.0, care_total(p.warded), Look.SHIELD], [142.0, p.kills, Look.TEXT], [48.0, p.gold, Look.GOLD]]:
 			s.say(Vector2(end - part[0], y + 34), Look.thousands(part[1]), 23, part[2], HORIZONTAL_ALIGNMENT_CENTER, Look.bold())
 			s.say(Vector2(end - part[0], y + 57), "%s / dk" % Look.thousands(part[1] / minutes), 16, Look.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 		if sim.players.size() > 1:
-			s.say(Vector2(end - 322, y + 34), "%%%d" % roundi(100.0 * dealt / maxf(all, 1.0)), 18, Stage.TEAL, HORIZONTAL_ALIGNMENT_CENTER, Look.bold())
+			s.say(Vector2(end - 426, y + 34), "%%%d" % roundi(100.0 * dealt / maxf(all, 1.0)), 18, Stage.TEAL, HORIZONTAL_ALIGNMENT_CENTER, Look.bold())
 		y += ROW
 	return y
 
@@ -87,56 +108,127 @@ static func _party(s: RoomScreen, main: Rect2, y: float, sim: RunSim) -> float:
 ## A column for each player: every weapon, ability and power with its share.
 static func _damage(s: RoomScreen, r: Rect2, sim: RunSim) -> void:
 	var n := sim.players.size()
-	var order := range(n)
-	order.erase(s.report["slot"])
-	order.push_front(s.report["slot"])        # mine comes first
-	var gap := 16.0
-	var wide := minf((r.size.x - gap * (n - 1)) / n, 900.0)
 	var most := 1
 	for i in n:
 		most = maxi(most, sources(sim, i).size())
 	var bar := clampf((r.size.y - 60.0) / most, TIGHT, BAR)
 	var fit := int((r.size.y - 60.0) / bar)
-	for k in n:
-		var i: int = order[k]
-		var p := sim.players[i]
-		var who := HeroInfo.LIST[p.hero]
-		var box := Rect2(r.position.x + k * (wide + gap), r.position.y, wide, r.size.y)
-		s.draw_rect(box, Color(0.015, 0.03, 0.045, 0.88))
-		s.draw_rect(box, Look.GOLD.darkened(0.35) if i == s.report["slot"] else Stage.LINE.darkened(0.3), false, 1.5)
-		Look.round_face(s, p.hero, box.position + Vector2(30, 27), 19)
-		var sum := maxf(total(sim, i), 1.0)
-		s.say_in(wide - 84 - Look.bold().get_string_size(Look.thousands(sum), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, box.position + Vector2(58, 35), str(s.report["names"][i]) if i < s.report["names"].size() else "", 20, who["tone"], HORIZONTAL_ALIGNMENT_LEFT, Look.bold())
-		s.say(Vector2(box.end.x - 14, box.position.y + 35), Look.thousands(sum), 20, Look.TEXT, HORIZONTAL_ALIGNMENT_RIGHT, Look.bold())
-		var all := sources(sim, i)
-		var y := box.position.y + 54.0
-		for m in mini(all.size(), fit):
-			var last := m == fit - 1 and all.size() > fit
-			var amount: float = all[m][0]
-			if last:
-				for rest in range(m + 1, all.size()):
-					amount += all[rest][0]
-			_bar(s, Rect2(box.position.x + 12, y, wide - 24, bar - 5), p, &"" if last else all[m][1], amount, amount / sum, float(all[0][0]) / sum)
-			y += bar
-		if all.is_empty():
+	for one in _boxes(s, r, sim):
+		var i: int = one[0]
+		var box: Rect2 = one[1]
+		var sum := total(sim, i)
+		_head(s, box, sim, i, Look.thousands(sum))
+		_bars(s, Rect2(box.position + Vector2(12, 54), Vector2(box.size.x - 24, 0)), sim.players[i], sources(sim, i), sum, bar, fit)
+		if sources(sim, i).is_empty():
 			s.say(box.position + Vector2(20, 84), "Hiç hasar vermedi", 19, Look.DIM)
 
 
+## The same columns again: where health came from, and what kept damage away.
+static func _guard(s: RoomScreen, r: Rect2, sim: RunSim) -> void:
+	var beside := false
+	var most := 1
+	for one in _boxes(s, r, sim):
+		var p := sim.players[one[0]]
+		beside = (one[1] as Rect2).size.x >= BESIDE
+		var a := maxi(care(p.healed).size(), 1)
+		var b := maxi(care(p.warded).size(), 1)
+		most = maxi(most, maxi(a, b) if beside else a + b)
+	var room := r.size.y - (54.0 + 36.0 + 6.0 if beside else 54.0 + 2.0 * 36.0 + 6.0)
+	var bar := clampf(room / most, TIGHT, BAR)
+	var fit := int(room / bar)
+	for one in _boxes(s, r, sim):
+		var i: int = one[0]
+		var box: Rect2 = one[1]
+		var p := sim.players[i]
+		var given := p.healed_friends + p.warded_friends
+		_head(s, box, sim, i, "Dostlarına %s" % Look.thousands(given) if given >= 1.0 else "", Look.GREEN)
+		var healed := care(p.healed)
+		var warded := care(p.warded)
+		var wide := (box.size.x - 24.0 - 28.0) * 0.5 if beside else box.size.x - 24.0
+		var at := box.position + Vector2(12, 54)
+		var upper := fit if beside else mini(maxi(healed.size(), 1), maxi(fit - maxi(warded.size(), 1), fit / 2))
+		var used := _part(s, Rect2(at, Vector2(wide, 0)), p, "Yenilenen can", Look.GREEN, healed, care_total(p.healed), bar, upper)
+		at += Vector2(wide + 28.0, 0) if beside else Vector2(0, used)
+		_part(s, Rect2(at, Vector2(wide, 0)), p, "Soğurulan hasar", Look.SHIELD, warded, care_total(p.warded), bar, fit if beside else fit - upper)
+
+
+## A heading with its sum and the bars below it. Returns how high it all is.
+static func _part(s: RoomScreen, r: Rect2, p: PlayerState, called: String, tone: Color, all: Array[Array], sum: float, bar: float, fit: int) -> float:
+	s.draw_rect(Rect2(r.position, Vector2(r.size.x, 27)), Color(tone, 0.1))
+	s.draw_rect(Rect2(r.position, Vector2(3, 27)), tone)
+	s.say(r.position + Vector2(12, 20), called, 18, tone, HORIZONTAL_ALIGNMENT_LEFT, Look.bold())
+	s.say(Vector2(r.end.x - 4, r.position.y + 20), Look.thousands(sum), 19, Look.TEXT, HORIZONTAL_ALIGNMENT_RIGHT, Look.bold())
+	if all.is_empty():
+		s.say(r.position + Vector2(12, 54), "Yok", 17, Look.DIM)
+	_bars(s, Rect2(r.position + Vector2(0, 33), r.size), p, all, sum, bar, fit)
+	return 36.0 + bar * clampi(all.size(), 1, fit)
+
+
+## A box for every player, mine first: [slot, place].
+static func _boxes(s: RoomScreen, r: Rect2, sim: RunSim) -> Array[Array]:
+	var n := sim.players.size()
+	var order := range(n)
+	order.erase(s.report["slot"])
+	order.push_front(s.report["slot"])
+	var gap := 16.0
+	var wide := minf((r.size.x - gap * (n - 1)) / n, 900.0)
+	var out: Array[Array] = []
+	for k in n:
+		out.append([order[k], Rect2(r.position.x + k * (wide + gap), r.position.y, wide, r.size.y)])
+	return out
+
+
+static func _head(s: RoomScreen, box: Rect2, sim: RunSim, i: int, right: String, tint := Look.TEXT) -> void:
+	var hero := sim.players[i].hero
+	s.draw_rect(box, Color(0.015, 0.03, 0.045, 0.88))
+	s.draw_rect(box, Look.GOLD.darkened(0.35) if i == s.report["slot"] else Stage.LINE.darkened(0.3), false, 1.5)
+	Look.round_face(s, hero, box.position + Vector2(30, 27), 19)
+	var px := 20 if tint == Look.TEXT else 17
+	s.say_in(box.size.x - 84 - Look.bold().get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, box.position + Vector2(58, 35), str(s.report["names"][i]) if i < s.report["names"].size() else "", 20, HeroInfo.LIST[hero]["tone"], HORIZONTAL_ALIGNMENT_LEFT, Look.bold())
+	s.say(Vector2(box.end.x - 14, box.position.y + 35), right, px, tint, HORIZONTAL_ALIGNMENT_RIGHT, Look.bold())
+
+
+## One line for each of `all`, the best first; what does not fit is added up in the last line.
+static func _bars(s: RoomScreen, r: Rect2, p: PlayerState, all: Array[Array], sum: float, bar: float, fit: int) -> void:
+	var y := r.position.y
+	for m in mini(all.size(), fit):
+		var last := m == fit - 1 and all.size() > fit
+		var amount: float = all[m][0]
+		if last:
+			for rest in range(m + 1, all.size()):
+				amount += all[rest][0]
+		_bar(s, Rect2(r.position.x, y, r.size.x, bar - 5), p, &"" if last else all[m][1], amount, amount / maxf(sum, 1.0), float(all[0][0]) / maxf(sum, 1.0))
+		y += bar
+
+
+## Name, icon and colour of whatever did something for or against somebody.
+static func _look(p: PlayerState, id: StringName) -> Array:
+	var rank := maxi(p.rank(id), 1)
+	if id == &"":
+		return ["Diğerleri", null, Look.DIM]
+	if id == Care.PASSIVE:
+		return [str(HeroInfo.LIST[p.hero]["passive"]).get_slice(":", 0), Look.icon("hero%d" % p.hero), HeroInfo.LIST[p.hero]["special"]]
+	if Care.LIST.has(id):
+		return [Care.LIST[id]["name"], Look.icon(Care.LIST[id]["icon"]), Look.DIM if str(id).begins_with("born") or str(id).begins_with("smith") else Look.GREEN]
+	if Boons.LIST.has(id):
+		return [Boons.LIST[id]["name"], Look.icon(Boons.LIST[id]["icon"]), Look.BOON]
+	return [Arsenal.title(id, rank), Look.picture(id, rank), Look.tone(id, rank)]
+
+
 static func _bar(s: RoomScreen, r: Rect2, p: PlayerState, id: StringName, amount: float, share: float, most: float) -> void:
-	var rank := maxi(p.rank(id), 1) if id != &"" else 1
-	var tone := Look.tone(id, rank) if id != &"" else Look.DIM
+	var seen := _look(p, id)
+	var tone: Color = seen[2]
 	var pic := Rect2(r.position, Vector2(r.size.y, r.size.y))
-	if id != &"":
+	if seen[1]:
 		s.draw_rect(pic, tone.darkened(0.8))
-		s.draw_texture_rect(Look.picture(id, rank), pic.grow(-4), false, tone.lightened(0.25))
+		s.draw_texture_rect(seen[1], pic.grow(-4), false, tone.lightened(0.25))
 		s.draw_rect(pic, tone.darkened(0.3), false, 1.5)
 	var x := pic.end.x + 9
 	var wide := r.end.x - x
 	var right := "%s   %s" % [Look.thousands(amount), "%%%d" % roundi(share * 100.0) if share >= 0.005 else "<%1"]
 	var room := wide - Look.bold().get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x - 12
-	var called := Arsenal.title(id, rank) if id != &"" else "Diğerleri"
 	var line := r.position.y + r.size.y * 0.5 + 1.0
-	s.say_in(room, Vector2(x, line), called, 18 if r.size.y > 32.0 else 16)
+	s.say_in(room, Vector2(x, line), seen[0], 18 if r.size.y > 32.0 else 16)
 	s.say(Vector2(r.end.x, line), right, 17, Look.TEXT, HORIZONTAL_ALIGNMENT_RIGHT, Look.bold())
 	var thick := 7.0 if r.size.y > 32.0 else 5.0
 	s.draw_rect(Rect2(x, r.end.y - thick - 2.0, wide, thick), Color(1, 1, 1, 0.06))

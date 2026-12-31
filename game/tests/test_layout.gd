@@ -47,9 +47,10 @@ func _initialize() -> void:
 					room.wait_words = "Bağlantı koptu, yeniden deneniyor"
 					await _paint(room, size, page, called)
 					if page == RoomScreen.Page.REPORT:
-						room.report["damage"] = false
-						await _paint(room, size, page, called + ", objectives")
-						room.report["damage"] = true
+						for tab: StringName in [&"guard", &"goals"]:
+							room.report["tab"] = tab
+							await _paint(room, size, page, "%s, %s" % [called, tab])
+						room.report["tab"] = &"damage"
 					elif page == RoomScreen.Page.HEROES and people == 1:
 						for h in Hero.COUNT:
 							room.seats[0]["hero"] = h
@@ -104,8 +105,14 @@ func _fill(room: RoomScreen, people: int, friend: bool) -> void:
 				Upgrades.apply(p, id)
 		for id: StringName in p.weapons + [Arsenal.HERO_SKILL[p.hero], Arsenal.HERO_ULT[p.hero], &"powder", &"dragonfire", &"thorns", &"phoenix"]:
 			sim.horde.tally[i * Horde.SOURCES + Arsenal.index(id)] = 12345678.0 / (1.0 + Arsenal.index(id) % 7)
+		# As many sources as anybody can have, then fewer and fewer; the last player has none.
+		var left := 24 if i == 0 else 9 if i == 1 else 3 if i < 4 else 0
+		for id: StringName in ([Care.PASSIVE, &"smith_regen", &"aegis", &"juggernaut", Arsenal.HERO_SKILL[p.hero], Arsenal.HERO_ULT[p.hero], &"trail", &"icearmor"] + Care.LIST.keys() + Arsenal.PASSIVES).slice(0, left):
+			p.healed[id] = 123456.0 / (1.0 + p.healed.size())
+			p.warded[id] = 234567.0 / (1.0 + p.warded.size())
+		p.healed_friends = 123456.0 if i % 2 == 0 else 0.0
 	var fresh: Array[Dictionary] = [Progress.DEEDS[3], Progress.DEEDS[26]]
-	room.report = {"sim": sim, "slot": room.me, "names": names, "fresh": fresh, "damage": true}
+	room.report = {"sim": sim, "slot": room.me, "names": names, "fresh": fresh, "tab": &"damage"}
 
 
 func _paint(room: RoomScreen, size: Vector2, page: int, called: String) -> void:

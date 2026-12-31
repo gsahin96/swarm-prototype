@@ -1,11 +1,12 @@
 class_name Effects
 extends Node3D
-## Meteors, hit flashes and damage numbers. Reads what happened from RunSim after each tick.
+## Meteors, waves over the ground, sparks of single hits and damage numbers. Reads what happened from RunSim after each tick.
 
 const NUMBERS := 256
 const FLASHES := 256
 const NUMBERS_PER_TICK := 9
 const METEOR_POOL := 12
+const SPARKLING := 12               ## hits per tick that throw sparks
 ## Same order as the colours in flash.gdshader.
 const TONES: Array[Color] = [Color(0.3, 0.75, 1.0), Color(1.0, 0.42, 0.1), Color(0.3, 1.0, 0.25), Color(1.0, 0.85, 0.5), Color(0.45, 0.8, 1.0),
 		Color(1.0, 0.82, 0.35), Color(0.6, 0.2, 1.0), Color(0.4, 0.9, 0.1), Color(0.3, 1.0, 0.9), Color(1.0, 0.1, 0.15), Color(1.0, 0.6, 0.95)]
@@ -22,8 +23,7 @@ var num_dirty := false
 var flash_dirty := false
 var warnings: Array[MeshInstance3D] = []
 var rocks: Array[MeshInstance3D] = []
-var blasts: Array[GPUParticles3D] = []
-var lights: Array[OmniLight3D] = []
+var blasts: Blasts
 var falling: Array[Dictionary] = []     ## slot, at, start (sim time)
 var pool_at := 0
 var shake := 0.0
@@ -36,6 +36,7 @@ func _ready() -> void:
 	var flat := PlaneMesh.new()
 	flat.size = Vector2(2, 2)
 	flashes = Multi.make(self, flat, FLASHES, false, true, "flash")
+	(flashes.get_meta("material") as ShaderMaterial).set_shader_parameter("noise", load("res://assets/vfx/noise.png"))
 	num_buf.resize(NUMBERS * 16)
 	flash_buf.resize(FLASHES * 16)
 	for i in NUMBERS:
@@ -67,49 +68,11 @@ func _build_meteors() -> void:
 	hot.emission = Color(1.0, 0.35, 0.05)
 	hot.emission_energy_multiplier = 3.0
 	rock.material = hot
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = 1.2
-	pm.direction = Vector3.UP
-	pm.spread = 85.0
-	pm.initial_velocity_min = 4.0
-	pm.initial_velocity_max = 13.0
-	pm.gravity = Vector3(0, -14, 0)
-	pm.scale_min = 0.4
-	pm.scale_max = 1.2
-	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
-	ramp.colors = PackedColorArray([Color(1.0, 0.85, 0.45, 0.9), Color(1.0, 0.35, 0.05, 0.7), Color(0.3, 0.02, 0.0, 0.0)])
-	var ramp_tex := GradientTexture1D.new()
-	ramp_tex.gradient = ramp
-	pm.color_ramp = ramp_tex
-	var quad := spark_quad()
 	for i in METEOR_POOL:
-		_build_meteor(flat, wm, rock, pm, quad)
+		_build_meteor(flat, wm, rock)
 
 
-## A soft glowing dot that always faces the camera.
-static func spark_quad() -> QuadMesh:
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.7, 0.7)
-	var soft := GradientTexture2D.new()
-	soft.gradient = Gradient.new()
-	soft.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
-	soft.fill = GradientTexture2D.FILL_RADIAL
-	soft.fill_from = Vector2(0.5, 0.5)
-	soft.fill_to = Vector2(1.0, 0.5)
-	var qm := StandardMaterial3D.new()
-	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	qm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	qm.vertex_color_use_as_albedo = true
-	qm.albedo_texture = soft
-	quad.material = qm
-	return quad
-
-
-func _build_meteor(flat: Mesh, wm: Material, rock: Mesh, pm: ParticleProcessMaterial, quad: Mesh) -> void:
+func _build_meteor(flat: Mesh, wm: Material, rock: Mesh) -> void:
 	var w := MeshInstance3D.new()
 	w.mesh = flat
 	w.material_override = wm
@@ -121,23 +84,6 @@ func _build_meteor(flat: Mesh, wm: Material, rock: Mesh, pm: ParticleProcessMate
 	r.visible = false
 	add_child(r)
 	rocks.append(r)
-	var b := GPUParticles3D.new()
-	b.amount = 140
-	b.lifetime = 0.8
-	b.one_shot = true
-	b.explosiveness = 1.0
-	b.emitting = false
-	b.process_material = pm
-	b.draw_pass_1 = quad
-	b.visibility_aabb = AABB(Vector3(-9, -1, -9), Vector3(18, 12, 18))
-	add_child(b)
-	blasts.append(b)
-	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.5, 0.2)
-	l.light_energy = 0.0
-	l.omni_range = 13.0
-	add_child(l)
-	lights.append(l)
 
 
 func _build_digits() -> void:
@@ -177,11 +123,16 @@ func after_tick(sim: RunSim) -> void:
 			break
 		shown += 1
 		number(hits[i], hits[i + 1], hits[i + 2], now, hits[i + 3])
+	_burn_down(sim.time)
+	var sparkling := SPARKLING
 	var pops := sim.bolts.pops
 	for i in range(0, pops.size(), 4):
 		var evolved := pops[i + 3] >= 20.0
 		var tone: float = POPS[int(pops[i + 3]) % 20][1 if evolved else 0]
-		flash(pops[i], pops[i + 1], maxf(pops[i + 2], 0.6), 0.28 if evolved else 0.2, tone, 0.9, now)
+		flash(pops[i], pops[i + 1], maxf(pops[i + 2], 0.6) * 1.25, 0.32 if evolved else 0.24, tone, 0.9, now)
+		if sparkling > 0 and Vector2(pops[i], pops[i + 1]).distance_to(blasts.focus) < Blasts.SEEN:
+			sparkling -= 1
+			blasts.sparks(Vector3(pops[i], 0.9, pops[i + 1]), maxf(pops[i + 2], 0.7), int(tone), 4 if evolved else 2)
 	for l in sim.leaps:
 		flash((l["at"] as Vector2).x, (l["at"] as Vector2).y, 1.9, 0.35, [0.0, 2.0, 3.0, 5.0, 6.0, 9.0, 7.0, 4.0, 2.0][l["hero"]], 0.1, now)
 	for r in sim.roars:
@@ -195,9 +146,7 @@ func after_tick(sim: RunSim) -> void:
 	if sim.news.has(&"boss_here") or sim.news.has(&"boss_dead"):
 		var at := Vector2(sim.horde.px[Boss.INDEX], sim.horde.pz[Boss.INDEX])
 		flash(at.x, at.y, 9.0, 0.7, 1.0, 0.12, now)
-		blasts[0].position = Vector3(at.x, 1.5, at.y)
-		blasts[0].scale = Vector3.ONE * 1.8
-		blasts[0].restart()
+		blasts.tower(at, 8.0, Blasts.FIRE if sim.map == Maps.KEEP else (Blasts.FROST if sim.map == Maps.VAULT else (Blasts.DUST if sim.map == Maps.DESERT else Blasts.SHADOW)))
 	if num_dirty:
 		numbers.buffer = num_buf
 		num_dirty = false
@@ -258,15 +207,26 @@ func _land(m: Dictionary, now: float) -> void:
 			var s: int = falling[i]["slot"]
 			warnings[s].visible = false
 			rocks[s].visible = false
-			blasts[s].position = Vector3(at.x, 0.4, at.y)
-			blasts[s].scale = Vector3.ONE * (float(m["radius"]) / 3.4)
-			blasts[s].restart()
-			lights[s].position = Vector3(at.x, 2.5, at.y)
-			lights[s].light_energy = 9.0
 			falling.remove_at(i)
 			break
-	flash(at.x, at.y, float(m["radius"]) * 1.25, 0.45, 1.0, 0.1, now)
+	blasts.burst(at, float(m["radius"]) * 1.1, Blasts.FIRE, 1.2, true)
+	flash(at.x, at.y, float(m["radius"]) * 1.35, 0.5, 1.0, 0.1, now)
 	shake = 1.0
+
+
+## Flames and sparks a falling rock leaves behind.
+func _burn_down(time: float) -> void:
+	for f in falling:
+		var t := clampf((time - float(f["start"])) / float(f["delay"]), 0.0, 1.0)
+		var at := _rock_at(f["at"], t)
+		var size := (rocks[f["slot"]] as MeshInstance3D).scale.x
+		blasts.puff(at, Vector3(randf_range(-1, 1), 2.0, randf_range(-1, 1)), 0.75 * size, 0.3 * size, 0.34, Blasts.FIRE, 9.0)
+		if randf() < 0.6:
+			blasts.streak(at, Vector3(5.0, 17.0, -4.0).normalized() * 8.0 + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4)), 0.07, 0.05, 0.3, 0.0, Blasts.FIRE)
+
+
+static func _rock_at(at: Vector2, t: float) -> Vector3:
+	return Vector3(at.x, 0.3, at.y) + Vector3(5.0, 17.0, -4.0) * (1.0 - t)
 
 
 func render(time: float, dt: float) -> void:
@@ -275,8 +235,6 @@ func render(time: float, dt: float) -> void:
 		var t := clampf((time - float(f["start"])) / float(f["delay"]), 0.0, 1.0)
 		var at: Vector2 = f["at"]
 		warnings[s].set_instance_shader_parameter("progress", t)
-		rocks[s].position = Vector3(at.x, 0.3, at.y) + Vector3(5.0, 17.0, -4.0) * (1.0 - t)
+		rocks[s].position = _rock_at(at, t)
 		rocks[s].rotation = Vector3(time * 7.0, time * 4.0, 0)
-	for l in lights:
-		l.light_energy = move_toward(l.light_energy, 0.0, dt * 22.0)
 	shake = move_toward(shake, 0.0, dt * 3.5)

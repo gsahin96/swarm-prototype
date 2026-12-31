@@ -1,25 +1,37 @@
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;
-// Short ground-level bursts. INSTANCE_CUSTOM = birth time, radius, lifetime, kind = index into the colours.
+render_mode unshaded, blend_mix, cull_disabled, shadows_disabled, depth_draw_never;
+// The wave a blow sends over the ground: a torn ring running outwards, and at the first moment a star in its middle.
+// INSTANCE_CUSTOM = birth time, radius, lifetime, kind = index into the tones.
+#include "tones.gdshaderinc"
 global uniform float horde_time;
-// 0 missile, 1 fire, 2 leap, 3 arrow, 4 frost, 5 holy, 6 shadow, 7 poison, 8 spirit, 9 blood, 10 star
-const vec3 COLORS[11] = { vec3(0.3, 0.75, 1.0), vec3(1.0, 0.42, 0.1), vec3(0.3, 1.0, 0.25), vec3(1.0, 0.85, 0.5), vec3(0.45, 0.8, 1.0),
-		vec3(1.0, 0.82, 0.35), vec3(0.6, 0.2, 1.0), vec3(0.4, 0.9, 0.1), vec3(0.3, 1.0, 0.9), vec3(1.0, 0.1, 0.15), vec3(1.0, 0.6, 0.95) };
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 varying float t;
-varying float wide;
+varying flat float wide;
 varying flat int kind;
+varying flat float seed;
 void vertex() {
 	t = (horde_time - INSTANCE_CUSTOM.x) / INSTANCE_CUSTOM.z;
 	kind = clamp(int(INSTANCE_CUSTOM.w + 0.5), 0, 10);
-	wide = clamp((INSTANCE_CUSTOM.y - 1.5) / 5.0, 0.0, 1.0);       // big ones are a thin ring, or they would blind everybody
-	VERTEX *= (t < 0.0 || t > 1.0) ? 0.0 : INSTANCE_CUSTOM.y * (0.45 + 0.55 * sqrt(t));
+	wide = clamp((INSTANCE_CUSTOM.y - 1.5) / 5.0, 0.0, 1.0);       // big ones are a thin line, or they would hide the fight
+	seed = fract(INSTANCE_CUSTOM.x * 7.13 + MODEL_MATRIX[3].x * 0.37 + MODEL_MATRIX[3].z * 0.61);
+	VERTEX *= (t < 0.0 || t > 1.0) ? 0.0 : INSTANCE_CUSTOM.y * 1.08;
 }
 void fragment() {
-	vec2 p = UV - vec2(0.5);
-	float r = length(p) * 2.0;
-	float ring = smoothstep(mix(0.3, 0.14, wide), 0.0, abs(r - mix(0.8, 0.88, wide)));
-	float core = smoothstep(0.9, 0.0, r) * (1.0 - t) * mix(1.0, 0.16, wide);
-	float rays = (kind == 5 || kind == 10) ? 0.6 + 0.8 * pow(abs(cos(atan(p.y, p.x) * 4.0)), 8.0) : 1.0;
-	ALBEDO = COLORS[kind] * mix(2.2, 1.5, wide);
-	ALPHA = clamp((ring * 0.8 + core) * rays * (1.0 - t) * step(r, 1.0), 0.0, 1.0);
+	vec2 p = (UV - vec2(0.5)) * 2.16;
+	float r = length(p);
+	float a = atan(p.y, p.x) / TAU;
+	float torn = texture(noise, vec2(a * 2.0 + seed, r * 0.22 - t * 0.35 + seed)).r;
+	float fine = texture(noise, vec2(a * 5.0 - seed, r * 0.4 - t * 0.5)).r;
+	float front = mix(0.3, 1.0, 1.0 - pow(1.0 - t, 2.6)) + (torn - 0.5) * 0.09;
+	float thick = mix(mix(0.42, 0.1, t), mix(0.17, 0.035, t), wide);
+	float inside = (front - r) / thick;                             // 0 at the edge of the wave, 1 behind it
+	float body = (1.0 - inside) - (1.0 - mix(torn, fine, 0.5)) * (0.25 + t * 1.05);
+	float ring = smoothstep(0.0, 0.07, body) * smoothstep(-0.03, 0.05, inside);
+	// The star: long and short rays that shrink back into the middle.
+	float ray = texture(noise, vec2(a * 3.0 + seed * 3.0, 0.37 + seed)).r;
+	float reach = (0.12 + 0.62 * ray * ray) * (1.0 - smoothstep(0.0, 0.45, t)) * mix(1.0, 0.75, wide);
+	float star = smoothstep(reach, reach * 0.7, r) * step(0.001, reach);
+	vec3 c = mix(MID[kind] * 1.45, HOT[kind] * 1.6, clamp(smoothstep(0.42, 0.62, body) + smoothstep(0.2, 0.0, inside) * (1.0 - t * 1.4), 0.0, 1.0));
+	ALBEDO = mix(c, HOT[kind] * 2.2, star);
+	ALPHA = max(ring * (1.0 - smoothstep(0.72, 1.0, t)) * mix(0.95, 0.8, wide), star);
 }

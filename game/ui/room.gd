@@ -42,7 +42,7 @@ var wait_words := ""
 var notice := ""
 var notice_left := 0.0
 var gossip: Array[String] = []      ## who came and went
-var report := {}                    ## the run that just ended: sim, slot, names, fresh, damage (which half is shown)
+var report := {}                    ## the run that just ended: sim, slot, names, fresh, tab (what is shown below the party)
 var picked_perk := 0                ## last one under the cursor
 var deed_tab := 0
 var deed_hide := false
@@ -112,7 +112,7 @@ func show_wait(words: String) -> void:
 
 
 func show_report(sim: RunSim, slot: int, names: Array, fresh: Array[Dictionary]) -> void:
-	report = {"sim": sim, "slot": slot, "names": names, "fresh": fresh, "damage": true}
+	report = {"sim": sim, "slot": slot, "names": names, "fresh": fresh, "tab": &"damage"}
 	go(Page.REPORT)
 
 

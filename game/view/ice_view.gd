@@ -5,6 +5,7 @@ extends Node3D
 var frost := MeshInstance3D.new()
 var burst := GPUParticles3D.new()
 var light := OmniLight3D.new()
+var blasts: Blasts
 
 
 func _ready() -> void:
@@ -66,6 +67,8 @@ func after_tick(sim: RunSim) -> float:
 		frost.set_instance_shader_parameter("seconds", n["seconds"])
 		burst.position = Vector3(at.x, 0.5, at.y)
 		burst.restart()
+		blasts.ring(at, 1.2, r * 0.85, Blasts.FROST, 20)
+		blasts.ring(at, 0.6, r * 0.45, Blasts.FROST, 10)
 		light.position = Vector3(at.x, 3.5, at.y)
 		light.light_energy = 8.0
 	return 0.0 if sim.novas.is_empty() else 0.8

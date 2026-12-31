@@ -177,9 +177,7 @@ func _heads() -> void:
 		draw_rect(Rect2(at.x - 66, at.y - 5, 21, 21), Color(0.03, 0.03, 0.05, 0.9))
 		_text(Vector2(at.x - 55.5, at.y + 11), str(p.level), 15, GOLD)
 		var full := p.hp / p.max_hp
-		Look.bar(self, bar, full, Look.RED if full < 0.3 else (Color(0.3, 0.8, 0.35) if i == slot else Color(0.35, 0.65, 1.0)))
-		if p.shield > 0.0:
-			draw_rect(Rect2(bar.position - Vector2(0, 4), Vector2(bar.size.x * clampf(p.shield / p.max_hp, 0.0, 1.0), 4)), Color(0.95, 0.97, 1.0))
+		Look.life(self, bar, p, Look.RED if full < 0.3 else (Color(0.3, 0.8, 0.35) if i == slot else Color(0.35, 0.65, 1.0)))
 	var h := sim.horde
 	for t: int in [EnemyTypes.ELITE, EnemyTypes.WARLORD]:
 		for i in range(t * Horde.SEG, t * Horde.SEG + h.count[t]):
@@ -336,10 +334,10 @@ func _hero_panel(foot: Vector2, p: PlayerState) -> void:
 	if p.boon != &"":
 		var info: Dictionary = Boons.LIST[p.boon]
 		var chip := Rect2(left + 128, box.position.y - 104, 300, 52)
-		Look.panel(self, chip, 10.0, Color(0.05, 0.12, 0.25, 0.92), Color(0.45, 0.7, 1.0))
+		Look.panel(self, chip, 10.0, Color(0.05, 0.12, 0.25, 0.92), Look.BOON)
 		draw_texture_rect(Look.icon(info["icon"]), Rect2(chip.position + Vector2(8, 7), Vector2(38, 38)), false, Color(0.75, 0.88, 1.0))
 		_text(chip.position + Vector2(54, 25), info["name"], 19, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-		Look.bar(self, Rect2(chip.position + Vector2(54, 33), Vector2(232, 9)), p.boon_left / (Boons.SECONDS * p.boon_time), Color(0.45, 0.7, 1.0))
+		Look.bar(self, Rect2(chip.position + Vector2(54, 33), Vector2(232, 9)), p.boon_left / (Boons.SECONDS * p.boon_time), Look.BOON)
 	elif Upgrades.due(p):
 		_text(Vector2(left + 128 + 163, box.position.y - 58), "EVRİM HAZIR: bir sandık bul", 21, Color(GOLD, 0.65 + 0.35 * sin(age * 5.0)))
 	if p.carrying != &"" or p.sacks > 0:
@@ -374,14 +372,13 @@ func _hero_panel(foot: Vector2, p: PlayerState) -> void:
 	# Health and experience.
 	var life := Rect2(left + 128, foot.y - 46, 596, 24)
 	var full := clampf(p.hp / p.max_hp, 0.0, 1.0)
-	Look.bar(self, life, full, Color(0.8, 0.18, 0.18) if full < 0.3 else Color(0.25, 0.68, 0.3), shown_hp / p.max_hp)
-	if p.shield > 0.0:
-		draw_rect(Rect2(life.position, Vector2(life.size.x * clampf(p.shield / p.max_hp, 0.0, 1.0), 8)), Color(0.95, 0.97, 1.0, 0.9))
-	for n in range(1, int(p.max_hp / 25.0)):
-		var x := life.position.x + life.size.x * n * 25.0 / p.max_hp
+	var whole := Look.life(self, life, p, Color(0.8, 0.18, 0.18) if full < 0.3 else Color(0.25, 0.68, 0.3), shown_hp)
+	for n in range(1, ceili(whole / 25.0)):
+		var x := life.position.x + life.size.x * n * 25.0 / whole
 		draw_line(Vector2(x, life.position.y), Vector2(x, life.position.y + (24 if n % 4 == 0 else 9)), Color(0, 0, 0, 0.45), 1.5)
-	_text(Vector2(life.get_center().x, life.position.y + 19), "%d / %d" % [ceili(p.hp), int(p.max_hp)], 20, TEXT)
-	_text(Vector2(life.end.x - 8, life.position.y + 18), "+%s" % Arsenal.number(snappedf(p.regen, 0.1)), 16, Look.GREEN, HORIZONTAL_ALIGNMENT_RIGHT)
+	var rim := 10 if p.shield > 0.0 else 5         # light figures need a darker edge on the white of the shield
+	Look.words(self, Vector2(life.get_center().x, life.position.y + 19), "%d / %d" % [ceili(p.hp), int(p.max_hp)], 20, TEXT, HORIZONTAL_ALIGNMENT_CENTER, null, rim)
+	Look.words(self, Vector2(life.end.x - 8, life.position.y + 18), "+%s" % Arsenal.number(snappedf(p.regen, 0.1)), 16, Look.GREEN, HORIZONTAL_ALIGNMENT_RIGHT, null, rim)
 	Look.bar(self, Rect2(left + 128, foot.y - 16, 596, 9), shown_xp, Color(0.55, 0.4, 1.0))
 	Look.words(self, Vector2(box.end.x + 14, foot.y - 16), "C  Nişan: %s" % ("otomatik" if auto_aim else "fare"), 18, DIM, HORIZONTAL_ALIGNMENT_LEFT, Look.plain())
 

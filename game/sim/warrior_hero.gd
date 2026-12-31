@@ -66,7 +66,8 @@ func shoot(sim: RunSim, slot: int) -> void:
 			sim.bolts.from[n] = Arsenal.index(&"blade")
 	sim.horde.loud = false
 	sim.swings.append({"slot": slot, "arc": arc, "reach": far, "raging": raging, "evolved": p.evolved(&"blade")})
-	p.heal(mini(hits, MAX_HEALED_HITS) * (p.lifesteal + (RAGE_HEAL if raging else 0.0)))
+	var rage_heal := RAGE_HEAL if raging else 0.0
+	p.heal_mixed(mini(hits, MAX_HEALED_HITS) * (p.lifesteal + rage_heal), [[&"blade", p.lifesteal], [Care.PASSIVE, rage_heal]])
 	if not raging:
 		p.rage += hits
 		if p.rage >= p.rage_needed:

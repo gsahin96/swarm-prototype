@@ -1,7 +1,8 @@
 #!/bin/sh
 # One room, two runs, as separate programs: the friends find the room by themselves (no code), everybody loses the first run,
 # reads, buys an upgrade and gets ready, and the second run starts in the same room with what was bought.
-# Must say "round 2" for everybody, the same "might of all" everywhere, "repairs 0" and "somebody idle 0".
+# Must say the same "might of all" everywhere, the host's (the first) above 1: he only buys after the first run, so the
+# second one has begun. Also "repairs 0" and "somebody idle 0".
 # Usage, from game/: sh tests/rounds.sh [players] [seconds]      GAME=build/SwarmPrototype.exe tries the finished game instead
 G="C:/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 run() { if [ -n "$GAME" ]; then timeout $L "$GAME" --headless "$@"; else timeout $L "$G" --headless --path . "$@"; fi; }

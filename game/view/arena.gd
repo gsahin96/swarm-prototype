@@ -215,7 +215,7 @@ func _air() -> void:
 	pm.scale_max = [0.14, 0.18, 0.2, 0.16][map]
 	pm.color = [Color(1, 1, 0.9, 0.12), Color(1, 0.8, 0.5, 0.2), Color(0.85, 0.95, 1, 0.55), Color(1, 0.45, 0.1, 0.8)][map]
 	air.process_material = pm
-	var mote := Effects.spark_quad()
+	var mote := spark_quad()
 	(mote.surface_get_material(0) as BaseMaterial3D).billboard_keep_scale = true
 	air.draw_pass_1 = mote
 	air.amount = [50, 130, 220, 130][map]
@@ -306,3 +306,24 @@ func render(sim: RunSim, me: Vector3, time: float) -> void:
 			var wide := RunSim.ARENA + 6.0 - sim.flood
 			lava.scale = Vector3(wide * 0.5, 1, RunSim.ARENA + 6.0)
 			lava.position = Vector3(sim.flood + wide * 0.5, 0.12, 0)
+
+
+## A soft glowing dot that always faces the camera.
+static func spark_quad() -> QuadMesh:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.7, 0.7)
+	var soft := GradientTexture2D.new()
+	soft.gradient = Gradient.new()
+	soft.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(1.0, 0.5)
+	var qm := StandardMaterial3D.new()
+	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	qm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	qm.vertex_color_use_as_albedo = true
+	qm.albedo_texture = soft
+	quad.material = qm
+	return quad

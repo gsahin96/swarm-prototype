@@ -6,6 +6,7 @@ const TRAILS := 6
 const SECONDS := 0.3
 
 var trails: Array[Dictionary] = []      ## node, age, slot
+var blasts: Blasts
 var at := 0
 
 
@@ -14,6 +15,7 @@ func _ready() -> void:
 	flat.size = Vector2(2, 2)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://view/shaders/slash.gdshader")
+	mat.set_shader_parameter("noise", load("res://assets/vfx/noise.png"))
 	for i in TRAILS:
 		var m := MeshInstance3D.new()
 		m.mesh = flat

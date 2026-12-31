@@ -1,6 +1,6 @@
 # Handoff: Swarm prototipi
 
-Son güncelleme: 31 Aralık 2026, sürüm **0.11.0**. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
+Son güncelleme: 1 Ocak 2027, sürüm **0.12.0** (yayında). Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
 
 ## 1. Proje nedir
 
@@ -12,6 +12,25 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 - "Swarm" yalnızca çalışma adı. Riot'un isimleri, karakterleri, görselleri, sesleri ve harita düzenleri kullanılamaz. Yayınlanırsa ad değişmeli.
 
 ## 2. Şu anki durum
+
+### Yeni sohbet buradan başlasın (1 Ocak 2027)
+
+**0.12.0 yayında ve `main`'de** (etiket `v0.12.0`). Kullanıcı efektleri denedi: "efektleri beğendim, oyuna ekle, commit et ve yeni sürümü yayınla." Savunma dökümü ve beyaz kalkan için henüz bir şey demedi. Sonraki commit, gönderme ve yayın yine onun onayını ister.
+
+- 0.11.0 ile aynı odaya giremez (sürüm numarası değişti), herkes yenisini indirmeli. Kurallar ve denge aynı.
+- Efektler `game/view` içinde; 0.11.0'daki halleri `420ae83`'te durur. Kalan eski efektler sorulabilir (bölüm 13, "Görselde kalanlar").
+- 0.12.0'da efektle ilgisi olmayan küçük düzeltmeler de var: `Wire.read_text` (bozuk isim baytları sessizce reddedilir, yoksa yabancı biri günlüğü binlerce hata satırıyla doldurabiliyordu); testler oyuncunun gerçek ayarlarını okumaz (`game/main.gd`).
+- Kullanıcının Godot editörü bu projeyle açık olabilir (31 Aralık 23:57'de açıktı): kapatma.
+
+**0.12.0 (1 Ocak 2027): savunma dökümü ve beyaz kalkan.** Kullanıcı efektleri denerken istedi: sonuç ekranında ne kadar can yenilendi, ne kadar hasar soğuruldu ve bunları hangi yetenek ve pasif sağladı; kalkan da LoL'deki gibi can barının sağında beyaz görünsün.
+
+- Sonuç ekranında üçüncü sekme, "Savunma dökümü"; takım tablosunda "Yenileme" ve "Soğurma" sütunları. Kaynağı belli her şey ayrı satır: silah, E, R, pasif, sınıf pasifi, kadim güç, komutan desteği, demirci, iksir, çeşme, seviye atlama.
+- **Nasıl sayılıyor:** yalnızca gerçekten dolan can sayılır (dolu cana gelen şifa sayılmaz). "Soğurulan" zırhın azalttığını, kalkanı, Buz Zırhı'nı, Meydan Okuma'yı ve dokunulmazken (Mucize, Hançer Dansı, atılma) boşa giden darbeyi kapsar. Bir darbe en çok bir tam can sayılır. Dosta verilen şifa ve koruma verenin hanesine yazılır, başlıkta "Dostlarına ..." diye ayrıca görünür. Düşenin kalkınca aldığı 2 sn'lik koruma kimseye yazılmaz.
+- Kod: `PlayerState.healed` ve `warded` (kaynak -> miktar), `heal()`, `ward()`, `shield_to()`, `shelter()`; kartı olmayan kaynakların adı ve zırh ile yenilenmenin neyden oluştuğu `data/care.gd`.
+- **Kurallar değişmedi:** eski ve yeni kurallarla aynı 28 bot turu oynatıldı (dokuz sınıf, takımlar, sürü ve krallar), parmak izleri bire bir aynı. Yeni ve eski (0.11.0) programların karıştığı dört kişilik odada `repairs 0`.
+- Testler: `test_sim` 384, `test_layout` 462, `test_net` 53, `test_motion` 34 denetim, `test_input`; hepsi geçti.
+
+**0.12.0 (1 Ocak 2027): efektler yenilendi.** Kullanıcı binbun3D'nin Godot patlama videosunu gönderdi ("Biraz da VFX geliştirelim", <https://youtu.be/hamI2n8xKiA>) ve ücretsiz bulup bulamayacağımızı sordu. Paketin ücretsiz sürümü CC0; kullanıcının onayıyla aynı yapımcının sekiz ücretsiz paketi indirilip okundu. Dosyaları projeye **konmadı**: her patlama için birkaç parçacık düğümü açıyorlar, bizde saniyede onlarca patlama var. Üslup ve shader fikirleri kendi toplu çizim düzenimize uyarlandı. Önce ve sonra: `art/shots/vfx_once_simdi.jpg`. Ayrıntı bölüm 13, "Efektler".
 
 **0.11.0 (31 Aralık 2026): tek lobi, kodsuz oda, hasar dökümü.** Kullanıcı 0.10.1'i oynayıp yedi madde yazdı (bölüm 9, madde 9). Video menüler için yeniden incelendi: YouTube'un küçük resim şeritlerinden 5 saat 43 dakikanın tamamı 10 saniyede bir tarandı, 14 menü bölümü tam boy okundu. Orada her şey **tek bir lobide**: demirci ve hedefler odanın üstünde pencere olarak açılır. Bizde de artık öyle:
 
@@ -42,7 +61,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 
 **Co-op gerçek arkadaşlarla oynandı (0.10.0):** kullanıcı bağlantı sorunu bildirmedi; internet üzerinden mi aynı evden mi oynandığı ve kaç kişi olduğu bilinmiyor. Sesler kulakla dinlenmedi, yalnızca ölçüldü (yükseklik ve frekans dağılımı).
 
-### 30-31 Aralık sohbetinde yapılanlar
+### 30 Aralık - 1 Ocak sohbetlerinde yapılanlar
 
 | Sürüm | İstek | Ne yapıldı |
 |---|---|---|
@@ -54,12 +73,14 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 | 0.10.0 | görsel geliştirmeye başla | bütün karakterler, canavarlar, haritalar ve eşyalar yeniden modellendi |
 | 0.10.1 | takım aynı anda seviye atlasın | ortak deneyim ve seviye, beklemeyi yakalayan testler |
 | 0.11.0 | oda dağılmasın, kodsuz girilsin, menüler videodaki gibi olsun, hasar dökümü | tek lobi, oda bulma, yeni ekranlar ve resimler |
+| 0.12.0 | sonuç ekranında can yenileme ve soğurma, can barında beyaz kalkan | savunma dökümü sekmesi, kaynağa göre sayaçlar, `Look.life` |
+| 0.12.0 | videodaki gibi patlama efektleri | bütün patlamalar, kılıç izi, ejder nefesi, yıldırım, yanan yer, zehir |
 
-0.11.0'ın son hali: bütün testler geçti (`test_sim` 368 denetim, `test_net` 52, `test_layout` 432, `test_motion` 34, `test_input`), exe derlendi (131 MB). Derlenen oyunla dört ayrı program aynı odada iki tur oynadı: arkadaşlar odayı kodsuz buldu, arada demirciden alınanlar herkeste işledi, `repairs 0`, `somebody idle 0`. Takım dengesi 0.9.1'den beri ölçülmedi. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
+0.11.0'ın son hali: bütün testler geçti (`test_sim` 368 denetim, `test_net` 53, `test_layout` 432, `test_motion` 34, `test_input`), exe derlendi (131 MB). Derlenen oyunla dört ayrı program aynı odada iki tur oynadı: arkadaşlar odayı kodsuz buldu, arada demirciden alınanlar herkeste işledi, `repairs 0`, `somebody idle 0`. Takım dengesi 0.9.1'den beri ölçülmedi. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
 
 ## 3. Çalıştırma
 
-Oyuncu sürümü `game/build/SwarmPrototype.exe` (depoda yok, derlenir). Arkadaşlara verilen bağlantı, her zaman son sürüm: <https://github.com/gsahin96/swarm-prototype/releases/latest> (depo herkese açık, tek dosya `SwarmPrototype.exe`, 125 MB). 0.11.0 orada yayında; eski sürümlerle aynı odaya giremez, herkes yenisini indirmeli.
+Oyuncu sürümü `game/build/SwarmPrototype.exe` (depoda yok, derlenir). Arkadaşlara verilen bağlantı, her zaman son sürüm: <https://github.com/gsahin96/swarm-prototype/releases/latest> (depo herkese açık, tek dosya `SwarmPrototype.exe`, 125 MB). 0.12.0 orada yayında; eski sürümlerle aynı odaya giremez, herkes yenisini indirmeli.
 
 Yeni sürüm yayınlamak: `config/version` değerini artır, testleri çalıştır, derle, değişikliği GitHub'a gönder, sonra `gh release create v<sürüm> game/build/SwarmPrototype.exe --title "Swarm Prototype <sürüm>" --notes-file <not dosyası>`. Dosya adı aynı kalsın, yoksa bağlantılar bozulur. Önceki notları örnek al: `gh release view`.
 
@@ -208,6 +229,9 @@ Takım kuralları: düşenin yanında 3 sn durunca kalkar (yarım can, 2 sn doku
 7. 0.9.1 için: "Şimdilik oyun fena değil, iyi gözüküyor." Görsellik, animasyonlar, karakterler ve haritalar daha iyi olabilir. Blender, Cascadeur ve Gemini Pro kullanımı onaylandı.
 8. 0.10.0 için (arkadaşlarıyla oynadı): takım aynı anda seviye atlamalı, kimse başkasının seçimini beklememeli. Böyle bir hatanın testlerde görülmemesine kızdı: co-op'u gerçek insanlar gibi, birbirinden farklı oyuncularla dene.
 9. 0.10.1 için (arkadaşlarıyla oynadı): demirciden sonra oda yeniden kurulmasın; düşen kişi ne zaman kalkacağını hemen görsün; arkadaşlar kod olmadan, LoL'deki gibi odayı görüp girsin; demirci ve hedefler yeni sürüme geçsin (geçiyor); menüler videodaki gibi olsun; oyun sonunda hangi yetenek ne kadar vurmuş görünsün. Hepsi 0.11.0'da.
+10. 0.11.0'dan sonra: bir patlama videosu gönderdi, efektler onun gibi olsun istedi; ücretsiz paket bulunabilir mi, kendimiz yapmak için hangi uygulama gerekir diye sordu. Blender, Cascadeur, Tripo ve Google görsel/video üretimini "hepsini senin altına hizmet etmesi için bağlamıştım" dedi. Efektler için hiçbiri gerekmedi. Tripo'nun kredi harcadığı ve önce sorulması kuralı değişmedi.
+11. Ekranda bir şey izlerken oyun penceresi açılmasına itiraz etti ("bir şey izliyoruz ekran açma"). Sonra izin verdi. Pencere açan işleri kısa tut ve sona topla.
+12. Yeni efektler için: "efektleri beğendim." Denerken sonuç ekranında can yenileme ve hasar soğurma dökümü, can barında LoL'deki gibi beyaz kalkan istedi; ikisi de 0.12.0'da.
 
 ## 10. Denge ölçümü
 
@@ -271,6 +295,8 @@ Aynı anda en çok 950 düşman.
 - `SceneTree` betiğinde ilk iş `await process_frame`; yoksa `_ready` çalışmaz. Hata veren betik kapanmaz, bu yüzden her çalıştırmaya `timeout` koy.
 - Kapanışta çok sayıda "Unreferenced static string" hatası, süreç süre sınırına takılıp öldürüldü demektir.
 - 2000 düşmanda ekran kartı süresi arada 15 ms'ye fırlıyor, nedeni bulunamadı. Oyunu 1000'in üstüne göre tasarlama.
+- **`test_input` bir kez, bilgisayar meşgulken kahraman seçme adımlarında hata verdi;** arka arkaya üç tekrarda geçti, nedeni bulunmadı. Hata görürsen tek başına yeniden çalıştır, yine çıkarsa gerçek say.
+- **itch.io'dan ücretsiz dosya:** sayfadaki `csrf_token` ile `<sayfa>/file/<upload_id>?source=view_game&as_props=1` adresine POST, yanıttaki `url` indirilir. İndirmeden önce dosya adı, kaynak ve boyutla sor.
 - **Menü testleri aynı anda çalışırsa odalar birbirini bulur:** her test kendi oda adını versin (`name=`, `whose=`).
 - **Gemini resmi almak:** pencereyi 1344x756 yap, resmi sayfanın üstüne tam boy koy, `zoom` ile bütün alanı al; PNG olarak `tool-results` içine düşer (1280x720).
 - **YouTube videosunu hızlı taramak:** oynatıcının küçük resim şeritleri (storyboard) 10 saniyede bir kare verir; 5 saatlik video dokuz ekran görüntüsüne sığar.
@@ -328,6 +354,23 @@ Aynı anda en çok 950 düşman.
 
 Kahraman 3000-4100, sıradan düşman 1500-2150, dev 2750-3000, kral 1900-4100 üçgen.
 
+### Efektler
+
+[game/view/blasts.gd](game/view/blasts.gd) dört şeyden patlama kurar; her biri **tek çizim çağrısıdır** ve hareketini ekran kartı hesaplar, işlemci yalnızca doğduğu anı yazar (hız, boy, ömür, doğum, tür bir dönüşüm matrisinin içinde taşınır):
+
+| Parça | Shader | Ne |
+|---|---|---|
+| top (`puff`) | `puff.gdshader` | gürültüyle şişen küre: akkor, sonra çatlaklarında ateş kalan kül, sonra delik deşik olup biter. Saydam değil, sıralama istemez |
+| kıvılcım (`streak`) | `streak.gdshader` | hızlandıkça uzayan iğne; yerçekimi verilirse düşen kor |
+| dalga | `flash.gdshader` | yere yayılan yırtık halka ve ilk anda ortada yıldız (`Effects.flash`) |
+| iz (`scar`) | `scar.gdshader` | yerde kalan is, buz ya da toz; damarları kısa süre parlar |
+
+- Renkler 11 türde, `shaders/tones.gdshaderinc` (sıra `Effects.TONES` ile aynı). Gürültü `assets/vfx/noise.png`, `tools/make_noise.py` üretir.
+- **Kahraman görünür kalmalı:** saniyede en çok 11 tam patlama (`FULL_PER_SECOND`), 2 m'den küçükler yalnızca halka ve kıvılcım, kahramanın 2,6 m yakınında toplar küçülür, 27 m'den uzaktaki çizilmez. Meteor, kule ve dev ölümleri (`always`) sınıra takılmaz.
+- Kılıç izi, ejder nefesi, yıldırım, yanan yer ve zehir aynı üslupta: düz renkli iki üç kademe, sert kenar, gürültüyle yırtılma. Toplamalı (blend_add) bulanık ışık kullanma, açık zeminde beyazlıyor.
+- Efektlere bakmak için `tools/preview_fx.gd`: her efektin doğumundan sonuna yedi karesi.
+- Bedeli (Kadim Avlu, 8:40, aynı tur): ortanca kare 3,4 → 3,7 ms, ekran kartı 2,4 → 2,5 ms, %99'u 7,9 → 10,5 ms.
+
 ### Bozulmaması gerekenler
 
 - Görsel iş `view/`, `ui/`, `assets/`, `tools/models/` ve shader'larda kalır. `sim/` içine dokunulursa denge ve co-op etkilenir. Çarpma yarıçapı 0,45 x `EnemyTypes.SCALE`; model bundan çok büyük ya da küçük görünmemeli.
@@ -353,7 +396,7 @@ Kahraman 3000-4100, sıradan düşman 1500-2150, dev 2750-3000, kral 1900-4100 �
 
 - **Kullanıcının izlenimi:** okunaklılık, renkler, parlaklık, devlerin boyu.
 - Rahip, Nekromant, Şaman ve Druid hâlâ aynı hareketi paylaşıyor (`PriestMotion`); canavarların ölümü tek hareket.
-- Efektler eski: Kutsal Çekiç'in halkası, ejder nefesi, patlamalar, zehir izi.
+- Efektlerde eski kalanlar: mermilerin kendisi (`missile.gdshader`), hayalet süvariler, ışık sütunu (`pillar`), kralların alev soluğu, buz yayılması (`frost`), kutsal halka.
 - `models.gd` içinde hâlâ basit şekilden kurulanlar: bıçak, bumerang, atlı, peri, diken, çiçek, kurukafa mermisi, mıknatıs, ejder ateşi.
 
 ### Görsel iş dışında bekleyenler

@@ -366,6 +366,8 @@ func finding_rooms() -> void:
 			junk[4] = 1 + k % 2
 		Beacon.read_ask(junk)
 		Beacon.read_answer(junk)
+	check(Wire.read_text("Çağrı 日本 🐉".to_utf8_buffer()) == "Çağrı 日本 🐉" and Wire.read_text(PackedByteArray([0xC3])) == "" and Wire.read_text(PackedByteArray([0x41, 0xFF, 0x42])) == ""
+			and Wire.read_text(PackedByteArray([0xED, 0xA0, 0x80])) == "" and Wire.read_text(PackedByteArray([0xE0, 0x80, 0x80])) == "", "names in any script are read, broken bytes are not")
 	check(Beacon.read_answer(PackedByteArray()).is_empty() and Beacon.read_ask(b).is_empty(), "nonsense is not taken for a room")
 	check(Beacon.near("100.80.1.2") and Beacon.near("192.168.1.9") and Beacon.near("26.4.5.6") and not Beacon.near("85.100.1.1") and not Beacon.near("::1") and not Beacon.near("x"), "strangers from the internet get no answer")
 	var said := '{"BackendState":"Running","Peer":{"a":{"Online":true,"TailscaleIPs":["100.90.1.1","fd7a::1"]},"b":{"Online":false,"TailscaleIPs":["100.90.1.2"]},"c":{"Online":true,"TailscaleIPs":["fd7a::2","100.90.1.3"]},"d":5,"e":{"Online":"yes"},"f":{"Online":true,"TailscaleIPs":[7,"85.1.1.1"]}}}'

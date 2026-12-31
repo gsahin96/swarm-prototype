@@ -58,7 +58,7 @@ func _play(job: String) -> void:
 		dealt[third] += sim.horde.dealt
 		for i in players:
 			if sim.players[i].alive:
-				sim.players[i].heal(sim.hurt[i] * assist)
+				sim.players[i].heal(sim.hurt[i] * assist, &"assist")
 		downs += sim.news.count(&"friend_down")
 		if sim.boss and boss_came == INF:
 			boss_came = sim.time

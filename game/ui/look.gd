@@ -9,6 +9,8 @@ const PANEL := Color(0.045, 0.045, 0.075, 0.86)
 const EDGE := Color(0.5, 0.41, 0.25)
 const GREEN := Color(0.45, 0.95, 0.5)
 const RED := Color(1.0, 0.42, 0.36)
+const SHIELD := Color(0.93, 0.95, 1.0)
+const BOON := Color(0.45, 0.7, 1.0)
 
 ## Dark and bright tone of each kind of card. Order = Arsenal.Kind.
 const TONES: Array[Array] = [[Color(0.05, 0.16, 0.2), Color(0.35, 0.85, 0.9)], [Color(0.22, 0.09, 0.04), Color(1.0, 0.6, 0.25)],
@@ -157,6 +159,19 @@ static func bar(c: CanvasItem, r: Rect2, share: float, tint: Color, ghost := -1.
 	var fill := Rect2(r.position, Vector2(r.size.x * clampf(share, 0.0, 1.0), r.size.y))
 	c.draw_rect(fill, tint)
 	c.draw_rect(Rect2(fill.position, Vector2(fill.size.x, fill.size.y * 0.4)), Color(1, 1, 1, 0.16))
+
+
+## A player's health, and right behind it in white what his shield adds. When the two together are more than full
+## health, the whole bar stands for their sum. Returns how much health its length stands for.
+static func life(c: CanvasItem, r: Rect2, p: PlayerState, tint: Color, ghost := 0.0) -> float:
+	var hp := clampf(p.hp, 0.0, p.max_hp)
+	var whole := maxf(p.max_hp, hp + p.shield)
+	bar(c, r, hp / whole, tint, ghost / whole)
+	if p.shield > 0.0:
+		var white := Rect2(r.position.x + r.size.x * hp / whole, r.position.y, r.size.x * p.shield / whole, r.size.y)
+		c.draw_rect(white, SHIELD)
+		c.draw_rect(Rect2(white.position + Vector2(0, r.size.y * 0.55), Vector2(white.size.x, r.size.y * 0.45)), Color(0.3, 0.36, 0.5, 0.28))
+	return whole
 
 
 ## A slot with an icon; `rank` 0 = empty. Evolved ones glow and carry a star.

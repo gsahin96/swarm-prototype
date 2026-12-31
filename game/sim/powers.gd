@@ -3,6 +3,8 @@ extends RefCounted
 ## Bonuses that come and go: ancient powers with a rhythm, and the commander's boons.
 ## Every tick they are worked out afresh; only the difference to the last tick is written into the player's numbers.
 
+const HEART_REGEN := 0.06       ## of full health a second, "Çılgın Kalp"
+
 
 static func tick(sim: RunSim, slot: int, ran: float) -> void:
 	var p := sim.players[slot]
@@ -70,7 +72,7 @@ static func tick(sim: RunSim, slot: int, ran: float) -> void:
 				if p.still > 0.5:
 					p.hp = maxf(p.hp - 3.0 * RunSim.TICK, 1.0)
 			&"sprinter": might += maxf(p.speed / maxf(p.mark_speed, 0.1) - 1.0, 0.0) * 0.8
-			&"overdrive": regen += p.max_hp * 0.06
+			&"overdrive": regen += p.max_hp * HEART_REGEN
 			&"vacuum":
 				if int(sim.time / 45.0) != int((sim.time - RunSim.TICK) / 45.0):
 					sim.loot.vacuum(sim, slot)
@@ -104,7 +106,7 @@ static func give(sim: RunSim, slot: int, id: StringName) -> void:
 	p.boon = id
 	p.boon_left = Boons.SECONDS * p.boon_time
 	if id == &"aegis":
-		p.shield = p.max_hp * 1.5
+		p.shield_to(p.max_hp * 1.5, &"aegis")
 		p.shield_until = sim.time + p.boon_left
 
 
@@ -118,7 +120,7 @@ static func _boon(sim: RunSim, slot: int) -> void:
 		return
 	match p.boon:
 		&"juggernaut":
-			p.safe_left = maxf(p.safe_left, 0.15)
+			p.shelter(0.15, &"juggernaut", slot)
 			if sim.step % 5 == 0:
 				sim.blast(slot, &"dragonfire", p.pos, 2.2, 26.0 * Waves.hp_scale(minf(sim.time, Waves.RUN_SECONDS)), 26.0)
 		&"fireballs":
@@ -141,7 +143,7 @@ static func _boon(sim: RunSim, slot: int) -> void:
 static func on_kill(sim: RunSim, slot: int, type: int, at: Vector2) -> void:
 	var p := sim.players[slot]
 	match p.boon:
-		&"leech": p.heal(1.5)
+		&"leech": p.heal(1.5, &"leech")
 		&"bounty":
 			p.bounty += 1
 			if p.bounty % 9 == 0:
@@ -152,6 +154,6 @@ static func on_kill(sim: RunSim, slot: int, type: int, at: Vector2) -> void:
 		if sim.fight_rng.randf() < 0.25:
 			sim.loot.drop(sim, Loot.COIN, at)
 	if p.ranks.has(&"picnic") and sim.fight_rng.randf() < 0.006:
-		sim.loot.drop(sim, Loot.POTION, at)
+		sim.loot.drop(sim, Loot.POTION, at, slot, &"picnic")
 	if p.ranks.has(&"hunter") and type >= EnemyTypes.ELITE:
 		sim.later.append({"time": sim.time + 0.7, "what": &"hunter", "by": slot, "at": at})

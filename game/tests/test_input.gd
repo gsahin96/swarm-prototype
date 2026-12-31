@@ -136,7 +136,8 @@ func _initialize() -> void:
 	for one in dealt:
 		sum += one[0]
 	check(dealt.size() >= 3 and is_equal_approx(sum, Report.total(main.sim, 0)), "with the damage of every weapon and ability, which adds up (%d)" % dealt.size())
-	check(await click(main, &"goals") and not room.report["damage"] and await click(main, &"damage") and room.report["damage"], "the objectives are one click away")
+	for tab: StringName in [&"guard", &"goals", &"damage"]:
+		check(await click(main, tab) and room.report["tab"] == tab, "the page %s is one click away" % tab)
 	await tap(KEY_R)
 	check(not main.ended and main.sim.time < 1.0 and main.sim.players[0].alive and not room.visible, "R starts a new run at once")
 	main.sim.hurt_player(0, 1e6)

@@ -204,7 +204,7 @@ func _punish(sim: RunSim) -> void:
 	for slot in sim.players.size():
 		var p := sim.players[slot]
 		if p.alive and p.pos.distance_to(points[0]) > radius:
-			sim.hurt_player(slot, p.max_hp * 0.12 * RunSim.TICK + p.armor)       # armour does not help out there
+			sim.hurt_player(slot, p.max_hp * 0.12 * RunSim.TICK + p.armor, true)       # armour does not help out there
 
 
 func _roll(sim: RunSim) -> void:
@@ -280,7 +280,7 @@ func _wave(sim: RunSim) -> int:
 		var p := sim.players[slot]
 		var far := p.pos.distance_to(tower)
 		if p.alive and far < progress and far >= before - 0.6 and p.dash_left <= 0.0:
-			sim.hurt_player(slot, p.max_hp * 0.5 + p.armor)
+			sim.hurt_player(slot, p.max_hp * 0.5 + p.armor, true)
 			caught |= 1 << slot
 		untouched = untouched or (p.alive and not caught & (1 << slot))
 	if not untouched:

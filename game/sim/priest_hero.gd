@@ -22,7 +22,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 		p.faith = 0.0
 		for other in sim.players:
 			if other.alive and other.pos.distance_to(p.pos) < FAITH_RADIUS:
-				other.heal(other.max_hp * FAITH_HEAL)
+				other.heal(other.max_hp * FAITH_HEAL, Care.PASSIVE, p)
 		sim.blast(slot, &"orbs", p.pos, 4.5 * p.area, p.bolt_damage * FAITH_DAMAGE, 5.0)
 		sim.bursts.append({"at": p.pos, "radius": 4.5 * p.area, "kind": &"holy"})
 
@@ -56,8 +56,8 @@ static func shine(sim: RunSim, slot: int, at: Vector2) -> void:
 			continue
 		if not other.alive:
 			sim.get_up(i)
-		other.heal(other.max_hp * p.miracle_heal)
-		other.safe_left = maxf(other.safe_left, p.miracle_shield * p.lasting)
+		other.heal(other.max_hp * p.miracle_heal, &"miracle", p)
+		other.shelter(p.miracle_shield * p.lasting, &"miracle", slot)
 	sim.blast(slot, &"miracle", at, p.miracle_radius * p.area, p.miracle_damage, 14.0)
 	sim.miracles.append({"at": at, "radius": p.miracle_radius * p.area})
 

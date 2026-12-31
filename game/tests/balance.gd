@@ -53,7 +53,7 @@ func _initialize() -> void:
 		var us := Time.get_ticks_usec() - t0
 		for i in players:
 			if sim.players[i].alive:
-				sim.players[i].heal(sim.hurt[i] * assist)
+				sim.players[i].heal(sim.hurt[i] * assist, &"assist")
 		downs += sim.news.count(&"friend_down")
 		worst_us = maxi(worst_us, us)
 		total_us += us

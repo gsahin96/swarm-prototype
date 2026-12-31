@@ -35,7 +35,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 	if p.blossoms >= p.blossoms_needed:
 		p.blossoms = 0
 		if sim.loot.items.filter(func(d: Dictionary) -> bool: return d["kind"] == Loot.FLOWER).size() < FLOWERS:
-			sim.loot.drop(sim, Loot.FLOWER, sim.horde.terrain.push(p.pos + Exact.from_angle(sim.fight_rng.randf() * TAU) * 3.5, 0.8))
+			sim.loot.drop(sim, Loot.FLOWER, sim.horde.terrain.push(p.pos + Exact.from_angle(sim.fight_rng.randf() * TAU) * 3.5, 0.8), slot, Care.PASSIVE)
 	if p.bear_left <= 0.0:
 		return
 	var before := p.bear_left
@@ -54,7 +54,7 @@ func shoot(sim: RunSim, slot: int) -> void:
 		sim.horde.source = Arsenal.index(&"bear")
 		var hits := sim.horde.damage_arc(p.pos, p.facing, deg_to_rad(BEAR_ARC), far, p.bear_damage * sim.blow(slot), 2.0, 3.0, slot)
 		sim.horde.loud = false
-		p.heal(mini(hits, 5) * BEAR_HEAL)
+		p.heal(mini(hits, 5) * BEAR_HEAL, &"bear")
 		sim.swings.append({"slot": slot, "arc": BEAR_ARC, "reach": far, "raging": false, "evolved": true})
 		return
 	p.aim_range = STEP * p.thorn_reach + 1.2
@@ -98,7 +98,7 @@ static func grow(sim: RunSim, slot: int, at: Vector2, size: float) -> void:
 func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:
 	var p := sim.players[slot]
 	p.bear_left = p.bear_seconds * p.lasting
-	p.shield = maxf(p.shield, p.max_hp * BEAR_HIDE)
+	p.shield_to(maxf(p.shield, p.max_hp * BEAR_HIDE), &"bear")
 	p.shield_until = maxf(p.shield_until, sim.time + p.bear_left)
 	p.bolt_wait = minf(p.bolt_wait, 0.15)
 	sim.blast(slot, &"bear", p.pos, 5.0 * p.area, p.bear_damage, 12.0)

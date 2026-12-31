@@ -51,6 +51,25 @@ static func seq_of(b: PackedByteArray, at: int) -> int:
 	return b.decode_u16(at + 7)
 
 
+## Text from a stranger. Broken bytes give nothing at all; the engine would write a line into the log for each of them.
+static func read_text(b: PackedByteArray) -> String:
+	var i := 0
+	while i < b.size():
+		var c := b[i]
+		var more := 0 if c < 0x80 else (1 if c >= 0xC2 and c < 0xE0 else (2 if c >= 0xE0 and c < 0xF0 else (3 if c >= 0xF0 and c < 0xF5 else -1)))
+		if c == 0 or more < 0 or i + more >= b.size():
+			return ""
+		for k in more:
+			if b[i + 1 + k] & 0xC0 != 0x80:
+				return ""
+		if more == 2 and ((c == 0xE0 and b[i + 1] < 0xA0) or (c == 0xED and b[i + 1] > 0x9F)):
+			return ""                    # written too long, or half of a pair
+		if more == 3 and ((c == 0xF0 and b[i + 1] < 0x90) or (c == 0xF4 and b[i + 1] > 0x8F)):
+			return ""
+		i += more + 1
+	return b.get_string_from_utf8()
+
+
 static func clean_name(text: String) -> String:
 	var out := ""
 	for ch in text.strip_edges():

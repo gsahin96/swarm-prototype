@@ -55,7 +55,7 @@ func _wake(sim: RunSim, at: Vector2) -> void:
 		for slot in sim.players.size():
 			var p := sim.players[slot]
 			if p.alive:
-				p.heal(p.max_hp * FOUNTAIN_HEAL)
+				p.heal(p.max_hp * FOUNTAIN_HEAL, &"fountain")
 				sim.taken.append({"kind": Loot.POTION, "at": p.pos, "slot": slot, "amount": p.max_hp * FOUNTAIN_HEAL})
 		sim.bursts.append({"at": at, "radius": 9.0, "kind": &"holy"})
 		sim.news.append(&"fountain")

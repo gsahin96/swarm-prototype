@@ -56,7 +56,7 @@ func _initialize() -> void:
 	await _shot(room, RoomScreen.Page.LOBBY, "call")
 	room.calling = {}
 	for people: int in [1, 3, 5]:
-		if args.size() == 1 or "report%d" % people in args:
+		if args.size() == 1 or "report%d" % people in args or "guard%d" % people in args:
 			await _report(room, people)
 	quit()
 
@@ -84,15 +84,18 @@ func _report(room: RoomScreen, people: int) -> void:
 			if not sim.players[i].offers.is_empty():
 				one.pick = bots[i].like(sim, i) + 1
 			c.append(one)
-			sim.players[i].hp = sim.players[i].max_hp
+			if sim.players[i].alive and sim.players[i].hp < sim.players[i].max_hp * 0.35:
+				sim.players[i].hp = sim.players[i].max_hp * 0.6
 		sim.tick(c)
 	sim.phase = RunSim.Phase.LOST if people != 3 else RunSim.Phase.WON
 	var names := ["Deniz", "Ahmet", "Zeynep", "Burak", "Elif"].slice(0, people)
 	room.seats = range(people).map(func(i: int) -> Dictionary: return {"name": names[i], "hero": heroes[i], "state": Wire.Seat.REPORT if i != 1 else Wire.Seat.CHOOSING})
 	room.party = people > 1
 	var fresh: Array[Dictionary] = [Progress.DEEDS[14]]
-	room.report = {"sim": sim, "slot": 0, "names": names, "fresh": fresh, "damage": true}
+	room.report = {"sim": sim, "slot": 0, "names": names, "fresh": fresh, "tab": &"damage"}
 	await _shot(room, RoomScreen.Page.REPORT, "report%d" % people)
+	room.report["tab"] = &"guard"
+	await _shot(room, RoomScreen.Page.REPORT, "guard%d" % people)
 	if people == 3:
-		room.report["damage"] = false
+		room.report["tab"] = &"goals"
 		await _shot(room, RoomScreen.Page.REPORT, "report%d_goals" % people)

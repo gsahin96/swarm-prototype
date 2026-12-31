@@ -296,4 +296,4 @@ static func _put_name(b: PackedByteArray, called: String) -> void:
 
 
 static func _get_name(b: PackedByteArray) -> String:
-	return Wire.clean_name(b.slice(HEAD, HEAD + mini(b[HEAD - 1], ASK_BYTES - HEAD)).get_string_from_utf8())
+	return Wire.clean_name(Wire.read_text(b.slice(HEAD, HEAD + mini(b[HEAD - 1], ASK_BYTES - HEAD))))

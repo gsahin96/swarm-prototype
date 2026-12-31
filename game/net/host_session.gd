@@ -274,7 +274,7 @@ func _hello(peer: int, b: PackedByteArray) -> void:
 	var from := 6 + Perks.size()
 	if b.size() < from or b.size() > from + Wire.NAME_MAX * 4:
 		return
-	var called := Wire.clean_name(b.slice(from).get_string_from_utf8())
+	var called := Wire.clean_name(Wire.read_text(b.slice(from)))
 	if running and over():
 		_wind_down(clock.call(), true)
 	if running:

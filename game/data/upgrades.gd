@@ -2,6 +2,8 @@ class_name Upgrades
 extends RefCounted
 ## Which cards are offered, and what taking one does.
 
+const FORT_ARMOR := 5.0         ## "Yürüyen Kale"
+
 
 static func starter(p: PlayerState) -> void:
 	for id: StringName in [Arsenal.HERO_WEAPON[p.hero], Arsenal.HERO_SKILL[p.hero], Arsenal.HERO_ULT[p.hero]]:
@@ -94,7 +96,7 @@ static func apply(p: PlayerState, id: StringName) -> void:
 	var info: Dictionary = Arsenal.LIST[id]
 	if info["kind"] == Arsenal.Kind.GIFT:
 		if id == &"heal":
-			p.heal(p.max_hp * 0.25)
+			p.heal(p.max_hp * 0.25, id)
 		else:
 			p.gold += 25
 		return
@@ -107,7 +109,7 @@ static func apply(p: PlayerState, id: StringName) -> void:
 			for field: String in info["add"]:
 				p.set(field, p.get(field) + info["add"][field])
 			if id == &"max_hp":
-				p.heal(25.0)
+				p.heal(25.0, id)
 		Arsenal.Kind.RUNE:
 			_rune(p, id)
 		_:
@@ -126,14 +128,14 @@ static func _rune(p: PlayerState, id: StringName) -> void:
 			p.might += 0.45
 			p.max_hp *= 0.7
 			p.hp = minf(p.hp, p.max_hp)
-		&"bulwark": p.armor += 5.0
+		&"bulwark": p.armor += FORT_ARMOR
 		&"flurry":
 			p.extra += 3
 			p.might -= 0.25
 		&"giant":
 			p.area += 0.3
 			p.max_hp += 40.0
-			p.heal(40.0)
+			p.heal(40.0, id)
 			p.speed *= 0.94
 		&"sage": p.pending_levels += 2
 		&"small":

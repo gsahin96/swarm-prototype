@@ -32,7 +32,7 @@
 | Kahraman seçme: 3x3 portre, kilitlilerde baklava kilit | Var, yanında yetenek açıklamaları | 0.11.0 |
 | Harita seçme: ülke haritasında parlayan bölgeler, zorluk simgeleri, konuşan karakter, altta küçük resimler | Var | 0.11.0 |
 | Arkadaş listesi, "açık parti" anahtarı, odaya tek tıkla girme, çağırma | Var, sunucusuz (`net/beacon.gd`) | 0.11.0 |
-| Tur sonu tablosu: seviye, silahlar, pasifler, hasar, öldürme, altın ve dakikada ne kadar; "tekrar oyna" partiyle lobiye döner | Var, ayrıca her yeteneğin hasar dökümü | 0.11.0 |
+| Tur sonu tablosu: seviye, silahlar, pasifler, hasar, öldürme, altın ve dakikada ne kadar; "tekrar oyna" partiyle lobiye döner | Var, ayrıca her yeteneğin hasar dökümü; can yenileme ve soğurulan hasar da kaynağıyla (0.12.0) | 0.11.0 |
 | Sağ kenarda arkadaş portreleri, R ışığı, ölünce portrede geri sayım | Var | 0.11.0 |
 | Silahın üstüne gelince açıklama ve ölçeklendiği değerler | Duraklatınca | 0.8.0 |
 | Müzik ve sesler | Kendi ürettiğimiz sesler | 0.8.0 |

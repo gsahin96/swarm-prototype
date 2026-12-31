@@ -201,6 +201,8 @@ func _leave_room() -> void:
 
 
 func _load_settings() -> void:
+	if Progress.path != "user://progress.cfg":       # tests know nothing of whoever plays here
+		return
 	var f := ConfigFile.new()
 	if f.load(SETTINGS) == OK:
 		my_name = Wire.clean_name(str(f.get_value("player", "name", my_name)))

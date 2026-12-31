@@ -7,7 +7,6 @@ const ZAPS := 96
 const KINDS := {&"poison": 0.0, &"fire": 1.0, &"ward": 2.0, &"shadow": 3.0, &"trail": 5.0, &"vines": 6.0}
 const BURST_KIND := {&"fire": 1.0, &"quake": 3.0, &"holy": 5.0, &"shadow": 6.0, &"frost": 4.0, &"winter": 4.0, &"claw": 0.0,
 		&"spirit": 8.0, &"thorns": 9.0, &"dragon": 1.0, &"sun": 5.0}
-const BLASTS := 14
 const SPIKES := 260
 const SPIKE_SECONDS := 0.55
 
@@ -23,8 +22,7 @@ var zaps: MultiMesh
 var zap_at := 0
 var zones: Array[Dictionary] = []       ## node, id
 var halos: Array[MeshInstance3D] = []
-var blasts: Array[GPUParticles3D] = []
-var blast_at := 0
+var blasts: Blasts
 var pillars: Array[MeshInstance3D] = []
 var pillar_left := PackedFloat32Array()
 var golems: MultiMesh
@@ -75,7 +73,9 @@ func _ready() -> void:
 	spike_place.resize(SPIKES)
 	for i in SPIKES:
 		spikes.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -5, 0)))
+	var cloud: Texture2D = load("res://assets/vfx/noise.png")
 	var cone := Models.shader("flame_cone")
+	cone.set_shader_parameter("noise", cloud)
 	var shell := SphereMesh.new()
 	shell.radius = 1.25
 	shell.height = 2.5
@@ -105,6 +105,7 @@ func _ready() -> void:
 		zaps.set_instance_custom_data(i, Color(-100, 0, 0, 0))
 	zaps.visible_instance_count = ZAPS
 	var ground := Models.shader("zone")
+	ground.set_shader_parameter("clouds", cloud)
 	for i in ZONES:
 		var m := Models.place(self, Models.flat(), ground, Vector3.ZERO, false)
 		m.visible = false
@@ -114,8 +115,6 @@ func _ready() -> void:
 		m.set_instance_shader_parameter("kind", 4.0)
 		m.visible = false
 		halos.append(m)
-	for i in BLASTS:
-		blasts.append(_blast())
 	var column := CylinderMesh.new()
 	column.top_radius = 1.0
 	column.bottom_radius = 1.0
@@ -128,37 +127,6 @@ func _ready() -> void:
 		m.visible = false
 		pillars.append(m)
 		pillar_left.append(0.0)
-
-
-func _blast() -> GPUParticles3D:
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = 0.6
-	pm.direction = Vector3.UP
-	pm.spread = 80.0
-	pm.initial_velocity_min = 3.0
-	pm.initial_velocity_max = 10.0
-	pm.gravity = Vector3(0, -12, 0)
-	pm.scale_min = 0.4
-	pm.scale_max = 1.1
-	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.3, 1.0])
-	ramp.colors = PackedColorArray([Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.7), Color(1, 1, 1, 0.0)])
-	var tex := GradientTexture1D.new()
-	tex.gradient = ramp
-	pm.color_ramp = tex
-	var b := GPUParticles3D.new()
-	b.amount = 48
-	b.lifetime = 0.6
-	b.one_shot = true
-	b.explosiveness = 1.0
-	b.emitting = false
-	b.process_material = pm
-	b.draw_pass_1 = Effects.spark_quad()
-	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	b.visibility_aabb = AABB(Vector3(-9, -1, -9), Vector3(18, 12, 18))
-	add_child(b)
-	return b
 
 
 func pillar(at: Vector2, radius: float, tint: Color, seconds := 1.0) -> void:
@@ -182,15 +150,20 @@ func after_tick(sim: RunSim, effects: Effects) -> float:
 		var r: float = b["radius"]
 		var kind: StringName = b["kind"]
 		effects.flash(at.x, at.y, r * 1.1, 0.4 if kind != &"dragon" else 0.75, BURST_KIND.get(kind, 0.0), 0.12, now)
+		var tone := int(BURST_KIND.get(kind, 0.0))
 		if kind == &"claw":
+			if at.distance_to(blasts.focus) < 16.0:
+				blasts.sparks(Vector3(at.x, 0.8, at.y), r, tone, 3)
 			continue
-		var tone: Color = Effects.TONES[int(BURST_KIND.get(kind, 0.0))]
-		_sparks(at, r, tone)
 		if kind == &"dragon":
 			shake = 1.0
-			for n in 6:
-				effects.flash(at.x + randf_range(-9, 9), at.y + randf_range(-9, 9), 4.5, 0.55, 1.0, 0.14, now + n * 0.05)
-		elif r > 3.0:
+			blasts.tower(at, minf(r, 9.0), tone)
+		elif r > 9.0:
+			blasts.ring(at, 2.0, r * 0.8, tone, 26)      # too wide to be one explosion: a wave rolling outwards
+			blasts.burst(at, 5.0, tone)
+		else:
+			blasts.burst(at, r, tone)
+		if r > 3.0:
 			shake = maxf(shake, 0.35)
 	for z in sim.zaps:
 		var to: Vector2 = z["at"]
@@ -198,7 +171,8 @@ func after_tick(sim: RunSim, effects: Effects) -> float:
 		var kind := 1.0 if z["evolved"] else 0.0
 		if from == Vector2.INF:
 			_quad(Vector3(to.x, 0.05, to.y), Vector3(to.x + randf_range(-1.5, 1.5), 9.0, to.y - 1.0), 2.4, kind, now)
-			effects.flash(to.x, to.y, 1.7, 0.25, 6.0 if z["evolved"] else 0.0, 0.1, now)
+			effects.flash(to.x, to.y, 1.9, 0.3, 6.0 if z["evolved"] else 0.0, 0.1, now)
+			blasts.sparks(Vector3(to.x, 0.3, to.y), 1.8, Blasts.SHADOW if z["evolved"] else Blasts.ARCANE, 5)
 		else:
 			_quad(Vector3(from.x, 1.0, from.y), Vector3(to.x, 1.0, to.y), 1.6, kind, now)
 	for t in sim.thorns:
@@ -212,7 +186,7 @@ func after_tick(sim: RunSim, effects: Effects) -> float:
 			spike_at = (spike_at + 1) % SPIKES
 		effects.flash(at.x, at.y, r, 0.22, 2.0, 0.08, now)
 	for c in sim.cracked:
-		_sparks(c["at"], c["radius"], Color(0.6, 0.9, 1.0))
+		blasts.burst(c["at"], c["radius"], Blasts.FROST)
 	for c in sim.cuts:
 		var at: Vector2 = c["at"]
 		var way := Vector2.from_angle(randf() * TAU) * 1.9
@@ -224,17 +198,44 @@ func after_tick(sim: RunSim, effects: Effects) -> float:
 		var at: Vector2 = m["at"]
 		effects.flash(at.x, at.y, float(m["radius"]), 0.8, 5.0, 0.12, now)
 		pillar(at, 3.0, Color(1.0, 0.85, 0.45), 1.3)
+		blasts.ring(at, 1.5, float(m["radius"]) * 0.8, Blasts.HOLY, 18)
 		shake = 0.6
+	_smoulder(sim)
 	return shake
 
 
-func _sparks(at: Vector2, r: float, tone: Color) -> void:
-	var b := blasts[blast_at]
-	blast_at = (blast_at + 1) % BLASTS
-	(b.process_material as ParticleProcessMaterial).color = tone
-	b.position = Vector3(at.x, 0.5, at.y)
-	b.scale = Vector3.ONE * clampf(r / 3.2, 0.5, 2.4)
-	b.restart()
+## Flames licking up from burning ground, bubbles from poison, and the fire that comes out of a mouth.
+func _smoulder(sim: RunSim) -> void:
+	var some := 5
+	for z in sim.zones:
+		if some <= 0:
+			break
+		var at: Vector2 = z["at"]
+		var r: float = z["radius"]
+		var fire: bool = z["kind"] == &"fire"
+		if not (fire or z["kind"] in [&"poison", &"trail"]) or randf() > r * (0.075 if fire else 0.03) or at.distance_to(blasts.focus) > 20.0:
+			continue
+		some -= 1
+		var spot := at + Vector2.from_angle(randf() * TAU) * r * sqrt(randf()) * 0.85
+		if fire:
+			blasts.puff(Vector3(spot.x, 0.1, spot.y), Vector3(0, randf_range(3.0, 5.0), 0), randf_range(0.28, 0.45), 0.1, randf_range(0.35, 0.55), Blasts.FIRE, 8.0)
+			if randf() < 0.4:
+				blasts.streak(Vector3(spot.x, 0.3, spot.y), Vector3(randf_range(-1, 1), randf_range(3, 6), randf_range(-1, 1)), 0.04, 0.02, 0.7, 3.0, Blasts.FIRE)
+		else:
+			blasts.puff(Vector3(spot.x, 0.05, spot.y), Vector3(0, 0.8, 0), 0.05, randf_range(0.14, 0.26), 0.55, Blasts.SHADOW if z["evolved"] else Blasts.POISON, 9.0)
+	for slot in sim.players.size():
+		var p := sim.players[slot]
+		if not p.alive or p.breath_until <= sim.time or p.rank(&"breath") == 0:
+			continue
+		var reach: float = float(Arsenal.stats(&"breath", p.rank(&"breath"))["reach"]) * p.area
+		var kind := Blasts.ARCANE if p.evolved(&"breath") else Blasts.FIRE
+		var ahead := Vector2(sin(heroes_yaw[slot]), cos(heroes_yaw[slot]))
+		for i in 2:
+			var way := ahead.rotated(randf_range(-0.36, 0.36))
+			blasts.puff(Vector3(p.pos.x + way.x * 0.7, 1.0, p.pos.y + way.y * 0.7), Vector3(way.x, randf_range(-0.12, 0.1), way.y) * reach * randf_range(3.0, 4.4), 0.16, randf_range(0.42, 0.72), randf_range(0.3, 0.42), kind, 5.0)
+		if randf() < 0.7:
+			var way := ahead.rotated(randf_range(-0.4, 0.4))
+			blasts.streak(Vector3(p.pos.x + way.x, 1.0, p.pos.y + way.y), Vector3(way.x, 0.15, way.y) * reach * 5.0, 0.05, 0.04, 0.35, 0.0, kind)
 
 
 ## A glowing strip between two places, turned towards the camera.

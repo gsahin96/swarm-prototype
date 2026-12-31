@@ -5,6 +5,7 @@ global uniform float horde_time;
 instance uniform float kind = 0.0;
 instance uniform float evolved = 0.0;
 instance uniform float fade = 1.0;          // 0..1, grows in and dies out
+uniform sampler2D clouds : repeat_enable, filter_linear_mipmap;
 varying vec2 at;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 float noise(vec2 p) {
@@ -29,16 +30,28 @@ void fragment() {
 		c = mix(vec3(0.1, 0.14, 0.03), mix(vec3(0.3, 0.42, 0.07), vec3(0.5, 0.42, 0.1), evolved), clamp(strand, 0.0, 1.0)) + vec3(0.2, 0.42, 0.06) * leaves;
 		alpha = smoothstep(1.0, 0.86, wobble / max(fade, 0.05)) * clamp(0.3 + strand + leaves, 0.0, 0.95);
 	} else if (kind < 0.5 || kind > 4.5) {
-		float n = noise(at * 1.6 + vec2(t * 0.5, -t * 0.3)) * 0.6 + noise(at * 4.0 - vec2(t * 0.4)) * 0.4;
-		float bubbles = smoothstep(0.6, 0.9, noise(at * 3.0 + vec2(0.0, t * 0.8)));
-		c = mix(vec3(0.01, 0.08, 0.01), vec3(0.1, 0.4, 0.03), n) + vec3(0.12, 0.35, 0.03) * bubbles;
-		c = mix(c, c * vec3(1.3, 0.55, 1.5), evolved * 0.6);
-		alpha = smoothstep(0.98, kind > 4.5 ? 0.2 : 0.7, wobble) * (kind > 4.5 ? 0.6 : 0.72);
+		// A dark brew: lighter swirls with a clean edge, bright rings where a bubble has just burst, a glowing rim.
+		vec2 flow = vec2(texture(clouds, at * 0.05 + vec2(t * 0.02, 0.0)).r, texture(clouds, at * 0.05 - vec2(0.0, t * 0.025)).r) * 0.35;
+		float n = texture(clouds, at * 0.13 + flow + vec2(t * 0.03, -t * 0.02)).r;
+		vec2 cell = floor(at * 1.4);
+		float turn = fract(t * 0.9 + hash(cell));
+		float gone = length(fract(at * 1.4) - vec2(0.3) - 0.4 * vec2(hash(cell + 3.0), hash(cell + 9.0)));
+		float bubble = smoothstep(0.05, 0.02, abs(gone - turn * 0.26)) * step(hash(cell + floor(t * 0.9 + hash(cell))), 0.45) * (1.0 - turn);
+		float edge = 1.0 - wobble - (texture(clouds, at * 0.16 + 0.3).r - 0.5) * 0.3;
+		c = mix(vec3(0.012, 0.075, 0.01), vec3(0.05, 0.24, 0.015), smoothstep(0.5, 0.56, n));
+		c = mix(c, vec3(0.09, 0.34, 0.02), smoothstep(0.86, 0.9, n));
+		c += vec3(0.28, 0.8, 0.06) * (bubble * 0.8 + smoothstep(0.075, 0.03, edge) * 0.5);
+		c = mix(c, c * vec3(1.5, 0.45, 1.9), evolved * 0.7);
+		alpha = smoothstep(0.0, 0.035, edge) * (kind > 4.5 ? 0.55 : 0.78);
 	} else if (kind < 1.5) {
-		float n = noise(at * 1.8 + vec2(0.0, t * 1.9)) * 0.6 + noise(at * 4.5 + vec2(t, t * 2.6)) * 0.4;
-		float hot = smoothstep(0.35, 0.85, n + (1.0 - r) * 0.25);
-		c = mix(vec3(0.35, 0.02, 0.0), vec3(1.1, 0.36, 0.04), hot) + vec3(0.8, 0.6, 0.2) * smoothstep(0.8, 1.0, hot);
-		alpha = smoothstep(1.0, 0.72, wobble) * (0.4 + 0.6 * hot);
+		// Burning ground: soot with flames running over it in three clean colours, open towards the rim.
+		float n = texture(clouds, at * 0.12 + vec2(t * 0.05, t * 0.22)).r * 0.6 + texture(clouds, at * 0.26 + vec2(-t * 0.09, t * 0.38)).r * 0.4;
+		float edge = 1.0 - wobble - (texture(clouds, at * 0.16).r - 0.5) * 0.35;
+		float hot = n + min(edge, 0.45) * 0.35 - 0.1;
+		c = mix(vec3(0.05, 0.012, 0.006), vec3(1.15, 0.13, 0.01), smoothstep(0.44, 0.48, hot));
+		c = mix(c, vec3(1.7, 0.52, 0.03), smoothstep(0.6, 0.64, hot));
+		c = mix(c, vec3(1.9, 1.15, 0.22), smoothstep(0.78, 0.82, hot));
+		alpha = smoothstep(0.0, 0.05, edge) * mix(0.55, 0.96, smoothstep(0.4, 0.48, hot));
 	} else if (kind < 2.5) {
 		float ring = smoothstep(0.05, 0.0, abs(r - 0.95)) + smoothstep(0.03, 0.0, abs(r - 0.6)) * 0.7;
 		float spokes = smoothstep(0.93, 1.0, abs(cos(a * 4.0 + t * 0.4))) * step(0.1, r) * step(r, 0.95);

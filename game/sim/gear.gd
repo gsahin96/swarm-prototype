@@ -72,7 +72,7 @@ static func _use(sim: RunSim, slot: int, id: StringName, s: Dictionary, evolved:
 			var hits := sim.blast(slot, id, p.pos, size, s["damage"])
 			if evolved:
 				h.slow_area(p.pos, size, 0.6)
-				p.heal(mini(hits, 8) * 0.06)
+				p.heal(mini(hits, 8) * 0.06, id)
 		&"daggers":
 			var j := h.nearest(p.pos, 14.0)
 			if j < 0:

@@ -31,7 +31,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 		return
 	var before := p.dance_left
 	p.dance_left = maxf(p.dance_left - RunSim.TICK, 0.0)
-	p.safe_left = maxf(p.safe_left, 0.1)
+	p.shelter(0.1, &"dance", slot)
 	if int(before / DANCE_EVERY) == int(p.dance_left / DANCE_EVERY):
 		return
 	var near := sim.horde.within(p.pos, DANCE_RADIUS * p.area)
@@ -79,7 +79,7 @@ func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:
 	var p := sim.players[slot]
 	p.dance_left = p.dance_seconds * p.lasting
-	p.safe_left = maxf(p.safe_left, 0.1)
+	p.shelter(0.1, &"dance", slot)
 
 
 func on_kill(p: PlayerState) -> void:

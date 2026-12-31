@@ -9,6 +9,7 @@ var horde: Array[MultiMesh] = []
 var missiles: Array[MultiMesh] = []     ## all share one buffer; each draws its own kind
 var gems: MultiMesh
 var heroes: Array[HeroView] = []
+var blasts := Blasts.new()
 var effects := Effects.new()
 var boss_view := BossView.new()
 var ice := IceView.new()
@@ -85,6 +86,9 @@ func _ready() -> void:
 		var m := HeroView.new(p.hero)
 		add_child(m)
 		heroes.append(m)
+	for one: Node in [effects, gear, melee, ice, boss_view]:
+		one.set("blasts", blasts)
+	add_child(blasts)
 	add_child(effects)
 	add_child(boss_view)
 	add_child(ice)
@@ -140,13 +144,25 @@ func after_tick() -> void:
 		sim.gems.dirty = false
 	for i in heroes.size():
 		heroes[i].after_tick(sim.players[i], sim.hurt[i])
+	blasts.begin(sim.horde.now, sim.players[local_slot].pos)
+	_fallen_giants()
 	effects.after_tick(sim)
 	melee.after_tick(sim, heroes)
 	effects.shake = maxf(effects.shake, gear.after_tick(sim, effects))
 	loot.after_tick(sim, effects, gear)
 	effects.shake = maxf(effects.shake, maxf(boss_view.after_tick(sim), ice.after_tick(sim)))
+	blasts.flush()
 	if sim.news.has(&"boss_furious"):
 		(horde[EnemyTypes.BOSS].get_meta("material") as ShaderMaterial).set_shader_parameter("rim", 0.9)
+
+
+## Elites and the black knight do not just lie down.
+func _fallen_giants() -> void:
+	var d := sim.horde.deaths
+	for i in range(0, d.size(), 4):
+		var type := int(d[i + 2])
+		if type == EnemyTypes.ELITE or type == EnemyTypes.WARLORD:
+			blasts.burst(Vector2(d[i], d[i + 1]), 3.4 if type == EnemyTypes.ELITE else 5.0, Blasts.SHADOW if type == EnemyTypes.ELITE else Blasts.BLOOD, 1.0, true)
 
 
 ## `fraction` is how far we are between two 60 Hz ticks; 1 while the run is paused.
@@ -167,6 +183,7 @@ func render(fraction: float, dt: float) -> void:
 	heroes[local_slot].position += Vector3(_lead.x, 0, _lead.y)
 	melee.render(heroes, dt)
 	var time := sim.time - RunSim.TICK * (1.0 - fraction)
+	blasts.render(dt)
 	effects.render(time, dt)
 	boss_view.render(sim, time)
 	ice.render(dt)

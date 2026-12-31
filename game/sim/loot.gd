@@ -17,7 +17,7 @@ const CRATE_EVERY := 7.0
 const COIN_CHANCE := 0.012          ## per ordinary enemy
 const FIRE_RADIUS := 19.0
 
-## {id, kind, at, was (last tick), to (slot it flies to, or -1), pull (speed)}
+## {id, kind, at, was (last tick), to (slot it flies to, or -1), pull (speed)}, and by, from if somebody's power brought it
 var items: Array[Dictionary] = []
 var fountains := PackedFloat32Array()       ## sim time when each one is full again
 var next_crate := 0.0
@@ -40,11 +40,15 @@ func _place_crate(terrain: Terrain) -> void:
 	items.append({"id": rng.randi(), "kind": CRATE, "at": at, "was": at, "to": -1, "pull": 0.0})
 
 
-func drop(sim: RunSim, kind: int, at: Vector2) -> void:
+## `by` and `from`: whose passive or power it comes from; what it heals is counted there.
+func drop(sim: RunSim, kind: int, at: Vector2, by := -1, from := &"") -> void:
 	if items.size() >= CAP and kind < POTION:
 		return
 	at = sim.horde.terrain.push(at.clampf(-RunSim.ARENA + 1.0, RunSim.ARENA - 1.0), 0.6)
 	items.append({"id": sim.next_id(), "kind": kind, "at": at, "was": at, "to": -1, "pull": 7.0})
+	if by >= 0:
+		items[-1]["by"] = by
+		items[-1]["from"] = from
 
 
 ## What an enemy leaves behind.
@@ -89,7 +93,7 @@ func _drink(sim: RunSim, i: int) -> void:
 	for slot in sim.players.size():
 		var p := sim.players[slot]
 		if p.alive and p.pos.distance_to(FOUNTAINS[i]) < FOUNTAIN_RADIUS * 2.0:
-			p.heal(p.max_hp * FOUNTAIN_HEAL)
+			p.heal(p.max_hp * FOUNTAIN_HEAL, &"fountain")
 			sim.taken.append({"kind": POTION, "at": p.pos, "slot": slot, "amount": p.max_hp * FOUNTAIN_HEAL})
 
 
@@ -109,7 +113,7 @@ func _tick_item(sim: RunSim, d: Dictionary) -> bool:
 		if way.length() > stride + 0.4:
 			d["at"] = at + way.normalized() * stride
 			return false
-		_take(sim, d["to"], kind, p.pos)
+		_take(sim, d["to"], kind, p.pos, d)
 		return true
 	for slot in sim.players.size():
 		var p := sim.players[slot]
@@ -124,7 +128,7 @@ func _tick_item(sim: RunSim, d: Dictionary) -> bool:
 				_smash(sim, at)
 				return true
 		elif far < TOUCH and (kind != POTION or p.hp < p.max_hp or p.ranks.has(&"tonic")) and (kind != POWDER or p.carrying == &"") and (kind != FLOWER or p.hp < p.max_hp):
-			_take(sim, slot, kind, at)
+			_take(sim, slot, kind, at, d)
 			return true
 	return false
 
@@ -153,8 +157,9 @@ func _smash(sim: RunSim, at: Vector2) -> void:
 		drop(sim, FIRE, at)
 
 
-func _take(sim: RunSim, slot: int, kind: int, at: Vector2) -> void:
+func _take(sim: RunSim, slot: int, kind: int, at: Vector2, d := {}) -> void:
 	var p := sim.players[slot]
+	var giver := sim.players[int(d.get("by", slot))]
 	var amount := 0.0
 	match kind:
 		COIN, PURSE:
@@ -162,15 +167,17 @@ func _take(sim: RunSim, slot: int, kind: int, at: Vector2) -> void:
 			sim.add_gold(amount)
 		POTION:
 			amount = p.max_hp * POTION_HEAL
-			p.heal(amount)
+			var from: StringName = d.get("from", &"potion")
+			p.heal(amount, from, giver)
 			if p.ranks.has(&"tonic"):
 				p.regen += 0.5
+				p.tonic += 0.5
 			for other in sim.players:                       # friends get their share wherever they are
 				if other != p and other.alive:
-					other.heal(other.max_hp * POTION_HEAL * 0.5)
+					other.heal(other.max_hp * POTION_HEAL * 0.5, from, giver)
 		FLOWER:
 			amount = p.max_hp * FLOWER_HEAL
-			p.heal(amount)
+			p.heal(amount, Care.PASSIVE, giver)
 		MAGNET: vacuum(sim, slot)
 		SOUL:
 			amount = 1.0

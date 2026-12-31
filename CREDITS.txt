@@ -30,6 +30,12 @@ Paintings (game/assets/art, originals in art/gemini: hero_*.png, map_*.png, worl
   Nine heroes, four places and the map of the land, generated for this game with Google Gemini (Nano Banana 3)
   on 31 December 2026 from our own descriptions. AI generated: a store page such as Steam's must say so.
 
+Effects (game/view/shaders: puff, streak, flash, scar, slash, flame_cone, zone, zap; game/view/blasts.gd)
+  Written for this game. The look and some of the shader ideas (balls swollen and eaten away by noise, torn rings, threads
+  behind a blade) come from the free versions of Explosion FX, Battle FX, Hit FX, Flame FX, Electric FX and Dark Magic FX
+  by Binbun, https://binbun3d.itch.io, all CC0 1.0. No file of theirs is included.
+  game/assets/vfx/noise.png is made by tools/make_noise.py.
+
 Motion (game/assets/motion.res)
   Baked from Mixamo animations (Adobe). The raw files are not included.
 

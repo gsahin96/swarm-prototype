@@ -41,7 +41,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 		if p.wrath_left <= 0.0:
 			p.wrath_left = 0.0
 			if p.evolved(&"wrath"):
-				p.heal(p.max_hp * 0.5)
+				p.heal(p.max_hp * 0.5, &"wrath")
 				sim.blast(slot, &"wrath", p.pos, 7.0 * p.area, p.wrath_damage * 4.0, 18.0)
 				sim.bursts.append({"at": p.pos, "radius": 7.0 * p.area, "kind": &"thorns"})
 	if p.dash_left > 0.0 and p.dash_left <= RunSim.TICK * 1.5:
@@ -69,7 +69,7 @@ func shoot(sim: RunSim, slot: int) -> void:
 	sim.horde.source = Arsenal.index(&"wrath" if wild else &"cleave")
 	var hits := sim.horde.damage_arc(p.pos, p.facing, deg_to_rad(arc), far, (p.bolt_damage + p.wrath_damage if wild else p.bolt_damage) * power, GIANT_SLAYER, 1.5, slot)
 	sim.horde.loud = false
-	p.heal(mini(hits, MAX_HEALED_HITS) * p.lifesteal)
+	p.heal(mini(hits, MAX_HEALED_HITS) * p.lifesteal, &"wrath" if wild else &"cleave")
 	sim.swings.append({"slot": slot, "arc": arc, "reach": far, "raging": wild, "evolved": p.evolved(&"cleave")})
 	p.strikes += 1
 	if p.evolved(&"cleave") and p.strikes % AXES_EVERY == 0:
