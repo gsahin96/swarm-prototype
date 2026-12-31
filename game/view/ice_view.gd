@@ -6,6 +6,9 @@ var frost := MeshInstance3D.new()
 var burst := GPUParticles3D.new()
 var light := OmniLight3D.new()
 var blasts: Blasts
+var crystals: MultiMesh                     ## what grows out of the frozen ground and sinks back as it thaws
+
+const CRYSTALS := 110
 
 
 func _ready() -> void:
@@ -52,6 +55,20 @@ func _ready() -> void:
 	burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	burst.visibility_aabb = AABB(Vector3(-16, -1, -16), Vector3(32, 8, 32))
 	add_child(burst)
+	var cone := CylinderMesh.new()
+	cone.bottom_radius = 0.26
+	cone.top_radius = 0.0
+	cone.height = 2.2
+	cone.radial_segments = 6
+	cone.rings = 1
+	crystals = Multi.make(self, cone, CRYSTALS, false, true, "spike", true)
+	var glass: ShaderMaterial = crystals.get_meta("material")
+	glass.set_shader_parameter("body", Color(0.36, 0.7, 0.96))
+	glass.set_shader_parameter("tip", Color(0.92, 1.0, 1.0))
+	glass.set_shader_parameter("heat", Color(0.1, 0.36, 0.7))
+	for i in CRYSTALS:
+		crystals.set_instance_custom_data(i, Color(-100.0, 1.0, 0, 0))
+	crystals.visible_instance_count = CRYSTALS
 	light.light_color = Color(0.45, 0.8, 1.0)
 	light.light_energy = 0.0
 	light.omni_range = 18.0
@@ -67,6 +84,12 @@ func after_tick(sim: RunSim) -> float:
 		frost.set_instance_shader_parameter("seconds", n["seconds"])
 		burst.position = Vector3(at.x, 0.5, at.y)
 		burst.restart()
+		for i in CRYSTALS:                       # in clumps, more of them towards the edge, all leaning outwards
+			var way := Vector2.from_angle((i / 3) * 2.399 + 0.18 * (i % 3))
+			var far := r * lerpf(0.3, 0.97, sqrt(float((i / 3) * 7 % 37) / 37.0)) + 0.35 * (i % 3)
+			var lean := Basis(Vector3(way.y, 0, -way.x), 0.22 + 0.16 * (i % 3)) * randf_range(0.35, 0.85)
+			crystals.set_instance_transform(i, Transform3D(lean, Vector3(at.x + way.x * far, 0.55, at.y + way.y * far)))
+			crystals.set_instance_custom_data(i, Color(sim.horde.now + 0.26 * far / r, float(n["seconds"]) * randf_range(0.85, 1.05), 0, 0))
 		blasts.ring(at, 1.2, r * 0.85, Blasts.FROST, 20)
 		blasts.ring(at, 0.6, r * 0.45, Blasts.FROST, 10)
 		light.position = Vector3(at.x, 3.5, at.y)

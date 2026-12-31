@@ -157,6 +157,13 @@ func after_tick() -> void:
 			heroes[i].unarmed = _flies(i)
 		heroes[i].after_tick(sim.players[i], sim.hurt[i])
 	blasts.begin(sim.horde.now, sim.players[local_slot].pos)
+	for i in sim.players.size():                      # dust, or snow, off their heels
+		var p := sim.players[i]
+		if p.alive and p.moving and (sim.step + i * 5) % 13 == 0 and p.pos.distance_to(blasts.focus) < Blasts.SEEN:
+			var back := (p.prev_pos - p.pos).normalized()
+			var foot := p.pos + back * 0.35 + back.orthogonal() * (0.16 if sim.step % 2 == 0 else -0.16)
+			for n in 2:
+				blasts.puff(Vector3(foot.x, 0.06, foot.y), Vector3(back.x * randf_range(0.6, 1.6), randf_range(0.4, 1.0), back.y * randf_range(0.6, 1.6)), 0.05, randf_range(0.13, 0.22), randf_range(0.3, 0.45), Blasts.FROST if sim.map == Maps.VAULT else Blasts.DUST, 24.0)
 	_fallen_giants()
 	effects.after_tick(sim)
 	melee.after_tick(sim, heroes)

@@ -29,6 +29,7 @@ func _cases() -> Dictionary:
 		sim.zaps.append({"from": sim.players[0].pos, "at": sim.players[0].pos + Vector2(2.0, 3.0), "evolved": false})
 		sim.zaps.append({"from": sim.players[0].pos + Vector2(2.0, 3.0), "at": sim.players[0].pos + Vector2(6.0, 3.5), "evolved": true})
 	out["nova"] = func() -> void: sim.novas.append({"at": sim.players[0].pos + SPOT, "radius": 7.0, "seconds": 3.0})
+	out["pillar"] = func() -> void: view.gear.pillar(sim.players[0].pos + SPOT, 2.4, Color(1.0, 0.8, 0.3), 1.6)
 	out["slash"] = func() -> void: sim.swings.append({"slot": 0, "arc": 190.0, "reach": 4.0, "raging": false, "evolved": false})
 	out["slash_rage"] = func() -> void: sim.swings.append({"slot": 0, "arc": 360.0, "reach": 4.6, "raging": true, "evolved": true})
 	for kind: StringName in [&"poison", &"fire", &"ward", &"shadow", &"trail", &"vines"]:
