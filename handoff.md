@@ -1,10 +1,10 @@
 # Handoff: Swarm prototipi
 
-Son güncelleme: 1 Ocak 2027, sürüm **0.12.0** (yayında). Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
+Son güncelleme: 1 Ocak 2027. Yayında olan **0.12.0**; bu dalda yayınlanmamış **0.13.0** var. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
 
 ## 1. Proje nedir
 
-League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sınıflarıyla (büyücü, okçu, savaşçı, rahip, suikastçı, barbar, nekromant, şaman, druid) kendi oyunumuzda yapıyoruz. Yukarıdan bakılan 3D bir sürü hayatta kalma oyunu: silah kendiliğinden vurur, oyuncu hareket eder, E ve R kullanır, kart seçer, silahlarını evrimleştirir, görev yapar, 10. dakikada boss gelir.
+League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sınıflarıyla (büyücü, okçu, savaşçı, rahip, suikastçı, barbar, nekromant, şaman, druid, paladin, keşiş, ozan) kendi oyunumuzda yapıyoruz. Yukarıdan bakılan 3D bir sürü hayatta kalma oyunu: silah kendiliğinden vurur, oyuncu hareket eder, E ve R kullanır, kart seçer, silahlarını evrimleştirir, görev yapar, 10. dakikada boss gelir.
 
 - Motor: Godot 4.7.2 (standart sürüm, .NET değil), dil GDScript.
 - Karakterler, canavarlar ve haritalar Blender'da betikle yontuldu (bölüm 13), hareketlerin temeli Mixamo.
@@ -14,6 +14,36 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 ## 2. Şu anki durum
 
 ### Yeni sohbet buradan başlasın (1 Ocak 2027)
+
+**Gece çalışması: 0.13.0, yan dalda, YAYINLANMADI.** Kullanıcı uyurken "ayrı bir yerde görsel iyileştirmeler, animasyonlar, harita düzenlemeleri, yeni karakterler üzerine çalış" dedi. İş `worktree-gece-calismasi` dalında ve `.claude/worktrees/gece-calismasi` klasöründe; `main`'e, kullanıcının exe'sine ve GitHub'a dokunulmadı. **Sıradaki adım kullanıcının denemesi.** Beğenirse `main`'e birleştir, gönder, yayınla (her biri onun onayıyla); beğenmediği parça ayrı commit'lerden geri alınabilir.
+
+- Denemek için: `game/build/SwarmPrototype.exe` (worktree içinde), bütün kahramanlar açık başlasın diye `-- open`.
+- 0.12.0 ile aynı odaya giremez: kurallar değişti (üç sınıf, engellerin yeri).
+
+**Yeni ne var:**
+
+- **Üç yeni sınıf:** Paladin, Keşiş, Ozan (bölüm 4). Kendi modelleri, hareketleri, resimleri, simgeleri, sesleri, efektleri var. Açılmaları var olan üç hedefe bağlandı, yeni hedef `id`'si yok; o hedefi önceden bitirmiş olan kahramanı hemen açık bulur.
+- **Haritalar:** her haritada anıt yapılar (`Maps.SITES`): tapınak, mezarlık, gül bahçesi, devrilmiş dev şövalye / dev iskelet, vaha, pazar, devrilmiş kral / taht, lahitler, buzun altında yılan / ejder sunağı, demirhane, kafesler, yıkık kapı. Aralarında yollar ve meydanlar. Rastgele kaya sayısı düştü (14-18 → 8-10), engel miktarı benzer kaldı. Duvar dışında kule, kemer, piramit, minare, dev kapı, donmuş şelale, yanardağ, ejder kafatası. Küçük haritada yollar görünür.
+- **Her haritanın kendi canavarları** (`tools/models/skins.py`): çölde mumya, çakal, sütun taşıyan dev, yılan rahibi; mahzende donmuş ölü, buz cini, yeti; kalede korlu iskelet, ateş cini, iblis. Türler, boylar ve sayılar aynı, yalnızca kılık farklı. Barutçunun fıçısı her yerde kırmızı.
+- **Evrim görünür** (`view/glory.gd`): silah, E ve R evrimleştikçe ayaktaki halka süslenir, üçü de evrimleşince ışıktan kanatlar açılır.
+- **Canlı ayrıntılar** (`view/wildlife.gd`): kelebekler, kuşlar, yuvarlanan çalılar, savrulan kum ve kar, lav kabarcıkları; bulut gölgeleri; koşanın ayağından toz.
+- **Hava:** kral gelirken kararır ve fırtına çıkar, kral devrilince güneş açar (`Arena._weather`).
+- **Animasyon:** Rahip'in hareketini paylaşan Nekromant, Şaman ve Druid kendi hareketine kavuştu; her canavar türü kendince ölür (iskelet dağılır, dev ağaç gibi devrilir, büyücünün cübbesi boşalır) ve korlanarak erir; vurulan sarsılır; kral devrilince kahramanlar sevinir; çömelen dizini büker.
+- **Efekt ve eşya:** Buz Çağı buz plakaları ve kristallerle; ışık sütunları; her kral kendi toprağından diken çıkarır (kemik, kumtaşı, buz, kor) ve arenayı kendi çitiyle kapatır; her birinin ayrı bir gelişi var (gökten, kumun içinden, buzdan belirerek, dalarak); uyarı çemberleri son anda parlar; mermiler kuyruklu yıldız gibi; deneyim taşları kesme taş; basit şekilden kurulan 18 eşya yeniden modellendi.
+- **Su:** vahada ışık oynar, içinden geçenin ayağında halkalar açılır (`pool.gdshader`).
+- **Görüntü anahtarı:** lobide "Zengin / Hafif" (`Progress.rich`, `view/quality.gd`). Hafif: %75 çözünürlük, tek gölge haritası, yarı ot, kımıldayan süsler yok. Komut satırında `light`.
+- **Yazılar ve ses:** akın duyurusu haritanın yaratığını söyler (`Maps.LIST` `pack`), Komutan'ın her harita için açılış sözleri var (`Talk.PLACE`), kral gelirken rüzgâr ve gök gürültüsü.
+- **Kahraman sayfası:** üstüne gelinen kahraman küçük bir sahnede gerçekten dövüşür, sırayla silahını, E'sini, R'sini, sonra evrimli hallerini gösterir (`ui/demo.gd`).
+
+**Ölçüldü:** `test_sim` 445, `test_layout` 480, `test_net` 53, `test_motion` 47 denetim, `test_input`; hepsi geçti. Yeni sınıflarla beş kişilik gerçek oda (60 ms gecikme, %3 kayıp) dört dakika oynadı: `repairs 0`, `somebody idle 0`. Aynı odada iki tur da denendi. Yeni sınıflarla üç kralla pencerede 100'er saniye dövüşüldü, biri (Keşiş, Mahzen) zafere ve sonuç ekranına kadar gitti; günlükte betik ya da shader hatası yok.
+
+**Denge:** botlarla ölçüldü, bölüm 10 "0.13.0 sonuçları". Kısaca: eski dokuz sınıf yeni haritalarda eskisiyle aynı aralıkta (belki çok az daha zor); Paladin ve Keşiş ilk halleriyle fazla güçlüydü, kısıldı, hâlâ öteki yakın dövüşçülerden biraz önde.
+
+**Hız:** ekran kilitli olduğu için kare süresi her zamanki yolla ölçülemedi. Ekran dışında bir resme çizip eski sürümle karşılaştırıldı (500 düşman, 1920x1080): ekran kartının süresi Avlu ve Kale'de aynı (%2 içinde), Çöl ve Mahzen'de %14 daha az; kuralların hızı da aynı (tick 1,07 ms). Hafif görüntü ekran kartı yükünü üçte bir azaltıyor. **`measure_frames.gd` ekran açıkken yeniden çalıştırılmalı.**
+
+**Denenmedi:** gerçek insanlarla oynanış, iki ayrı bilgisayar, zayıf ekran kartı, yeni seslerin kulağa nasıl geldiği.
+
+### 0.12.0 ve öncesi
 
 **0.12.0 yayında ve `main`'de** (etiket `v0.12.0`). Kullanıcı efektleri denedi: "efektleri beğendim, oyuna ekle, commit et ve yeni sürümü yayınla." Savunma dökümü ve beyaz kalkan için henüz bir şey demedi. Sonraki commit, gönderme ve yayın yine onun onayını ister.
 
@@ -75,6 +105,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 | 0.11.0 | oda dağılmasın, kodsuz girilsin, menüler videodaki gibi olsun, hasar dökümü | tek lobi, oda bulma, yeni ekranlar ve resimler |
 | 0.12.0 | sonuç ekranında can yenileme ve soğurma, can barında beyaz kalkan | savunma dökümü sekmesi, kaynağa göre sayaçlar, `Look.life` |
 | 0.12.0 | videodaki gibi patlama efektleri | bütün patlamalar, kılıç izi, ejder nefesi, yıldırım, yanan yer, zehir |
+| 0.13.0 (yayınlanmadı) | gece boyunca görsel, animasyon, harita, yeni karakter | üç sınıf, anıtlı haritalar, haritaya özel canavarlar, hava, kanatlar, canlı kahraman sayfası |
 
 0.11.0'ın son hali: bütün testler geçti (`test_sim` 368 denetim, `test_net` 53, `test_layout` 432, `test_motion` 34, `test_input`), exe derlendi (131 MB). Derlenen oyunla dört ayrı program aynı odada iki tur oynadı: arkadaşlar odayı kodsuz buldu, arada demirciden alınanlar herkeste işledi, `repairs 0`, `somebody idle 0`. Takım dengesi 0.9.1'den beri ölçülmedi. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
 
@@ -91,7 +122,7 @@ Godot PATH'te değil. `C:\Godot_v4.7.2-stable_win64.exe` bir **klasördür**, i�
 
 Derleme, `game/` içinden: `<konsol exe> --headless --path . --export-release Windows build/SwarmPrototype.exe`. Export şablonları kurulu. Yeni bir kopyada önce `--headless --path . --import` çalıştır.
 
-Yararlı seçenekler (`--` sonrasına yazılır): `boss=36` doğrudan boss'a götürür, `hero=archer` (mage, archer, warrior, priest, rogue, barbarian, necromancer, shaman, druid) menüyü atlar, `open` bütün kahramanları açar, `gear=axes6,frost3` silahları o kademede verir, `level=2` zorluğu, `map=0..3` haritayı seçer, `quest=0..10` bir görevi hemen başlatır, `tab` Tab panelini açık tutar, `bot` botla oynatır (sessizdir, ses için `sound`), `god` botu ölümsüz yapar, `skip=150` o saniyeye atlar, `shots=<klasör> every=1 quit=8` resim çekip kapanır. Tam liste [game/main.gd](game/main.gd) başında.
+Yararlı seçenekler (`--` sonrasına yazılır): `boss=36` doğrudan boss'a götürür, `hero=archer` (mage, archer, warrior, priest, rogue, barbarian, necromancer, shaman, druid, paladin, monk, bard) menüyü atlar, `open` bütün kahramanları açar, `gear=axes6,frost3` silahları o kademede verir, `level=2` zorluğu, `map=0..3` haritayı seçer, `quest=0..10` bir görevi hemen başlatır, `tab` Tab panelini açık tutar, `bot` botla oynatır (sessizdir, ses için `sound`), `god` botu ölümsüz yapar, `skip=150` o saniyeye atlar, `shots=<klasör> every=1 quit=8` resim çekip kapanır. Tam liste [game/main.gd](game/main.gd) başında.
 
 ## 4. Oyunun içeriği
 
@@ -110,6 +141,9 @@ Yararlı seçenekler (`--` sonrasına yazılır): `boss=36` doğrudan boss'a gö
 | Nekromant (95) | Ruh Oku, hedefini kendi arar | Ölüleri Çağır: 16 öldürmede bir iskelet kalkar (en çok 4), vurduğu düşman yerinde kalır | Kemik Mızrağı: herkesi deler | Ölüler Ordusu: 6 iskelet, 12 sn |
 | Şaman (100) | Zincir Şimşek, 2 düşmana atlar | Ataların Öfkesi: 45 çarpmada şaman ve totemleri yeri sarsar | Ata Totemi: 10 sn çevresini döver | Fırtına Ruhu: 5 sn çevreye yıldırım |
 | Druid (105) | Diken Kökü, önünde yerden çıkar | Şifa Çiçekleri: 22 öldürmede bir çiçek, basan %8 iyileşir | Sarmaşık: 3 sn yere bağlar | Ayı Biçimi: 8 sn, kalın post, pençe |
+| Paladin (110) | Işık Gürzü, önünde yeri döver | Kutsal Yemin: her zırh puanı hasarı %4 artırır; 100 isabette kendine ve 9 m içindeki dostlara %13 kalkan | Dönen Kalkan: düşmandan düşmana seker, koluna döner, her isabeti kalkan verir | Işık Kalesi: içindekiler yarım hasar alır, mermiler kenarında söner |
+| Keşiş (105) | Demir Yumruk, her dördüncüsü tam daire tekme | İç Güç: her uçan tekmeden sonra 2,2 sn %32 hızlı, %20 sert | Uçan Tekme: içlerinden uçar, 2-3 hakkı birikir | Ruh Ejderi: çevresinde dönen ejder değdiğini yakar |
+| Ozan (95) | Neşeli Notalar, herkesi delip geçer | Nakarat: her dördüncü ezgi patlar, 10 m içindekilere %15 tempo, %8 hız | Yankı: ses halkası gider, geri dönerken bir daha vurur | Büyük Final: çevredekiler dans eder, dostlar her vuruşta %2 iyileşir |
 
 **Açılma sırası** (`Progress.FREE` ve `Progress.DEEDS`; parantez içi Swarm'daki karşılığı):
 
@@ -123,6 +157,9 @@ Yararlı seçenekler (`--` sonrasına yazılır): `boss=36` doğrudan boss'a gö
 | Şaman | Zor'da Kızıl Çöl'de kazan (Zor'da 2. harita) |
 | Suikastçı | Zor'da toplam 25 seçkin (aynı) |
 | Druid | Zor'da toplam 20 sınama (aynı) |
+| Paladin | Kül Kalesi'nde kazan (`win3`) |
+| Keşiş | bir turda 4 evrim (`evolve4`) |
+| Ozan | bir turda 5 görev ve sınama (`towers7`) |
 
 Toplanan sayılar (`Progress.TOTALS`) turdan tura birikir, kaybedilen turlar da sayılır. Odaya katılan arkadaş kendi açtığı kahramanları seçebilir.
 
@@ -151,7 +188,7 @@ Hareket hızı hepsinde 5,6 m/sn. Seviye için gereken XP: `5 + 4l + 0,6l²`.
 
 - Sıradan düşman ve devlerin canı haritaya göre 1 / 1,07 / 1,14 / 1,22 kat (`Maps.TOUGH`).
 - Krallar: 200.000 can (haritaya göre 1 / 1,08 / 1,15 / 1,3 kat). 140 sn'de çıldırır, **75 sn sonra kıyamet** herkesi öldürür. Arada **kadim mühür** yanar: mavi çemberde 3 sn durmak %5 hasar verir ve 4 sn sersemletir.
-- Engeller: kaya ve sütunlar ([game/sim/terrain.gd](game/sim/terrain.gd)). Kimse içinden geçemez, düşman kenarından kayar, mermiler üstünden uçar.
+- Engeller: haritaların anıtları (`Maps.SITES`) ve rastgele kayalar ([game/sim/terrain.gd](game/sim/terrain.gd)); ızgaranın her karesi kendine en yakın engeli bilir. Kimse içinden geçemez, düşman kenarından kayar, mermiler üstünden uçar.
 - Zaman çizelgesi [game/data/waves.gd](game/data/waves.gd): 10 kule (`TOWERS`), seçkinler 1:30'dan sonra her dakika, Kara Şövalye 5:30, çember ve goblin akınları.
 - **Kuleler** ([game/sim/quest.gd](game/sim/quest.gd)), çemberinde 1,8 sn durunca başlar:
   - mavi, Komutan: 15 sn'lik destek (9 çeşit, [game/data/boons.gd](game/data/boons.gd))
@@ -160,7 +197,7 @@ Hareket hızı hepsinde 5,6 m/sn. Seviye için gereken XP: `5 + 4l + 0,6l²`.
 - Yerde: kırılan sandıklar (üstüne yürü), iksir (yarısı yakındaki dostlara), mıknatıs, ejder ateşi, altın. Dört **can çeşmesi**, haritada yeşil artı.
 - **Zorluk** ([game/data/difficulty.gd](game/data/difficulty.gd)): Macera, Zor, Kâbus. Sonraki, zaferle açılır.
 - **Demirci** ([game/data/perks.gd](game/data/perks.gd)): 16 kalıcı güçlendirme, sonuncusu (Ruh Gücü) sonsuz. İade edilebilir.
-- **Hedefler** (`Progress.DEEDS`): 30 tane; altın verir, 14'ü silah, pasif ya da yuva, 7'si kahraman açar. Kayıt `user://progress.cfg` (Windows'ta `%APPDATA%\Godot\app_userdata\Swarm Prototype`), exe'den ayrı durur: yeni sürüm aynı kaydı bulur, kimse yeniden kasmaz. **Bu klasörün adı `config/name`'den gelir:** oyunun adı değişirse eski kayıt taşınmalı. Botlar kayda dokunmaz ve her şeyi açık oynar, testler ayrı dosya kullanır.
+- **Hedefler** (`Progress.DEEDS`): 30 tane; altın verir, 14'ü silah, pasif ya da yuva, 10'u kahraman açar. Kayıt `user://progress.cfg` (Windows'ta `%APPDATA%\Godot\app_userdata\Swarm Prototype`), exe'den ayrı durur: yeni sürüm aynı kaydı bulur, kimse yeniden kasmaz. **Bu klasörün adı `config/name`'den gelir:** oyunun adı değişirse eski kayıt taşınmalı. Botlar kayda dokunmaz ve her şeyi açık oynar, testler ayrı dosya kullanır.
 
 ## 5. Mimari
 
@@ -169,13 +206,13 @@ Ana fikir: **kurallar görüntüden tamamen ayrı.** `RunSim.tick(commands)` san
 | Klasör | İçerik |
 |---|---|
 | `game/data/` | Denge sayıları ve metinler: düşmanlar, dalgalar, kartlar, sınıf bilgileri, takım zorluğu |
-| `game/sim/` | Bütün kurallar. Node, çizim, girdi yok. `run_sim.gd` merkez; `horde.gd` sürü; `gear.gd` ortak silahlar; `bolts.gd` oyuncu mermileri; `enemy_shots.gd` düşman mermileri; `loot.gd`, `quest.gd` (kuleler), `structure.gd` (dev yapılar), `terrain.gd` (engeller), `powers.gd` (geçici güçler), `pets.gd` (golem, peri, iskeletler, totemler), `giants.gd` (seçkin ve şövalye vuruşları), `boss.gd` (dört kral); `hero.gd` ve dokuz `*_hero.gd` |
+| `game/sim/` | Bütün kurallar. Node, çizim, girdi yok. `run_sim.gd` merkez; `horde.gd` sürü; `gear.gd` ortak silahlar; `bolts.gd` oyuncu mermileri; `enemy_shots.gd` düşman mermileri; `loot.gd`, `quest.gd` (kuleler), `structure.gd` (dev yapılar), `terrain.gd` (engeller), `powers.gd` (geçici güçler), `pets.gd` (golem, peri, iskeletler, totemler), `giants.gd` (seçkin ve şövalye vuruşları), `boss.gd` (dört kral); `hero.gd` ve on iki `*_hero.gd` |
 | `game/net/` | Co-op: `host_session.gd`, `client_session.gd`, `snapshot.gd` (tüm durumu bayta çevirir), `wire.gd` (bayt düzeni), `link.gd` (ENet, oda kodu, UPnP), `beacon.gd` (arkadaşların odalarını bulma) |
-| `game/view/` | Çizim: `run_view.gd`, `hero_view.gd`, `*_motion.gd` (animasyon), `character_rig.gd` (iskelet, model adları, canavar hareketlerini pişirme), `monster_motion.gd` (türe özel yürüyüş, vuruş, ölüm), `cape_motion.gd`, `models.gd` (silah ve eşya modelleri), `gear_view.gd`, `loot_view.gd`, `quest_view.gd`, `guide_view.gd` (komutan), `arena.gd` (haritalar), `boss_view.gd` (yerdeki bütün uyarılar), `sounds.gd`, efektler, `shaders/` |
-| `game/ui/` | `look.gd` (yazı tipi, renk, simge, ortak çizimler), `hud.gd`, `build_panel.gd` (Tab), `tip.gd` (üstüne gelince açıklama), `talk.gd` (konuşmalar), `curtain.gd` (yükleme, zafer, ödül ekranları), `card.gd`, `overlay.gd` (oyun içinde kartlar ve duraklatma), `team.gd`, `progress.gd` (kayıt). İki tur arasındaki her şey tek ekranda: `stage.gd` (her karede yeniden çizilen, tıklanan alanları `area()` ile bildiren taban), `room.gd` (lobi, arkadaş listesi, kod), üstüne açılanlar `heroes_page.gd`, `places_page.gd`, `smith_page.gd`, `deeds_page.gd`, sonuçlar `report.gd` |
+| `game/view/` | Çizim: `run_view.gd`, `hero_view.gd`, `*_motion.gd` (animasyon), `character_rig.gd` (iskelet, model adları, canavar hareketlerini pişirme), `monster_motion.gd` (türe özel yürüyüş, vuruş, ölüm), `cape_motion.gd`, `models.gd` (silah ve eşya modelleri), `gear_view.gd`, `loot_view.gd`, `quest_view.gd`, `guide_view.gd` (komutan), `arena.gd` (haritalar, hava), `wildlife.gd` (haritada kımıldayan süsler), `class_view.gd` (ruh ejderi, ışık kalesi, yankı, notalar), `glory.gd` (ayaktaki halka ve kanatlar), `boss_view.gd` (yerdeki bütün uyarılar, kralların dikenleri), `sounds.gd`, efektler, `shaders/` |
+| `game/ui/` | `look.gd` (yazı tipi, renk, simge, ortak çizimler), `hud.gd`, `build_panel.gd` (Tab), `tip.gd` (üstüne gelince açıklama), `talk.gd` (konuşmalar), `curtain.gd` (yükleme, zafer, ödül ekranları), `card.gd`, `overlay.gd` (oyun içinde kartlar ve duraklatma), `team.gd`, `progress.gd` (kayıt), `demo.gd` (kahraman sayfasındaki canlı sahne). İki tur arasındaki her şey tek ekranda: `stage.gd` (her karede yeniden çizilen, tıklanan alanları `area()` ile bildiren taban), `room.gd` (lobi, arkadaş listesi, kod), üstüne açılanlar `heroes_page.gd`, `places_page.gd`, `smith_page.gd`, `deeds_page.gd`, sonuçlar `report.gd` |
 | `game/tests/` | Testler, bot, denge ölçümü |
-| `game/tools/` | `bake_mixamo.gd`, `bake_models.gd` (Blender çıktısını `.res` yapar), `preview_models.gd` (modelleri hareket halinde resimler), `preview_pages.gd` (lobi sayfalarını ve sonuç ekranını resimler), `measure_frames.gd` |
-| `tools/models/` | Bütün modellerin kaynağı: `sculpt.py` (araç takımı), `monsters.py`, `heroes.py`, `places.py` (haritalar), `things.py` (eşya), `build.py` |
+| `game/tools/` | `bake_mixamo.gd`, `bake_models.gd` (Blender çıktısını `.res` yapar), `preview_models.gd` (modelleri hareket halinde resimler), `preview_pages.gd` (lobi sayfalarını ve sonuç ekranını resimler), `preview_motion.gd` (bir kahramanın bütün hareketleri), `preview_class.gd` (E ve R, sade ve evrimli), `preview_deaths.gd`, `preview_maps.gd` (tepeden, anıtlar, fırtına), `measure_frames.gd` |
+| `tools/models/` | Bütün modellerin kaynağı: `sculpt.py` (araç takımı), `monsters.py`, `heroes.py`, `skins.py` (canavarların öteki haritalardaki kılıkları), `places.py` (haritalar), `sites.py` (anıtlar), `wild.py` (yer süsleri, duvar dışındaki büyük yapılar, kralların çitleri), `things.py` (eşya), `build.py` |
 | `art/gemini/` | Gemini'nin ürettiği asıl görseller; `tools/make_grounds.py` bunları döşenebilir zemine çevirir |
 | `tools/` | `make_sounds.py`: bütün sesleri ve müziği sıfırdan üretir (numpy ve ffmpeg gerekir) |
 | `perf-test/` | İşi bitmiş hız ölçümü. Üstüne bir şey kurulmaz |
@@ -241,6 +278,21 @@ Araç: `python tools/measure.py <küme>`. Kümeler: `classes`, `maps`, `levels`,
 
 **Çapa:** kullanıcının onayladığı 0.6.0, bot ile 0.65'te büyücüde ortanca 6:13 (12 turda 1 zafer), okçuda 6:48 (0 zafer), savaşçıda 9:18 (11'de 2).
 
+### 0.13.0 sonuçları (1 Ocak 2027)
+
+Aynı tohumlarla 0.12.0 ve 0.13.0 yan yana oynatıldı. "Zafer" yüzdesi, parantezde tur sayısı.
+
+| Ne | 0.12.0 | 0.13.0 |
+|---|---|---|
+| Eski dokuz sınıf, Avlu, 0.65 | %44, ortanca 9:58 (45) | %42, 8:53 (45) |
+| Eski dokuz sınıf, Avlu, 0.35 | %23, 6:09 (90) | %18, 5:55 (90) |
+| Paladin / Keşiş / Ozan, 0.35 | - | %62 / %50 / %12 (8'er) |
+| Paladin / Keşiş, iadesiz | Savaşçı ve Barbar %0 (6'şar) | %33 / %33 (6'şar) |
+| Haritalar, on iki sınıf, 0.65 | - | Avlu %58, Çöl %25, Mahzen %42, Kale %33 (12'şer) |
+| Takım 2 / 3 / 4 / 5 kişi, 0.65 | %29 / %43 / %43 / %43 (7'şer) | %29 / %57 / %71 / %57 (7'şer) |
+
+Paladin'in kalkanı ve Keşiş'in yumruğu bu ölçülerden önce kısıldı (ilk halleri 0.35'te %88 ve %75 idi); Paladin en son bir kez daha hafifçe kısıldı (can 115 -> 110, atılan kalkanın biriktirdiği en çok %28 -> %24), o hali ölçülmedi.
+
 ### 0.9.1 sonuçları
 
 | Ne | Sonuç |
@@ -285,6 +337,10 @@ Aynı anda en çok 950 düşman.
 
 ## 11. Öğrenilen dersler
 
+- **Çizilmeyen canavar hata vermez:** pişirilen ağda horde shader'ının okuduğu veri yoksa ekranda hiçbir şey görünmez, günlükte de tek satır çıkmaz. Yalnızca oyundan alınan resim gösterdi; artık `test_motion` denetliyor.
+- **Ekran kilitliyken kare süresi ölçülemez:** pencere yüzeyi olmayınca kare 33 ms'ye sabitlenir, ekran kartı süresi 0 okunur. Karşılaştırma için bir `SubViewport`'a çizip resmini geri okumak işe yarar.
+- **Oyundan film almak:** `--write-movie <dosya>.avi --fixed-fps 30` ekran dışındaki pencereyle de çalışır, sonra ffmpeg ile kesilir.
+- Blender betiğinde yaprak gibi çok küçük parçalar için `blade` pahalıdır; `places.leaves` köşeleri doğrudan yazar.
 - **Kalabalık çöküyor:** düşmanlar yalnızca birbirini iterse hepsi tek noktaya yığılır. Önü dolu olan ilerlemeyi bırakıp sıraya girmeli.
 - **Geri itme gizli bir zırhtır:** savaşçının her vuruşu düşmanı itince kimse ona vuramıyordu. Can yenileme de küçük sayılarla bile çok güçlü.
 - **Olaylar bir tick yaşar:** `hits`, `deaths`, `news` gibi listeler her tick başında temizlenir. Testte hasarı tick dışında verirsen ölüm olayı kaybolur.
@@ -331,7 +387,7 @@ Aynı anda en çok 950 düşman.
 ### Model hattı
 
 1. `tools/models/*.py` Blender'da (ekransız) çalışır. Yumuşak parçalar mesafe alanlarının eritilmesiyle (`blob`, OpenVDB), sert parçalar düz ağla (`lathe`, `tube`, `blade`, `chunk`, `hull`, `sheet`). `finish()` köşelere gölge, yükseklik geçişi ve hafif leke işler.
-2. Çıktı `.swm` dosyasıdır; `game/tools/bake_models.gd` onu `assets/models/<ad>.res` yapar. 104 model, 2,4 MB. Bir model yaklaşık 1 saniyede kurulur.
+2. Çıktı `.swm` dosyasıdır; `game/tools/bake_models.gd` onu `assets/models/<ad>.res` yapar. 182 model, 5,4 MB. Bir model yaklaşık 1 saniyede kurulur.
 3. Eksenler oyununkiyle aynı: Y yukarı, yüz +Z, sağ el -X, silah elde +Z'ye uzanır.
 
 **Kemikler:** 16 Mixamo kemiği + 5 ek kemik (`CharacterRig.WING_R, WING_L, TAIL, CAPE, HEM`; kanat, kuyruk, pelerin, etek), bunları kod oynatır.
@@ -395,9 +451,8 @@ Kahraman 3000-4100, sıradan düşman 1500-2150, dev 2750-3000, kral 1900-4100 �
 ### Görselde kalanlar (kullanıcıyla konuşulmadı)
 
 - **Kullanıcının izlenimi:** okunaklılık, renkler, parlaklık, devlerin boyu.
-- Rahip, Nekromant, Şaman ve Druid hâlâ aynı hareketi paylaşıyor (`PriestMotion`); canavarların ölümü tek hareket.
-- Efektlerde eski kalanlar: mermilerin kendisi (`missile.gdshader`), hayalet süvariler, ışık sütunu (`pillar`), kralların alev soluğu, buz yayılması (`frost`), kutsal halka.
-- `models.gd` içinde hâlâ basit şekilden kurulanlar: bıçak, bumerang, atlı, peri, diken, çiçek, kurukafa mermisi, mıknatıs, ejder ateşi.
+- Seçkin ve Kara Şövalye her haritada aynı görünüyor; Komutan'ın kuleleri de.
+- Efektlerde eski kalanlar: hayalet süvariler, kutsal halka.
 
 ### Görsel iş dışında bekleyenler
 
