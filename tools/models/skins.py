@@ -250,7 +250,7 @@ def fire_imp():
 
 
 def demon():
-    skin, ember = col("a82c3c"), col("ff8a1a")
+    skin, ember = col("964048"), col("ff8a1a")
 
     def great(m, hd):
         m.both(horn([hd + (-0.11, 0.24, 0.0), hd + (-0.28, 0.3, -0.04), hd + (-0.42, 0.44, 0.0), hd + (-0.4, 0.64, 0.12)], 0.08, 7), lambda v: mix(np.tile(col("2a2026"), (len(v), 1)), np.tile(ember, (len(v), 1)), np.clip((v[:, 1:2] - hd[1] - 0.42) / 0.25, 0, 1)), HEAD, HEAD, angle=60)
@@ -259,7 +259,7 @@ def demon():
         m.solid(tube([j + (0, 0, -0.2), j + (0, 0, 0.72)], [0.045, 0.055], 7), col("3a3038"), R_HAND, angle=50)
         m.solid(move(lathe([(0, -0.2), (0.15, -0.15), (0.2, 0.0), (0.15, 0.15), (0, 0.2)], 8), j + (0, 0.02, 0.86), ALONG_Z), col("4a3e46"), R_HAND, angle=25)
         for n in range(3):
-            m.solid(move(lathe([(0.175 - 0.02 * (n % 2), -0.015), (0.212 - 0.03 * (n % 2), 0), (0.175 - 0.02 * (n % 2), 0.015)], 8), j + (0, 0.02, 0.76 + 0.1 * n), ALONG_Z), ember, R_HAND, glow=0.9)
+            m.solid(move(lathe([(0.175 - 0.02 * (n % 2), -0.015), (0.212 - 0.03 * (n % 2), 0), (0.175 - 0.02 * (n % 2), 0.015)], 8), j + (0, 0.02, 0.76 + 0.1 * n), ALONG_Z), col("d8581a"), R_HAND, glow=0.25)
         for n in range(8):
             r = turn(0, 0, 45 * n)
             m.solid(move(horn([(0, 0.17, 0), (0, 0.27, 0), (0, 0.36, 0)], 0.045, 4), j + (0, 0.02, 0.84 + 0.05 * (n % 2)), r), col("2a2026"), R_HAND)

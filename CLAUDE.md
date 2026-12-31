@@ -44,6 +44,7 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - Ham Mixamo FBX dosyalarını projeye koyma. Dışarıdan alınan her şeyi (simge, yazı tipi) `CREDITS.txt`'ye yaz.
 - Modeller elle düzenlenmez: `tools/models/*.py` değişir, Blender `.swm` yazar, Godot `assets/models/*.res` yapar (komutlar aşağıda). Boya köşelerdedir (sRGB, alfa = parlama) ve malzeme `Models.painted()`.
 - **Haritaların anıtları** (`Maps.SITES`): model `tools/models/sites.py`, yolu kesen daireler `maps.gd`. İkisi birlikte değişir, daireler arasında en az 1 m boşluk kalır; `test_maps_and_rocks` sürünün aralarından geçtiğini dener. Yollar, meydanlar ve çiçek yerleri `Arena.ART` içinde.
+- Sıradan canavarların kılığı haritaya göre değişir (`tools/models/skins.py`, ad `<tür>_<harita>`), türlerin rengi kalabalıkta birbirinden ayrı kalmalı. `CharacterRig.monster_mesh(tür, harita)` seçer; pişirilen ağda horde shader'ının verisi yoksa canavar hiç çizilmez, `test_motion` bunu yakalar.
 - Haritada kımıldayan süs (kelebek, kuş, çalı, lav kabarcığı, savrulan kar) `view/wildlife.gd` içindedir, ekran kartı oynatır, kurallara dokunmaz.
 - Duvarın dışındakiler ve `decor_*` yolu kesmez; içerideki süsler 0,35 m'yi geçmesin. Kameraya yakın (güney) duvar alçak kalsın.
 - Efektler `view/blasts.gd` ile: patlama başına düğüm ya da `GPUParticles3D` açma. Yeni patlama = `sim.bursts` türü + `GearView.BURST_KIND` rengi. Kalabalıkta kahraman görünür kalmalı.
