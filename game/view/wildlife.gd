@@ -21,9 +21,9 @@ func _ready() -> void:
 		Maps.COURT:
 			_many(BUTTERFLY, _butterfly(), _near(34, 11.0), Vector2(0.8, 1.3), Vector2(0.17, 0.27), Color(1.0, 0.62, 0.2), Color(0.45, 0.65, 1.0), 0.35)
 			_many(BUTTERFLY, _butterfly(), _near(16, 11.0), Vector2(0.8, 1.3), Vector2(0.15, 0.24), Color(1.0, 1.0, 0.92), Color(1.0, 0.75, 0.85), 0.35)
-			_many(BIRD, _bird(), [Vector3(-16, 5.4, -14), Vector3(-16, 5.9, -14), Vector3(-16, 5.0, -14), Vector3(18, 5.6, 12), Vector3(18, 5.2, 12)], Vector2(1.5, 1.7), Vector2(0.4, 0.5), Color(0.95, 0.95, 1.0), Color(0.8, 0.84, 0.92))
+			_many(BIRD, _bird(), [Vector3(-16, 3.9, -14), Vector3(-16, 4.3, -14), Vector3(-16, 3.6, -14), Vector3(18, 4.1, 12), Vector3(18, 3.7, 12)], Vector2(1.5, 1.7), Vector2(0.28, 0.36), Color(0.95, 0.95, 1.0), Color(0.8, 0.84, 0.92))
 		Maps.DESERT:
-			_many(BIRD, _bird(), [Vector3(-34, 5.6, -4), Vector3(-34, 6.2, -4), Vector3(12, 6.0, 16)], Vector2(0.9, 1.1), Vector2(0.5, 0.6), Color(0.3, 0.22, 0.2), Color(0.42, 0.3, 0.24))
+			_many(BIRD, _bird(), [Vector3(-34, 4.4, -4), Vector3(-34, 4.9, -4), Vector3(12, 4.6, 16)], Vector2(0.9, 1.1), Vector2(0.4, 0.48), Color(0.3, 0.22, 0.2), Color(0.42, 0.3, 0.24))
 			var lanes: Array[Vector3] = []
 			for i in 9:
 				lanes.append(Vector3(0, 0, -44 + i * 11 + rng.randf_range(-3, 3)))
