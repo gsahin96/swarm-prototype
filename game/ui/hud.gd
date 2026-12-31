@@ -99,6 +99,7 @@ func _process(dt: float) -> void:
 	toast_left = maxf(toast_left - dt, 0.0)
 	if toast_left <= 0.0 and legend != sim and Glory.evolved(p) == 3:
 		legend = sim
+		Sounds.ui(&"rise")
 		_tell("Efsane oldun", "Silahın, E'n ve R'n evrimleşti, kanatların açıldı")
 	speech_left = maxf(speech_left - dt, 0.0)
 	_veils(p, dt)

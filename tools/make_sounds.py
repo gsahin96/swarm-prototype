@@ -180,6 +180,14 @@ def water():
 @fx
 def quake(): return room(band(noise(2.2), 25, 320) * np.sin(np.linspace(.1, np.pi, int(SR * 2.2))) ** .6 * (1 + .5 * np.sin(2 * np.pi * 9 * t(2.2))), .8, .3, 40, 700)
 @fx
+def storm():
+    s = 4.2
+    gust = np.interp(t(s), (0, .7, 1.4, 2.2, 3.0, s), (0, .55, 1.0, .5, .75, 0))
+    wind = band(noise(s), 160, 900) * gust * (1 + .35 * np.sin(2 * np.pi * .9 * t(s) + 1)) + band(noise(s), 900, 3200) * gust ** 2 * .3
+    thunder = band(noise(2.4), 28, 260) * decay(2.4, 1.7) * (1 + .5 * np.sin(2 * np.pi * 7 * t(2.4)))
+    return room(over((wind, 0, .9), (clap(.3, 300, 4200, 14), 1.15, .5), (thunder, 1.18, 1.1)), 1.0, .3, 60, 3000)
+
+@fx
 def doom(): return room(over((horn(hz("D2"), 2.0), 0, .8), (horn(hz("G#2"), 2.0), .1, .7), (bell()[:int(SR * 2.4)], 0, .7), (drum(40, 1.0, .4), 0, 1.0)), 1.2, .4)
 @fx
 def victory(): return room(over(*[(horn(hz(n), d), s, .4) for n, s, d in (("D4", 0, .2), ("D4", .2, .15), ("D4", .35, .15), ("G4", .5, .5), ("D4", .5, .5), ("A4", 1.0, .5), ("D4", 1.0, .5), ("D5", 1.5, 1.8), ("A4", 1.5, 1.8), ("F#4", 1.5, 1.8), ("D3", 1.5, 1.8))], *[(drum(58, .5, .4), s, .8) for s in (0, .5, 1.0, 1.5, 1.75)], (holy(), 1.5, .6)), 1.2, .35)
