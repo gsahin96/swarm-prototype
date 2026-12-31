@@ -10,13 +10,13 @@ const ARMOR_POWER := 0.04       ## damage for every point of armour
 const GIANT_SLAYER := 1.7
 const AFTERSHOCK := 0.6         ## what smashes further ahead are worth
 const CATCH := 1.2              ## shield for every enemy the thrown one strikes
-const CATCH_TOP := 0.28         ## share of full health it can add up to
+const CATCH_TOP := 0.24         ## share of full health it can add up to
 const FORT_SHARE := 0.5         ## damage that does not get into the fortress
 
 
 func setup(p: PlayerState) -> void:
-	p.max_hp = 115.0
-	p.hp = 115.0
+	p.max_hp = 110.0
+	p.hp = 110.0
 	p.regen = 0.2
 	p.armor = 0.5
 	p.aim_range = 4.4

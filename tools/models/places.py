@@ -400,13 +400,13 @@ def beyond():
         crown = [((0.1, 3.5, 0), (1.35, 0.95, 1.3))] + [((math.sin(i * 1.05) * 1.15, 3.0 + 0.5 * k.uniform(), math.cos(i * 1.05) * 1.15), 0.72 + 0.25 * k.uniform()) for i in range(6)] + [((0.2, 4.2, 0.1), 0.75)]
         prims = [ball(a, r) for a, r in crown]
         m.blob(prims, dark(tone, 0.12), 0, k=0.15, voxel=0.13, tris=420, blend=0.2)
-        leaves(m, crown, 720, 0.27, tone, 610 + no)
+        leaves(m, crown, 460, 0.33, tone, 610 + no)
         out.append(m.finish(noise=0.14, reach=1.2, ground=0.6, top=1.15))
     m = Model("far_court_2")                       # bushes
     k = np.random.default_rng(620)
     crown = [((math.sin(i * 1.3) * 0.55, 0.42 + 0.15 * k.uniform(), math.cos(i * 1.3) * 0.5), 0.45 + 0.15 * k.uniform()) for i in range(5)]
     m.blob([ball(a, r) for a, r in crown], dark(LEAF, 0.12), 0, k=0.12, voxel=0.08, tris=200, blend=0.15)
-    leaves(m, crown, 260, 0.18, LEAF, 621)
+    leaves(m, crown, 190, 0.21, LEAF, 621)
     for i in range(12):
         a, y = i * 2.4, 0.35 + 0.05 * i
         m.solid(move(lathe([(0, -0.05), (0.07, 0), (0, 0.05)], 5), (math.sin(a) * (1.02 - 0.05 * i), y, math.cos(a) * (0.98 - 0.05 * i))), (col("f2e6ff"), col("ffc4d8"))[i % 2], 0, ao=False)
