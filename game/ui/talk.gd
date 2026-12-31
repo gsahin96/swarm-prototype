@@ -7,6 +7,13 @@ const WHO := {
 	"sage": {"name": "Bilge Ilgın", "icon": "wisdom", "tone": Color(1.0, 0.8, 0.35)},
 	"curse": {"name": "Lanetli Ses", "icon": "kills", "tone": Color(1.0, 0.35, 0.5)}}
 
+## What the commander says at the start on each map, besides the lines for everywhere.
+const PLACE: Array[Array] = [
+	["Bu avluda krallar yürürdü. Tapınağa sırtını verme, arkasından gelirler."],
+	["Vahada soluklanabilirsin ama uzun durma, çakallar suyu bilir.", "O kemiklerin arası dar, devler zor geçer. Aklında olsun."],
+	["Buzun altındakini uyandırmayalım.", "Tahttakine bakma. Hâlâ bize bakıyor."],
+	["Demirhane hâlâ yanıyor. Demek ki içeride birileri var.", "Kapıyı onlar kırmadı. İçeriden kırıldı."]]
+
 const LINES := {
 	&"start": ["knight", ["Sürü yaklaşıyor. Dağılma, kristalleri topla!", "Buradayım, birlikte dayanacağız.", "On dakika. Sonra kral uyanır."]],
 	&"tower_boon": ["knight", ["Kulemi diktim! Çembere gir, desteğim seninle.", "Mavi kuleye koş, sana güç yolluyorum."]],
@@ -18,7 +25,7 @@ const LINES := {
 	&"quest_failed": ["sage", ["Olsun. Bir sonraki kulede yine konuşuruz.", "Zaman doldu. Pes etme."]],
 	&"warlord_here": ["knight", ["Kara Şövalye bu! Kızıl izlerden uzak dur.", "Zırhı kalın, sandığı dolu. Devirin onu!"]],
 	&"ring": ["knight", ["Çevreni sarıyorlar! Bir yerden yar!"]],
-	&"stampede": ["knight", ["Goblin akını! Yana kaç!"]],
+	&"stampede": ["knight", ["%p akını! Yana kaç!"]],
 	&"boss_coming": ["knight", ["Sürü dağılıyor... Bu iyiye işaret değil."]],
 	&"boss_here": ["knight", ["İşte o. Mavi mührü gözle, bizi o kurtaracak.", "Kral uyandı. Son nefese kadar!"]],
 	&"seal_here": ["knight", ["Mühür yandı! Biri çembere girsin!"]],

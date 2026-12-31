@@ -25,7 +25,7 @@ const NEWS := {
 	&"warlord_here": ["Kara Şövalye geldi", "Yerdeki kırmızı izlerden kaç, sandığını al"],
 	&"warlord_dead": ["Kara Şövalye düştü", ""],
 	&"ring": ["Etrafın sarılıyor", "Bir yerden yarıp çık"],
-	&"stampede": ["Goblin akını!", ""],
+	&"stampede": ["%p akını!", ""],
 	&"tower_boon": ["Komutanın kulesi", "Mavi kulenin çemberinde dur, geçici bir güç kazan"],
 	&"tower_task": ["Bilgenin kulesi", "Sarı kulenin çemberinde dur, görevi başlat"],
 	&"tower_trial": ["Lanetli kule", "Kızıl kulenin çemberinde dur, sınama başlasın"],
@@ -226,7 +226,10 @@ func talk(about: StringName) -> void:
 		return
 	var line: Array = Talk.LINES[about]
 	speaker = Talk.WHO[line[0]]
-	speech = (line[1] as Array).pick_random()
+	var choice: Array = line[1]
+	if about == &"start":
+		choice = choice + Talk.PLACE[sim.map] + Talk.PLACE[sim.map]
+	speech = str(choice.pick_random()).replace("%p", Maps.LIST[sim.map]["pack"])
 	speech_left = 5.0
 
 
@@ -492,7 +495,7 @@ func announce(news: Array[StringName]) -> void:
 			var said: PackedStringArray = str(HeroInfo.LIST[sim.players[slot].hero]["unlocked"]).split(": ")
 			_tell(said[0], said[1] if said.size() > 1 else "")
 		elif n in NEWS:
-			_tell(str(NEWS[n][0]).replace("%s", Maps.LIST[sim.map]["boss"]), NEWS[n][1])
+			_tell(str(NEWS[n][0]).replace("%s", Maps.LIST[sim.map]["boss"]).replace("%p", Maps.LIST[sim.map]["pack"]), NEWS[n][1])
 
 
 func _tell(head: String, line: String) -> void:
