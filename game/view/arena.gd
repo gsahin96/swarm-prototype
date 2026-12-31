@@ -45,6 +45,13 @@ const STORM: Array[Array] = [
 	[Color(1.0, 0.77, 0.56), 0.98, Color(0.6, 0.53, 0.68), Color(0.58, 0.4, 0.27)],
 	[Color(0.8, 0.9, 1.0), 0.7, Color(0.42, 0.53, 0.88), Color(0.28, 0.38, 0.54)],
 	[Color(0.95, 0.68, 0.68), 1.05, Color(0.5, 0.4, 0.6), Color(0.22, 0.06, 0.1)]]
+## Fires and lanterns at the places of each map: where, how high, colour, reach. They flicker.
+const FIRES: Array[Array] = [
+	[[Vector3(0, 2.6, -39.2), Color(0.55, 0.9, 1.0), 6.0], [Vector3(-35, 1.4, -1.2), Color(0.25, 1.0, 0.6), 6.5], [Vector3(-29.8, 1.0, -2.0), Color(1.0, 0.65, 0.25), 3.5], [Vector3(-34.4, 1.0, 4.6), Color(1.0, 0.65, 0.25), 3.5]],
+	[[Vector3(-4.0, 2.2, 32.2), Color(1.0, 0.7, 0.35), 5.5], [Vector3(3.6, 2.2, 32.0), Color(1.0, 0.7, 0.35), 5.5], [Vector3(0.2, 1.8, 41.0), Color(1.0, 0.6, 0.3), 5.0]],
+	[[Vector3(0, 2.8, 34), Color(0.4, 0.8, 1.0), 8.0], [Vector3(0, 3.4, -39.6), Color(0.45, 0.85, 1.0), 7.0], [Vector3(0, 1.2, 0), Color(0.2, 0.6, 1.0), 8.0]],
+	[[Vector3(-5.2, 2.5, -36.4), Color(1.0, 0.5, 0.15), 6.0], [Vector3(5.2, 2.5, -36.4), Color(1.0, 0.5, 0.15), 6.0], [Vector3(-5.2, 2.5, -30.4), Color(1.0, 0.5, 0.15), 6.0], [Vector3(5.2, 2.5, -30.4), Color(1.0, 0.5, 0.15), 6.0],
+		[Vector3(35, 1.4, -1.4), Color(1.0, 0.42, 0.1), 8.0], [Vector3(-8.6, 2.2, 36.2), Color(1.0, 0.5, 0.15), 6.0], [Vector3(8.6, 2.2, 36.2), Color(1.0, 0.5, 0.15), 6.0]]]
 const DAWN: Array = [Color(1.0, 0.85, 0.6), 1.55, Color(0.7, 0.66, 0.78)]
 
 var map := 0
@@ -52,6 +59,7 @@ var look: Dictionary
 var env := Environment.new()
 var sun := DirectionalLight3D.new()
 var life: Wildlife
+var fires: Array[OmniLight3D] = []
 var storm := 0.0                            ## 0 a quiet day, 1 the king is here
 var dawn := 0.0                             ## 1 he has fallen
 var patches: Image
@@ -331,6 +339,13 @@ func furnish(sim: RunSim) -> void:
 		m.rotation.y = rng.randf() * TAU
 	for site: Dictionary in Maps.SITES[map]:
 		Models.place(self, CharacterRig.model(site["model"]), stone, Vector3(site["at"].x, 0, site["at"].y))
+	for fire: Array in FIRES[map]:
+		var glow := OmniLight3D.new()
+		glow.position = fire[0]
+		glow.light_color = fire[1]
+		glow.omni_range = fire[2]
+		add_child(glow)
+		fires.append(glow)
 	_strew(sim)
 	for spot: Vector2 in sim.structure.spots():
 		var at := Vector3(spot.x, 0, spot.y)
@@ -397,6 +412,8 @@ func _weather(sim: RunSim, dt: float) -> void:
 func render(sim: RunSim, me: Vector3, time: float, dt := 0.0) -> void:
 	_weather(sim, dt)
 	air.position = me + Vector3(0, 5, 0)
+	for i in fires.size():
+		fires[i].light_energy = (1.7 + 0.35 * sin(time * 9.0 + i * 2.1) + 0.2 * sin(time * 23.0 + i)) * (1.0 + 0.6 * storm)
 	for i in rings.size():
 		var open := true
 		var share := 0.0
