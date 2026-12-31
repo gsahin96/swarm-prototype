@@ -60,6 +60,7 @@ var env := Environment.new()
 var sun := DirectionalLight3D.new()
 var life: Wildlife
 var fires: Array[OmniLight3D] = []
+var pool: ShaderMaterial                    ## light on the water of the oasis, on the ice of the pond
 var storm := 0.0                            ## 0 a quiet day, 1 the king is here
 var dawn := 0.0                             ## 1 he has fallen
 var patches: Image
@@ -346,6 +347,12 @@ func furnish(sim: RunSim) -> void:
 		glow.omni_range = fire[2]
 		add_child(glow)
 		fires.append(glow)
+	if map == Maps.DESERT or map == Maps.VAULT:
+		pool = Models.shader("pool")
+		pool.set_shader_parameter("noise", load("res://assets/vfx/noise.png"))
+		pool.set_shader_parameter("frozen", 1.0 if map == Maps.VAULT else 0.0)
+		var over := Models.place(self, Models.flat(), pool, Vector3(36, 0.1, 1) if map == Maps.DESERT else Vector3(0, 0.075, 0), false)
+		over.scale = Vector3(5.8, 1, 4.55) if map == Maps.DESERT else Vector3(7.4, 1, 5.3)
 	_strew(sim)
 	for spot: Vector2 in sim.structure.spots():
 		var at := Vector3(spot.x, 0, spot.y)
@@ -412,6 +419,12 @@ func _weather(sim: RunSim, dt: float) -> void:
 func render(sim: RunSim, me: Vector3, time: float, dt := 0.0) -> void:
 	_weather(sim, dt)
 	air.position = me + Vector3(0, 5, 0)
+	if pool and map == Maps.DESERT:
+		var feet: Array[Vector4] = []
+		for i in 5:
+			var p: PlayerState = sim.players[i] if i < sim.players.size() else null
+			feet.append(Vector4(p.pos.x, p.pos.y, 1.0 if p.moving else 0.0, 1.0) if p and p.alive else Vector4.ZERO)
+		pool.set_shader_parameter("feet", feet)
 	for i in fires.size():
 		fires[i].light_energy = (1.7 + 0.35 * sin(time * 9.0 + i * 2.1) + 0.2 * sin(time * 23.0 + i)) * (1.0 + 0.6 * storm)
 	for i in rings.size():
