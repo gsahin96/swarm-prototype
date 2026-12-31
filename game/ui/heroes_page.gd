@@ -20,7 +20,8 @@ static func draw(s: RoomScreen, main: Rect2) -> void:
 		Look.face(s, i, box, Color.WHITE if open else Color(0.3, 0.32, 0.38), 2.0 - 0.12 * lit)
 		s.draw_rect(box, Look.GOLD if i == mine else Stage.LINE.lerp(Look.GOLD, lit), false, 4.0 if i == mine else 2.0)
 		if open:
-			s.say(box.position + Vector2(10, 26), str(i + 1), 18, Color(Look.TEXT, 0.7), HORIZONTAL_ALIGNMENT_LEFT, Look.bold())
+			if i < 9:                          # the keys end there
+				s.say(box.position + Vector2(10, 26), str(i + 1), 18, Color(Look.TEXT, 0.7), HORIZONTAL_ALIGNMENT_LEFT, Look.bold())
 		else:
 			var at := Vector2(box.get_center().x, box.position.y + 24)
 			s.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -20), at + Vector2(20, 0), at + Vector2(0, 20), at + Vector2(-20, 0)]), Color(0.03, 0.04, 0.05))
