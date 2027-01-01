@@ -23,17 +23,11 @@ Kaynak: kullanıcının verdiği oynanış videosu (oyun baştan sona), adresi C
 
 ## 2. Şu anki durum
 
-**Yayında olan: 0.17.0** (1 Ocak 2027). Dalgalar dağılmaz (51 sn dövüş, 9 sn nefes), canavarlar %10 güçlü, "tempo" yerine "saldırı hızı", Tab'da sayıların açıklaması. Kullanıcı yayınlanır yayınlanmaz arkadaşlarıyla oynadı; zorluk için bir şey demedi, aşağıdaki istekler geldi. Botlarla 3 zayıf oyuncu 20 turda 17 → 11 zafer, tek kişi 36'da 31 → 24.
+**Yayında olan: 0.18.0** (1 Ocak 2027, kullanıcı "Yayınla" dedi; inen üç dosya derlemeyle aynı). Kırmızı yalnızca düşmanın, dost efektleri sarı, yeşil, mavi, mor; Tab'dan istenen arkadaşın efektleri kapatılır; notlar `notlar/` klasörüne bölündü. Zorluk 0.17.0 ile aynı, 0.17.0 ile aynı odaya giremez. Kullanıcıdan henüz izlenim yok: renkler yetti mi, sarı ateş hoşuna gitti mi, Rahip artık izlenebiliyor mu? **Denenmedi:** gerçek oyuncularla, 4-5 kişilik kalabalık resimle, renk körü bir gözle.
 
-### Süren iş: 0.18.0 (1 Ocak 2027, yayın için kullanıcının sözü bekleniyor)
+### Süren iş
 
-İstekler: (1) oynanış videosu CLAUDE.md'ye; (2) Tab'da istenen arkadaşın yetenek efektleri kapatılabilsin, böylece Rahip gibi önemli olanlar izlenebilsin; (3) "düşman ve dost skill'leri ayırt edilemiyor": yeşil, mavi, sarı gibi renkler dostun, kırmızı gibi renkler düşmanın olsun; (4) handoff.md çok yer kaplıyorsa böl ya da özetle.
-
-- **Yapıldı:** notlar bölündü (84 KB'lık handoff.md → bu dosya ve `notlar/`); video CLAUDE.md'de ve analiz.md'de.
-- **Yapıldı (renkler):** kural `view/sides.gd` içinde: kırmızı yalnızca düşmanın. Bizim ateş altın sarısı oldu (meteor, fıçı, alev, kılıç dalgası, öfke), pembe ve kan kırmızısı efektler mavi, mor ya da sarıya döndü; kara büyücünün mor topu, kralın buzu, kemiği, kumu ve patlamaları kırmızıya. Kızıl (sınama) kulesi mor, bizim fıçı mavi, ejder ateşi sarı (modeller yeniden kuruldu). Kurallar her patlama, şimşek ve vuruşun kimin olduğunu söylüyor (`by`: oyuncu, `RunSim.FOE`, `RunSim.NOBODY`). `test_motion` renkleri denetliyor.
-- **Yapıldı (arkadaşın efektleri):** Tab'da her arkadaşın kutusunda "Efektler açık / kapalı" düğmesi; tık ya da Tab basılıyken sayı (1-4). Yalnızca o ekranı değiştirir. Kapalıyken de görünenler: kahramanı, adı, canı, Rahip'in iyileştirme alanı ve Paladin'in kalesi. Seçim program kapanana kadar, aynı arkadaş aynı kahramanla oynadıkça sürer.
-- **Resimlere bakınca düzeltilenler:** sarı ateş soluk ve yer kaplıyordu, koyulaştı; kırmızı uyarılar ateşin altında kalıyordu, artık üstüne çizilir; can iksiri kırmızıydı, yeşil oldu; kralların dikenleri dipten daha koyu kırmızı parlar.
-- **Denendi:** bütün sınamalar (kurallar, tuşlar, ağ, sayfalar, hareket, güncelleyici), üç kişilik gerçek oda, oda dağılmadan iki tur ve Lich dövüşü (`repairs 0`, `somebody idle 0`); dört kral ve 9:30 kalabalığı resimle, eski sürümle yan yana. Derlendi (`game/build/0.18.0/`, sürüm notu aynı klasörde `surum-notu.md`); 0.17.0 kendini buna güncelledi, 1 MB indirdi. **Denenmedi:** gerçek oyuncularla, 4-5 kişiyle resimde, renk körü bir gözle.
+Yok.
 
 ## 3. Açık konular
 
