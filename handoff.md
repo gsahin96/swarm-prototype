@@ -1,6 +1,6 @@
 # Handoff: Swarm prototipi
 
-Son güncelleme: 1 Ocak 2027. Yayında olan **0.12.0**; bu dalda yayınlanmamış **0.13.0** var. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
+Son güncelleme: 1 Ocak 2027. Yayında olan **0.13.0**, kendini güncelleyen ilk sürüm. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
 
 ## 1. Proje nedir
 
@@ -15,9 +15,11 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 
 ### Yeni sohbet buradan başlasın (1 Ocak 2027)
 
-**Gece çalışması: 0.13.0, yan dalda, YAYINLANMADI.** Kullanıcı uyurken "ayrı bir yerde görsel iyileştirmeler, animasyonlar, harita düzenlemeleri, yeni karakterler üzerine çalış" dedi. İş `worktree-gece-calismasi` dalında ve `.claude/worktrees/gece-calismasi` klasöründe; `main`'e, kullanıcının exe'sine ve GitHub'a dokunulmadı. **Sıradaki adım kullanıcının denemesi.** Beğenirse `main`'e birleştir, gönder, yayınla (her biri onun onayıyla); beğenmediği parça ayrı commit'lerden geri alınabilir.
+**0.13.0 yayında (1 Ocak 2027).** Kullanıcı uyurken yapılan gece çalışması (görsel, animasyon, harita, üç yeni sınıf), yetenek bilgi kutusu ve kendini güncelleme. Kullanıcı geceyi denedi: "denedim ve beğendim, mainle birleştir"; sonra "Yayınla" dedi. Arkadaşlarıyla henüz oynanmadı.
 
-- Denemek için: `game/build/SwarmPrototype.exe` (worktree içinde), bütün kahramanlar açık başlasın diye `-- open`. Yanında 83 saniyelik film (`gece_ozeti.mp4`); resimler `art/shots/` içinde (kadro, haritalar tepeden, günün vakitleri, canavarlar, devler, krallar). Kayıt ortak: iki sürüm birbirinin kaydını okur.
+- **Bilgi kutusu** (`ui/tip.gd`). Kullanıcı sonuç ekranında yeteneklerin üstüne gelince ne yaptıklarını okumak istedi. Artık sonuç tablosundaki silah ve pasif simgelerinde, hasar ve savunma dökümünün her satırında ("Diğerleri" dahil), kart seçerken alttaki kendi silahlarında, E, R, pasif, kadim güç ve komutan desteğinde, kahraman sayfasında çıkıyor. Kademesini, sayılarını, o turda ne yaptığını ve neye evrimleşeceğini yazar. Aynı işte sonuç tablosunda altı pasif simgesinin hasar yazısına binmesi düzeldi.
+- **Kendini güncelleyen oyun.** Kullanıcı: "arkadaşlarım her seferinde oyunu yeniden indirmesin; client'i açsın, güncellensin, oyna'ya bassın, kullanıcı adı ve şifresiyle hesabına girsin, önceki oyunları ve bilgileri kayıtlı olsun." Önce güncellemeyi seçti. Yapıldı, nasıl çalıştığı ve denenenler bölüm 13 "Güncelleme ve hesap" içinde. Arkadaşlar bunu içeren ilk sürümü (0.13.0) son kez elle indirir. **Sıradaki: hesap.** Yeni sürüm çıkarırken üç dosya gerekir (CLAUDE.md "Yayın").
+- Denemek için `game/build/SwarmPrototype.exe`, bütün kahramanlar açık başlasın diye `-- open`. Gece çalışmasının klasörü (`.claude/worktrees/gece-calismasi`) duruyor; içinde 83 saniyelik film var (`game/build/gece_ozeti.mp4`). Resimler `art/shots/` içinde. Kayıt 0.12.0 ile ortak.
 - 0.12.0 ile aynı odaya giremez: kurallar değişti (üç sınıf, engellerin yeri).
 
 **Yeni ne var:**
@@ -38,7 +40,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 - **Yazılar ve ses:** akın duyurusu haritanın yaratığını söyler (`Maps.LIST` `pack`), Komutan'ın her harita için açılış sözleri var (`Talk.PLACE`), kral gelirken rüzgâr ve gök gürültüsü.
 - **Kahraman sayfası:** üstüne gelinen kahraman küçük bir sahnede gerçekten dövüşür, sırayla silahını, E'sini, R'sini, sonra evrimli hallerini gösterir (`ui/demo.gd`).
 
-**Ölçüldü:** `test_sim` 445, `test_layout` 480, `test_net` 53, `test_motion` 47 denetim, `test_input`; hepsi geçti. Yeni sınıflarla beş kişilik gerçek oda (60 ms gecikme, %3 kayıp) iki kez uzun süre oynadı (4 ve 7 dakika): `repairs 0`, `somebody idle 0`. Aynı odada iki tur da denendi. Dört kralla beş kişilik gerçek odada dövüşüldü (`tests/kings.sh`, 20-60 saniye, botlar her seferinde yenildi): `repairs 0`, `somebody idle 0`. Yeni sınıflarla üç kralla pencerede 100'er saniye dövüşüldü, biri (Keşiş, Mahzen) zafere ve sonuç ekranına kadar gitti; günlükte betik ya da shader hatası yok.
+**Ölçüldü:** `test_sim` 445, `test_layout` 480 (bilgi kutusu ve güncelleme sayfasından sonra 2439), `test_update` 59, `test_net` 53, `test_motion` 47 denetim, `test_input`; hepsi geçti. Yeni sınıflarla beş kişilik gerçek oda (60 ms gecikme, %3 kayıp) iki kez uzun süre oynadı (4 ve 7 dakika): `repairs 0`, `somebody idle 0`. Aynı odada iki tur da denendi. Dört kralla beş kişilik gerçek odada dövüşüldü (`tests/kings.sh`, 20-60 saniye, botlar her seferinde yenildi): `repairs 0`, `somebody idle 0`. Yeni sınıflarla üç kralla pencerede 100'er saniye dövüşüldü, biri (Keşiş, Mahzen) zafere ve sonuç ekranına kadar gitti; günlükte betik ya da shader hatası yok.
 
 **Denge:** botlarla ölçüldü, bölüm 10 "0.13.0 sonuçları". Kısaca: yeni haritalar zorluğu değiştirmedi (207'şer turda %26 ve %25 zafer); Paladin ve Keşiş ilk halleriyle fazla güçlüydü, öteki yakın dövüşçülerin düzeyine indirildi; Ozan menzilliler gibi.
 
@@ -108,7 +110,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 | 0.11.0 | oda dağılmasın, kodsuz girilsin, menüler videodaki gibi olsun, hasar dökümü | tek lobi, oda bulma, yeni ekranlar ve resimler |
 | 0.12.0 | sonuç ekranında can yenileme ve soğurma, can barında beyaz kalkan | savunma dökümü sekmesi, kaynağa göre sayaçlar, `Look.life` |
 | 0.12.0 | videodaki gibi patlama efektleri | bütün patlamalar, kılıç izi, ejder nefesi, yıldırım, yanan yer, zehir |
-| 0.13.0 (yayınlanmadı) | gece boyunca görsel, animasyon, harita, yeni karakter | üç sınıf, anıtlı haritalar, haritaya özel canavarlar, hava, kanatlar, canlı kahraman sayfası |
+| 0.13.0 | gece boyunca görsel, animasyon, harita, yeni karakter; yetenek açıklaması; kendini güncelleyen oyun | üç sınıf, bilgi kutusu, güncelleyici, anıtlı haritalar, haritaya özel canavarlar, hava, kanatlar, canlı kahraman sayfası |
 
 0.11.0'ın son hali: bütün testler geçti (`test_sim` 368 denetim, `test_net` 53, `test_layout` 432, `test_motion` 34, `test_input`), exe derlendi (131 MB). Derlenen oyunla dört ayrı program aynı odada iki tur oynadı: arkadaşlar odayı kodsuz buldu, arada demirciden alınanlar herkeste işledi, `repairs 0`, `somebody idle 0`. Takım dengesi 0.9.1'den beri ölçülmedi. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
 
@@ -272,6 +274,7 @@ Takım kuralları: düşenin yanında 3 sn durunca kalkar (yarım can, 2 sn doku
 10. 0.11.0'dan sonra: bir patlama videosu gönderdi, efektler onun gibi olsun istedi; ücretsiz paket bulunabilir mi, kendimiz yapmak için hangi uygulama gerekir diye sordu. Blender, Cascadeur, Tripo ve Google görsel/video üretimini "hepsini senin altına hizmet etmesi için bağlamıştım" dedi. Efektler için hiçbiri gerekmedi. Tripo'nun kredi harcadığı ve önce sorulması kuralı değişmedi.
 11. Ekranda bir şey izlerken oyun penceresi açılmasına itiraz etti ("bir şey izliyoruz ekran açma"). Sonra izin verdi. Pencere açan işleri kısa tut ve sona topla.
 12. Yeni efektler için: "efektleri beğendim." Denerken sonuç ekranında can yenileme ve hasar soğurma dökümü, can barında LoL'deki gibi beyaz kalkan istedi; ikisi de 0.12.0'da.
+13. 0.13.0 için: "denedim ve beğendim, mainle birleştir." Yanında sonuç ekranında yetenek açıklaması, kendini güncelleyen oyun ve hesap istedi. Gece çalışmasını arkadaşlarıyla mı yoksa yalnız mı denediğini söylemedi; denge üzerine bir şey demedi.
 
 ## 10. Denge ölçümü
 
@@ -466,6 +469,21 @@ Kahraman 3000-4100, sıradan düşman 1500-2150, dev 2750-3000, kral 1900-4100 �
 
 - Kullanıcının ayrıntılı oynayış izlenimi: hangi silahlar zayıf ya da baskın, ekran fazla kalabalık mı, görevler anlaşılıyor mu, sesler rahatsız ediyor mu.
 - Bağlantı sorunu çıkarsa Steam; daha zengin müzik ya da seslendirme.
+
+### Güncelleme ve hesap
+
+**Güncelleme (yapıldı, 1 Ocak 2027).** `net/updater.gd` işi yürütür, `net/pieces.gd` exe'yi parçalara ayırır, `ui/update_page.gd` ekranı çizer.
+
+- Oyun açılınca GitHub'ın son yayınındaki `version.json`'a bakar (giriş, anahtar, API sınırı yok). Yeniyse ve oyuncu lobide yalnızsa kendiliğinden başlar; "Şimdi değil" denirse sağ altta "Güncelle" düğmesi kalır. Lobide 15 dakikada bir, bir arkadaşın odası daha yeniyse dakikada bir yeniden bakar. Odadaki kimseyi odadan çıkarmaz.
+- Exe 2700 parça sayılır (motor 64 KB'lık bloklar, paketteki her dosya ayrı; dosyaların md5'i Godot'nun paket dizininde hazır durur). `pieces.bin` yeni exe'nin parça listesidir. Aynı olanlar eldeki exe'den kopyalanır, yalnızca farklılar yayındaki exe'den aralık isteğiyle (`Range`) indirilir. Ölçülen: yalnızca sürüm numarası değişince 86 KB, birkaç betik değişince 0,2-0,4 MB, tamamı 137 MB.
+- Sonunda bütün dosyanın sha256'sı tutmalı; tutmazsa bir kez baştan tamamını indirir, yine tutmazsa vazgeçer. Çalışan exe'nin adı `.old` yapılır, yenisi yerine konur, oyun kendini yeniden açar ve eskisini siler. Her hatada eski oyun olduğu gibi kalır.
+- Adres sabittir; `version.json` içindeki sürüm yalnızca rakam ve nokta olabilir. İmza yok: GitHub hesabına giren biri arkadaşlara kötü bir exe gönderebilir (elle indirmede de öyleydi). Kullanıcının hesabında iki adımlı doğrulama açık olmalı.
+- **Öğrenilen:** `HTTPRequest.use_threads` açıkken cevap vermeyen bir sunucu `cancel_request` içinde bütün oyunu donduruyor; kapalı tut. `OS.get_cmdline_args()` `--headless`'i vermez, yeniden açılan deneme kopyası ekrana pencere açar.
+- **Denendi:** 59 denetim (bozuk bayt, yarım inme, susan sunucu, yanlış sağlama, vazgeçme, internetsiz), gerçek iki exe ile baştan sona (`tests/update.sh`), gerçek GitHub'dan parça indirme (4 MB 1,5 sn). **Denenmedi:** gerçek bir yayından güncelleme (ilk kez 0.13.1'de görülecek), başka bilgisayar, virüs programlarının kendini değiştiren imzasız exe'ye tepkisi.
+
+**Hesap (istendi, başlanmadı):**
+
+- **Hesap, sunucu ister:** kayıt başka bilgisayarda da dursun diye internette bir yer gerekir. Aday Firebase: ücretsiz planı kart istemiyor, günde 20 bin yazma ve 50 bin okuma yetiyor; Supabase'in ücretsiz planı bir hafta az kullanılınca duruyor. Projeyi kullanıcı açmalı (hesap açmak ve şifre girmek bize yasak). Şifre oyunda ya da bizde saklanmaz, yalnızca giriş anahtarı. Var olan `progress.cfg` ilk girişte hesaba taşınmalı, internet yokken oyun yine çalışmalı. Kayıtları oyuncunun bilgisayarı yazdığı için hile önlenmez; arkadaş arasında sorun değil.
 
 ## 14. Araştırma özeti
 

@@ -51,6 +51,8 @@ static func _about(s: RoomScreen, r: Rect2, i: int) -> void:
 		var icon := Rect2(r.position.x + 4, y, 70, 70)
 		if no == act:                    # what he is showing right now
 			s.draw_rect(Rect2(r.position.x - 4, y - 10, r.size.x + 4, 106), Color(who["tone"], 0.1))
+		if part[1] != &"":               # its numbers and how it evolves
+			Look.note(s, Rect2(icon.position, Vector2(r.size.x - 8, 96)), part[1], 1)
 		s.draw_rect(icon, (who["tone"] as Color).darkened(0.8))
 		s.draw_texture_rect(Look.icon(str(part[1]) if part[1] != &"" else "hero%d" % i), icon.grow(-9), false, who["tone"])
 		s.draw_rect(icon, who["tone"] if no == act else Stage.LINE, false, 2.5 if no == act else 1.5)

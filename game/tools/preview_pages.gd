@@ -1,6 +1,7 @@
 extends SceneTree
 ## Pictures of every lobby page and of the screens around a run, with a party of three. Needs a window:
 ## godot --path . --windowed --resolution 1920x1080 --script res://tools/preview_pages.gd -- <folder> [page ...]
+## "tips" with a page, e.g. "report1 tips": also the cursor on some of its icons, tip_<page>_<n>.png
 
 var folder := ""
 
@@ -60,6 +61,19 @@ func _initialize() -> void:
 	await _shot(room, RoomScreen.Page.SMITH, "smith")
 	await _shot(room, RoomScreen.Page.DEEDS, "deeds")
 	await _shot(room, RoomScreen.Page.CODES, "codes")
+	var u := Updater.new()
+	room.updater = u
+	u.newer = "0.13.1"
+	u.state = Updater.State.KNOWN
+	await _shot(room, RoomScreen.Page.LOBBY, "newer")
+	for n in 3:
+		u.state = [Updater.State.LOADING, Updater.State.READY, Updater.State.FAILED][n]
+		u.step = "İndiriliyor"
+		u.need = 370829
+		u.got = 231000
+		u.why = "İndirme yarıda kaldı. İnternet bağlantını denetle."
+		await _shot(room, RoomScreen.Page.UPDATE, "update%d" % n)
+	u.newer = ""
 	room.calling = room.beacon.rooms[0]
 	await _shot(room, RoomScreen.Page.LOBBY, "call")
 	room.calling = {}
@@ -77,6 +91,15 @@ func _shot(room: RoomScreen, page: int, called: String) -> void:
 	await create_timer(0.7).timeout
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("%s/%s.png" % [folder, called])
+	if "tips" in wanted:
+		var spots := Look.spots.map(func(a: Array) -> Rect2: return a[0])
+		for n in spots.size():
+			if n % maxi(spots.size() / 6, 1) == 0 or n == spots.size() - 1:
+				room.pointed = (spots[n] as Rect2).position + Vector2(18, 18)
+				await create_timer(0.1).timeout
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png("%s/tip_%s_%02d.png" % [folder, called, n])
+		room.pointed = Vector2(-1, -1)
 
 
 ## A run played by bots for some minutes, then its results.

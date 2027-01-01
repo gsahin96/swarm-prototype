@@ -13,12 +13,14 @@ extends Node3D
 ##                              open           every hero can be chosen, for trying them out
 ##                              light          light pictures, as with the switch in the lobby
 ##                              hour=<0-2>     time of day: day, evening, night; otherwise it follows the seed
+##                              update=<address>  where releases lie, for tests (1 = the real place, also for bots)
 ##                              level=<0-2>    difficulty
 ##                              map=<0-3>      see Maps
 ##                              gear=<id><rank>,...   learn these after skipping, e.g. gear=axes6,frost3
 ##                              quest=<0-10>   start this task or trial right away, see Quest
 ##                              sound          bots are silent without it
 ##                              tab            show what the Tab key shows
+##                              point=<x>,<y>  the cursor as the explanations see it, for pictures of them
 ##                              god            the bot cannot die, to look at late minutes
 ## Rooms:                       host=<n>       open a room, start by itself when n players are in
 ##                              join=<code>    or <ip>:<port>:<secret>, or "find": the room of whose=<name> (Ev) on this computer
@@ -44,6 +46,8 @@ var view: RunView
 var hud: Hud
 var team: TeamView
 var overlay: Overlay
+var tip: Tip
+var updater: Updater
 var curtain: Curtain
 var sounds: Sounds
 var room: RoomScreen
@@ -116,7 +120,7 @@ func _ready() -> void:
 	layer.add_child(team)
 	overlay = Overlay.new()
 	layer.add_child(overlay)
-	var tip := Tip.new()
+	tip = Tip.new()
 	tip.hud = hud
 	layer.add_child(tip)
 	room = RoomScreen.new()
@@ -132,6 +136,12 @@ func _ready() -> void:
 	overlay.left_asked.connect(_leave_party)
 	overlay.reroll_asked.connect(func() -> void: _on_picked(RunSim.REROLL - 1))
 	room.beacon = beacon
+	updater = Updater.new()
+	add_child(updater)
+	room.updater = updater
+	updater.found.connect(_on_newer)
+	updater.finished.connect(_on_updated)
+	room.update_asked.connect(_update)
 	room.start_asked.connect(_start)
 	room.ready_asked.connect(func() -> void: friend.set_hero(hero, Wire.Seat.CHOOSING if friend.state == Wire.Seat.READY else Wire.Seat.READY))
 	room.again_asked.connect(_to_lobby)
@@ -170,10 +180,59 @@ func _ready() -> void:
 		start_run()
 		return
 	_to_lobby()
+	if Updater.wanted(args):
+		if str(args.get("update", "1")) != "1":
+			updater.home = args["update"]
+		if args.get("updated", "") == Wire.version():
+			room.tell_all("Oyun güncellendi. Sürüm: %s" % Wire.version())
+		updater.tidy()
+		updater.check()
 	if "join" in args and args["join"] != "find":
 		_join(args["join"])
 	elif "host" in args or sharing:
 		_open_room()
+
+
+# --- a newer version ----------------------------------------------------------------------------
+
+## Brought at once to whoever has just opened the game; nobody is taken out of a party or away from a page. After an
+## update that changed nothing (a wrong release) it waits to be asked.
+func _on_newer() -> void:
+	if in_lobby and _alone() and room.page == RoomScreen.Page.LOBBY and not "updated" in args and not updater.newer in _put_off:
+		_update()
+
+
+var _put_off: Array[String] = []
+
+
+func _update() -> void:
+	if updater.state == Updater.State.READY:
+		_on_updated()
+	elif in_lobby:
+		_put_off.append(updater.newer)        # once is enough without being asked
+		room.go(RoomScreen.Page.UPDATE)
+		updater.fetch()
+
+
+## The new one lies in place. Whoever is with friends by now stays; the next start brings it.
+func _on_updated() -> void:
+	if not in_lobby or not _alone():
+		if room.page == RoomScreen.Page.UPDATE:
+			room.go(RoomScreen.Page.LOBBY)
+		room.tell_all("Yeni sürüm hazır. Oyunu kapatıp açınca gelir.")
+		return
+	await get_tree().create_timer(0.8).timeout
+	if updater.start_again():
+		_quit()
+	else:
+		room.tell_all("Yeni sürüm yerinde. Oyunu kapatıp yeniden aç.")
+		room.go(RoomScreen.Page.LOBBY)
+
+
+## Now and then in the lobby, sooner if a friend's room is already newer.
+func _look_for_newer() -> void:
+	if in_lobby and Updater.wanted(args):
+		updater.check(60.0 if beacon.rooms.any(func(r: Dictionary) -> bool: return Updater.is_newer(r["version"], Wire.version())) else 900.0)
 
 
 ## Leaving halfway keeps the gold found so far.
@@ -930,6 +989,7 @@ func _process(dt: float) -> void:
 	if _beacon_wait <= 0.0:
 		_beacon_wait = 0.5
 		_show_beacon()
+		_look_for_newer()
 	if "bot" in args:
 		_unattended(dt)
 	if in_lobby or view == null:
@@ -941,6 +1001,8 @@ func _process(dt: float) -> void:
 	view.render(Engine.get_physics_interpolation_fraction() if running and ticked else 1.0, dt)
 	hud.auto_aim = auto_aim
 	team.details = hud.details
+	if "point" in args:
+		tip.pointed = Vector2(float(args["point"].get_slice(",", 0)), float(args["point"].get_slice(",", 1)))
 	if "tab" in args:
 		hud.details = true
 	view.aim_mark.visible = running

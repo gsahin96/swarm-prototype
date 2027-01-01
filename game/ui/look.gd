@@ -175,14 +175,15 @@ static func life(c: CanvasItem, r: Rect2, p: PlayerState, tint: Color, ghost := 
 
 
 ## A slot with an icon; `rank` 0 = empty. Evolved ones glow and carry a star.
-## Everything with an explanation the HUD drew this frame: [place, id, rank]. Read by Tip.
+## Everything with an explanation that `noting` drew this frame: [place, id, rank, player, more lines]. Read by Tip.
 static var spots: Array[Array] = []
 static var noting: CanvasItem
+static var whose := 0                ## the player the next ones belong to
 
 
-static func note(c: CanvasItem, r: Rect2, id: StringName, rank: int) -> void:
-	if c == noting and id != &"":
-		spots.append([r, id, rank])
+static func note(c: CanvasItem, r: Rect2, id: StringName, rank: int, rows: Array = []) -> void:
+	if c == noting and (id != &"" or not rows.is_empty()):
+		spots.append([r, id, rank, whose, rows])
 
 
 static func slot(c: CanvasItem, r: Rect2, id: StringName, rank: int, show_rank := true) -> void:

@@ -29,6 +29,10 @@ static func total(sim: RunSim, slot: int) -> float:
 	return sum
 
 
+static func percent(share: float) -> String:
+	return "%%%d" % roundi(share * 100.0) if share >= 0.005 else "<%1"
+
+
 ## What gave health back or kept damage away, the best first: [amount, id]. `book` is p.healed or p.warded.
 static func care(book: Dictionary[StringName, float]) -> Array[Array]:
 	var out: Array[Array] = []
@@ -64,6 +68,7 @@ static func draw(s: RoomScreen, main: Rect2) -> void:
 		s.say(tab.get_center() + Vector2(0, 8), TABS[i][1], 23, Look.GOLD if on else Look.DIM.lerp(Look.TEXT, lit), HORIZONTAL_ALIGNMENT_CENTER, Look.bold())
 		if on:
 			s.draw_rect(Rect2(tab.position.x, tab.end.y - 1, tab.size.x, 3), Look.GOLD)
+	s.say(Vector2(main.end.x - 40, y + 41), "Bir yeteneğin üstüne gel, ne yaptığını oku", 18, Look.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 	var rest := Rect2(38, y + 68, main.size.x - 76, main.end.y - 124 - (y + 68))
 	match s.report["tab"]:
 		&"damage": _damage(s, rest, sim)
@@ -94,7 +99,8 @@ static func _party(s: RoomScreen, main: Rect2, y: float, sim: RunSim) -> float:
 		s.say(Vector2(r.position.x + 36, y + 45), str(p.level), 28, Look.TEXT, HORIZONTAL_ALIGNMENT_CENTER, Look.bold())
 		s.say_in(186.0, Vector2(r.position.x + 232, y + 32), str(s.report["names"][i]) if i < s.report["names"].size() else "", 22, Look.GOLD if mine else Look.TEXT, HORIZONTAL_ALIGNMENT_LEFT, Look.bold())
 		s.say(Vector2(r.position.x + 232, y + 56), who["name"], 18, who["tone"])
-		BuildPanel.kit(s, Vector2(r.position.x + 430, y + 13), p, 43.0, true)
+		Look.whose = i
+		BuildPanel.kit(s, Vector2(r.position.x + 424, y + 14), p, 40.0, true)
 		var dealt := total(sim, i)
 		for part: Array in [[512.0, dealt, Look.TEXT], [352.0, care_total(p.healed), Look.GREEN], [246.0, care_total(p.warded), Look.SHIELD], [142.0, p.kills, Look.TEXT], [48.0, p.gold, Look.GOLD]]:
 			s.say(Vector2(end - part[0], y + 34), Look.thousands(part[1]), 23, part[2], HORIZONTAL_ALIGNMENT_CENTER, Look.bold())
@@ -118,6 +124,7 @@ static func _damage(s: RoomScreen, r: Rect2, sim: RunSim) -> void:
 		var box: Rect2 = one[1]
 		var sum := total(sim, i)
 		_head(s, box, sim, i, Look.thousands(sum))
+		Look.whose = i
 		_bars(s, Rect2(box.position + Vector2(12, 54), Vector2(box.size.x - 24, 0)), sim.players[i], sources(sim, i), sum, bar, fit)
 		if sources(sim, i).is_empty():
 			s.say(box.position + Vector2(20, 84), "Hiç hasar vermedi", 19, Look.DIM)
@@ -142,6 +149,7 @@ static func _guard(s: RoomScreen, r: Rect2, sim: RunSim) -> void:
 		var p := sim.players[i]
 		var given := p.healed_friends + p.warded_friends
 		_head(s, box, sim, i, "Dostlarına %s" % Look.thousands(given) if given >= 1.0 else "", Look.GREEN)
+		Look.whose = i
 		var healed := care(p.healed)
 		var warded := care(p.warded)
 		var wide := (box.size.x - 24.0 - 28.0) * 0.5 if beside else box.size.x - 24.0
@@ -194,10 +202,19 @@ static func _bars(s: RoomScreen, r: Rect2, p: PlayerState, all: Array[Array], su
 	for m in mini(all.size(), fit):
 		var last := m == fit - 1 and all.size() > fit
 		var amount: float = all[m][0]
+		var id: StringName = all[m][1]
+		var rows := []
 		if last:
-			for rest in range(m + 1, all.size()):
+			id = &""
+			amount = 0.0
+			for rest in range(m, all.size()):
 				amount += all[rest][0]
-		_bar(s, Rect2(r.position.x, y, r.size.x, bar - 5), p, &"" if last else all[m][1], amount, amount / maxf(sum, 1.0), float(all[0][0]) / maxf(sum, 1.0))
+				rows.append([_look(p, all[rest][1])[0], Look.thousands(all[rest][0])])
+		var place := Rect2(r.position.x, y, r.size.x, bar - 5)
+		Look.note(s, place, id, maxi(p.rank(id), 1), rows)
+		if place.has_point(s.cursor()):
+			s.draw_rect(place.grow_individual(4, 2, 4, 2), Color(1, 1, 1, 0.05))
+		_bar(s, place, p, id, amount, amount / maxf(sum, 1.0), float(all[0][0]) / maxf(sum, 1.0))
 		y += bar
 
 
@@ -225,7 +242,7 @@ static func _bar(s: RoomScreen, r: Rect2, p: PlayerState, id: StringName, amount
 		s.draw_rect(pic, tone.darkened(0.3), false, 1.5)
 	var x := pic.end.x + 9
 	var wide := r.end.x - x
-	var right := "%s   %s" % [Look.thousands(amount), "%%%d" % roundi(share * 100.0) if share >= 0.005 else "<%1"]
+	var right := "%s   %s" % [Look.thousands(amount), percent(share)]
 	var room := wide - Look.bold().get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x - 12
 	var line := r.position.y + r.size.y * 0.5 + 1.0
 	s.say_in(room, Vector2(x, line), seen[0], 18 if r.size.y > 32.0 else 16)

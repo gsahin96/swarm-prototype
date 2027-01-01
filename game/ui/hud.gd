@@ -144,6 +144,7 @@ func _draw() -> void:
 	var w := size.x
 	var h := size.y
 	Look.noting = self
+	Look.whose = slot
 	Look.spots.clear()
 	if _placed():
 		_heads()
@@ -361,12 +362,14 @@ func _hero_panel(foot: Vector2, p: PlayerState) -> void:
 	var runes := p.ranks.keys().filter(func(id: StringName) -> bool: return Arsenal.kind(id) == Arsenal.Kind.RUNE)
 	for i in runes.size():
 		var r := Rect2(left + 128 + i * 40.0, box.position.y - 42, 34, 34)
+		Look.note(self, r, runes[i], 1)
 		draw_circle(r.get_center(), 18, Color(0.12, 0.09, 0.03))
 		draw_arc(r.get_center(), 18, 0, TAU, 24, Color.from_hsv(fmod(age * 0.1 + i * 0.13, 1.0), 0.35, 1.0), 2.0, true)
 		draw_texture_rect(Look.icon(runes[i]), r.grow(-5), false, Color(1.0, 0.95, 0.85))
 	if p.boon != &"":
 		var info: Dictionary = Boons.LIST[p.boon]
 		var chip := Rect2(left + 128, box.position.y - 104, 300, 52)
+		Look.note(self, chip, p.boon, 1)
 		Look.panel(self, chip, 10.0, Color(0.05, 0.12, 0.25, 0.92), Look.BOON)
 		draw_texture_rect(Look.icon(info["icon"]), Rect2(chip.position + Vector2(8, 7), Vector2(38, 38)), false, Color(0.75, 0.88, 1.0))
 		_text(chip.position + Vector2(54, 25), info["name"], 19, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
@@ -379,6 +382,7 @@ func _hero_panel(foot: Vector2, p: PlayerState) -> void:
 	# Portrait with the passive's progress around it.
 	var face := Vector2(left + 50, foot.y - 66)
 	var on := Hero.of(p.hero).passive_on(p)
+	Look.note(self, Rect2(face - Vector2(56, 56), Vector2(112, 112)), Care.PASSIVE, 1)
 	draw_circle(face, 62, Color(0.03, 0.03, 0.05))
 	draw_circle(face, 54, tone.darkened(0.72))
 	Look.round_face(self, p.hero, face, 54, Color.WHITE if p.alive else Color(0.26, 0.26, 0.32))

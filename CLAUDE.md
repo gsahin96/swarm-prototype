@@ -49,7 +49,7 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - Haritada kımıldayan süs (kelebek, kuş, çalı, lav kabarcığı, savrulan kar) `view/wildlife.gd` içindedir, ekran kartı oynatır, kurallara dokunmaz.
 - Duvarın dışındakiler ve `decor_*` yolu kesmez; içerideki süsler 0,35 m'yi geçmesin. Kameraya yakın (güney) duvar alçak kalsın.
 - Efektler `view/blasts.gd` ile: patlama başına düğüm ya da `GPUParticles3D` açma. Yeni patlama = `sim.bursts` türü + `GearView.BURST_KIND` rengi. Kalabalıkta kahraman görünür kalmalı.
-- Arayüz çizimi `ui/look.gd` ve `ui/stage.gd` üzerinden; uzunluğu bilinmeyen yazı `say_in()` ile. Yeni sayfa `tests/test_layout.gd`'ye eklenir. Kahraman sayfasındaki canlı sahne `ui/demo.gd`: kendi dünyası ve kendi `RunSim`'i vardır, lobiye, ağa ve kayda dokunmaz. Boyalı resimler `assets/art/` (aslı `art/gemini/`), yüzlerin yeri `Look.FACES`. Başlık yazı tipi elle çizilirken "i" noktasını kaybeder; `Look.words` bunu düzeltir.
+- Arayüz çizimi `ui/look.gd` ve `ui/stage.gd` üzerinden; uzunluğu bilinmeyen yazı `say_in()` ile. Yeni sayfa `tests/test_layout.gd`'ye eklenir. Üstüne gelince açıklanan simge `Look.note()` ile bildirilir (kimin olduğu `Look.whose`), kutuyu `Tip.over()` çizer; yeni kaynakların metni de olmalı. Kahraman sayfasındaki canlı sahne `ui/demo.gd`: kendi dünyası ve kendi `RunSim`'i vardır, lobiye, ağa ve kayda dokunmaz. Boyalı resimler `assets/art/` (aslı `art/gemini/`), yüzlerin yeri `Look.FACES`. Başlık yazı tipi elle çizilirken "i" noktasını kaybeder; `Look.words` bunu düzeltir.
 
 ### Co-op'u bozmamak için
 
@@ -58,6 +58,7 @@ Her bilgisayar oyunun tamamını kendisi hesaplar, ağdan yalnızca tuşlar geç
 - `sim/` ve `data/` içinde `sin`, `cos`, `atan2`, `angle_to`, `rotated`, `from_angle`, `pow`, genel `randf`/`randi` ve saat **kullanma**. Yerine `Exact` ve sim'in kendi rastgele üreticileri.
 - Yeni durum, `Snapshot`'ın ulaşabildiği bir nesnenin değişkeni olmalı.
 - Arkadaşlara verilen her sürümde `game/project.godot` içindeki `config/version` değerini artır.
+- **Oyun kendini günceller** (`net/updater.gd`): arkadaşların eski sürümü yeni yayını kendisi indirir. Exe adı (`SwarmPrototype.exe`), yayın etiketi (`v0.13.1`), `version.json` ve `pieces.bin` biçimi bu yüzden değişmez; değişirse eski sürümler güncellenemez.
 - Ağdan gelen baytlar yabancıdan gelebilir: önce uzunluğu denetle, asla nesne çözme.
 
 ## Komutlar
@@ -77,10 +78,13 @@ Godot PATH'te değil:
 | Oda dağılmadan iki tur, kodsuz giriş (`repairs 0`, herkeste aynı `might of all`) | `sh tests/rounds.sh [kişi] [saniye]` |
 | Shader'lar (`SHADER ERROR` ara) | `--script res://tests/compile_shaders.gd` |
 | Gerçek oda, ayrı programlar (`repairs 0` ve `somebody idle 0` olmalı) | `sh tests/room.sh [saniye] [kişi] [gecikme] [kayıp]` |
+| Güncelleyici, kendi küçük sunucusuyla (17 sn) | `--script res://tests/test_update.gd` |
+| Gerçek bir exe'nin kendini güncellemesi (`same file: yes`, `left over: 0`, `asked again: yes`) | `sh tests/update.sh <eski exe> <yeni exe'nin klasörü>` |
 | Kral dövüşü gerçek odada, herkes kralın başında başlar (`repairs 0`) | `sh tests/kings.sh [harita 0-3] [saniye] [kişi] [seviye]` |
 | Denge taraması (kökten) | `python tools/measure.py classes seeds=8` (ayrıca `maps`, `levels`, `kings`, `smith`, `party`) |
 | Tek tur ya da boss | `--script res://tests/balance.gd -- seed=2 skill=2 assist=0.65 hero=1 map=0 level=0 boss_level=40` |
 | Derleme | `--export-release Windows build/SwarmPrototype.exe` |
+| Yayın dosyaları (her derlemeden sonra yeniden) | `--script res://tools/make_release.gd -- build/SwarmPrototype.exe` |
 | Model kurma (kökten, Blender) | `blender -b --factory-startup -P tools/models/build.py -- <klasör> [ad ...]` |
 | Modeli oyuna alma | `--script res://tools/bake_models.gd -- <klasör> [ad ...]` |
 | Tek bir kural testi | `--script res://tests/test_sim.gd -- only=maps` |
@@ -90,11 +94,13 @@ Godot PATH'te değil:
 | Yeni sınıfların E ve R'si, sade ve evrimli (pencereyle) | `--windowed --resolution 1280x900 --script res://tools/preview_class.gd -- <klasör> [map=0] paladin` |
 | Canavarların ölümü (pencereyle) | `--script res://tools/preview_deaths.gd -- <resim.png> grunt brute` |
 | Haritalar: tepeden, her anıt, duvar dipleri, fırtına (pencereyle) | `--windowed --resolution 1280x720 --script res://tools/preview_maps.gd -- <klasör> [hour=0-2] [0 1 2 3]` |
-| Lobi sayfalarına bakma (pencereyle) | `--windowed --resolution 1920x1080 --script res://tools/preview_pages.gd -- <klasör> [lobby places report5 guard5 live mage bard ...]` |
+| Lobi sayfalarına bakma (pencereyle) | `--windowed --resolution 1920x1080 --script res://tools/preview_pages.gd -- <klasör> [lobby places report5 guard5 tips live mage bard ...]` (`tips`: imleç simgelerin üstünde) |
 | Zemin dokuları (kökten) | `python tools/make_grounds.py`, sonra `--import` |
 | Kare süresi (pencereyle, tek başına) | `--script res://tools/measure_frames.gd -- bot god seed=2 skip=520 map=0` |
 
 Resim çekmek için `--headless` olmadan: `-- bot seed=2 skip=150 gear=axes6,frost3 shots=<klasör> every=1 quit=8`. Görsel bir iş yaptıysan resme mutlaka bak; testlerin görmediği hataları hep orada bulduk.
+
+**Yayın** (yalnızca kullanıcı isteyince): sürümü artır, derle, `make_release.gd` çalıştır, sonra üç dosya birlikte: `gh release create v<sürüm> build/SwarmPrototype.exe build/version.json build/pieces.bin`. Biri eksikse arkadaşların oyunu güncellenmez. Yayın herkese kendiliğinden gider; önce `tests/update.sh` ile bir öncekinden geçişi dene.
 
 - Bağımsız testleri aynı anda çalıştır. Hız ölçümlerini tek başına yap, yoksa sonuç yanıltır.
 - Bu bilgisayarda kullanıcının başka Godot süreçleri olabilir ("beylikler" projesi). Yalnızca kendi başlattığını kapat.

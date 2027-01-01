@@ -11,8 +11,10 @@ static func draw(c: Control, sim: RunSim, slot: int, names: Array) -> void:
 	var y := 100.0
 	for i in sim.players.size():
 		if i != slot and not sim.players[i].gone:
+			Look.whose = i
 			_friend(c, Vector2(c.size.x - 400, y), sim.players[i], names[i] if i < names.size() else "")
 			y += 142.0
+	Look.whose = slot
 
 
 static func _evolutions(c: Control, at: Vector2, p: PlayerState) -> void:

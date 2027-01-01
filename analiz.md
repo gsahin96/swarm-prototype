@@ -34,6 +34,6 @@
 | Arkadaş listesi, "açık parti" anahtarı, odaya tek tıkla girme, çağırma | Var, sunucusuz (`net/beacon.gd`) | 0.11.0 |
 | Tur sonu tablosu: seviye, silahlar, pasifler, hasar, öldürme, altın ve dakikada ne kadar; "tekrar oyna" partiyle lobiye döner | Var, ayrıca her yeteneğin hasar dökümü; can yenileme ve soğurulan hasar da kaynağıyla (0.12.0) | 0.11.0 |
 | Sağ kenarda arkadaş portreleri, R ışığı, ölünce portrede geri sayım | Var | 0.11.0 |
-| Silahın üstüne gelince açıklama ve ölçeklendiği değerler | Duraklatınca | 0.8.0 |
+| Silahın üstüne gelince açıklama ve ölçeklendiği değerler | Duraklatınca, kart seçerken, sonuç ekranında ve kahraman sayfasında | 0.8.0, 0.13.0 |
 | Müzik ve sesler | Kendi ürettiğimiz sesler | 0.8.0 |
 | 9 karakter: 2'si açık başlar, 7'si silah kademesi, harita ve Zor hedefleriyle açılır | 9 sınıf, aynı merdiven; üstüne üç kendi sınıfımız (Paladin, Keşiş, Ozan) | 0.9.0, 0.13.0 |

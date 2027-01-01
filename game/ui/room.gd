@@ -18,8 +18,9 @@ signal call_asked(visitor: Dictionary)
 signal name_changed(text: String)
 signal bought
 signal page_changed
+signal update_asked
 
-enum Page { NONE, LOBBY, HEROES, PLACES, SMITH, DEEDS, CODES, WAIT, REPORT }
+enum Page { NONE, LOBBY, HEROES, PLACES, SMITH, DEEDS, CODES, WAIT, REPORT, UPDATE }
 
 const SOCIAL := 384.0
 const DOING: Array[String] = ["seçiyor", "hazır", "sonuçlara bakıyor", "demircide"]
@@ -37,6 +38,7 @@ var opened := 0
 var map := 0
 var maps := 0
 var beacon: Beacon
+var updater: Updater
 var calling := {}                   ## a friend's room I am asked into
 var wait_words := ""
 var notice := ""
@@ -53,6 +55,7 @@ var _shown := 0
 var _before := 0
 var _fade := 1.0
 var _drag := &""
+var pointed := Vector2(-1, -1)      ## tests and pictures put the cursor here
 
 
 func _ready() -> void:
@@ -74,6 +77,10 @@ func _ready() -> void:
 	code_box.placeholder_text = "XXXX-XXXX-XXXXX"
 	code_box.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	code_box.text_submitted.connect(func(t: String) -> void: join_asked.emit(t))
+
+
+func cursor() -> Vector2:
+	return pointed if pointed.x >= 0.0 else get_local_mouse_position()
 
 
 # --- pages --------------------------------------------------------------------------------------
@@ -123,7 +130,9 @@ func show_report(sim: RunSim, slot: int, names: Array, fresh: Array[Dictionary])
 func back() -> bool:
 	if not calling.is_empty():
 		calling = {}
-	elif page in [Page.HEROES, Page.PLACES, Page.SMITH, Page.DEEDS, Page.CODES]:
+	elif page in [Page.HEROES, Page.PLACES, Page.SMITH, Page.DEEDS, Page.CODES, Page.UPDATE]:
+		if page == Page.UPDATE:
+			updater.cancel()
 		go(Page.LOBBY)
 	else:
 		return false
@@ -199,6 +208,8 @@ func _draw() -> void:
 	spots.clear()
 	if page == Page.NONE:
 		return
+	Look.noting = self
+	Look.spots.clear()
 	var main := Rect2(0, 0, size.x - SOCIAL, size.y)
 	draw_rect(Rect2(Vector2.ZERO, size), NIGHT)
 	match page:
@@ -211,11 +222,14 @@ func _draw() -> void:
 		Page.DEEDS: DeedsPage.draw(self, main)
 		Page.CODES: _codes(main)
 		Page.WAIT: _wait_box(main)
+		Page.UPDATE: UpdatePage.draw(self, main)
 	_social(Rect2(main.end.x, 0, SOCIAL, size.y))
 	if notice_left > 0.0:
 		_notice(main)
 	if not calling.is_empty():
 		_call_box(main)
+	elif page in [Page.REPORT, Page.HEROES]:
+		Tip.over(self, size, cursor(), report["sim"] if page == Page.REPORT else null)
 
 
 func _lobby(r: Rect2) -> void:
@@ -397,6 +411,9 @@ func _social(r: Rect2) -> void:
 	_slider(&"sound", Rect2(x + 24, r.end.y - 142, r.size.x - 48, 30), "Ses", Progress.volume)
 	_slider(&"music", Rect2(x + 24, r.end.y - 104, r.size.x - 48, 30), "Müzik", Progress.music)
 	say(Vector2(x + 24, r.end.y - 38), "Sürüm %s" % Wire.version(), 16, Look.DIM)
+	if updater and updater.newer != "" and page != Page.UPDATE:
+		var ready := updater.state == Updater.State.READY
+		button(&"update", Rect2(r.end.x - 234, r.end.y - 72, 210, 34), "Yeniden aç: %s" % updater.newer if ready else "Güncelle: %s" % updater.newer, update_asked.emit, 17, Look.GOLD)
 	say(Vector2(x + 24, r.end.y - 16), "Simgeler: game-icons.net (CC BY 3.0)", 14, Color(Look.DIM, 0.7))
 
 

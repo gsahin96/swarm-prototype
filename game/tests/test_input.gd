@@ -201,12 +201,13 @@ func _initialize() -> void:
 	main.sim.gems.drop(p.pos, p.xp_needed())
 	await ticks(10)
 	await create_timer(0.4).timeout
+	check(main.tip.visible and Look.spots.any(func(a: Array) -> bool: return a[1] == p.weapons[0]), "while choosing a card, what he already carries explains itself")
 	var cards: Array = p.offers.duplicate()
 	await tap(KEY_4)
 	check(p.rerolls == 0 and p.offers != cards and p.offers.size() == 3 and main.overlay.visible, "key 4 rolls the dice for other cards")
 	await create_timer(0.4).timeout
 	await tap(KEY_1)
-	check(not main.overlay.visible, "and then one is taken")
+	check(not main.overlay.visible and not main.tip.visible, "and then one is taken")
 	main.me().gold = 40.0
 	var purse: int = Progress.gold
 	main._break_off()

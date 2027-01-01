@@ -1,6 +1,7 @@
 extends SceneTree
 ## Paints every page of the lobby with the longest names and biggest numbers and looks for text that runs over other
-## text, over the edge of its button or off the screen. No window needed:
+## text, over an icon, over the edge of its button or off the screen; then puts the cursor on every icon that explains
+## itself. No window needed:
 ## godot --headless --path . --script res://tests/test_layout.gd
 
 var failed := 0
@@ -27,6 +28,11 @@ func _initialize() -> void:
 	layer.add_child(room)
 	room.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	room.beacon = Beacon.new()
+	var u := Updater.new()
+	room.updater = u
+	u.mine = "10.13.10"
+	u.newer = "10.14.10"
+	u.state = Updater.State.KNOWN
 	Progress.perks = Perks.clean([5, 3, 1, 5, 3, 4, 5, 5, 5, 4, 4, 4, 3, 4, 1, 87])
 	Progress.gold = 1234567
 	Progress.total_kills = 1234567
@@ -67,8 +73,53 @@ func _initialize() -> void:
 							await _paint(room, size, page, called + ", map %d" % m)
 						room.map = 0
 						room.level = 0
+	await _tips(room)
+	_texts(room)
+	u.need = 137628992
+	u.got = 101234567
+	for size in SCREENS:
+		for say: Array in [[Updater.State.LOADING, "Eldeki dosyalara bakılıyor", ""], [Updater.State.READY, "", ""], [Updater.State.FAILED, "", "Yeni sürüm indi ama oyunun klasörüne yazılamadı."], [Updater.State.FAILED, "", "İndirme yarıda kaldı. İnternet bağlantını denetle."]]:
+			u.state = say[0]
+			u.step = say[1]
+			u.why = say[2]
+			await _paint(room, size, RoomScreen.Page.UPDATE, "update, state %d, %dx%d" % [u.state, size.x, size.y])
 	print("%d checks, %d failed" % [checks, failed])
 	quit(1 if failed else 0)
+
+
+## The cursor on every weapon, passive and line after a run, and on every row of the hero page.
+func _tips(room: RoomScreen) -> void:
+	for people: int in [1, 3, 5]:
+		_fill(room, people, false)
+		for tab: StringName in [&"damage", &"guard"]:
+			room.report["tab"] = tab
+			await _paint(room, SCREENS[0], RoomScreen.Page.REPORT, "tips")
+			await _point(room, RoomScreen.Page.REPORT, "%s of %d" % [tab, people], 11 * people + 3)
+	for h in Hero.COUNT:
+		room.seats[0]["hero"] = h
+		await _paint(room, SCREENS[0], RoomScreen.Page.HEROES, "tips")
+		await _point(room, RoomScreen.Page.HEROES, "hero %d" % h, 3)
+
+
+func _point(room: RoomScreen, page: int, called: String, least: int) -> void:
+	var places := Look.spots.map(func(a: Array) -> Vector2: return (a[0] as Rect2).position + Vector2(9, 9))
+	check(places.size() >= least, "%s: %d things explain themselves" % [called, places.size()])
+	var without := await _paint(room, SCREENS[0], page, called)
+	for at: Vector2 in places:
+		room.pointed = at
+		var with := await _paint(room, SCREENS[0], page, "%s, cursor at %s" % [called, at])
+		check(with != without, "%s: something appears at %s" % [called, at])
+	room.pointed = Vector2(-1, -1)
+
+
+## Nothing anybody can carry or be helped by is without words, at any rank.
+func _texts(room: RoomScreen) -> void:
+	var sim: RunSim = room.report["sim"]
+	for id: StringName in Arsenal.LIST.keys() + Care.LIST.keys() + Boons.LIST.keys() + [Care.PASSIVE]:
+		for rank in range(0, (Arsenal.top(id) if Arsenal.LIST.has(id) else 1) + 1):
+			var says := Tip.about(sim, 0, id, rank)
+			check(str(says["title"]).length() > 2 and str(says["text"]).length() > 5, "%s at %d has an explanation" % [id, rank])
+	check(Tip.total("Azami can +25", 4) == "Azami can +100" and Tip.total("Saniyede +0,6 can", 3) == "Saniyede +1,8 can" and Tip.total("Silahlar ve yetenekler %6 hızlanır", 5) == "Silahlar ve yetenekler %30 hızlanır", "a passive's total counts every rank")
 
 
 func _fill(room: RoomScreen, people: int, friend: bool) -> void:
@@ -115,7 +166,8 @@ func _fill(room: RoomScreen, people: int, friend: bool) -> void:
 	room.report = {"sim": sim, "slot": room.me, "names": names, "fresh": fresh, "tab": &"damage"}
 
 
-func _paint(room: RoomScreen, size: Vector2, page: int, called: String) -> void:
+## Returns everything that was written.
+func _paint(room: RoomScreen, size: Vector2, page: int, called: String) -> Array:
 	room.page = page as RoomScreen.Page
 	room.visible = true
 	room.size = size
@@ -148,6 +200,11 @@ func _paint(room: RoomScreen, size: Vector2, page: int, called: String) -> void:
 			var cut := a.intersection(b)
 			if cut.size.x > 3.0 and cut.size.y > 4.0:
 				bad.append("'%s' over '%s'" % [kept[i][1], kept[j][1]])
+		for spot: Array in Look.spots:            # an icon of somebody's kit: only its own rank may stand on it
+			var icon: Rect2 = spot[0]
+			if room.pointed.x < 0.0 and icon.size.x < 50.0 and icon.intersects(a) and (a.position.x < icon.position.x - 2.0 or a.end.x > icon.end.x + 2.0):
+				bad.append("'%s' over the icon of %s" % [kept[i][1], spot[1]])
 	check(bad.is_empty(), "%s: %s" % [called, "; ".join(bad.slice(0, 6))])
 	check(all.size() > 5, "%s has something to read" % called)
+	return kept.map(func(w: Array) -> String: return str(w[1]))
 

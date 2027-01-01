@@ -1,18 +1,18 @@
 class_name Care
 extends RefCounted
-## What keeps a player alive: names and icons of the sources that have no card of their own, and what his health per
+## What keeps a player alive: names, texts and icons of the sources that have no card of their own, and what his health per
 ## second and his armour are made of. Only the table after a run reads this, no rule depends on it.
 
 const PASSIVE := &"passive"     ## the class's own, see HeroInfo
 
 const LIST := {
-	&"born_regen": {"name": "Doğal yenilenme", "icon": "max_hp"},
-	&"born_armor": {"name": "Doğal zırh", "icon": "bulwark"},
-	&"smith_regen": {"name": "Demirci dinçliği", "icon": "regen"},
-	&"smith_armor": {"name": "Demirci zırhı", "icon": "armor"},
-	&"level": {"name": "Seviye atlama", "icon": "feast"},
-	&"potion": {"name": "İksir", "icon": "heal"},
-	&"fountain": {"name": "Can çeşmesi", "icon": "fountain"}}
+	&"born_regen": {"name": "Doğal yenilenme", "text": "Kahramanının kendiliğinden yenilediği can", "icon": "max_hp"},
+	&"born_armor": {"name": "Doğal zırh", "text": "Kahramanının kendi zırhı, aldığı her darbeyi azaltır", "icon": "bulwark"},
+	&"smith_regen": {"name": "Demirci dinçliği", "text": "Demirciden aldığın güçlendirmenin yenilediği can", "icon": "regen"},
+	&"smith_armor": {"name": "Demirci zırhı", "text": "Demirciden aldığın zırh, her darbeyi azaltır", "icon": "armor"},
+	&"level": {"name": "Seviye atlama", "text": "Her seviye atlayışta biraz can dolar", "icon": "feast"},
+	&"potion": {"name": "İksir", "text": "Yerden toplanan can iksirleri", "icon": "heal"},
+	&"fountain": {"name": "Can çeşmesi", "text": "Yaralıyken yanına gidince can veren çeşmeler", "icon": "fountain"}}
 
 
 ## [[source, health per second], ...], together p.regen.
