@@ -90,12 +90,50 @@ func after_tick(sim: RunSim) -> float:
 		for m in marks:
 			_hide(m["id"])
 		shake = 1.0
+	if sim.news.has(&"warlord_here") or sim.news.has(&"boss_furious") or sim.news.has(&"boss_enraged"):
+		shake = maxf(shake, _rise(sim))
+	if sim.boss and sim.boss.furious and sim.victory_at == INF and not sim.horde.boss_shell:
+		_seethe(sim)
 	shards.buffer = sim.shots.buffer
 	shards.visible_instance_count = sim.shots.count
 	if dirty:
 		spikes.buffer = spike_buf
 		dirty = false
 	return shake
+
+
+## The black knight steps out of a column of smoke; a king who loses his temper bursts with what he is made of.
+func _rise(sim: RunSim) -> float:
+	var h := sim.horde
+	if sim.news.has(&"warlord_here"):
+		for i in range(EnemyTypes.WARLORD * Horde.SEG, EnemyTypes.WARLORD * Horde.SEG + h.count[EnemyTypes.WARLORD]):
+			if h.state[i] == Horde.ALIVE:
+				var at := Vector2(h.px[i], h.pz[i])
+				blasts.tower(at, 4.0, Blasts.SHADOW)
+				blasts.ring(at, 1.0, 5.5, Blasts.SHADOW, 20)
+				blasts.scar(at, 3.5, 5.0, Blasts.SHADOW)
+		return 0.6
+	var king := Vector2(h.px[Boss.INDEX], h.pz[Boss.INDEX])
+	blasts.ring(king, 1.5, 9.0, STUFF[map][4], 30)
+	blasts.ring(king, 1.0, 5.0, Blasts.BLOOD if sim.boss.enraged else STUFF[map][4], 18)
+	for n in 20:
+		_spike(king + Vector2.from_angle(n * TAU / 20.0) * randf_range(3.0, 4.6), h.now + n * 0.012, 1.1)
+	return 1.0
+
+
+## While he rages his element whirls around him, faster and mixed with blood once he has gone mad.
+func _seethe(sim: RunSim) -> void:
+	var mad := sim.boss.enraged
+	if sim.step % (2 if mad else 4) != 0:
+		return
+	var h := sim.horde
+	var king := Vector2(h.px[Boss.INDEX], h.pz[Boss.INDEX])
+	for arm in 2:
+		var a := h.now * (5.0 if mad else 3.4) + arm * PI
+		var way := Vector2.from_angle(a)
+		var far := 3.1 + 0.5 * sin(h.now * 2.1 + arm)
+		var tone: int = Blasts.BLOOD if mad and arm == 1 else STUFF[map][4]
+		blasts.puff(Vector3(king.x + way.x * far, 0.5 + 2.4 * absf(sin(h.now * 1.3 + arm)), king.y + way.y * far), Vector3(-way.y * 6.0, 2.0, way.x * 6.0), 0.3, randf_range(0.6, 0.95), 0.75, tone, 9.0)
 
 
 ## He sets foot on the ground, however he came (horde.gdshader, `manner`).
