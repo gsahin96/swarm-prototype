@@ -17,7 +17,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 
 **Gece çalışması: 0.13.0, yan dalda, YAYINLANMADI.** Kullanıcı uyurken "ayrı bir yerde görsel iyileştirmeler, animasyonlar, harita düzenlemeleri, yeni karakterler üzerine çalış" dedi. İş `worktree-gece-calismasi` dalında ve `.claude/worktrees/gece-calismasi` klasöründe; `main`'e, kullanıcının exe'sine ve GitHub'a dokunulmadı. **Sıradaki adım kullanıcının denemesi.** Beğenirse `main`'e birleştir, gönder, yayınla (her biri onun onayıyla); beğenmediği parça ayrı commit'lerden geri alınabilir.
 
-- Denemek için: `game/build/SwarmPrototype.exe` (worktree içinde), bütün kahramanlar açık başlasın diye `-- open`.
+- Denemek için: `game/build/SwarmPrototype.exe` (worktree içinde), bütün kahramanlar açık başlasın diye `-- open`. Yanında 83 saniyelik film (`gece_ozeti.mp4`); resimler `art/shots/` içinde (kadro, haritalar tepeden, günün vakitleri, canavarlar, devler, krallar). Kayıt ortak: iki sürüm birbirinin kaydını okur.
 - 0.12.0 ile aynı odaya giremez: kurallar değişti (üç sınıf, engellerin yeri).
 
 **Yeni ne var:**
@@ -38,7 +38,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 - **Yazılar ve ses:** akın duyurusu haritanın yaratığını söyler (`Maps.LIST` `pack`), Komutan'ın her harita için açılış sözleri var (`Talk.PLACE`), kral gelirken rüzgâr ve gök gürültüsü.
 - **Kahraman sayfası:** üstüne gelinen kahraman küçük bir sahnede gerçekten dövüşür, sırayla silahını, E'sini, R'sini, sonra evrimli hallerini gösterir (`ui/demo.gd`).
 
-**Ölçüldü:** `test_sim` 445, `test_layout` 480, `test_net` 53, `test_motion` 47 denetim, `test_input`; hepsi geçti. Yeni sınıflarla beş kişilik gerçek oda (60 ms gecikme, %3 kayıp) dört dakika oynadı: `repairs 0`, `somebody idle 0`. Aynı odada iki tur da denendi. Yeni sınıflarla üç kralla pencerede 100'er saniye dövüşüldü, biri (Keşiş, Mahzen) zafere ve sonuç ekranına kadar gitti; günlükte betik ya da shader hatası yok.
+**Ölçüldü:** `test_sim` 445, `test_layout` 480, `test_net` 53, `test_motion` 47 denetim, `test_input`; hepsi geçti. Yeni sınıflarla beş kişilik gerçek oda (60 ms gecikme, %3 kayıp) iki kez uzun süre oynadı (4 ve 7 dakika): `repairs 0`, `somebody idle 0`. Aynı odada iki tur da denendi. Yeni sınıflarla üç kralla pencerede 100'er saniye dövüşüldü, biri (Keşiş, Mahzen) zafere ve sonuç ekranına kadar gitti; günlükte betik ya da shader hatası yok.
 
 **Denge:** botlarla ölçüldü, bölüm 10 "0.13.0 sonuçları". Kısaca: yeni haritalar zorluğu değiştirmedi (207'şer turda %26 ve %25 zafer); Paladin ve Keşiş ilk halleriyle fazla güçlüydü, öteki yakın dövüşçülerin düzeyine indirildi; Ozan menzilliler gibi.
 
