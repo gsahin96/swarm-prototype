@@ -12,9 +12,9 @@ const METEOR_POOL := 12
 const SPARKLING := 12               ## hits per tick that throw sparks
 ## Same order as in tones.gdshaderinc.
 const TONES: Array[Color] = [Color(0.3, 0.75, 1.0), Color(1.0, 0.74, 0.15), Color(0.3, 1.0, 0.25), Color(1.0, 0.85, 0.5), Color(0.45, 0.8, 1.0),
-		Color(1.0, 0.85, 0.42), Color(0.5, 0.3, 1.0), Color(0.4, 0.9, 0.1), Color(0.3, 1.0, 0.9), Color(1.0, 0.08, 0.1), Color(0.75, 0.68, 1.0)]
+		Color(1.0, 0.85, 0.42), Color(0.5, 0.3, 1.0), Color(0.4, 0.9, 0.1), Color(0.3, 1.0, 0.9), Color(1.0, 0.08, 0.1), Color(0.75, 0.68, 1.0), Color(0.74, 0.3, 1.0)]
 ## Colour of a hit by missile kind, plain and evolved. Order = Bolts kinds.
-const POPS := [[0.0, 10.0], [3.0, 1.0], [3.0, 8.0], [3.0, 1.0], [5.0, 5.0], [6.0, 8.0], [1.0, 1.0], [3.0, 7.0], [1.0, 1.0], [5.0, 5.0], [4.0, 6.0], [1.0, 1.0], [2.0, 7.0], [3.0, 8.0], [5.0, 5.0], [8.0, 1.0], [10.0, 5.0]]
+const POPS := [[0.0, 10.0], [3.0, 1.0], [3.0, 8.0], [3.0, 1.0], [5.0, 5.0], [6.0, 8.0], [1.0, 1.0], [3.0, 7.0], [1.0, 1.0], [5.0, 5.0], [4.0, 6.0], [1.0, 1.0], [2.0, 7.0], [3.0, 8.0], [5.0, 5.0], [8.0, 1.0], [10.0, 5.0], [8.0, 2.0], [1.0, 1.0], [1.0, 1.0]]
 
 var numbers: MultiMesh
 var flashes: MultiMesh
@@ -141,12 +141,12 @@ func after_tick(sim: RunSim) -> void:
 	for l in sim.leaps:
 		if sides.hides(l["by"]):
 			continue
-		flash((l["at"] as Vector2).x, (l["at"] as Vector2).y, 1.9, 0.35, [0.0, 2.0, 3.0, 5.0, 6.0, 1.0, 7.0, 4.0, 2.0, 5.0, 8.0, 10.0][l["hero"]], 0.1, now)
+		flash((l["at"] as Vector2).x, (l["at"] as Vector2).y, 1.9, 0.35, [0.0, 2.0, 3.0, 5.0, 6.0, 1.0, 7.0, 4.0, 2.0, 5.0, 8.0, 10.0, 11.0, 8.0, 1.0, 8.0, 5.0, 4.0][l["hero"]], 0.1, now)
 	for r in sim.roars:
 		if sides.hides(r["by"]):
 			continue
 		var at: Vector2 = r["at"]
-		flash(at.x, at.y, r["radius"], 0.5, 1.0, 0.15, now, true)
+		flash(at.x, at.y, r["radius"], 0.5, 1.0 if sim.players[r["by"]].hero != Hero.SEER else 4.0, 0.15, now, true)
 		shake = maxf(shake, 0.8)
 	for w in sim.warnings:
 		if not sides.hides(w["by"]):
@@ -233,8 +233,9 @@ func _start_meteor(w: Dictionary, time: float) -> void:
 	warnings[pool_at].scale = Vector3(r, 1, r)
 	warnings[pool_at].visible = true
 	rocks[pool_at].scale = Vector3.ONE * (r / 3.4)
-	rocks[pool_at].visible = true
-	falling.append({"slot": pool_at, "at": at, "start": time, "delay": w["delay"]})
+	var rock: bool = w.get("rock", true)               # the king of toads is drawn by CraftView; here only his shadow
+	rocks[pool_at].visible = rock
+	falling.append({"slot": pool_at, "at": at, "start": time, "delay": w["delay"], "rock": rock})
 	pool_at = (pool_at + 1) % METEOR_POOL
 
 
@@ -256,7 +257,13 @@ func _land(m: Dictionary, now: float) -> void:
 
 ## Flames and sparks a falling rock leaves behind.
 func _burn_down(time: float) -> void:
+	for i in range(falling.size() - 1, -1, -1):
+		if not falling[i]["rock"] and time - float(falling[i]["start"]) >= float(falling[i]["delay"]):
+			warnings[falling[i]["slot"]].visible = false
+			falling.remove_at(i)
 	for f in falling:
+		if not f["rock"]:
+			continue
 		var t := clampf((time - float(f["start"])) / float(f["delay"]), 0.0, 1.0)
 		var at := _rock_at(f["at"], t)
 		var size := (rocks[f["slot"]] as MeshInstance3D).scale.x

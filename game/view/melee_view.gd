@@ -41,7 +41,10 @@ func after_tick(sim: RunSim, heroes: Array[HeroView]) -> void:
 		m.set_instance_shader_parameter("friend", 0.0 if int(s["slot"]) == sides.eye else 1.0)
 		m.set_instance_shader_parameter("arc", deg_to_rad(s["arc"]))
 		m.set_instance_shader_parameter("side", 1.0 if heroes[s["slot"]].motion.shots % 2 == 0 else -1.0)
-		m.set_instance_shader_parameter("tint", Color(1.0, 0.94, 0.28) if s["raging"] else (Color(1.0, 0.76, 0.2) if s["evolved"] else Color(1.0, 0.9, 0.7)))
+		var own: Color = {Hero.EXILE: Color(0.45, 1.0, 0.68), Hero.WARDEN: Color(0.4, 1.0, 0.92)}.get(p.hero, Color.BLACK)
+		if own != Color.BLACK and s["raging"]:
+			own = own.lerp(Color(0.75, 1.0, 0.3), 0.35)
+		m.set_instance_shader_parameter("tint", own if own != Color.BLACK else Color(1.0, 0.94, 0.28) if s["raging"] else (Color(1.0, 0.76, 0.2) if s["evolved"] else Color(1.0, 0.9, 0.7)))
 		m.visible = true
 
 

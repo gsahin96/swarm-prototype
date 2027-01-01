@@ -4,10 +4,10 @@ extends Node3D
 
 const ZONES := 110
 const ZAPS := 96
-const KINDS := {&"poison": 0.0, &"fire": 1.0, &"ward": 2.0, &"shadow": 3.0, &"trail": 5.0, &"vines": 6.0, &"fort": 7.0, &"whirl": 8.0}
+const KINDS := {&"poison": 0.0, &"fire": 1.0, &"ward": 2.0, &"shadow": 3.0, &"trail": 5.0, &"vines": 6.0, &"fort": 7.0, &"whirl": 8.0, &"pool": 9.0, &"blood": 9.0, &"plague": 10.0, &"walls": 11.0, &"warp": 12.0}
 ## Tones of Blasts. None of them is FOE: what an enemy bursts is red whatever its kind, see after_tick.
 const BURST_KIND := {&"fire": 1.0, &"fury": 1.0, &"quake": 3.0, &"holy": 5.0, &"shadow": 6.0, &"frost": 4.0, &"winter": 4.0, &"claw": 0.0,
-		&"spirit": 8.0, &"thorns": 2.0, &"dragon": 1.0, &"sun": 5.0, &"smite": 5.0, &"beat": 10.0, &"applause": 10.0}
+		&"spirit": 8.0, &"thorns": 2.0, &"dragon": 1.0, &"sun": 5.0, &"smite": 5.0, &"beat": 10.0, &"applause": 10.0, &"blood": 11.0, &"rune": 8.0, &"gust": 2.0, &"firework": 1.0, &"clock": 5.0, &"splash": 4.0, &"fairies": 2.0}
 const ZAPS_PER_SECOND := 5.0         ## more lightning than that is only white
 const ZAPS_SAVED := 4.0
 const SPIKES := 260
@@ -340,7 +340,7 @@ func render(sim: RunSim, heroes: Array[HeroView], fraction: float, time: float, 
 				_put(eagles if f["evolved"] else birds, counts, Transform3D(Basis(Vector3.UP, atan2(way.x, way.y)).scaled(Vector3.ONE * (2.2 if f["evolved"] else 1.5)), Vector3(at.x, lerpf(3.0, 0.8, t * t), at.y)))
 	for d in sim.pets:
 		var owner := sim.players[d["by"]]
-		if not owner.alive or sides.hides(d["by"]):
+		if not owner.alive or sides.hides(d["by"]) or d["kind"] in [&"trap", &"tentacle"]:        # those are CraftView's
 			continue
 		var at := (d["was"] as Vector2).lerp(d["at"], fraction)
 		var turn := Basis(Vector3.UP, float(d["yaw"]))
@@ -406,7 +406,7 @@ func _shells(sim: RunSim, p: PlayerState, slot: int, here: Vector3, time: float)
 		cones[slot].set_instance_shader_parameter("evolved", 1.0 if p.evolved(&"breath") else 0.0)
 		cones[slot].set_instance_shader_parameter("strength", clampf((p.breath_until - time) * 4.0, 0.0, 1.0))
 	ice[slot].visible = p.alive and p.ice_ready and not hidden
-	shields[slot].visible = p.alive and p.shield > 0.0 and not hidden
+	shields[slot].visible = p.alive and p.shield > 0.0 and not hidden and p.pool_left <= 0.0
 	for shell: MeshInstance3D in [ice[slot], shields[slot]]:
 		shell.position = here + Vector3(0, 1.0, 0)
 		shell.set_instance_shader_parameter("strength", 0.75)
@@ -461,6 +461,8 @@ func _render_zones(sim: RunSim, heroes: Array[HeroView], time: float) -> void:
 			m.set_instance_shader_parameter("evolved", 1.0 if z["evolved"] else 0.0)
 			m.visible = true
 		m.set_instance_shader_parameter("friend", 0.0 if int(z["by"]) == sides.eye or (z["kind"] == &"ward" and not sides.hides(z["by"])) else 1.0)
+		if z["kind"] == &"pool":                 # and so does the blood, until its owner is up again
+			m.position = Vector3(heroes[z["by"]].position.x, m.position.y, heroes[z["by"]].position.z)
 		if z["kind"] == &"ward":                 # the priest's ground walks with him, as smoothly as he does
 			var priest := sim.players[z["by"]]
 			var here := heroes[z["by"]].position if priest.alive else Vector3((z["at"] as Vector2).x, 0, (z["at"] as Vector2).y)

@@ -111,7 +111,7 @@ func ultimate(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	p.facing = Exact.yaw_of(at - p.pos) if at.distance_to(p.pos) > 0.3 else p.facing
 	sim.fuses.append({"id": sim.next_id(), "what": &"toadking", "at": at, "from": p.pos, "radius": p.king_radius * p.area, "damage": p.king_damage, "born": sim.time,
 			"lands": sim.time + 0.35 + at.distance_to(p.pos) / KING_SPEED, "by": slot, "evolved": p.evolved(&"toadking"), "seconds": 0.0, "enemy": -1, "uid": 0})
-	sim.warnings.append({"at": at, "radius": p.king_radius * p.area, "delay": 0.35 + at.distance_to(p.pos) / KING_SPEED, "by": slot})
+	sim.warnings.append({"at": at, "radius": p.king_radius * p.area, "delay": 0.35 + at.distance_to(p.pos) / KING_SPEED, "by": slot, "rock": false})
 
 
 ## Landed, see Gear.tick_world.

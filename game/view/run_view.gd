@@ -17,6 +17,7 @@ var rain := RainView.new()
 var melee := MeleeView.new()
 var gear := GearView.new()
 var classes := ClassView.new()
+var crafts := CraftView.new()
 var loot := LootView.new()
 var quests := QuestView.new()
 var guide := GuideView.new()
@@ -99,6 +100,9 @@ func _ready() -> void:
 	_missile(Bolts.SHIELD, CharacterRig.model("flying_shield"), {"glow": 0.12, "size": 1.35, "size_evolved": 1.6, "spin": 21.0, "spin_evolved": 26.0, "dark": Color(0.35, 0.5, 1.0), "light": Color(1.0, 0.97, 0.85), "dark_evolved": Color(1.0, 0.72, 0.16), "light_evolved": Color(1.0, 0.98, 0.8)})
 	_missile(Bolts.PALM, CharacterRig.model("palm"), {"glow": 0.35, "size": 1.5, "size_evolved": 1.7, "tail": 1.8, "tail_evolved": 2.4, "dark": Color(0.05, 0.7, 0.55), "light": Color(0.8, 1.0, 0.85), "dark_evolved": Color(0.05, 0.75, 0.6), "light_evolved": Color(1.0, 0.97, 0.7)})
 	_missile(Bolts.NOTE, CharacterRig.model("note"), {"upright": 1.0, "size": 1.05, "size_evolved": 1.3, "dark": Color(0.55, 0.42, 1.0), "dark_evolved": Color(1.0, 0.72, 0.12)})
+	_missile(Bolts.SPLINTER, Models.crescent(), {"size": 1.5, "size_evolved": 2.3, "dark": Color(0.1, 0.75, 0.4), "light": Color(0.75, 1.0, 0.85), "dark_evolved": Color(0.05, 0.8, 0.62), "light_evolved": Color(0.9, 1.0, 0.8)})
+	_missile(Bolts.BULLET, comet, {"comet": 0.0, "size": 0.72, "tail": 2.6, "size_evolved": 0.9, "tail_evolved": 3.2, "dark": Color(1.0, 0.66, 0.1), "light": Color(1.0, 0.97, 0.75), "dark_evolved": Color(1.0, 0.72, 0.05), "light_evolved": Color(0.85, 1.0, 1.0)})
+	_missile(Bolts.ROCKET, CharacterRig.model("toad_rocket"), {"glow": 0.0, "size": 1.0, "size_evolved": 1.25, "dark_evolved": Color(1.0, 0.72, 0.12), "light_evolved": Color(1.0, 0.97, 0.7)})
 	for n in 3:
 		var stones := Multi.make(self, CharacterRig.model("gem_%d" % n), Gems.CAP, true, false, "gem")
 		(stones.get_meta("material") as ShaderMaterial).set_shader_parameter("tier", n * 0.5)
@@ -107,9 +111,9 @@ func _ready() -> void:
 		var m := HeroView.new(p.hero)
 		add_child(m)
 		heroes.append(m)
-	for one: Node in [effects, gear, melee, ice, boss_view, classes, quests, hazards, rites]:
+	for one: Node in [effects, gear, melee, ice, boss_view, classes, crafts, quests, hazards, rites]:
 		one.set("blasts", blasts)
-	for one: Node in [effects, gear, melee, ice, rain, classes]:
+	for one: Node in [effects, gear, melee, ice, rain, classes, crafts]:
 		one.set("sides", sides)
 	add_child(blasts)
 	add_child(effects)
@@ -122,6 +126,7 @@ func _ready() -> void:
 	add_child(melee)
 	add_child(gear)
 	add_child(classes)
+	add_child(crafts)
 	add_child(loot)
 	loot.furnish(sim)
 	add_child(quests)
@@ -225,6 +230,7 @@ func after_tick() -> void:
 	melee.after_tick(sim, heroes)
 	effects.shake = maxf(effects.shake, gear.after_tick(sim, effects))
 	classes.after_tick(sim)
+	crafts.after_tick(sim)
 	loot.after_tick(sim, effects, gear)
 	effects.shake = maxf(effects.shake, maxf(boss_view.after_tick(sim), ice.after_tick(sim)))
 	hazards.after_tick(sim)
@@ -362,6 +368,7 @@ func render(fraction: float, dt: float) -> void:
 	rain.render(sim, time)
 	gear.render(sim, heroes, fraction, time, dt)
 	classes.render(sim, heroes, time)
+	crafts.render(sim, heroes, time)
 	loot.render(sim, fraction, time)
 	quests.render(sim, seen, heroes[seen].position, fraction, time, dt)
 	guide.render(sim, fraction, dt)

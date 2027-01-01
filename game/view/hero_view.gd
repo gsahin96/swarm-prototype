@@ -60,7 +60,7 @@ func _ready() -> void:
 	light.omni_range = 7.0
 	light.position = Vector3(0.4, 2.2, 0.3)
 	rig.add_child(light)
-	if hero in [Hero.ARCHER, Hero.WARRIOR, Hero.ROGUE, Hero.BARBARIAN, Hero.MONK]:
+	if hero in [Hero.ARCHER, Hero.WARRIOR, Hero.ROGUE, Hero.BARBARIAN, Hero.MONK, Hero.EXILE]:
 		_build_streak()
 	if hero == Hero.ARCHER:
 		_build_arrow()
@@ -107,6 +107,8 @@ func render(p: PlayerState, alpha: float, ready: bool, dt: float) -> void:
 		# Up and down again within the leap.
 		var way := 1.0 - p.dash_left / BarbarianHero.LEAP_SECONDS
 		rig.position.y = 4.0 * way * (1.0 - way) * 2.4 if p.dash_left > 0.0 else move_toward(rig.position.y, 0.0, dt * 12.0)
+	if hero == Hero.BLOODLORD:              # into the ground, and out of it again
+		rig.position.y = lerpf(rig.position.y, -2.6 if p.pool_left > 0.22 else 0.0, 1.0 - exp(-(11.0 if p.pool_left > 0.22 else 16.0) * dt))
 	if bear:
 		bear.render(p, motion.shot, motion.shots, position.distance_to(_before), dt)
 		skeleton.visible = bear.born < 0.5
@@ -117,7 +119,7 @@ func render(p: PlayerState, alpha: float, ready: bool, dt: float) -> void:
 	if guard:
 		var left := clampf(maxf(maxf(p.guard_left, p.wrath_left), p.safe_left) / 0.6, 0.0, 1.0)
 		guard.set_instance_shader_parameter("tint", Color(0.5, 0.3, 1.0) if p.dance_left > 0.0 else Color(1.0, 0.86, 0.1) if p.wrath_left > 0.0 else (Color(1.0, 0.74, 0.25) if p.guard_left > p.safe_left else Color(1.0, 0.9, 0.55)))
-		guard.visible = left > 0.0 and not hushed
+		guard.visible = left > 0.0 and not hushed and p.pool_left <= 0.0
 		guard.set_instance_shader_parameter("strength", left)
 
 

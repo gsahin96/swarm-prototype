@@ -52,6 +52,12 @@ static func of(hero: int) -> HeroMotion:
 		Hero.BARD: return BardMotion.new()
 		Hero.BARBARIAN: return BarbarianMotion.new()
 		Hero.ROGUE: return RogueMotion.new()
+		Hero.BLOODLORD: return BloodMotion.new()
+		Hero.EXILE: return ExileMotion.new()
+		Hero.ROCKETEER: return RocketMotion.new()
+		Hero.WARDEN: return LanternMotion.new()
+		Hero.CHRONIST: return TimeMotion.new()
+		Hero.SEER: return SeaMotion.new()
 	return MageMotion.new()
 
 

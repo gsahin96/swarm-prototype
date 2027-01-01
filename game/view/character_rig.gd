@@ -75,7 +75,8 @@ static func monster_mesh(type: int, map := 0) -> ArrayMesh:
 	return model(MONSTERS[type] if map == 0 else "%s_%s" % [MONSTERS[type], Arena.NAMES[map]])
 
 
-const HEROES: Array[String] = ["mage", "archer", "warrior", "priest", "rogue", "barbarian", "necromancer", "shaman", "druid", "paladin", "monk", "bard"]
+const HEROES: Array[String] = ["mage", "archer", "warrior", "priest", "rogue", "barbarian", "necromancer", "shaman", "druid", "paladin", "monk", "bard",
+		"bloodlord", "exile", "rocketeer", "warden", "chronist", "seer"]
 
 
 static func hero_mesh(hero: int) -> ArrayMesh:

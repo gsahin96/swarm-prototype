@@ -1,7 +1,8 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, shadows_disabled, depth_draw_never;
 // Areas on the ground. kind: 0 poison, 1 fire, 2 holy ground, 3 shadow, 4 halo around a player, 5 the plague trail, 6 vines,
-// 7 the floor of the fortress of light, 8 a whirlwind.
+// 7 the floor of the fortress of light, 8 a whirlwind, 9 a pool of blood (violet, it is ours), 10 the blood plague,
+// 11 the floor between the keeper's walls, 12 the dial where time runs differently.
 global uniform float horde_time;
 #include "calm.gdshaderinc"
 instance uniform float kind = 0.0;
@@ -25,7 +26,47 @@ void fragment() {
 	float wobble = r + (noise(vec2(a * 2.0, t * 0.7)) - 0.5) * 0.16;
 	vec3 c = vec3(1.0);
 	float alpha = 0.0;
-	if (kind > 7.5) {
+	if (kind > 11.5) {
+		// A dial: rings, twelve marks, two hands that run the wrong way round and leave a wake of light.
+		float ring = smoothstep(0.03, 0.012, abs(r - 0.95)) + smoothstep(0.014, 0.005, abs(r - 0.86)) + smoothstep(0.012, 0.004, abs(r - 0.34));
+		float s = abs(fract(a / 6.2832 * 12.0 + 0.5) - 0.5) / 12.0 * 6.2832 * r;
+		float mark = smoothstep(0.024, 0.012, s) * step(0.68, r) * step(r, 0.86);
+		float s2 = abs(fract(a / 6.2832 * 60.0 + 0.5) - 0.5) / 60.0 * 6.2832 * r;
+		float fine = smoothstep(0.01, 0.005, s2) * step(0.8, r) * step(r, 0.86);
+		float w1 = fract((a + t * 1.9) / 6.2832);
+		float w2 = fract((a + t * 0.55 + 2.0) / 6.2832);
+		float wake = pow(1.0 - w1, 5.0) * step(r, 0.84) * 0.5 + pow(1.0 - w2, 9.0) * step(r, 0.55) * 0.5;
+		float hands = smoothstep(0.03, 0.015, min(w1, 1.0 - w1) * 6.2832 * r) * step(r, 0.8) + smoothstep(0.045, 0.025, min(w2, 1.0 - w2) * 6.2832 * r) * step(r, 0.52);
+		float all = clamp(ring + mark + fine * 0.7 + hands, 0.0, 1.0);
+		c = mix(mix(vec3(0.06, 0.42, 0.5), vec3(0.3, 0.16, 0.7), evolved), vec3(1.0, 0.84, 0.42), all) * 1.1;
+		alpha = clamp(all * 0.85 + wake * 0.7 + 0.2, 0.0, 0.9) * step(r, 0.98);
+	} else if (kind > 10.5) {
+		// Between the five walls: a pentagon inside another, drowned light welling up in the middle.
+		float five = cos(mod(atan(p.x, p.y), 1.25664) - 0.62832) * r;
+		float line = smoothstep(0.03, 0.012, abs(five - 0.87)) + smoothstep(0.016, 0.006, abs(five - 0.78)) + smoothstep(0.016, 0.006, abs(five - 0.3));
+		float ray = smoothstep(0.02, 0.008, abs(mod(atan(p.x, p.y) + 0.62832, 1.25664) - 0.62832) * r) * step(0.34, r) * step(five, 0.78);
+		float n = texture(clouds, at * 0.07 + vec2(t * 0.03, -t * 0.02)).r;
+		c = mix(vec3(0.03, 0.3, 0.3), vec3(0.45, 1.0, 0.9), clamp(line + ray, 0.0, 1.0));
+		c = mix(c, c.bgr * vec3(0.7, 0.9, 1.1), evolved * 0.35);
+		alpha = clamp(line * 0.85 + ray * 0.5 + smoothstep(0.4, 0.75, n) * 0.25 + 0.07, 0.0, 0.9) * step(five, 0.89);
+	} else if (kind > 9.5) {
+		// Veins that beat, a rim of thorns closing in.
+		vec2 q = at * 0.8 + vec2(noise(at * 1.1 + t * 0.2), noise(at * 1.1 + vec2(7.0, t * 0.2))) * 1.5;
+		float beat = 0.5 + 0.5 * sin(t * 9.0);
+		float vein = smoothstep(0.07, 0.015, abs(noise(q) - 0.5)) + 0.6 * smoothstep(0.05, 0.01, abs(noise(q * 2.1 + 3.0) - 0.5));
+		float tooth = abs(fract(a / 6.2832 * 28.0 + t * 0.1) - 0.5) * 2.0;
+		float rim = smoothstep(0.03, 0.012, abs(r - 0.96)) + step(r, 0.95) * smoothstep(0.02, 0.0, tooth * 0.13 - (r - 0.84)) * 0.8;
+		c = mix(vec3(0.16, 0.01, 0.26), vec3(0.75, 0.2, 1.0), clamp(vein * (0.5 + 0.5 * beat) + rim, 0.0, 1.0));
+		alpha = clamp(0.3 + vein * 0.5 + rim, 0.0, 0.88) * step(r, 0.985);
+	} else if (kind > 8.5) {
+		// Thick and dark, a bright skin where it folds, ripples running outwards, an edge that is never a circle.
+		float edge = 1.0 - wobble - (texture(clouds, at * 0.14 + t * 0.02).r - 0.5) * 0.4;
+		float fold = texture(clouds, at * 0.11 + vec2(texture(clouds, at * 0.06 - t * 0.03).r * 0.4, t * 0.05)).r;
+		float ripple = smoothstep(0.86, 0.98, sin(r * 19.0 - t * 6.0)) * (1.0 - r);
+		c = mix(vec3(0.11, 0.004, 0.2), vec3(0.34, 0.02, 0.55), smoothstep(0.46, 0.54, fold));
+		c += vec3(0.75, 0.36, 1.0) * (smoothstep(0.66, 0.7, fold) * 0.55 + ripple * 0.5 + smoothstep(0.09, 0.03, edge) * 0.55);
+		alpha = smoothstep(0.0, 0.035, edge) * mix(0.88, 0.7, step(0.5, evolved) * 0.4);
+	} else if (kind > 7.5) {
 		// Torn arms of wind running inwards.
 		float n = texture(clouds, vec2(a / 6.2832 * 2.0 + r * 0.7 - t * 0.55, r * 0.5 + t * 0.35)).r;
 		float arm = 0.5 + 0.5 * sin(a * 3.0 + r * 7.0 - t * 15.0);
