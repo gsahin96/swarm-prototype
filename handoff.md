@@ -295,9 +295,9 @@ Aynı tohumlarla 0.12.0 ve 0.13.0 yan yana oynatıldı. "Zafer" yüzdesi, parant
 | Ozan, 0.35 | - | %12 (8) |
 | Savaşçı / Barbar, 0.35, kıyas için | %30 / %40 (10'ar) | %30 / %35 (20'şer) |
 | Haritalar, on iki sınıf, 0.65 | - | Avlu %58, Çöl %25, Mahzen %42, Kale %33 (12'şer) |
-| Takım 2 / 3 / 4 / 5 kişi, 0.65 | %29 / %43 / %43 / %43 (7'şer) | %29 / %57 / %71 / %57 (7'şer) |
+| Takım 2 / 3 / 4 / 5 kişi, 0.65 | %29 / %43 / %43 / %43 (7'şer) | %29 / %43 / %57 / %86 (7'şer) |
 
-Üç ölçü birlikte: eski dokuz sınıf 207'şer turda %26 (0.12.0) ve %25 (0.13.0) kazandı, haritaların yeni düzeni zorluğu değiştirmedi. Harita ve takım satırları Paladin son kez kısılmadan önce ölçüldü.
+Üç ölçü birlikte: eski dokuz sınıf 207'şer turda %26 (0.12.0) ve %25 (0.13.0) kazandı, haritaların yeni düzeni zorluğu değiştirmedi. Harita satırı Paladin son kez kısılmadan önce ölçüldü; takım satırı son kurallarla. Beş kişide 7 turun 6'sı kazanıldı (0.12.0'da 3'ü): yeni sınıflar kalabalık takımı kolaylaştırıyor olabilir, ama 7 tur bunu söylemeye yetmez; kısılmadı, insanların oynayışına bakılacak. Takım ölçerken `limit=500` ver, yoksa uzun turlar sayılmaz.
 
 Yeni sınıfların ilk hali 0.35'te Paladin %88, Keşiş %75 idi. Keşiş'in yumruk hasarı ve hızı düştü. Paladin'i kalkanlarını kısmak indirmedi; **asıl sebep gürzün itmesiydi** (her vuruş kalabalığı 4 birim itiyordu, öteki dövüşçüler 1-1,5). İtme 1'e inince %81'den %44'e düştü.
 
