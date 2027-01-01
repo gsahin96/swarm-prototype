@@ -23,7 +23,8 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
   - **Canavarlar %10 güçlü**, krallar dahil, üç zorlukta da: `Difficulty.HEALTH` 0,9 → 0,99 (Zor 1,485, Kâbus 2,178), `BLOWS` 0,9 → 0,99. Lav ve sınama çemberleri aynı.
   - Testler geçti (`test_net`'te bir hata çıktı: oyunda değil testteydi; `room_outlives_the_run` arkadaşlar 8 kare geriden gelirken iyileştirmeyi kesiyordu, artık önce yetişmelerini bekliyor). Gerçek oda ve çölde kral dövüşü `repairs 0`. Tab, kartlar ve nefes resimlerine ekran dışında bakıldı.
   - `game/build/0.17.0/` derlendi, yayın dosyaları hazır; 0.16.0 kopyası kendini buna güncelledi (0,6 MB).
-  - Kalan: botlarla ölçümün bitmesi (tek kişi, iki tank, 3 kişi için 12 yeni tohum), sayıların bölüm 10'a yazılması. İlk sonuç: 3 kişi 0,35 yardımla 8 turda 5 → 2 zafer, 0,65 ile 7 → 6.
+  - Yayından sonra 0.16.0 kopyası gerçek GitHub'dan 10 saniyede 0.17.0 oldu. Denge sayıları bölüm 10'da.
+  - **Denenmedi:** gerçek kişilerle oynamak; Savaşçı ve Paladin tek başına 0,35 ile (ölçüm, kullanıcı oynarken bilgisayarı yormasın diye durduruldu); 2, 4, 5 kişi; öteki haritalar ve zorluklar.
 - **0.16.0** (1 Ocak 2027, kullanıcı istekle birlikte "değişiklikler bitince yeni sürümü yayınla" dedi). Kurallar değişti, 0.15.0 ile aynı odaya giremez.
   - **Rahip'in E'si onunla yürür** (`RunSim._tick_zones`), düşerse düştüğü yerde kalır.
   - **Dalgalar** (`data/waves.gd`: `WAVE`, `FIGHT`, `resting()`, `number()`): her dakika bir dalga, 42 sn dövüş, 18 sn nefes. Nefeste sıradan canavarlar kaçar (`Horde.routed`, 1,8 kat hızlı, vurmazlar), gözden uzaklaşınca silinir, yenisi doğmaz. Devler (seçkin, şövalye) kaçmaz. Başlamış bir sınama nefesi bozar, sürü geri gelir (`RunSim.resting()`). Kral varken kimse kaçmaz ama yardımcıları da aynı aralıkla gelir. Saatin altında on ışık (`Hud._waves`), nefeste yeşil "Nefes al · yeni dalga 00:12", duyurular, Komutan'ın sözü, iki ses (`surge`, `relief`). Lanet kulelerinden 7:50'deki nefese denk geldiği için 8:01'e alındı.
@@ -325,6 +326,18 @@ Araç: `python tools/measure.py <küme>`. Kümeler: `classes`, `maps`, `levels`,
 `assist`, alınan hasarın ne kadarının geri verildiği. 0.65, kullanıcının "çok kolay" dediği sürümü 4'te 4 kazandığı için "iyi oyuncu" sayılıyor; ama **sürünün içinde duranları kayırır**. Sınıf karşılaştırırken 0, 0.35 ve 0.65'e birlikte bak. `assist=1` ile kimse ölmez ve saniyede alınan/verilen hasar tablosu çıkar: en az oynayan ölçü odur.
 
 **Çapa:** kullanıcının onayladığı 0.6.0, bot ile 0.65'te büyücüde ortanca 6:13 (12 turda 1 zafer), okçuda 6:48 (0 zafer), savaşçıda 9:18 (11'de 2).
+
+### 0.17.0 sonuçları (1 Ocak 2027)
+
+Aynı tohumlarla 0.16.0 ve 0.17.0, demirci boş, Avlu, Macera:
+
+| Ne | 0.16.0 | 0.17.0 |
+|---|---|---|
+| 3 kişi, 0,35, 20 tur (tohum 1-20) | 17 zafer | 11 zafer |
+| 3 kişi, 0,65, 8 tur | 7 zafer | 6 zafer |
+| On iki sınıf tek tek, 0,65, 36 tur | 31 zafer | 24 zafer |
+
+Zorlaştı ama 0.15.0'dan (tek kişi 36'da 19) hâlâ kolay. Okçu ve Suikastçı tek başına üç turun hiçbirinde krala varamadı; sınıf başına üç tur azdır, yine de ilk bakılacak yer. Kimse kaçmadığı için öldürme üçte bir arttı, krala varanların seviyesi 3 kişide 50 → 55. `Waves.WORTH` bu yüzden düşürülmedi: düşürmek oyunu bir kez daha zorlaştırırdı. Zor gelirse önce `Difficulty.BLOWS`, kolay gelirse `WORTH`.
 
 ### 0.16.0 sonuçları (1 Ocak 2027)
 
