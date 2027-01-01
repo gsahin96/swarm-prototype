@@ -43,7 +43,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 			other.shield_to(maxf(other.shield, minf(other.shield + other.max_hp * OATH_SHIELD, other.max_hp * 0.6)), Care.PASSIVE, slot)
 			other.shield_until = maxf(other.shield_until, sim.time + OATH_SECONDS)
 	sim.blast(slot, &"mace", p.pos, 4.0 * p.area, p.bolt_damage * 1.2 * weight(p), 4.0)
-	sim.bursts.append({"at": p.pos, "radius": 4.0 * p.area, "kind": &"holy"})
+	sim.bursts.append({"at": p.pos, "radius": 4.0 * p.area, "kind": &"holy", "by": slot})
 
 
 func shoot(sim: RunSim, slot: int) -> void:
@@ -66,7 +66,7 @@ static func smash(sim: RunSim, slot: int, n: int, yaw: float, from := Vector2.IN
 	sim.horde.source = Arsenal.index(&"mace")
 	p.oath += mini(sim.horde.damage_area(at, r, p.bolt_damage * power, 1.0, slot, -1, GIANT_SLAYER), OATH_HITS)
 	sim.horde.loud = false
-	sim.bursts.append({"at": at, "radius": r, "kind": &"smite"})
+	sim.bursts.append({"at": at, "radius": r, "kind": &"smite", "by": slot})
 
 
 ## Flies at the cursor, leaps on from everyone it strikes, and comes back to his arm.
@@ -93,7 +93,7 @@ func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:
 	var p := sim.players[slot]
 	sim.add_zone(&"fort", &"fort", slot, p.pos, p.fort_radius * p.area, p.fort_damage, 0.5, p.fort_seconds * p.lasting, p.evolved(&"fort"))
 	sim.blast(slot, &"fort", p.pos, p.fort_radius * p.area, p.fort_damage * 2.0, 16.0)
-	sim.miracles.append({"at": p.pos, "radius": p.fort_radius * p.area})
+	sim.miracles.append({"at": p.pos, "radius": p.fort_radius * p.area, "by": slot})
 
 
 func passive_share(p: PlayerState) -> float:

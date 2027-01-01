@@ -6,6 +6,17 @@ extends RefCounted
 const KEYS: Array[String] = ["mage", "archer", "warrior", "priest", "rogue", "barbarian", "necromancer", "shaman", "druid", "paladin", "monk", "bard"]
 
 
+## What shines around these in the arena, calm and with their passive at work, where their own colours are too close to the red
+## that belongs to the enemies (view/sides.gd).
+const GLOWS := {Hero.WARRIOR: [Color(1.0, 0.84, 0.4), Color(1.0, 0.94, 0.28)], Hero.ROGUE: [Color(0.62, 0.5, 1.0), Color(0.35, 0.9, 1.0)],
+		Hero.BARBARIAN: [Color(1.0, 0.76, 0.16), Color(1.0, 0.9, 0.1)], Hero.DRUID: [Color(0.72, 0.86, 0.26), Color(0.95, 0.95, 0.35)],
+		Hero.MONK: [Color(0.8, 1.0, 0.5), Color(0.3, 1.0, 0.85)], Hero.BARD: [Color(0.72, 0.7, 1.0), Color(1.0, 0.85, 0.35)]}
+
+
+static func glow(hero: int, strong := false) -> Color:
+	return GLOWS[hero][int(strong)] if GLOWS.has(hero) else LIST[hero]["special" if strong else "tone"]
+
+
 static var LIST: Array[Dictionary] = [
 	{"name": "Büyücü", "role": "Alan büyüsü ve sürü kontrolü", "shot": "Füze",
 		"weapon": "Arkan füzeler",
@@ -14,7 +25,7 @@ static var LIST: Array[Dictionary] = [
 		"ultimate": "Buz Çağı: çevrendeki sürüyü dondurur",
 		"keys": "E fareye meteor   ·   R Buz Çağı",
 		"unlocked": "Buz Çağı açıldı: sıkışınca R'ye bas",
-		"tone": Color(0.4, 0.85, 1.0), "special": Color(0.86, 0.6, 1.0)},
+		"tone": Color(0.4, 0.85, 1.0), "special": Color(0.78, 0.66, 1.0)},
 	{"name": "Okçu", "role": "Hareketli, uzun menzilli", "shot": "Ok",
 		"weapon": "Delici oklar",
 		"passive": "Avcı Adımı: %d metre koşunca sıradaki ok dev bir oka dönüşür" % 12,

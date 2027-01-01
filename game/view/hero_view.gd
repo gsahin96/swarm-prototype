@@ -13,6 +13,7 @@ var strings: Array[MeshInstance3D] = []
 var help: MeshInstance3D        ## where friends must stand to lift this one up
 var guard: MeshInstance3D       ## shell of the challenge, a miracle or the first moments back on one's feet
 
+var hushed := false             ## a friend whose effects I do not want to see: the hero stays, his glow goes
 var bear: BearView              ## the druid's other shape
 var unarmed := false            ## the paladin's shield is flying about
 var _shield := 1.0
@@ -31,8 +32,8 @@ var glory: Glory                    ## ring under the feet, wings
 
 func _init(hero_id: int) -> void:
 	hero = hero_id
-	calm = HeroInfo.LIST[hero]["tone"]
-	special = HeroInfo.LIST[hero]["special"]
+	calm = HeroInfo.glow(hero)
+	special = HeroInfo.glow(hero, true)
 
 
 func _ready() -> void:
@@ -101,7 +102,7 @@ func render(p: PlayerState, alpha: float, ready: bool, dt: float) -> void:
 		_carry_shield(dt)
 	material.set_shader_parameter("stain", Color(0.9, 0.06, 0.05) * hurt_glow)
 	if streak:
-		streak.emitting = p.dash_left > 0.0 or p.dance_left > 0.0 or p.wrath_left > 0.0
+		streak.emitting = (p.dash_left > 0.0 or p.dance_left > 0.0 or p.wrath_left > 0.0) and not hushed
 	if hero == Hero.BARBARIAN:
 		# Up and down again within the leap.
 		var way := 1.0 - p.dash_left / BarbarianHero.LEAP_SECONDS
@@ -115,8 +116,8 @@ func render(p: PlayerState, alpha: float, ready: bool, dt: float) -> void:
 		_place_arrow(p, motion as ArcherMotion)
 	if guard:
 		var left := clampf(maxf(maxf(p.guard_left, p.wrath_left), p.safe_left) / 0.6, 0.0, 1.0)
-		guard.set_instance_shader_parameter("tint", Color(0.7, 0.2, 1.0) if p.dance_left > 0.0 else Color(1.0, 0.1, 0.08) if p.wrath_left > 0.0 else (Color(1.0, 0.55, 0.18) if p.guard_left > p.safe_left else Color(1.0, 0.9, 0.55)))
-		guard.visible = left > 0.0
+		guard.set_instance_shader_parameter("tint", Color(0.5, 0.3, 1.0) if p.dance_left > 0.0 else Color(1.0, 0.86, 0.1) if p.wrath_left > 0.0 else (Color(1.0, 0.74, 0.25) if p.guard_left > p.safe_left else Color(1.0, 0.9, 0.55)))
+		guard.visible = left > 0.0 and not hushed
 		guard.set_instance_shader_parameter("strength", left)
 
 

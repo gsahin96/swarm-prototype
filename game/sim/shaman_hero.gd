@@ -45,7 +45,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 	var j := near[sim.fight_rng.randi() % near.size()]
 	var at := Vector2(sim.horde.px[j], sim.horde.pz[j])
 	sim.blast(slot, &"storm", at, 1.6 * p.area, p.storm_damage, 2.0)
-	sim.zaps.append({"from": Vector2.INF, "at": at, "evolved": p.evolved(&"storm")})
+	sim.zaps.append({"from": Vector2.INF, "at": at, "evolved": p.evolved(&"storm"), "by": slot})
 	if p.evolved(&"storm"):
 		sim.horde.slow_area(at, 2.4 * p.area, 1.2)
 
@@ -53,7 +53,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 static func _shake(sim: RunSim, slot: int, at: Vector2) -> void:
 	var p := sim.players[slot]
 	sim.blast(slot, &"chain", at, SLAM_RADIUS * p.area, p.bolt_damage * SLAM_POWER, 8.0)
-	sim.bursts.append({"at": at, "radius": SLAM_RADIUS * p.area, "kind": &"spirit"})
+	sim.bursts.append({"at": at, "radius": SLAM_RADIUS * p.area, "kind": &"spirit", "by": slot})
 
 
 ## Whoever is closest to where he looks, then on to the next.
@@ -76,13 +76,13 @@ func shoot(sim: RunSim, slot: int) -> void:
 		var from := p.pos
 		if best < 0:
 			if n == 0:                      # nobody there: it fizzles out in the air
-				sim.zaps.append({"from": from, "at": p.pos + ahead * 6.0, "evolved": fine})
+				sim.zaps.append({"from": from, "at": p.pos + ahead * 6.0, "evolved": fine, "by": slot})
 			return
 		var power := sim.blow(slot)
 		for k in p.chain_jumps + 1:
 			var at := Vector2(h.px[best], h.pz[best])
 			struck.append(h.uid[best])
-			sim.zaps.append({"from": from, "at": at, "evolved": fine})
+			sim.zaps.append({"from": from, "at": at, "evolved": fine, "by": slot})
 			h.source = Arsenal.index(&"chain")
 			h.damage(best, p.bolt_damage * power, (at - from).normalized() * 1.5, slot)
 			p.spirits += 1
@@ -93,7 +93,7 @@ func shoot(sim: RunSim, slot: int) -> void:
 		h.loud = false
 		if fine:
 			sim.blast(slot, &"chain", from, 2.2 * p.area, p.bolt_damage * 1.5, 4.0)
-			sim.zaps.append({"from": Vector2.INF, "at": from, "evolved": true})
+			sim.zaps.append({"from": Vector2.INF, "at": from, "evolved": true, "by": slot})
 
 
 ## Plants a totem at the cursor; the oldest one gives way.
@@ -106,7 +106,7 @@ func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	sim.pets.append({"id": sim.next_id(), "kind": &"totem", "by": slot, "at": at, "was": at, "yaw": 0.0, "next": sim.time + 0.3, "foe": -1, "uid": 0, "done": 0.0,
 			"source": &"totem", "born": sim.time, "until": sim.time + p.totem_seconds * p.lasting})
 	sim.blast(slot, &"totem", at, 2.4 * p.area, p.totem_damage, 8.0)
-	sim.bursts.append({"at": at, "radius": 2.4 * p.area, "kind": &"quake"})
+	sim.bursts.append({"at": at, "radius": 2.4 * p.area, "kind": &"quake", "by": slot})
 
 
 func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:

@@ -14,9 +14,9 @@ void fragment() {
 	float room = (0.5 - abs(a)) / 0.5;
 	float body = min(room * 2.2, (1.0 - r) * 2.4) + 0.12 - (1.0 - n) * (0.35 + r * 0.75);
 	body *= strength;
-	vec3 deep = mix(vec3(1.0, 0.13, 0.01), vec3(0.05, 0.22, 1.0), evolved);
-	vec3 warm = mix(vec3(1.0, 0.42, 0.04), vec3(0.2, 0.62, 1.0), evolved);
-	vec3 white = mix(vec3(1.0, 0.7, 0.18), vec3(0.8, 0.96, 1.0), evolved);
+	vec3 deep = mix(vec3(0.95, 0.44, 0.01), vec3(0.05, 0.22, 1.0), evolved);
+	vec3 warm = mix(vec3(1.0, 0.72, 0.07), vec3(0.2, 0.62, 1.0), evolved);
+	vec3 white = mix(vec3(1.0, 0.94, 0.4), vec3(0.8, 0.96, 1.0), evolved);
 	ALBEDO = softer(mix(mix(deep * 1.3, warm * 1.5, smoothstep(0.2, 0.24, body)), white * 1.7, smoothstep(0.6, 0.66, body)));
 	ALPHA = smoothstep(0.0, 0.05, body) * 0.72 * leave(SCREEN_UV);
 }

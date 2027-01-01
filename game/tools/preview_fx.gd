@@ -14,21 +14,22 @@ var font: Font
 func _cases() -> Dictionary:
 	var out := {}
 	for made: Array in [[&"fire", 3.0], [&"fire", 5.0], [&"quake", 3.6], [&"holy", 4.5], [&"shadow", 3.2], [&"winter", 4.5], [&"frost", 3.0], [&"spirit", 2.4], [&"thorns", 3.2], [&"sun", 1.7], [&"claw", 1.5], [&"dragon", 7.0]]:
-		out["%s%d" % [made[0], roundi(made[1])]] = func() -> void: sim.bursts.append({"at": sim.players[0].pos + SPOT, "radius": made[1], "kind": made[0]})
-	out["meteor"] = func() -> void: sim.impacts.append({"at": sim.players[0].pos + SPOT, "radius": 3.8})
+		out["%s%d" % [made[0], roundi(made[1])]] = func() -> void: sim.bursts.append({"at": sim.players[0].pos + SPOT, "radius": made[1], "kind": made[0], "by": 0})
+	out["king"] = func() -> void: sim.bursts.append({"at": sim.players[0].pos + SPOT, "radius": 4.5, "kind": &"fire", "by": RunSim.FOE})
+	out["meteor"] = func() -> void: sim.impacts.append({"at": sim.players[0].pos + SPOT, "radius": 3.8, "by": 0})
 	out["pops"] = func() -> void:
 		for i in 14:
 			var at := sim.players[0].pos + SPOT + Vector2((i % 5 - 2) * 1.6, (i / 5 - 1) * 1.8)
-			sim.bolts.pops.append_array([at.x, at.y, 0.7, float(i)])
+			sim.bolts.pops.append_array([at.x, at.y, 0.7, float(i), 0.0])
 	out["pops_evolved"] = func() -> void:
 		for i in 14:
 			var at := sim.players[0].pos + SPOT + Vector2((i % 5 - 2) * 1.9, (i / 5 - 1) * 2.2)
-			sim.bolts.pops.append_array([at.x, at.y, 1.5, 20.0 + i])
+			sim.bolts.pops.append_array([at.x, at.y, 1.5, 20.0 + i, 0.0])
 	out["zaps"] = func() -> void:
-		sim.zaps.append({"from": Vector2.INF, "at": sim.players[0].pos + SPOT, "evolved": false})
-		sim.zaps.append({"from": sim.players[0].pos, "at": sim.players[0].pos + Vector2(2.0, 3.0), "evolved": false})
-		sim.zaps.append({"from": sim.players[0].pos + Vector2(2.0, 3.0), "at": sim.players[0].pos + Vector2(6.0, 3.5), "evolved": true})
-	out["nova"] = func() -> void: sim.novas.append({"at": sim.players[0].pos + SPOT, "radius": 7.0, "seconds": 3.0})
+		sim.zaps.append({"from": Vector2.INF, "at": sim.players[0].pos + SPOT, "evolved": false, "by": 0})
+		sim.zaps.append({"from": sim.players[0].pos, "at": sim.players[0].pos + Vector2(2.0, 3.0), "evolved": false, "by": 0})
+		sim.zaps.append({"from": sim.players[0].pos + Vector2(2.0, 3.0), "at": sim.players[0].pos + Vector2(6.0, 3.5), "evolved": true, "by": 0})
+	out["nova"] = func() -> void: sim.novas.append({"at": sim.players[0].pos + SPOT, "radius": 7.0, "seconds": 3.0, "by": 0})
 	out["pillar"] = func() -> void: view.gear.pillar(sim.players[0].pos + SPOT, 2.4, Color(1.0, 0.8, 0.3), 1.6)
 	out["slash"] = func() -> void: sim.swings.append({"slot": 0, "arc": 190.0, "reach": 4.0, "raging": false, "evolved": false})
 	out["slash_rage"] = func() -> void: sim.swings.append({"slot": 0, "arc": 360.0, "reach": 4.6, "raging": true, "evolved": true})

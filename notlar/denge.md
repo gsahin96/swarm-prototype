@@ -1,0 +1,126 @@
+# Denge ölçümleri
+
+Eskiden handoff.md'deydi. En yenisi üstte.
+
+## 10. Denge ölçümü
+
+Araç: `python tools/measure.py <küme>`. Kümeler: `classes`, `maps`, `levels`, `kings`, `smith`, `party`. Seçenekler: `seeds=8 first=101 assist=0.35 heroes=0+3 perks=1 weapons=1 out=dosya.txt`. Tek tur için hâlâ `tests/balance.gd`.
+
+`assist`, alınan hasarın ne kadarının geri verildiği. 0.65, kullanıcının "çok kolay" dediği sürümü 4'te 4 kazandığı için "iyi oyuncu" sayılıyor; ama **sürünün içinde duranları kayırır**. Sınıf karşılaştırırken 0, 0.35 ve 0.65'e birlikte bak. `assist=1` ile kimse ölmez ve saniyede alınan/verilen hasar tablosu çıkar: en az oynayan ölçü odur.
+
+**Çapa:** kullanıcının onayladığı 0.6.0, bot ile 0.65'te büyücüde ortanca 6:13 (12 turda 1 zafer), okçuda 6:48 (0 zafer), savaşçıda 9:18 (11'de 2).
+
+### 0.17.0 sonuçları (1 Ocak 2027)
+
+Aynı tohumlarla 0.16.0 ve 0.17.0, demirci boş, Avlu, Macera:
+
+| Ne | 0.16.0 | 0.17.0 |
+|---|---|---|
+| 3 kişi, 0,35, 20 tur (tohum 1-20) | 17 zafer | 11 zafer |
+| 3 kişi, 0,65, 8 tur | 7 zafer | 6 zafer |
+| On iki sınıf tek tek, 0,65, 36 tur | 31 zafer | 24 zafer |
+
+Zorlaştı ama 0.15.0'dan (tek kişi 36'da 19) hâlâ kolay. Okçu ve Suikastçı tek başına üç turun hiçbirinde krala varamadı; sınıf başına üç tur azdır, yine de ilk bakılacak yer. Kimse kaçmadığı için öldürme üçte bir arttı, krala varanların seviyesi 3 kişide 50 → 55. `Waves.WORTH` bu yüzden düşürülmedi: düşürmek oyunu bir kez daha zorlaştırırdı. Zor gelirse önce `Difficulty.BLOWS`, kolay gelirse `WORTH`.
+
+### 0.16.0 sonuçları (1 Ocak 2027)
+
+Aynı tohumlarla 0.15.0 ve 0.16.0, demirci boş, Avlu, Macera:
+
+| Ne | 0.15.0 | 0.16.0 |
+|---|---|---|
+| 3 kişi, 0,35, 8 tur | 3 zafer, ortanca 8:49 | 5 zafer, ortanca 11:30 |
+| 3 kişi, 0,65, 8 tur | 7 zafer | 7 zafer |
+| On iki sınıf tek tek, 0,65, 36 tur | 19 zafer | **31 zafer** |
+| Savaşçı tek, 0,35, 12 tur | 9 zafer | 9 zafer |
+| Paladin tek, 0,35, 12 tur | 8 zafer | 9 zafer |
+
+Nefes alınca toplanan can ve bekleme süreleri **tek kişilik oyunu belirgin kolaylaştırdı**. Krala varanların seviyesi 2-3 düşük (3 kişide 51,8 → 48,7), öldürme sayısı üçte bir az. Ölçüm 7:50'deki kulenin 8:01'e alınmasından önceydi. 2, 4, 5 kişi, öteki haritalar ve zorluklar ölçülmedi. Kullanıcı kolay bulursa: `Waves.FIGHT` uzar ya da `TARGET` artar.
+
+Kare süresi (1920x1080, Avlu, 8:40, RX 6700): ortanca 12,9 → 4,7 ms, %99'u 19,5 → 22 ms.
+
+### 0.15.0 sonuçları (1 Ocak 2027)
+
+Aynı tohumlarla 0.14.0 ve 0.15.0 yan yana, demirci boş, Avlu, Macera:
+
+| Ne | 0.14.0 | 0.15.0 |
+|---|---|---|
+| 3 kişi, 0,35, 8 tur | 1 zafer, ortanca 5:41 | 3 zafer, ortanca 8:49; bir tur da kral %7 candayken kıyamet sayacıyla bitti |
+| 3 kişi, 0,65, 8 tur | 6 zafer | 7 zafer |
+| Savaşçı tek, 0,35, 12 tur | 7 zafer, saniyede 3,4 hasar aldı | 9 zafer, 1,6 |
+| Paladin tek, 0,35, 12 tur | 4 zafer, saniyede 1,6 hasar | 8 zafer, 0,9 |
+
+Paladin'e dokunulmadı: ondaki fark yalnızca yaratıkların %10 zayıflamasından, yani **tek kişilik oyun da belirgin kolaylaştı**. Savaşçı'nın kalkanının payı tek başına ayrılmadı; Meydan Okuma'nın arkadaşları kurtarması yalnızca testte denendi, turlarda ölçülmedi. 2, 4 ve 5 kişi, öteki haritalar ve zorluklar ölçülmedi. Saniyelik hasara bakarken kıyamet vuruşunu (900.000) ayıkla.
+
+### 0.13.1 sonuçları (1 Ocak 2027)
+
+Aynı tohumlarla 0.13.0 ve 0.13.1 yan yana, yardım 0,65, demirci boş, Avlu, Macera:
+
+| Ne | 0.13.0 | 0.13.1 |
+|---|---|---|
+| Tek kişi, 12 sınıf, 60 tur | 27 zafer, medyan 9:19 | 28 zafer, medyan 9:59; 52 tur aynı uzunlukta |
+| 2 kişi, 7 tur | 2 zafer | 3 zafer |
+| 3 kişi, 7 tur | 3 zafer | 5 zafer |
+
+Düzeltmeler tek kişilik zorluğu değiştirmedi. Takım biraz kolaylaşmış görünüyor (14 turda 5 zaferden 8'e): beklenen yön, çünkü haksız ölümler kalktı; ama 14 tur kesin konuşmaya yetmez. 4 ve 5 kişi ölçülmedi. Bu makinede 10 program yan yana 120 tek kişilik turu 7 dakikada oynar; beş kişilik tur 3 dakikayı geçer, `party` kümesine `limit=600` ver.
+
+### 0.13.0 sonuçları (1 Ocak 2027)
+
+Aynı tohumlarla 0.12.0 ve 0.13.0 yan yana oynatıldı. "Zafer" yüzdesi, parantezde tur sayısı.
+
+| Ne | 0.12.0 | 0.13.0 |
+|---|---|---|
+| Eski dokuz sınıf, Avlu, 0.65 | %44, ortanca 9:58 (45) | %42, 8:53 (45) |
+| Eski dokuz sınıf, Avlu, 0.35 | %23, 6:09 (90) | %18, 5:55 (90) |
+| Eski dokuz sınıf, Avlu, 0.5 | %17, 6:31 (72) | %22, 6:13 (72) |
+| Paladin, 0.35 | - | %44 (16) |
+| Keşiş, 0.35 | - | %28 (18) |
+| Ozan, 0.35 | - | %12 (8) |
+| Savaşçı / Barbar, 0.35, kıyas için | %30 / %40 (10'ar) | %30 / %35 (20'şer) |
+| Haritalar, on iki sınıf, 0.65 | - | Avlu %58, Çöl %25, Mahzen %42, Kale %33 (12'şer) |
+| Takım 2 / 3 / 4 / 5 kişi, 0.65 | %29 / %43 / %43 / %43 (7'şer) | %29 / %43 / %57 / %86 (7'şer) |
+
+Üç ölçü birlikte: eski dokuz sınıf 207'şer turda %26 (0.12.0) ve %25 (0.13.0) kazandı, haritaların yeni düzeni zorluğu değiştirmedi. Harita satırı Paladin son kez kısılmadan önce ölçüldü; takım satırı son kurallarla. Beş kişide 7 turun 6'sı kazanıldı (0.12.0'da 3'ü): yeni sınıflar kalabalık takımı kolaylaştırıyor olabilir, ama 7 tur bunu söylemeye yetmez; kısılmadı, insanların oynayışına bakılacak. Takım ölçerken `limit=500` ver, yoksa uzun turlar sayılmaz.
+
+Yeni sınıfların ilk hali 0.35'te Paladin %88, Keşiş %75 idi. Keşiş'in yumruk hasarı ve hızı düştü. Paladin'i kalkanlarını kısmak indirmedi; **asıl sebep gürzün itmesiydi** (her vuruş kalabalığı 4 birim itiyordu, öteki dövüşçüler 1-1,5). İtme 1'e inince %81'den %44'e düştü.
+
+### 0.9.1 sonuçları
+
+| Ne | Sonuç |
+|---|---|
+| Büyücü, 0.65, 20 tur | ortanca 6:13, %10 zafer: 0.6.0 ile aynı |
+| Sınıflar, 0.35 | Savaşçı %45, Rahip %38, Barbar %36, Suikastçı ve Druid %25, Okçu ve Şaman %12, Büyücü ve Nekromant 8 turda 0 |
+| Haritalar, 0.65, 27'şer tur | Avlu %22, Çöl %33, Mahzen %26, Kale %22 |
+| Zorluk, demirci yok | Macera %44, Zor %6, Kâbus %0 |
+| Zorluk, demircinin yarısı | Macera %83, Zor %33, Kâbus %11 |
+| Zorluk, demircinin tamamı | Macera %94, Zor %78, Kâbus %33 |
+| Yeni oyuncu (her şey kilitli) | %17 |
+| Krallar tek başına (50. seviye) | iadesiz %11-22, 0.65'te %11-44; dövüş 100-190 sn |
+| Takım, 6'şar tur | 2 kişi %33, 3 kişi %33, 4 kişi %17, 5 kişi %50 |
+
+Harita, zorluk, demirci ve takım satırları, yakın dövüşçülerin devlere ek hasarı son kez kısılmadan (Savaşçı 2,2 → 1,8, Barbar 2,0 → 1,6) ölçüldü. Zorluk satırlarının ilki `Maps.TOUGH`'tan önce, ama Avlu'da o çarpan 1.
+
+### Taramada bulunup düzeltilenler
+
+- **Tek vuruşta ölüm:** aynı anda inen çizgiler dipte üst üste binince üç kez vuruyordu (5:30'da 3 × 38). Artık aynı anda inenlerden yalnız en güçlüsü vurur (`_land_strikes`).
+- **6. dakika duvarı:** 0.6.0'da olmayan Kara Şövalye ve kara büyücüler can kaybını bir dakikada üç katına çıkarıyordu. Şövalyenin sıradan vuruşu 26 → 17, özel vuruşu 24 → 20 ve 4 saniyede bir; büyücü 9 → 7 ve daha seyrek; düşman canı 4-7. dakikada %8 az.
+- Kutsal Çekiç hasarın %33'ünü, Seken Gülle %30'unu yapıyordu, kısıldı. Baltalar, bıçaklar, peri, golem, bumerang ve zehirli iz güçlendi. Şimdi ortak silahların hiçbiri %25'i geçmiyor.
+- Sınıflar: Büyücü'nün füzesi 3. kademede deler; Rahip, Suikastçı, Şaman ve Druid geç oyunda güçlendi; Barbar'ın ölümsüzlüğü seyrekleşti; iki yakın dövüşçünün devlere ek hasarı azaldı.
+- Bot devlerden kaçmıyor, hazır evrim için uzaktaki sandığa gitmiyordu; ikisi de düzeltildi. **Önceki sürümlerin bot sayıları bu yüzden yenileriyle doğrudan kıyaslanamaz.**
+
+### Bilinmesi gerekenler
+
+- 6-8 turluk ortanca bir dakika oynar. Karar için en az 10 tur, son doğrulama için **yeni** tohum kullan (`first=`).
+- Düşman canı `Waves.hp_scale` ile büyür; oyuncu gücüne dokunursan ilk ayarlanacak yer orası.
+- Menzilli botlar görev yapmaktan kaçar (tur başına 1-2, yakın dövüşçüler 4-5), daha az sandık ve güç toplar. İnsanda fark küçük olabilir.
+- Ölüm nedenini bulmak için iyi yöntem: `assist=1` ile bile ölen botun son tick'inde ona ne vurduğunu yazdırmak.
+
+### Takım zorluğu ([game/data/party.gd](../game/data/party.gd))
+
+| Kişi | Düşman sayısı | Can | Hasar | Boss canı | XP bölünmesi |
+|---|---|---|---|---|---|
+| 2 | 1,63 | 1,9 | 1,42 | 2,3 | 1,6 |
+| 3 | 2,25 | 2,9 | 1,7 | 3,7 | 2,05 |
+| 4 | 2,8 | 3,8 | 1,92 | 5,2 | 2,45 |
+| 5 | 3,25 | 4,6 | 2,1 | 6,8 | 2,7 |
+
+Aynı anda en çok 700 düşman (0.15.0'da 950). Düşman sayıları 0.16.0'da %10 düştü, çünkü tek kişinin hedefi (`Waves.TARGET`) aynı oranda arttı; takımda sayı aynı kaldı. Daha az canavar öldüğü için kristaller 1,3 kat sayılır (`Waves.WORTH`).

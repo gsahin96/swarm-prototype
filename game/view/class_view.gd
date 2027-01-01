@@ -11,6 +11,7 @@ const JINGLES := 90
 const JINGLE_SECONDS := 0.95
 
 var blasts: Blasts
+var sides: Sides
 var heads: MultiMesh
 var bodies: MultiMesh
 var tails: MultiMesh
@@ -58,6 +59,8 @@ func jingle(at: Vector3, speed: Vector3, size: float, tone: float) -> void:
 func after_tick(sim: RunSim) -> void:
 	time = sim.time
 	for b in sim.bursts:
+		if sides.hides(b["by"]):
+			continue
 		var at: Vector2 = b["at"]
 		var r: float = b["radius"]
 		match b["kind"]:
@@ -72,13 +75,13 @@ func after_tick(sim: RunSim) -> void:
 				jingle(Vector3(at.x, 0.8, at.y), Vector3(0, 3.0, 0), 1.3, 1.0)
 	for slot in sim.players.size():
 		var p := sim.players[slot]
-		if p.alive and p.wyrm_left > 0.0 and sim.step % 3 == 0:
+		if p.alive and p.wyrm_left > 0.0 and sim.step % 3 == 0 and not sides.hides(slot):
 			for n in MonkHero.wyrms(p):
 				var back := randf() * LINKS * SPACING
 				var off := MonkHero.wyrm_place(p, sim.time, n, back)
 				blasts.puff(Vector3(p.pos.x + off.x, _height(sim.time, n, back) - 0.2, p.pos.y + off.y), Vector3(randf_range(-0.8, 0.8), 0.9, randf_range(-0.8, 0.8)), 0.22, 0.08, 0.45, Blasts.SPIRIT, 8.0)
 	for z in sim.zones:
-		if z["kind"] == &"whirl" and (z["at"] as Vector2).distance_to(blasts.focus) < 20.0:
+		if z["kind"] == &"whirl" and not sides.hides(z["by"]) and (z["at"] as Vector2).distance_to(blasts.focus) < 20.0:
 			# A column of dust that turns: every puff starts on the rim and is thrown along it.
 			for n in 2:
 				var up := randf()
@@ -99,7 +102,7 @@ func render(sim: RunSim, heroes: Array[HeroView], now: float) -> void:
 	for slot in sim.players.size():
 		var p := sim.players[slot]
 		var here := heroes[slot].position
-		if p.alive and p.wyrm_left > 0.0:
+		if p.alive and p.wyrm_left > 0.0 and not sides.hides(slot):
 			var whole: float = p.wyrm_seconds * p.lasting
 			var share := clampf(p.wyrm_left * 2.5, 0.0, 1.0) * clampf((whole - p.wyrm_left) * 3.0, 0.05, 1.0)
 			for n in MonkHero.wyrms(p):
@@ -127,7 +130,7 @@ func render(sim: RunSim, heroes: Array[HeroView], now: float) -> void:
 	tails.visible_instance_count = h
 	bodies.visible_instance_count = b
 	for e in sim.echoes:
-		if used >= RINGS or now < float(e["born"]):
+		if used >= RINGS or now < float(e["born"]) or sides.hides(e["by"]):
 			continue
 		var m := rings[used]
 		used += 1

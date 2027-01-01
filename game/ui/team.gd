@@ -41,6 +41,9 @@ func _draw() -> void:
 		if i != slot:
 			if not details:
 				_friend(Vector2(size.x - 54, y), p, tone, names[i])
+				if view.sides.off.has(i):
+					draw_circle(Vector2(size.x - 24, y + 24), 13, Color(0.01, 0.015, 0.03, 0.9))
+					BuildPanel.eye(self, Vector2(size.x - 24, y + 24), 8.0, Look.TEXT, false)
 				if i == eye:
 					draw_arc(Vector2(size.x - 54, y), 40, 0, TAU, 40, Look.GOLD, 3.0, true)
 			y += 108.0

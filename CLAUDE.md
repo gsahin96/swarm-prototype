@@ -2,9 +2,9 @@
 
 Yukarıdan bakılan 3D sürü hayatta kalma oyunu; MMORPG sınıfları, 1-5 kişi. Godot 4.7.2, GDScript.
 
-**Yeni sohbete başlarken:** oyun üzerinde çalışacaksan önce [handoff.md](handoff.md) dosyasını oku. Geçmiş, kararlar, denge sayıları, bilinen sorunlar ve sıradaki işler orada. Kalıcı kurallar buraya, durum ve sayılar handoff.md'ye yazılır.
+**Yeni sohbete başlarken:** oyun üzerinde çalışacaksan önce [handoff.md](handoff.md) dosyasını oku: son durum, süren iş, açık konular ve hangi konunun `notlar/` içindeki hangi dosyada olduğu. `notlar/` dosyalarını topluca okuma, yalnızca işine yarayanı aç. Kalıcı kurallar buraya, durum handoff.md'ye, ayrıntı ve ölçümler `notlar/`'a yazılır.
 
-**Her adımdan sonra handoff.md'ye kaydet.** Kullanıcının kuralı (1 Ocak 2027). Bir istek birkaç adımsa sonunu bekleme: her adım bitince ne istendiğini, ne yapıldığını, neyin denendiğini ve neyin kaldığını bölüm 2'nin başına yaz. Sohbet özetlenirse ya da yarıda kalırsa bir sonraki oradan sürdürebilmeli. İş bitince o notları toparla, geçersiz kalanı düzelt.
+**Her adımdan sonra handoff.md'ye kaydet.** Kullanıcının kuralı (1 Ocak 2027). Bir istek birkaç adımsa sonunu bekleme: her adım bitince ne istendiğini, ne yapıldığını, neyin denendiğini ve neyin kaldığını bölüm 2'deki "Süren iş" altına yaz. Sohbet özetlenirse ya da yarıda kalırsa bir sonraki oradan sürdürebilmeli. İş bitince o notları toparla, geçersiz kalanı düzelt; sürüm yayınlanınca bir önceki sürümün özetini `notlar/gecmis.md`'ye taşı, handoff.md 20 KB'ı geçmesin.
 
 ## Kullanıcıyla çalışma
 
@@ -19,7 +19,7 @@ Yukarıdan bakılan 3D sürü hayatta kalma oyunu; MMORPG sınıfları, 1-5 kiş
 Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve Google Gemini Pro üyeliği** var; "görsel, video, 3D model, animasyon neye ihtiyacın varsa kullan, ben onaylıyorum." Karakter, harita, animasyon ve efekt işinde bunları kendiliğinden kullan, her seferinde sorma.
 
 - **Blender 5.3:** `mcp__Blender__*` araçları. Model, iskelet, doku, render, dışa aktarma.
-- **Cascadeur 2026.3.2:** `C:\Program Files\Cascadeur\cascadeur.exe`. Hareket yapmak ve düzeltmek için. Kendi betik sunucusu var, nasıl kullanılacağı handoff.md bölüm 13'te.
+- **Cascadeur 2026.3.2:** `C:\Program Files\Cascadeur\cascadeur.exe`. Hareket yapmak ve düzeltmek için. Kendi betik sunucusu var, nasıl kullanılacağı [notlar/gorsel.md](notlar/gorsel.md) içinde.
 - **Google Gemini Pro:** yerleşik tarayıcıdan gemini.google.com (görsel, doku, kavram çizimi) ve flow.google.com (video). API anahtarı değil; ek kredi satın alma.
 - Blender ve Cascadeur'da kullanıcının başka projesi açık olabilir ("Ogrenen Asker Oyunu"). Önce ne açık diye bak, onun sahnesini değiştirme, kaydetme ya da kapatma; yeni sahnede çalış.
 - Üretilen her dosyanın nereden geldiğini `CREDITS.txt`'ye yaz. Gemini görsellerinin aslı `art/gemini/` içinde durur (kullanıcı istedi, onay sorma).
@@ -36,6 +36,7 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - Ekranda kimin çevresi göründüğü `RunView.eye()`'dir, `local_slot` değil: düşen oyuncu arkadaşını izleyebilir. Kameraya, sese ya da oka bağlı yeni bir şey `eye()` kullanır.
 - `game/view/` ve `game/ui/` kuralları yalnızca okur. Tek istisna `Gems.dirty`. Kalıcı kayıt yalnızca `ui/progress.gd` içinde; botlar ona yazmaz, testler `Progress.path`'i değiştirir.
 - Denge sayıları `game/data/` içinde: silah, yetenek, evrim ve pasifler `arsenal.gd`, düşmanlar `enemy_types.gd`, zaman çizelgesi `waves.gd`, haritalar `maps.gd`.
+- **Kaynak video** (kullanıcı verdi): Swarm'ın baştan sona oynanışı, dokuz karakter ve üç zorluk, 5 saat 43 dakika: <https://www.youtube.com/watch?v=2M40lXKoj3k&t=19835s>. Bir mekaniğin, ekranın ya da görünüşün orada nasıl olduğu merak edilince buraya bak. Hızlı tarama: oynatıcının küçük resim şeritleri.
 - Swarm'daki her mekaniğin bizdeki karşılığı [analiz.md](analiz.md) içinde. Bir mekanik eklemeden önce oraya bak, ekleyince güncelle.
 - Sesler `tools/make_sounds.py` ile üretilir, elle ses dosyası koyma. Hangi olayın hangi sesi çaldığı `view/sounds.gd`.
 - Hasar veren yeni bir şey `RunSim.tick` içinde `_collect_deaths`'ten önce çalışmalı, yoksa öldürdükleri sayılmaz. Kartların değiştirmediği başlangıç değerleri `sim/player_state.gd` ve `sim/*_hero.gd` içinde.
@@ -59,6 +60,8 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - Duvarın dışındakiler ve `decor_*` yolu kesmez; içerideki süsler 0,35 m'yi geçmesin. Kameraya yakın (güney) duvar alçak kalsın.
 - **Dalgalar:** 51 sn dövüş, 9 sn nefes (`Waves.FIGHT`, `RunSim.resting()`). Nefeste yalnızca yenisi doğmaz; kalanlar dağılmaz, dövüşmeye devam eder (kullanıcı 0.17.0'da istedi). Kendi küçük sahnesini kuran her şey (test, önizleme, kahraman sayfası) `sim.tides = false` der. Yeni akın ya da lanet kulesi dövüşe denk gelsin (`test_waves`).
 - **Yeni efekt shader'ı `calm.gdshaderinc` içerir:** rengi `softer()`, kahramanı örtebilecek olan `leave()` ya da `thins_out()` ile geçer. Arkadaşınki kendininkinden soluk olur. Düşmanın kırmızı uyarıları sakinleştirilmez. Hızlı yanıp sönen bir şey koyma.
+- **Renk kimin vurduğunu söyler** (`view/sides.gd`, kullanıcı 0.18.0'da istedi): kırmızı yalnızca düşmanın; dost efekti sarı, yeşil, mavi, turkuaz ya da mor olur, ateşi de altın sarısıdır. Kırmızı uyarılar bizim yer efektlerimizin üstüne çizilir. `test_motion` renkleri denetler.
+- **Her olayın sahibi vardır:** kuralların çizime verdiği her şey (`bursts`, `zaps`, `novas`, `hits`...) `by` taşır: oyuncu, `RunSim.FOE` ya da `RunSim.NOBODY`. Çizen kod `sides.hides(by)` diye sorar, çünkü oyuncu Tab'dan arkadaşının efektlerini kapatabilir. Rahip'in iyileştirme alanı ve Paladin'in kalesi kapalıyken de görünür.
 - Kurallardan alınan paketlenmiş diziyi (`hits`, `bolts.buffer`) değiştirmeden önce `duplicate()`: kopya gelmez, kuralların verisi bozulur.
 - Efektler `view/blasts.gd` ile: patlama başına düğüm ya da `GPUParticles3D` açma. Yeni patlama = `sim.bursts` türü + `GearView.BURST_KIND` rengi. Kalabalıkta kahraman görünür kalmalı.
 - Arayüz çizimi `ui/look.gd` ve `ui/stage.gd` üzerinden; uzunluğu bilinmeyen yazı `say_in()` ile. Yeni sayfa `tests/test_layout.gd`'ye eklenir. Üstüne gelince açıklanan simge `Look.note()` ile bildirilir (kimin olduğu `Look.whose`), kutuyu `Tip.over()` çizer; yeni kaynakların metni de olmalı. Kahraman sayfasındaki canlı sahne `ui/demo.gd`: kendi dünyası ve kendi `RunSim`'i vardır, lobiye, ağa ve kayda dokunmaz. Boyalı resimler `assets/art/` (aslı `art/gemini/`), yüzlerin yeri `Look.FACES`. Başlık yazı tipi elle çizilirken "i" noktasını kaybeder; `Look.words` bunu düzeltir.

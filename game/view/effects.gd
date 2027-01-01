@@ -10,11 +10,11 @@ const FLASHES_PER_SECOND := 4.0     ## so many may light up with a star in their
 const FLASHES_SAVED := 3.0
 const METEOR_POOL := 12
 const SPARKLING := 12               ## hits per tick that throw sparks
-## Same order as the colours in flash.gdshader.
-const TONES: Array[Color] = [Color(0.3, 0.75, 1.0), Color(1.0, 0.42, 0.1), Color(0.3, 1.0, 0.25), Color(1.0, 0.85, 0.5), Color(0.45, 0.8, 1.0),
-		Color(1.0, 0.82, 0.35), Color(0.6, 0.2, 1.0), Color(0.4, 0.9, 0.1), Color(0.3, 1.0, 0.9), Color(1.0, 0.1, 0.15), Color(1.0, 0.6, 0.95)]
+## Same order as in tones.gdshaderinc.
+const TONES: Array[Color] = [Color(0.3, 0.75, 1.0), Color(1.0, 0.74, 0.15), Color(0.3, 1.0, 0.25), Color(1.0, 0.85, 0.5), Color(0.45, 0.8, 1.0),
+		Color(1.0, 0.85, 0.42), Color(0.5, 0.3, 1.0), Color(0.4, 0.9, 0.1), Color(0.3, 1.0, 0.9), Color(1.0, 0.08, 0.1), Color(0.75, 0.68, 1.0)]
 ## Colour of a hit by missile kind, plain and evolved. Order = Bolts kinds.
-const POPS := [[0.0, 10.0], [3.0, 1.0], [3.0, 8.0], [3.0, 1.0], [5.0, 5.0], [6.0, 9.0], [1.0, 1.0], [3.0, 7.0], [1.0, 1.0], [5.0, 5.0], [4.0, 6.0], [1.0, 1.0], [2.0, 7.0], [3.0, 8.0], [5.0, 5.0], [8.0, 1.0], [10.0, 5.0]]
+const POPS := [[0.0, 10.0], [3.0, 1.0], [3.0, 8.0], [3.0, 1.0], [5.0, 5.0], [6.0, 8.0], [1.0, 1.0], [3.0, 7.0], [1.0, 1.0], [5.0, 5.0], [4.0, 6.0], [1.0, 1.0], [2.0, 7.0], [3.0, 8.0], [5.0, 5.0], [8.0, 1.0], [10.0, 5.0]]
 
 var numbers: MultiMesh
 var flashes: MultiMesh
@@ -27,6 +27,7 @@ var flash_dirty := false
 var warnings: Array[MeshInstance3D] = []
 var rocks: Array[MeshInstance3D] = []
 var blasts: Blasts
+var sides: Sides
 var falling: Array[Dictionary] = []     ## slot, at, start (sim time)
 var pool_at := 0
 var shake := 0.0
@@ -68,10 +69,10 @@ func _build_meteors() -> void:
 	rock.radial_segments = 9
 	rock.rings = 5
 	var hot := StandardMaterial3D.new()          # a dark stone with a hot skin, not a lamp
-	hot.albedo_color = Color(0.3, 0.14, 0.085)
+	hot.albedo_color = Color(0.17, 0.14, 0.1)
 	hot.emission_enabled = true
-	hot.emission = Color(0.9, 0.3, 0.05)
-	hot.emission_energy_multiplier = 0.1
+	hot.emission = Color(1.0, 0.72, 0.12)
+	hot.emission_energy_multiplier = 0.06
 	rock.material = hot
 	for i in METEOR_POOL:
 		_build_meteor(flat, wm, rock)
@@ -128,7 +129,9 @@ func after_tick(sim: RunSim) -> void:
 	_burn_down(sim.time)
 	var sparkling := SPARKLING
 	var pops := sim.bolts.pops
-	for i in range(0, pops.size(), 4):
+	for i in range(0, pops.size(), 5):
+		if sides.hides(int(pops[i + 4])):
+			continue
 		var evolved := pops[i + 3] >= 20.0
 		var tone: float = POPS[int(pops[i + 3]) % 20][1 if evolved else 0]
 		flash(pops[i], pops[i + 1], maxf(pops[i + 2], 0.6) * 1.25, 0.32 if evolved else 0.24, tone, 0.9, now)
@@ -136,19 +139,24 @@ func after_tick(sim: RunSim) -> void:
 			sparkling -= 1
 			blasts.sparks(Vector3(pops[i], 0.9, pops[i + 1]), maxf(pops[i + 2], 0.7), int(tone), 4 if evolved else 2)
 	for l in sim.leaps:
-		flash((l["at"] as Vector2).x, (l["at"] as Vector2).y, 1.9, 0.35, [0.0, 2.0, 3.0, 5.0, 6.0, 9.0, 7.0, 4.0, 2.0, 5.0, 8.0, 10.0][l["hero"]], 0.1, now)
+		if sides.hides(l["by"]):
+			continue
+		flash((l["at"] as Vector2).x, (l["at"] as Vector2).y, 1.9, 0.35, [0.0, 2.0, 3.0, 5.0, 6.0, 1.0, 7.0, 4.0, 2.0, 5.0, 8.0, 10.0][l["hero"]], 0.1, now)
 	for r in sim.roars:
+		if sides.hides(r["by"]):
+			continue
 		var at: Vector2 = r["at"]
 		flash(at.x, at.y, r["radius"], 0.5, 1.0, 0.15, now, true)
 		shake = maxf(shake, 0.8)
 	for w in sim.warnings:
-		_start_meteor(w, sim.time)
+		if not sides.hides(w["by"]):
+			_start_meteor(w, sim.time)
 	for m in sim.impacts:
 		_land(m, now)
 	if sim.news.has(&"boss_here") or sim.news.has(&"boss_dead"):
 		var at := Vector2(sim.horde.px[Boss.INDEX], sim.horde.pz[Boss.INDEX])
-		flash(at.x, at.y, 9.0, 0.7, 1.0, 0.12, now, true)
-		blasts.tower(at, 8.0, Blasts.FIRE if sim.map == Maps.KEEP else (Blasts.FROST if sim.map == Maps.VAULT else (Blasts.DUST if sim.map == Maps.DESERT else Blasts.SHADOW)))
+		flash(at.x, at.y, 9.0, 0.7, float(Blasts.FOE), 0.12, now, true)
+		blasts.tower(at, 8.0, Blasts.FOE)
 	if num_dirty:
 		numbers.buffer = num_buf
 		num_dirty = false
@@ -163,9 +171,13 @@ func _count_up(all: PackedFloat32Array, now: float) -> void:
 	if to_say < 1.0 or all.is_empty():
 		return
 	var hits := all.duplicate()
+	if not sides.off.is_empty():
+		for i in range(0, hits.size(), 5):
+			if sides.hides(int(hits[i + 4])):
+				hits[i + 2] = 0.0
 	while to_say >= 1.0:
 		var best := -1
-		for i in range(0, hits.size(), 4):
+		for i in range(0, hits.size(), 5):
 			if hits[i + 2] > 0.0 and (best < 0 or hits[i + 2] > hits[best + 2]) and Vector2(hits[i], hits[i + 1]).distance_squared_to(blasts.focus) < Blasts.SEEN * Blasts.SEEN:
 				best = i
 		if best < 0:
@@ -235,6 +247,8 @@ func _land(m: Dictionary, now: float) -> void:
 			rocks[s].visible = false
 			falling.remove_at(i)
 			break
+	if sides.hides(m["by"]):
+		return
 	blasts.burst(at, float(m["radius"]) * 1.1, Blasts.FIRE, 1.2, true)
 	flash(at.x, at.y, float(m["radius"]) * 1.35, 0.5, 1.0, 0.1, now)
 	shake = 1.0

@@ -19,6 +19,8 @@ func _initialize() -> void:
 	warrior_blow()
 	mage_meteor()
 	monsters_can_be_drawn()
+	red_is_for_enemies()
+	everything_has_an_owner()
 	await the_picture_only_reads()
 	for hero in Hero.COUNT:
 		sane_poses(hero)
@@ -46,22 +48,99 @@ func the_picture_only_reads() -> void:
 	var view := RunView.new(runs[0])
 	root.add_child(view)
 	await process_frame
+	red_missiles(view)
+	view.sides.recall(["a", "b", "c"], runs[0].players)
 	var same := true
+	var hidden := 0
+	var seen := 0
 	for k in 60 * 12:
 		var c: Array[PlayerCommand] = []
 		for slot in 3:
 			c.append(bots[slot].decide(runs[1], slot))
 		for s in runs:
 			s.tick(c)
+		if k == 60 * 6:                           # from here on I do not want to see what the second one does
+			view.sides.turn(1)
 		view.after_tick()
+		var drawn := view.missiles[0].buffer
+		for i in runs[0].bolts.count:
+			if runs[0].bolts.by[i] == 1:
+				hidden += int(drawn[i * 16 + 15] < 0.0)
+				seen += int(drawn[i * 16 + 15] >= 0.0 and k >= 60 * 6)
+			elif drawn[i * 16 + 15] < 0.0:
+				seen += 1000000
 		if k % 3 == 0:
 			view.render(1.0, 0.05)
 		if k % 60 == 59:
 			same = same and Snapshot.fingerprint(runs[0]) == Snapshot.fingerprint(runs[1])
 	check(same and runs[0].horde.alive > 20, "looking changes nothing in the run (%d creatures)" % runs[0].horde.alive)
+	check(hidden > 20 and seen == 0, "a friend whose effects I turned off shoots, but not on my screen, and only he (%d hidden, %d not)" % [hidden, seen])
 	check(runs[0].horde.hits == runs[1].horde.hits and runs[0].bolts.buffer == runs[1].bolts.buffer, "nor in what it hands over to be drawn")
 	view.queue_free()
 	await process_frame
+
+
+## Who hurts whom is told by colour, so red is the enemies' alone (view/sides.gd): the tones of every burst, the missiles, the
+## glow of the heroes, the places to stand in, and whatever colour stands in the shaders that draw our side.
+func red_is_for_enemies() -> void:
+	var list := RegEx.create_from_string("vec3\\(([0-9.]+), ([0-9.]+), ([0-9.]+)\\)")
+	var tones := FileAccess.get_file_as_string("res://view/shaders/tones.gdshaderinc")
+	for called: String in ["HOT", "MID"]:
+		var all := list.search_all(tones.get_slice("vec3 %s[11]" % called, 1).get_slice(";", 0))
+		check(all.size() == 11, "%s has a colour for every tone" % called)
+		for n in all.size():
+			_side(_shown(all[n]), n == Blasts.FOE, "%s %d" % [called, n])
+	for n in Effects.TONES.size():
+		_side(Effects.TONES[n], n == Blasts.FOE, "the light of tone %d" % n)
+	check(not GearView.BURST_KIND.values().has(float(Blasts.FOE)), "no burst of ours has the enemies' tone")
+	check(not Effects.POPS.any(func(two: Array) -> bool: return two.has(float(Blasts.FOE))), "nor a hit of ours")
+	for hero in Hero.COUNT:
+		for strong: bool in [false, true]:
+			_side(HeroInfo.glow(hero, strong), false, "the glow of %s" % HeroInfo.LIST[hero]["name"])
+	for c: Color in QuestView.TINTS + [RainView.GREEN, RainView.GOLDEN]:
+		_side(c, false, "a circle of ours")
+	_side(Sides.FOE, true, "the enemies' circles")
+	for stuff in BossView.STUFF:
+		_side(stuff[2], true, "what glows at the foot of a king's spikes")
+	for file: String in ["zone", "wave", "arrow", "rain_arrow", "held_arrow", "flame_cone", "zap", "echo", "jingle", "dome", "slash", "guard", "pillar", "frost", "missile", "wings", "foot_ring"]:
+		for found in list.search_all(FileAccess.get_file_as_string("res://view/shaders/%s.gdshader" % file)):
+			if float(found.get_string(1)) <= 3.0:
+				_side(_shown(found), false, "%s: %s" % [file, found.get_string()])
+
+
+## Whatever the rules hand over to be drawn says whose doing it was: without it an enemy's blow would not be red, and a friend's
+## could not be hidden.
+func everything_has_an_owner() -> void:
+	var event := RegEx.create_from_string("(bursts|zaps|impacts|warnings|novas|leaps|roars|miracles|warnings_bell|cracked|thorns)\\.append\\(")
+	var found := 0
+	for file in DirAccess.get_files_at("res://sim"):
+		if file.get_extension() != "gd":
+			continue
+		for line in FileAccess.get_file_as_string("res://sim/" + file).split("\n"):
+			if event.search(line):
+				found += 1
+				check("\"by\": " in line, "%s: %s names its owner" % [file, line.strip_edges().left(90)])
+	check(found > 40, "%d places where something happens" % found)
+
+
+func red_missiles(view: RunView) -> void:
+	for mm in view.missiles:
+		var mat: ShaderMaterial = mm.get_meta("material")
+		for what: String in ["dark", "light", "dark_special", "dark_evolved", "light_evolved"]:
+			var c: Variant = mat.get_shader_parameter(what)
+			if c is Color:
+				_side(c, false, "missile %s, %s" % [mat.get_shader_parameter("kind"), what])
+
+
+## Shaders count in linear light; brighter than white only means that it glows.
+func _shown(found: RegExMatch) -> Color:
+	var c := Color(float(found.get_string(1)), float(found.get_string(2)), float(found.get_string(3)))
+	var most := maxf(maxf(c.r, c.g), maxf(c.b, 1.0))
+	return Color(c.r / most, c.g / most, c.b / most).linear_to_srgb()
+
+
+func _side(c: Color, enemy: bool, what: String) -> void:
+	check(Sides.is_red(c) if enemy else Sides.is_ours(c), "%s is %s (%s, hue %.2f, saturation %.2f)" % [what, "red" if enemy else "anything but red", c.to_html(false), c.h, c.s])
 
 
 func start(hero: int) -> Array:

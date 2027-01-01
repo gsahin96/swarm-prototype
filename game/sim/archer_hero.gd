@@ -45,11 +45,11 @@ func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	sim.bolts.source = Arsenal.index(&"leap")
 	fan(sim, slot, p.leap_arrows + p.extra, minf(LEAP_SPREAD, 160.0 / p.leap_arrows), p.facing, LEAP_DAMAGE * p.leap_power)
 	sim.bolts.source = -1
-	sim.leaps.append({"at": p.pos, "dir": p.dash_dir, "hero": ARCHER})
+	sim.leaps.append({"at": p.pos, "dir": p.dash_dir, "hero": ARCHER, "by": slot})
 	if p.evolved(&"leap"):
 		sim.blast(slot, &"leap", p.pos, 3.4 * p.area, p.bolt_damage * 2.0, 10.0)
 		sim.add_zone(&"fire", &"leap", slot, p.pos, 3.0 * p.area, p.bolt_damage * 0.45, 0.4, 3.0 * p.lasting, true)
-		sim.bursts.append({"at": p.pos, "radius": 3.4 * p.area, "kind": &"fire"})
+		sim.bursts.append({"at": p.pos, "radius": 3.4 * p.area, "kind": &"fire", "by": slot})
 
 
 func ultimate(sim: RunSim, slot: int, c: PlayerCommand) -> void:

@@ -32,7 +32,7 @@ func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 		var spot := at + Exact.from_angle(sim.fight_rng.randf() * TAU) * p.meteor_radius * 0.75 if n > 0 else at
 		sim.meteors.append({"at": spot, "radius": p.meteor_radius * p.area, "damage": p.meteor_damage,
 				"lands": sim.time + RunSim.METEOR_DELAY + n * METEOR_GAP, "by": slot, "burns": evolved})
-		sim.warnings.append({"at": spot, "radius": p.meteor_radius * p.area, "delay": RunSim.METEOR_DELAY + n * METEOR_GAP})
+		sim.warnings.append({"at": spot, "radius": p.meteor_radius * p.area, "delay": RunSim.METEOR_DELAY + n * METEOR_GAP, "by": slot})
 
 
 func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:
@@ -47,7 +47,7 @@ static func burst(sim: RunSim, slot: int, at: Vector2, seconds: float) -> void:
 	var p := sim.players[slot]
 	sim.horde.freeze_area(at, p.ice_radius * p.area, seconds)
 	sim.blast(slot, &"ice", at, p.ice_radius * p.area, p.ice_damage)
-	sim.novas.append({"at": at, "radius": p.ice_radius * p.area, "seconds": seconds})
+	sim.novas.append({"at": at, "radius": p.ice_radius * p.area, "seconds": seconds, "by": slot})
 
 
 func passive_share(p: PlayerState) -> float:

@@ -1,0 +1,183 @@
+# Geçmiş: sürümler, geri bildirimler, düzeltilen hatalar
+
+Eskiden handoff.md'deydi. Bir kararın nedeni ya da eski bir sürümde ne olduğu gerekince bak. Yeni sürüm çıkınca bir öncekinin handoff.md'deki özeti buraya, en başa taşınır.
+
+## 2. Sürümler
+
+Hepsinin tek satırlık listesi aşağıda, "Sohbetlerde yapılanlar" tablosunda.
+
+**0.17.0'a kadar (1 Ocak 2027).** Aynı gün önce 0.16.0, 0.15.0, 0.14.0 ve 0.13.1 (yedi hata düzeltmesi), ondan önce 0.13.0 çıktı: kullanıcı uyurken yapılan gece çalışması (görsel, animasyon, harita, üç yeni sınıf), yetenek bilgi kutusu ve kendini güncelleme. Kullanıcı geceyi denedi: "denedim ve beğendim, mainle birleştir"; sonra "Yayınla" dedi. 0.13.1'i aynı akşam arkadaşlarıyla oynadı; Arkadaşlarıyla oynamayı sürdürdü (bilgisayarındaki oyun 0.14.0'a güncellenmişti), altı istek çıktı; 0.15.0 onlar. Onu da oynadı, üç istek daha geldi; 0.16.0 onlar.
+
+- **0.17.0** (1 Ocak 2027, kullanıcı "yayınla oynayacağız bekliyoruz" dedi). Kurallar değişti, 0.16.0 ile aynı odaya giremez. İstekler: her adım handoff'a yazılsın (CLAUDE.md'ye yazıldı); "tempo ne, arkadaşlarım anlamadı"; dalgalar dağılmasın, savaşmaya devam etsinler; 51 sn savaş, 9 sn nefes; canavarların canı ve atağı %10 artsın.
+  - **"Tempo" sözü kalktı**, yerine "saldırı hızı" (aynı sayı, `p.haste`): silahların ne sık vurduğu, E ve R'nin ne çabuk dolduğu; koşmayı etkilemez. Tab'daki "Hız" satırı da "Saldırı hızı" oldu. Tab'da kendi sayılarının üstüne gelince her birinin ne olduğu yazar (`BuildPanel.NUMBERS`).
+  - **Dalgalar dağılmaz:** nefeste yenisi doğmaz, kalanlar dövüşmeye devam eder. Kaçış kodu (`Horde.routed`, `vanish`) silindi; duyurunun yapıldığını `RunSim.calm` tutar. `Waves.FIGHT` 51, nefes 9 sn.
+  - **Canavarlar %10 güçlü**, krallar dahil, üç zorlukta da: `Difficulty.HEALTH` 0,9 → 0,99 (Zor 1,485, Kâbus 2,178), `BLOWS` 0,9 → 0,99. Lav ve sınama çemberleri aynı.
+  - Testler geçti (`test_net`'te bir hata çıktı: oyunda değil testteydi; `room_outlives_the_run` arkadaşlar 8 kare geriden gelirken iyileştirmeyi kesiyordu, artık önce yetişmelerini bekliyor). Gerçek oda ve çölde kral dövüşü `repairs 0`. Tab, kartlar ve nefes resimlerine ekran dışında bakıldı.
+  - `game/build/0.17.0/` derlendi, yayın dosyaları hazır; 0.16.0 kopyası kendini buna güncelledi (0,6 MB).
+  - Yayından sonra 0.16.0 kopyası gerçek GitHub'dan 10 saniyede 0.17.0 oldu. Denge sayıları bölüm 10'da.
+  - **Denenmedi:** gerçek kişilerle oynamak; Savaşçı ve Paladin tek başına 0,35 ile (ölçüm, kullanıcı oynarken bilgisayarı yormasın diye durduruldu); 2, 4, 5 kişi; öteki haritalar ve zorluklar.
+- **0.16.0** (1 Ocak 2027, kullanıcı istekle birlikte "değişiklikler bitince yeni sürümü yayınla" dedi). Kurallar değişti, 0.15.0 ile aynı odaya giremez.
+  - **Rahip'in E'si onunla yürür** (`RunSim._tick_zones`), düşerse düştüğü yerde kalır.
+  - **Dalgalar** (`data/waves.gd`: `WAVE`, `FIGHT`, `resting()`, `number()`): her dakika bir dalga, 42 sn dövüş, 18 sn nefes. Nefeste sıradan canavarlar kaçar (`Horde.routed`, 1,8 kat hızlı, vurmazlar), gözden uzaklaşınca silinir, yenisi doğmaz. Devler (seçkin, şövalye) kaçmaz. Başlamış bir sınama nefesi bozar, sürü geri gelir (`RunSim.resting()`). Kral varken kimse kaçmaz ama yardımcıları da aynı aralıkla gelir. Saatin altında on ışık (`Hud._waves`), nefeste yeşil "Nefes al · yeni dalga 00:12", duyurular, Komutan'ın sözü, iki ses (`surge`, `relief`). Lanet kulelerinden 7:50'deki nefese denk geldiği için 8:01'e alındı.
+  - **Sakin efektler:** aşağıda "Efektler" bölümünde.
+  - **Kendi kahramanın belli:** ayağında her şeyin üstüne çizilen yarım halka ve baktığı yönü gösteren uç (`self_mark.gdshader`), başının üstünde kalabalıkta beliren ok, beyaz çerçeveli ve en üste çizilen can barı, çevresinde açıklık. Arkadaşların mermileri, çekiçleri ve alanları daha küçük ve soluk.
+  - **Fare:** tur sırasında işaretçi büyük, siyah kenarlı beyaz bir hedef (`ui/pointer.gd`, ekran boyunun %5'i). Menülerde, kartlarda, Tab'da ve duraklatmada bildiğimiz ok.
+  - Denendi: `test_sim` 533, `test_layout` 3144, `test_net` 53, `test_motion` 49, `test_update` 59 denetim ve `test_input`; üç programlı gerçek oda, aynı odada iki tur ve Mahzen'de kral dövüşü: `repairs 0`, `somebody idle 0`. Resimlere ekran dışında bakıldı. **Denenmedi:** gerçek kişilerle oynamak; büyük işaretçi gerçek ekranda (resme çıkmaz, yalnızca kendi resmine bakıldı).
+  - 0.15.0 kopyası kendini 0.16.0'a güncelledi (1 MB), yayından sonra gerçek GitHub'dan da (18 sn). Önce ve sonra resmi: `art/shots/0.16.0_once_sonra.jpg`.
+  - Dosyalar `game/build/0.16.0/` içinde; `game/build/SwarmPrototype.exe` eski kaldı, açılınca kendini günceller.
+- **0.15.0** (1 Ocak 2027, kullanıcı "Yayınla" dedi). Kurallar değişti, 0.14.0 ile aynı odaya giremez.
+  - **Düşen, düştüğü yerde kalkar** (`RunSim._tick_downed`). Tek istisna: lavın içindeyse bir arkadaşının yanında.
+  - **Rahip'in E'si** kendi çevresinde açılır; bot da ona göre kullanır.
+  - **Yeşil "+34"** (`ui/hud.gd`, `_gather_mends`, `_mend_numbers`; kaynağı `p.mended`): her oyuncunun can barının sağında yükselir. Canın %10'u ve üstü hemen, azı saniyede bir toplanıp yazılır; 3'ten azı (sıradan yenilenme) yazılmaz. İksir ve çiçeğin eski yeşil yazısı bunun yerine kalktı.
+  - **Savaşçı:** Kalkan Hücumu 4 saniyelik kalkan verir (canın %14-25'i + zırh başına 4), Meydan Okuma darbelerin %60'ını keser (%40'tı) ve 5 saniye boyunca canavarlara 12 m daha yakınmış gibi görünür; krallar ve devler de ona nişan alır (`RunSim.prey`, `Horde.tick` `lures`).
+  - **Bütün yaratıklar %10 zayıf**, üç zorlukta da, krallar dahil: can `Difficulty.HEALTH`, vuruş `Difficulty.BLOWS`. Lav ve sınama çemberleri canın payı olduğu için aynı.
+  - **Çıkarken soru** (`ui/ask.gd`, `main.gd::_ask_quit`): lobideki çarpı, pencerenin çarpısı ve Alt+F4. Oda sahibine odanın kapanacağını, tur sürerken turun yarıda kalacağını da söyler. Pencereyi ikinci kez kapatan gerçekten çıkar.
+  - Denendi: `test_sim` 497, `test_layout` 3084, `test_net` 53, `test_motion` 47, `test_update` 59 denetim ve `test_input`; üç programlı gerçek oda iki kez `repairs 0`, `somebody idle 0`; 0.14.0 kopyası kendini 0.15.0'a güncelledi (0,8 MB), yayından sonra gerçek GitHub'dan da (17 sn; `bot` ile denerken `update=https://github.com/gsahin96/swarm-prototype/releases` verilmeli, yoksa güncelleme aramaz). Resimlere bakıldı. **Denenmedi:** gerçek kişilerle oynamak.
+  - Dosyalar `game/build/0.15.0/` içinde (exe, `version.json`, `pieces.bin`); `game/build/SwarmPrototype.exe` 0.14.0 kaldı, açılınca kendini günceller.
+- **0.14.0** (1 Ocak 2027, kullanıcı "Bak ve yayınla" dedi). Kullanıcı ve arkadaşları 0.13.1'i oynarken üç şey istedi, üçü de yapıldı. Kurallar (`sim/`, `data/`) değişmedi, denge aynı.
+  - **Geçmiş** (`ui/past.gd`, `ui/past_page.gd`): lobide Hedefler ve Demirci'nin altında. Son 100 tur: sonuç, harita, zorluk, kimler, süre, hasar, öldürme, tarih; Hepsi / Zaferler / Birlikte. Tıklayınca o turun sonuç ekranı hasar ve savunma dökümüyle açılır. 1 dakikadan uzun süren ve yarıda bırakılan tur "Yarıda kaldı" diye yazılır, sonradan biterse o satırın yerine biten geçer. Her bilgisayar kendi turlarını `progress_runs.cfg` içinde saklar (100 tur, 5 kişi: yaklaşık 330 KB); 0.14.0'dan önceki turlar yok.
+  - **Düşünce arkadaşını izleme** (`RunView.eye()`, `watch_next()`): sol tık sıradaki ayakta arkadaşa geçer, sağ tık kendine döner. Kalkmaya 1 saniye kala kamera kendiliğinden döner; izlenen de düşerse sıradakine geçer. İzlerken renkler geri gelir, sesler oradan duyulur, geri sayım aşağıda küçük durur.
+  - **Tab'da arkadaşların E ve R'si**: kademesi, bekleme gölgesi, üstüne gelince açıklaması. Aynı ekranda kadim güçler artık kral barının altına iner, arkadaş okları Tab kutularının ve "Evrim hazır" yazısının üstüne binmez (kullanıcının ekran görüntüsünde görüldü). "Düştün" yazısı da barların altına iner; iki bar varken üstlerine biniyordu, gerçek resimde görüldü.
+  - Denendi: `test_layout` 3075, `test_sim` 482, `test_net` 53, `test_motion` 47 denetim, `test_input`; üç programlı gerçek oda 1 dakika `repairs 0`. Yeni ekranlara gerçek resimde bakıldı; 0.13.1'den güncelleme geçti (602 KB indi), yayından sonra gerçek GitHub'dan da. **Denenmedi:** gerçek kişilerle oynamak.
+  - Yayın dosyaları `game/build/0.14.0/` içinden gitti, çünkü kullanıcının oyunu açıktı ve `game/build/SwarmPrototype.exe` 0.13.1 kaldı; açılınca kendini günceller.
+- **Elle oynanan deneme (1 Ocak 2027):** beş alt ajan oyunu 1-5 kişiyle oynadı, bulunan yedi hata 0.13.1'de düzeltildi; liste ve duran konular bölüm 12'de. Araç: `tests/play.sh`.
+- **0.13.1** (1 Ocak 2027, kullanıcı "Yayınla" dedi). Yedi hata düzeltildi (bölüm 12). Kurallar değişti, 0.13.0 ile aynı odaya giremez; arkadaşların oyunu kendini günceller. Denendi: `test_sim` 482, `test_layout` 2454, `test_net` 53, `test_motion` 47, `test_update` 59 denetim ve `test_input` geçti; dört ve üç kişilik gerçek odalar altışar dakika (sınamalar ve şövalye dahil) ve lavlı haritada beş kişilik kral dövüşü `repairs 0`, `somebody idle 0`; yayındaki exe kendini 0.13.1'e güncelledi (0,8 MB). Değişen ekranlara resimde bakıldı. Gerçek kişilerle denenmedi.
+- **Bilgi kutusu** (`ui/tip.gd`). Kullanıcı sonuç ekranında yeteneklerin üstüne gelince ne yaptıklarını okumak istedi. Artık sonuç tablosundaki silah ve pasif simgelerinde, hasar ve savunma dökümünün her satırında ("Diğerleri" dahil), kart seçerken alttaki kendi silahlarında, E, R, pasif, kadim güç ve komutan desteğinde, kahraman sayfasında çıkıyor. Kademesini, sayılarını, o turda ne yaptığını ve neye evrimleşeceğini yazar. Aynı işte sonuç tablosunda altı pasif simgesinin hasar yazısına binmesi düzeldi.
+- **Kendini güncelleyen oyun.** Kullanıcı: "arkadaşlarım her seferinde oyunu yeniden indirmesin; client'i açsın, güncellensin, oyna'ya bassın, kullanıcı adı ve şifresiyle hesabına girsin, önceki oyunları ve bilgileri kayıtlı olsun." Önce güncellemeyi seçti. Yapıldı, nasıl çalıştığı ve denenenler bölüm 13 "Güncelleme ve hesap" içinde. Arkadaşlar bunu içeren ilk sürümü (0.13.0) son kez elle indirir. **Sıradaki: hesap.** Yeni sürüm çıkarırken üç dosya gerekir (CLAUDE.md "Yayın").
+- Denemek için `game/build/SwarmPrototype.exe`, bütün kahramanlar açık başlasın diye `-- open`. Gece çalışmasının klasörü (`.claude/worktrees/gece-calismasi`) duruyor; içinde 83 saniyelik film var (`game/build/gece_ozeti.mp4`). Resimler `art/shots/` içinde. Kayıt 0.12.0 ile ortak.
+- 0.12.0 ile aynı odaya giremez: kurallar değişti (üç sınıf, engellerin yeri).
+
+**Yeni ne var:**
+
+- **Üç yeni sınıf:** Paladin, Keşiş, Ozan (bölüm 4). Kendi modelleri, hareketleri, resimleri, simgeleri, sesleri, efektleri var. Açılmaları var olan üç hedefe bağlandı, yeni hedef `id`'si yok; o hedefi önceden bitirmiş olan kahramanı hemen açık bulur.
+- **Haritalar:** her haritada anıt yapılar (`Maps.SITES`): tapınak, mezarlık, gül bahçesi, devrilmiş dev şövalye / dev iskelet, vaha, pazar, devrilmiş kral / taht, lahitler, buzun altında yılan / ejder sunağı, demirhane, kafesler, yıkık kapı. Aralarında yollar ve meydanlar. Rastgele kaya sayısı düştü (14-18 → 8-10), engel miktarı benzer kaldı. Duvar dışında kule, kemer, piramit, minare, dev kapı, donmuş şelale, yanardağ, ejder kafatası. Küçük haritada yollar görünür. Anıtların adı var (`Maps.SITES` `name`): ilk girişte ekranda belirir, harita seçme sayfasında "Görülecek yerler" diye yazar.
+- **Her haritanın kendi canavarları** (`tools/models/skins.py`): çölde mumya, çakal, sütun taşıyan dev, yılan rahibi; mahzende donmuş ölü, buz cini, yeti; kalede korlu iskelet, ateş cini, iblis. Seçkinler ve Kara Şövalye de haritaya göre giyinir. Türler, boylar ve sayılar aynı, yalnızca kılık farklı. Barutçunun fıçısı her yerde kırmızı.
+- **Evrim görünür** (`view/glory.gd`): silah, E ve R evrimleştikçe ayaktaki halka süslenir, üçü de evrimleşince ışıktan kanatlar açılır.
+- **Canlı ayrıntılar** (`view/wildlife.gd`): kelebekler, kuşlar, yuvarlanan çalılar, savrulan kum ve kar, lav kabarcıkları; bulut gölgeleri; koşanın ayağından toz.
+- **Günün vakti** (`Arena.HOURS`): her tur gündüz, gün batımı ya da gece geçer (mahzende kutup ışığı ve mor gece, kalede kül gecesi). Turun tohumundan gelir, odadaki herkes aynısını görür; kurallara etkisi yok. Denemek için `hour=0..2`.
+- **Hava:** kral gelirken kararır ve fırtına çıkar, kral devrilince güneş açar (`Arena._weather`).
+- **Animasyon:** Rahip'in hareketini paylaşan Nekromant, Şaman ve Druid kendi hareketine kavuştu; her canavar türü kendince ölür (iskelet dağılır, dev ağaç gibi devrilir, büyücünün cübbesi boşalır) ve korlanarak erir; vurulan sarsılır; kral devrilince kahramanlar sevinir; düşen arkadaşının yanında duran diz çöküp elini uzatır (`HeroMotion.helping`); çömelen dizini büker.
+- **Efekt ve eşya:** Buz Çağı buz plakaları ve kristallerle; ışık sütunları; her kral kendi toprağından diken çıkarır (kemik, kumtaşı, buz, kor) ve arenayı kendi çitiyle kapatır; her birinin ayrı bir gelişi var (gökten, kumun içinden, buzdan belirerek, dalarak); kuleler yerden toz kaldırarak yükselir; uyarı çemberleri son anda parlar; mermiler kuyruklu yıldız gibi; deneyim taşları kesme taş; basit şekilden kurulan 18 eşya yeniden modellendi.
+- **Gizlenen kahraman** bir çadırın ya da kulenin arkasında kalınca kendi renginde silueti görünür (`behind.gdshader`, 1,3 m'den derindeyse).
+- **Kral çubuğu** ülkenin renginde, yarısında öfke işareti; öfkelenen kralın çevresinde kendi elementi döner.
+- **Su:** vahada ışık oynar, içinden geçenin ayağında halkalar açılır (`pool.gdshader`); can çeşmelerinin ve Ulu Çeşme'nin suyu akar (`basin.gdshader`).
+- **Görüntü anahtarı:** lobide "Zengin / Hafif" (`Progress.rich`, `view/quality.gd`). Hafif: %75 çözünürlük, tek gölge haritası, yarı ot, kımıldayan süsler yok. Hiç seçmemiş olan, tümleşik ekran kartında hafif, ötekilerde zengin başlar. Komut satırında `light`.
+- **Yazılar ve ses:** akın duyurusu haritanın yaratığını söyler (`Maps.LIST` `pack`), Komutan'ın her harita için açılış sözleri var (`Talk.PLACE`), kral gelirken rüzgâr ve gök gürültüsü.
+- **Kahraman sayfası:** üstüne gelinen kahraman küçük bir sahnede gerçekten dövüşür, sırayla silahını, E'sini, R'sini, sonra evrimli hallerini gösterir (`ui/demo.gd`).
+
+**Ölçüldü:** `test_sim` 445, `test_layout` 480 (bilgi kutusu ve güncelleme sayfasından sonra 2439), `test_update` 59, `test_net` 53, `test_motion` 47 denetim, `test_input`; hepsi geçti. Yeni sınıflarla beş kişilik gerçek oda (60 ms gecikme, %3 kayıp) iki kez uzun süre oynadı (4 ve 7 dakika): `repairs 0`, `somebody idle 0`. Aynı odada iki tur da denendi. Dört kralla beş kişilik gerçek odada dövüşüldü (`tests/kings.sh`, 20-60 saniye, botlar her seferinde yenildi): `repairs 0`, `somebody idle 0`. Yeni sınıflarla üç kralla pencerede 100'er saniye dövüşüldü, biri (Keşiş, Mahzen) zafere ve sonuç ekranına kadar gitti; günlükte betik ya da shader hatası yok.
+
+**Denge:** botlarla ölçüldü, bölüm 10 "0.13.0 sonuçları". Kısaca: yeni haritalar zorluğu değiştirmedi (207'şer turda %26 ve %25 zafer); Paladin ve Keşiş ilk halleriyle fazla güçlüydü, öteki yakın dövüşçülerin düzeyine indirildi; Ozan menzilliler gibi.
+
+**Hız:** ekran kilitli olduğu için kare süresi her zamanki yolla ölçülemedi. Ekran dışında bir resme çizip eski sürümle karşılaştırıldı (500 düşman, 1920x1080): ekran kartının süresi Avlu'da %3, Kale'de %7 daha çok, Çöl ve Mahzen'de %14 daha az (son ikisi siluet ve su eklenmeden önce); kuralların hızı da aynı (tick 1,07 ms). Hafif görüntü ekran kartı yükünü üçte bir azaltıyor. **`measure_frames.gd` ekran açıkken yeniden çalıştırılmalı.**
+
+**Denenmedi:** gerçek insanlarla oynanış, iki ayrı bilgisayar, zayıf ekran kartı, yeni seslerin kulağa nasıl geldiği.
+
+### 0.12.0 ve öncesi
+
+**0.12.0 yayında ve `main`'de** (etiket `v0.12.0`). Kullanıcı efektleri denedi: "efektleri beğendim, oyuna ekle, commit et ve yeni sürümü yayınla." Savunma dökümü ve beyaz kalkan için henüz bir şey demedi. Sonraki commit, gönderme ve yayın yine onun onayını ister.
+
+- 0.11.0 ile aynı odaya giremez (sürüm numarası değişti), herkes yenisini indirmeli. Kurallar ve denge aynı.
+- Efektler `game/view` içinde; 0.11.0'daki halleri `420ae83`'te durur. Kalan eski efektler sorulabilir (bölüm 13, "Görselde kalanlar").
+- 0.12.0'da efektle ilgisi olmayan küçük düzeltmeler de var: `Wire.read_text` (bozuk isim baytları sessizce reddedilir, yoksa yabancı biri günlüğü binlerce hata satırıyla doldurabiliyordu); testler oyuncunun gerçek ayarlarını okumaz (`game/main.gd`).
+- Kullanıcının Godot editörü bu projeyle açık olabilir (31 Aralık 23:57'de açıktı): kapatma.
+
+**0.12.0 (1 Ocak 2027): savunma dökümü ve beyaz kalkan.** Kullanıcı efektleri denerken istedi: sonuç ekranında ne kadar can yenilendi, ne kadar hasar soğuruldu ve bunları hangi yetenek ve pasif sağladı; kalkan da LoL'deki gibi can barının sağında beyaz görünsün.
+
+- Sonuç ekranında üçüncü sekme, "Savunma dökümü"; takım tablosunda "Yenileme" ve "Soğurma" sütunları. Kaynağı belli her şey ayrı satır: silah, E, R, pasif, sınıf pasifi, kadim güç, komutan desteği, demirci, iksir, çeşme, seviye atlama.
+- **Nasıl sayılıyor:** yalnızca gerçekten dolan can sayılır (dolu cana gelen şifa sayılmaz). "Soğurulan" zırhın azalttığını, kalkanı, Buz Zırhı'nı, Meydan Okuma'yı ve dokunulmazken (Mucize, Hançer Dansı, atılma) boşa giden darbeyi kapsar. Bir darbe en çok bir tam can sayılır. Dosta verilen şifa ve koruma verenin hanesine yazılır, başlıkta "Dostlarına ..." diye ayrıca görünür. Düşenin kalkınca aldığı 2 sn'lik koruma kimseye yazılmaz.
+- Kod: `PlayerState.healed` ve `warded` (kaynak -> miktar), `heal()`, `ward()`, `shield_to()`, `shelter()`; kartı olmayan kaynakların adı ve zırh ile yenilenmenin neyden oluştuğu `data/care.gd`.
+- **Kurallar değişmedi:** eski ve yeni kurallarla aynı 28 bot turu oynatıldı (dokuz sınıf, takımlar, sürü ve krallar), parmak izleri bire bir aynı. Yeni ve eski (0.11.0) programların karıştığı dört kişilik odada `repairs 0`.
+- Testler: `test_sim` 384, `test_layout` 462, `test_net` 53, `test_motion` 34 denetim, `test_input`; hepsi geçti.
+
+**0.12.0 (1 Ocak 2027): efektler yenilendi.** Kullanıcı binbun3D'nin Godot patlama videosunu gönderdi ("Biraz da VFX geliştirelim", <https://youtu.be/hamI2n8xKiA>) ve ücretsiz bulup bulamayacağımızı sordu. Paketin ücretsiz sürümü CC0; kullanıcının onayıyla aynı yapımcının sekiz ücretsiz paketi indirilip okundu. Dosyaları projeye **konmadı**: her patlama için birkaç parçacık düğümü açıyorlar, bizde saniyede onlarca patlama var. Üslup ve shader fikirleri kendi toplu çizim düzenimize uyarlandı. Önce ve sonra: `art/shots/vfx_once_simdi.jpg`. Ayrıntı bölüm 13, "Efektler".
+
+**0.11.0 (31 Aralık 2026): tek lobi, kodsuz oda, hasar dökümü.** Kullanıcı 0.10.1'i oynayıp yedi madde yazdı (bölüm 9, madde 9). Video menüler için yeniden incelendi: YouTube'un küçük resim şeritlerinden 5 saat 43 dakikanın tamamı 10 saniyede bir tarandı, 14 menü bölümü tam boy okundu. Orada her şey **tek bir lobide**: demirci ve hedefler odanın üstünde pencere olarak açılır. Bizde de artık öyle:
+
+- **Oda dağılmaz.** Tur bitince oda kendiliğinden yeniden açılır (`HostSession._wind_down`); herkes sonuçlara bakar, demirciye gider, kahraman değiştirir, sonraki tur aynı odada ve aynı kodla başlar. Aradaki alışveriş hemen odaya bildirilir (`Wire.PERKS`). Önceden oda kurulurken alınmış olanlar geçerliydi: sonradan alınan ya da açılan şeyler oda yeniden kurulana kadar **hiç işlemiyordu**.
+- **Kodsuz giriş.** "Oda açık" anahtarı (hatırlanır) açıkken arkadaşlar odayı sağdaki listede görür ve tek tıkla girer; çağrı da gönderilebilir. Ayrıntı bölüm 7.
+- **Yeni ekranlar:** lobi, kahraman seçme, harita seçme, demirci, hedefler, yükleme ve sonuç ekranı; dokuz kahraman, dört harita ve dünya haritası için Gemini resimleri (`game/assets/art`).
+- **Tur sonunda hasar dökümü:** her oyuncu için her silah, yetenek ve gücün verdiği hasar ve payı.
+- **Düşene büyük geri sayım**, arkadaşlar sağ kenarda portre olarak.
+- **Kayıt** artık güçlendirmeleri adıyla tutar, önceki kaydın yedeğini saklar.
+
+`sim/` içine dokunulmadı, denge aynı. Bütün sayfalara ve iki kişilik gerçek bir odada düşme, kaldırılma, yükleme ve sonuç ekranlarına resimle bakıldı. **Kullanıcı bu sürümü henüz oynayıp yorumlamadı.** Yayın için onay verdi ("Bak, sonra yayınla"); sonraki commit, gönderme ve yayın yine onay ister.
+
+**0.10.1 (31 Aralık 2026): takım aynı anda seviye atlar.** Kullanıcı 0.10.0'ı arkadaşlarıyla oynadı ve kızdı: "herkes aynı anda seviye atlamıyor, birbirimizin geliştirme seçmesini bekliyoruz." Sebep: ortak deneyim herkeste kendi Bilgelik çarpanıyla çarpılıyordu, seviyeler kayıyordu ve her seçimde oyun herkesi durduruyordu (2 kişi, 10 dakika: 121 duruşun 102'sinde biri boş bekledi). Şimdi deneyim ve seviye takımın; kişisel artı takıma bölüşülür (`RunSim.wisdom()`), toplam aynı kalır. Kopan oyuncunun seçimleri hemen kendiliğinden yapılır, dönünce kimseyi durdurmaz. Bilge Taşı (iki ek seçim) yalnızca tek kişilikte çıkar. Aynı turlarda sonra: 67 duruş, boş bekleyen 0. **Neden kaçmıştı:** oda botlarının hepsi aynı hızda öğreniyor ve anında seçiyordu. Artık `room.sh` farklı oyuncularla oynar ve `somebody idle` sayısını yazar.
+
+**0.10.0 (31 Aralık 2026): görsel yenileme.** Kullanıcı "handoff.md oku, görsel geliştirmeye başla" dedi. Kutu modellerin tamamına yakını gitti: 9 kahraman, Komutan, 7 canavar türü ve 4 kral yeniden yapıldı, her türün kendi oranları ve kendi yürüyüşü, vuruşu var; dört haritanın zemini, ışığı, kayaları, duvarı ve duvar dışı ayrı; pelerinler dalgalanıyor. Kurallara (`sim/`, `data/`) dokunulmadı. Ayrıntı bölüm 13'te. **Kullanıcı bu görünümü henüz oynayıp yorumlamadı:** sıradaki adım onun izlenimi.
+
+**0.7.0-0.10.0 `main`'de tek commit: `b5eef48` (31 Aralık 2026).** GitHub'a gönderildi ve `v0.10.0` olarak yayınlandı (kullanıcı "Gönder ve yayınla" dedi). Sonraki commit, GitHub'a gönderme ve yayın yine kullanıcının onayını ister.
+
+**0.9.1 (31 Aralık 2026): büyük denge taraması.** Kullanıcı "testleri ve ölçümleri yap, oyun dengesine bak" dedi. 1500'den fazla bot turu oynatıldı, sonuçlar bölüm 10'da. En önemlisi: Kara Şövalye'nin ve Kemik Kral'ın üst üste binen çizgileri dolu candan tek vuruşta öldürüyordu, düzeltildi.
+
+**0.9.0 (31 Aralık 2026): dokuz sınıf, zamanla açılan kahramanlar.** Kullanıcı "karakter sayısını 9'a çıkar, orada karakterleri zamanla açıyorduk, aynı şekilde yap" dedi. Barbar, Nekromant, Şaman ve Druid eklendi. Kahramanlar Swarm'daki merdivenle açılıyor (tablo bölüm 4'te). Denemek için `open` seçeneği hepsini açar, kayda dokunmaz.
+
+**0.8.0 (31 Aralık 2026): Swarm'ın bütün mekanikleri.** Kullanıcı bir Swarm oynanış videosu verdi (5 saat 43 dakika). İlk geçişte 0.7.0 çıktı (yuvalar, evrimler, sandıklar, görevler, dükkân, rahip ve suikastçı); kullanıcı bunu yüzeysel buldu: "Tüm oyunu inceleyip mekanik ve arayüzlerini eklesene, beni tek tek uğraştırma." Bunun üzerine video baştan sona ve altyazısıyla incelendi. **Her mekaniğin bizdeki karşılığı [analiz.md](../analiz.md) tablosunda.** Yeni bir şey eklemeden önce oraya bak.
+
+0.8.0'ın getirdikleri: 4 harita ve 4 kral, engeller, haritaların dev yapıları, üç tür kule, 5 görev, 6 sınama, 9 geçici destek, 11 yeni silah, 24 yeni kadim güç, dolaşan Komutan Aybars, hedefler ve kilitler, zar, 16 kalıcı güçlendirme, sesler ve müzik, konuşma kutusu, yükleme, zafer ve ödül ekranları, baş üstü can çubukları, üstüne gelince açıklama.
+
+**Kullanıcı 0.7.0 ve sonrası için ayrıntılı oynayış izlenimi bildirmedi**, yalnızca genel olarak "fena değil" dedi. Dengeyi botlar ölçtü. Ondan önce onayladığı tek şey büyücünün ilk dengesiydi (bkz. bölüm 9).
+
+**Co-op gerçek arkadaşlarla oynandı (0.10.0):** kullanıcı bağlantı sorunu bildirmedi; internet üzerinden mi aynı evden mi oynandığı ve kaç kişi olduğu bilinmiyor. Sesler kulakla dinlenmedi, yalnızca ölçüldü (yükseklik ve frekans dağılımı).
+
+### Sohbetlerde yapılanlar (30 Aralık 2026'dan beri)
+
+| Sürüm | İstek | Ne yapıldı |
+|---|---|---|
+| 0.6.0 | arkadaşlar indirip oynasın | GitHub'da yayınlandı |
+| 0.7.0 | Swarm videosundaki mekanikleri ekle, 1-2 karakter daha | yuvalar, evrim, sandık, görev, dükkân, Rahip, Suikastçı |
+| 0.8.0 | "tüm oyunu incele, beni tek tek uğraştırma" | bütün mekanikler ve arayüz, 4 harita, 4 kral, sesler |
+| 0.9.0 | 9 karakter, zamanla açılsın | Barbar, Nekromant, Şaman, Druid, açılma merdiveni |
+| 0.9.1 | test et, ölç, dengeye bak | 1500'den fazla bot turu, iki büyük hata ve denge düzeltmesi |
+| 0.10.0 | görsel geliştirmeye başla | bütün karakterler, canavarlar, haritalar ve eşyalar yeniden modellendi |
+| 0.10.1 | takım aynı anda seviye atlasın | ortak deneyim ve seviye, beklemeyi yakalayan testler |
+| 0.11.0 | oda dağılmasın, kodsuz girilsin, menüler videodaki gibi olsun, hasar dökümü | tek lobi, oda bulma, yeni ekranlar ve resimler |
+| 0.12.0 | sonuç ekranında can yenileme ve soğurma, can barında beyaz kalkan | savunma dökümü sekmesi, kaynağa göre sayaçlar, `Look.life` |
+| 0.12.0 | videodaki gibi patlama efektleri | bütün patlamalar, kılıç izi, ejder nefesi, yıldırım, yanan yer, zehir |
+| 0.13.0 | gece boyunca görsel, animasyon, harita, yeni karakter; yetenek açıklaması; kendini güncelleyen oyun | üç sınıf, bilgi kutusu, güncelleyici, anıtlı haritalar, haritaya özel canavarlar, hava, kanatlar, canlı kahraman sayfası |
+| 0.13.1 | alt ajanlarla 1-5 kişilik deneme, sonra "bütün hataları düzelt" | yedi hata: Ölüm Dalgası, zırh, uzaktaki arkadaş, Cellat, hasar tablosu, yenilgi sebebi, oklar ve sayaçlar |
+| 0.14.0 | arkadaşlarla oynarken: geçmiş sekmesi, düşünce arkadaşını izleme, Tab'da E ve R | geçmiş sayfası, izleme kamerası, Tab'da arkadaşların E ve R'si |
+| 0.15.0 | arkadaşlarla oynadıktan sonra altı istek | yerinde kalkma, Rahip'in E'si, yeşil can sayıları, tank Savaşçı, yaratıklar %10 zayıf, çıkarken soru |
+| 0.16.0 | Rahip'in E'si onunla gelsin; dalga dalga gelsinler, nefes alalım; renk cümbüşü azalsın; kahraman, yetenekler ve fare kaybolmasın | dalgalar ve nefes, sakin efektler, kendi kahramanının işaretleri, büyük fare |
+| 0.17.0 | "tempo" anlaşılmıyor; dalgalar dağılmasın; 51 sn savaş, 9 sn nefes; canavarlar %10 güçlensin | "saldırı hızı", Tab'da sayıların açıklaması, dağılmayan dalgalar, %10 güçlü canavarlar |
+
+0.11.0'ın son hali: bütün testler geçti (`test_sim` 368 denetim, `test_net` 53, `test_layout` 432, `test_motion` 34, `test_input`), exe derlendi (131 MB). Derlenen oyunla dört ayrı program aynı odada iki tur oynadı: arkadaşlar odayı kodsuz buldu, arada demirciden alınanlar herkeste işledi, `repairs 0`, `somebody idle 0`. Takım dengesi 0.9.1'den beri ölçülmedi. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
+
+## 9. Kullanıcının geri bildirimleri
+
+1. İlk büyücü sürümü: **çok kolay.** Karakter hızı iyi, kamera iyi. Füze çok güçlü olduğu için meteora gerek kalmamış. Otomatik nişan açıkken meteor fareye gitmiyormuş.
+2. Dengeden sonra: **zorluk "tam kararında".** Sürü bölümünün zorluğuna istenmeden dokunma. Hıza ve kameraya da dokunma.
+3. Her sınıfın, Swarm'daki gibi kendi pasifi olsun.
+4. Karakterler silahlarını gerçekten kullansın (okçu oku sırtından alıp taksın). Mixamo kullanılabilir.
+5. Co-op 2, 3, 4 ve 5 kişi için ayrı zorlukta olsun; arkadaşlarla denenecek.
+6. 0.7.0 için: iş yüzeysel kalmış. Bir kaynağı incelerken tamamını incele, eksikleri kullanıcıya saydırma, soru sorma.
+7. 0.9.1 için: "Şimdilik oyun fena değil, iyi gözüküyor." Görsellik, animasyonlar, karakterler ve haritalar daha iyi olabilir. Blender, Cascadeur ve Gemini Pro kullanımı onaylandı.
+8. 0.10.0 için (arkadaşlarıyla oynadı): takım aynı anda seviye atlamalı, kimse başkasının seçimini beklememeli. Böyle bir hatanın testlerde görülmemesine kızdı: co-op'u gerçek insanlar gibi, birbirinden farklı oyuncularla dene.
+9. 0.10.1 için (arkadaşlarıyla oynadı): demirciden sonra oda yeniden kurulmasın; düşen kişi ne zaman kalkacağını hemen görsün; arkadaşlar kod olmadan, LoL'deki gibi odayı görüp girsin; demirci ve hedefler yeni sürüme geçsin (geçiyor); menüler videodaki gibi olsun; oyun sonunda hangi yetenek ne kadar vurmuş görünsün. Hepsi 0.11.0'da.
+10. 0.11.0'dan sonra: bir patlama videosu gönderdi, efektler onun gibi olsun istedi; ücretsiz paket bulunabilir mi, kendimiz yapmak için hangi uygulama gerekir diye sordu. Blender, Cascadeur, Tripo ve Google görsel/video üretimini "hepsini senin altına hizmet etmesi için bağlamıştım" dedi. Efektler için hiçbiri gerekmedi. Tripo'nun kredi harcadığı ve önce sorulması kuralı değişmedi.
+11. Ekranda bir şey izlerken oyun penceresi açılmasına itiraz etti ("bir şey izliyoruz ekran açma"). Sonra izin verdi. Pencere açan işleri kısa tut ve sona topla.
+12. Yeni efektler için: "efektleri beğendim." Denerken sonuç ekranında can yenileme ve hasar soğurma dökümü, can barında LoL'deki gibi beyaz kalkan istedi; ikisi de 0.12.0'da.
+13. 0.13.0 için: "denedim ve beğendim, mainle birleştir." Yanında sonuç ekranında yetenek açıklaması, kendini güncelleyen oyun ve hesap istedi. Gece çalışmasını arkadaşlarıyla mı yoksa yalnız mı denediğini söylemedi; denge üzerine bir şey demedi.
+14. 0.14.0 çıktıktan sonra (üç kişi oynarken): ölen olduğu yerde doğsun; Rahip E'yi üstüne açsın; yenilenen can yeşil "+34" diye görünsün; Savaşçı "tank kassa da tank olamıyor"; **"en basitte bile 3 kişi asla kazanamıyoruz"**, bütün yaratıklar %10 düşsün; çarpı ile çıkarken sorsun. Hepsi 0.15.0'da. Botların üç kişilik turları o sırada 0,65 yardımla 8'de 6 kazanıyordu: demek ki bu grup 0,65'ten zayıf oynuyor, 0,35 (8'de 1) daha yakın duruyor. Takım dengesine bakarken ikisini de ölç.
+15. 0.15.0'dan sonra (arkadaşlarıyla oynadı): "rahibin açtığı e skili rahiple birlikte ilerlesin"; "yaratıklar dalga dalga gelsin, arada nefes alalım"; "oyun sonunda epilepsi krizi geçireceğiz, renk cümbüşünü biraz azalt"; bir süre sonra kendi yeteneklerini, karakterini ve fareyi göremiyorlar. Hepsi 0.16.0'da. Görünürlüğe "dokunma" kararı böylece kalktı.
+16. 0.16.0'dan sonra: "tempo ne, arkadaşlarım tempo ne işe yarıyor anlamadı"; "dalgalar dağılmasın, savaşmaya devam etsinler"; "51 saniye savaşalım, 9 saniye nefes alalım"; "canavarların can ve atakları %10 artsın". Hepsi 0.17.0'da. Efektler ve fare için bir şey demedi.
+17. 0.17.0'dan sonra (arkadaşlarıyla oynadı): "düşman ve dost skill'lerinin ayırt edilemediği hakkında geri bildirim aldım", dost yeşil, mavi, sarı; düşman kırmızı olsun; Tab'dan istenen arkadaşın efektleri kapatılabilsin ki Rahip gibi önemli karakterler izlenebilsin; handoff.md bölünebilir ya da özetlenebilir. Hepsi 0.18.0'da.
+
+## 12. Bulunan ve düzeltilen hatalar
+
+Açık duranlar [handoff.md](../handoff.md) içinde.
+
+### 0.13.0 denemesinde bulunanlar, 0.13.1'de düzeltilenler (1 Ocak 2027)
+
+Beş alt ajan, `tests/play.sh` ile: kartları ve kararları kendileri verdi, küçük kaçınmaları bot yaptı (hasarın yarısı geri, demirci yarı dolu). 1-5 kişiyle 12 tam turda 10 zafer; yenilgiler Ozan tek başına (kral %6 canla) ve Savaşçı-Şaman-Suikastçı (sınama, 5:39). Zafer oranı `measure.py` sayılarıyla kıyaslanmaz. Kralın önünden başlayan üç ek dövüş: Çöl, Macera kazanıldı; Zor, 45. seviye iki kişi 13 ve 20 saniyede yenildi. Ayrıca 2, 3, 4 ve 5 kişilik gerçek odalar yedişer dakika: `repairs 0`, `somebody idle 0`.
+
+**Doğrulanan hatalar, hepsi 0.13.1'de düzeltildi** (kullanıcı: "Bütün hataları düzelt"). Her birinin testi `tests/test_sim.gd` içinde, adı parantezde:
+
+1. **Ölüm Dalgası takımda iki karede öldürüyordu** (0.10.0'dan beri): vurulanı yazıyor ama vurmadan önce bakmıyordu. Artık herkesten bir kez canının yarısını alır (`test_trials_in_a_party`).
+2. **Zırh çember dışında ve lavda öldürüyordu** (0.10.0'dan beri; 120 canla 0 zırhta 8,3 sn, 6 zırhta 1,3 sn). `hurt_player(..., bare)` artık zırhı hiç hesaba katmaz, çağıran da eklemez (`test_armour_never_kills`).
+3. **Kuşatma ve Zincirli Çember uzaktaki arkadaşı da yakıyordu.** Artık yalnızca başlarken çembere 10 m'den yakın olanı ve sonradan içine gireni bağlar (`Quest.bound`, `Quest.outside`); düşen serbest kalır. Ekranda "Çemberin dışındasın, canın eriyor" ya da "Uzaktasın, bu çember seni bağlamıyor" yazar; lav için de bir uyarı var (`Hud._burning`).
+4. **Cellat "Kara Şövalye" diye görünüyordu.** `RunSim.slayer` ve `slayer_health`: kendi adı, kendi barı, tam candan başlar; şövalyeyle aynı andaysa iki bar alt alta (`Hud.knights`). Ölümü "knight" hedefine sayılmaz, seçkin sayısına sayılır (`test_executioner_is_not_the_knight`).
+5. **Hasar dökümü yanlış kişiye yazıyordu.** Mühür içinde duranlara bölünür, fıçı barutçuyu vurana (kendisi patladıysa en yakındakine), Mancınık barutu getirene, Komutan en yakınındakine. Üçünün kendi adı var: `&"seal"`, `&"trebuchet"`, `&"guide"` (`test_damage_goes_to_who_did_it`).
+6. **Yenilgi sebebi yazmıyordu.** `p.felled_by` ve `data/perils.gd`: perdede, sonuç sayfasında ve "Düştün" yazısının altında "Seni düşüren: ..."; kralın kalan canı da yazar (`test_what_brought_me_down`).
+7. **Küçükler:** Karanlık'ta tek sayaç; son kule 9:35'te yıkılır, son görevin saati 10:00'da biter ve "Görev yarım kaldı" der (`test_last_tower`); ikinci barut fıçısı 30 sn ekler; erzak ve barut okları yalnızca kendi yüküme bakar; periler ve çuvallar haritada nokta, perilere ok var; arkadaş okları hiçbir yazının üstüne binmez (`TeamView.free_place`, yerler `Hud.busy`, denetim `test_layout.gd`).

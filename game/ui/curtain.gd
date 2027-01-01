@@ -3,8 +3,8 @@ extends Control
 ## Short full-screen pictures: who goes where when a run starts, victory or defeat when it ends, and what was unlocked.
 ## It never holds the game up and needs no answer, except for unlocks, which wait for a click.
 
-const TIPS: Array[String] = ["Evrim yalnızca sandıktan çıkar. Silahın hazır olana kadar sandığı yerde bırakabilirsin.", "Kırmızı çemberler dolunca vurur. Dolmadan çık.",
-		"Can çeşmeleri haritada yeşil artıyla görünür.", "Mavi kule kısa süreli güç, sarı kule kalıcı güç, kızıl kule sandık verir.", "Bir pasif birden çok silahı evrimleştirebilir. Tab tuşuyla bak.",
+const TIPS: Array[String] = ["Evrim yalnızca sandıktan çıkar. Silahın hazır olana kadar sandığı yerde bırakabilirsin.", "Kırmızı düşmanındır: çember dolunca vurur, dolmadan çık.",
+		"Can çeşmeleri haritada yeşil artıyla görünür.", "Mavi kule kısa süreli güç, sarı kule kalıcı güç, mor kule sandık verir.", "Bir pasif birden çok silahı evrimleştirebilir. Tab tuşuyla bak.",
 		"Tahta sandıkların üstüne yürü: altın, iksir, mıknatıs ya da ejder ateşi çıkar.", "Kral dövüşünde mavi mühür seni kurtarır: içinde üç saniye dur.",
 		"Silahını, E'ni ve R'ni evrimleştirenin sırtında kanatlar açılır.", "Paladinin ışık kalesine düşman mermisi giremez. Dara düşen içeri koşsun.",
 		"Ozanın yanında dur: her dördüncü ezgisi seni hızlandırır.", "Keşişin uçan tekmesi birikir. Hepsini birden harcama, birini kaçmaya sakla."]

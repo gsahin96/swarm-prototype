@@ -2,9 +2,9 @@ class_name Blasts
 extends Node3D
 ## Explosions of every element, built from four things: lumps of fire that turn to ash, sparks, a wave over the ground
 ## and the mark it leaves. Everything of one sort is a single draw call and moves by itself on the graphics card;
-## here only the moment of birth is written down. Kinds are the tones of Effects.TONES.
+## here only the moment of birth is written down. Kinds are the tones of Effects.TONES; FOE is for enemies alone.
 
-enum { ARCANE, FIRE, LEAF, DUST, FROST, HOLY, SHADOW, POISON, SPIRIT, BLOOD, STAR }
+enum { ARCANE, FIRE, LEAF, DUST, FROST, HOLY, SHADOW, POISON, SPIRIT, FOE, STAR }
 
 const PUFFS := 640
 const STREAKS := 900
@@ -21,7 +21,7 @@ const LIGHTS_PER_SECOND := 1.5     ## a light that comes and goes makes the whol
 const CLEAR := 2.6                  ## metres around my hero where lumps stay small
 const SEEN := 27.0                  ## metres from my own hero; nobody sees what is further away
 const AIRY: Array[int] = [HOLY, STAR, FROST]       ## light, not smoke: small lumps that fly apart, more sparks
-const SOOTY: Array[int] = [FIRE, FROST, SHADOW, POISON, DUST]
+const SOOTY: Array[int] = [FIRE, FROST, SHADOW, POISON, DUST, FOE]
 const COOLING: Array[float] = [16.0, 15.0, 17.0, 24.0, 11.0, 10.0, 15.0, 17.0, 16.0, 18.0, 13.0]
 
 var puffs: MultiMesh

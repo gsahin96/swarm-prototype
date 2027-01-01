@@ -141,7 +141,7 @@ static func _boon(sim: RunSim, slot: int) -> void:
 			if sim.step % 95 == 0:
 				sim.horde.freeze_area(p.pos, 7.5 * p.area, 1.1)
 				sim.blast(slot, &"dragonfire", p.pos, 7.5 * p.area, 14.0 * Waves.hp_scale(minf(sim.time, Waves.RUN_SECONDS)), 3.0)
-				sim.bursts.append({"at": p.pos, "radius": 7.5 * p.area, "kind": &"winter"})
+				sim.bursts.append({"at": p.pos, "radius": 7.5 * p.area, "kind": &"winter", "by": slot})
 
 
 static func on_kill(sim: RunSim, slot: int, type: int, at: Vector2) -> void:
@@ -154,7 +154,7 @@ static func on_kill(sim: RunSim, slot: int, type: int, at: Vector2) -> void:
 				sim.loot.drop(sim, Loot.COIN, at)
 	if p.ranks.has(&"tax") and sim.fight_rng.randf() < 0.035:
 		sim.blast(slot, &"tax", at, 2.2 * p.area, 24.0 * Waves.hp_scale(minf(sim.time, Waves.RUN_SECONDS)), 6.0)
-		sim.bursts.append({"at": at, "radius": 2.2 * p.area, "kind": &"fire"})
+		sim.bursts.append({"at": at, "radius": 2.2 * p.area, "kind": &"fire", "by": slot})
 		if sim.fight_rng.randf() < 0.25:
 			sim.loot.drop(sim, Loot.COIN, at)
 	if p.ranks.has(&"picnic") and sim.fight_rng.randf() < 0.006:

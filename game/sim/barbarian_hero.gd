@@ -43,7 +43,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 			if p.evolved(&"wrath"):
 				p.heal(p.max_hp * 0.5, &"wrath")
 				sim.blast(slot, &"wrath", p.pos, 7.0 * p.area, p.wrath_damage * 4.0, 18.0)
-				sim.bursts.append({"at": p.pos, "radius": 7.0 * p.area, "kind": &"thorns"})
+				sim.bursts.append({"at": p.pos, "radius": 7.0 * p.area, "kind": &"fury", "by": slot})
 	if p.dash_left > 0.0 and p.dash_left <= RunSim.TICK * 1.5:
 		quake(sim, slot, p.pos, 1.0)
 		if p.evolved(&"slam"):
@@ -56,7 +56,7 @@ static func quake(sim: RunSim, slot: int, at: Vector2, size: float) -> void:
 	var r := p.slam_radius * p.area * size
 	sim.blast(slot, &"slam", at, r, p.slam_damage * (1.0 if size == 1.0 else 0.5), 14.0)
 	sim.horde.slow_area(at, r, 1.5)
-	sim.bursts.append({"at": at, "radius": r, "kind": &"quake"})
+	sim.bursts.append({"at": at, "radius": r, "kind": &"quake", "by": slot})
 
 
 func shoot(sim: RunSim, slot: int) -> void:
@@ -91,14 +91,14 @@ func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	p.dash_left = LEAP_SECONDS - RunSim.TICK * 0.5
 	p.dash_dir = way.normalized()
 	p.dash_speed = way.length() / LEAP_SECONDS
-	sim.leaps.append({"at": p.pos, "dir": p.dash_dir, "hero": BARBARIAN})
+	sim.leaps.append({"at": p.pos, "dir": p.dash_dir, "hero": BARBARIAN, "by": slot})
 
 
 ## Nothing can kill him while it lasts, see RunSim.hurt_player.
 func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:
 	var p := sim.players[slot]
 	p.wrath_left = p.wrath_seconds * p.lasting
-	sim.roars.append({"at": p.pos, "radius": 5.0})
+	sim.roars.append({"at": p.pos, "radius": 5.0, "by": slot})
 
 
 func passive_share(p: PlayerState) -> float:

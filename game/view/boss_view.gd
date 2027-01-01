@@ -4,12 +4,13 @@ extends Node3D
 
 const SPIKES := 256
 const MARKS := 48
-## What the ground of each map throws up: colour of the spikes, of their tips, what glows at their foot, what the king throws, how it bursts.
+## What the ground of each map throws up: colour of the spikes, of their tips, what glows at their foot, what the king throws, the
+## dust it raises. All of it glows red: that is how everybody tells it from what the party does (Sides).
 const STUFF: Array[Array] = [
-	[Color(0.86, 0.82, 0.73), Color(0.96, 0.94, 0.88), Color(0.5, 0.0, 0.15), Color(0.95, 0.91, 0.83), Blasts.DUST],
-	[Color(0.72, 0.5, 0.32), Color(0.93, 0.74, 0.5), Color(0.45, 0.16, 0.04), Color(0.82, 0.6, 0.38), Blasts.DUST],
-	[Color(0.42, 0.72, 0.95), Color(0.9, 0.99, 1.0), Color(0.1, 0.4, 0.75), Color(0.8, 0.97, 1.0), Blasts.FROST],
-	[Color(0.2, 0.15, 0.17), Color(0.42, 0.3, 0.3), Color(1.0, 0.42, 0.08), Color(1.0, 0.6, 0.25), Blasts.FIRE]]
+	[Color(0.6, 0.4, 0.37), Color(0.95, 0.72, 0.66), Color(1.0, 0.02, 0.05), Color(0.8, 0.24, 0.2), Blasts.DUST],
+	[Color(0.5, 0.25, 0.16), Color(0.85, 0.45, 0.3), Color(1.0, 0.05, 0.02), Color(0.78, 0.2, 0.12), Blasts.DUST],
+	[Color(0.42, 0.1, 0.18), Color(1.0, 0.62, 0.66), Color(1.0, 0.02, 0.09), Color(0.85, 0.22, 0.3), Blasts.FOE],
+	[Color(0.14, 0.09, 0.1), Color(0.42, 0.14, 0.12), Color(1.0, 0.05, 0.02), Color(0.8, 0.15, 0.1), Blasts.FOE]]
 
 ## Seconds from the news of a king to the moment he stands: out of the sky, the sand, thin air, or swooping in.
 const LANDING: Array[float] = [0.45, 0.1, 0.35, 0.42]
@@ -60,13 +61,14 @@ func _ready() -> void:
 func _mark(mesh: Mesh, shader: String) -> MeshInstance3D:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://view/shaders/%s.gdshader" % shader)
+	mat.render_priority = 6                # over our own fire and smoke: nobody may miss it
 	var m := MeshInstance3D.new()
 	m.mesh = mesh
 	m.material_override = mat
 	m.visible = false
 	add_child(m)
 	if shader == "warning":
-		m.set_instance_shader_parameter("tint", Color(1.0, 0.04, 0.14))
+		m.set_instance_shader_parameter("tint", Sides.FOE)
 	return m
 
 
@@ -109,19 +111,19 @@ func _rise(sim: RunSim) -> float:
 		for i in range(EnemyTypes.WARLORD * Horde.SEG, EnemyTypes.WARLORD * Horde.SEG + h.count[EnemyTypes.WARLORD]):
 			if h.state[i] == Horde.ALIVE:
 				var at := Vector2(h.px[i], h.pz[i])
-				blasts.tower(at, 4.0, Blasts.SHADOW)
-				blasts.ring(at, 1.0, 5.5, Blasts.SHADOW, 20)
-				blasts.scar(at, 3.5, 5.0, Blasts.SHADOW)
+				blasts.tower(at, 4.0, Blasts.FOE)
+				blasts.ring(at, 1.0, 5.5, Blasts.FOE, 20)
+				blasts.scar(at, 3.5, 5.0, Blasts.FOE)
 		return 0.6
 	var king := Vector2(h.px[Boss.INDEX], h.pz[Boss.INDEX])
 	blasts.ring(king, 1.5, 9.0, STUFF[map][4], 30)
-	blasts.ring(king, 1.0, 5.0, Blasts.BLOOD if sim.boss.enraged else STUFF[map][4], 18)
+	blasts.ring(king, 1.0, 5.0, Blasts.FOE, 18)
 	for n in 20:
 		_spike(king + Vector2.from_angle(n * TAU / 20.0) * randf_range(3.0, 4.6), h.now + n * 0.012, 1.1)
 	return 1.0
 
 
-## While he rages his element whirls around him, faster and mixed with blood once he has gone mad.
+## While he rages red fire whirls around him and the dust of his map with it, faster and all red once he has gone mad.
 func _seethe(sim: RunSim) -> void:
 	var mad := sim.boss.enraged
 	if sim.step % (2 if mad else 4) != 0:
@@ -132,7 +134,7 @@ func _seethe(sim: RunSim) -> void:
 		var a := h.now * (5.0 if mad else 3.4) + arm * PI
 		var way := Vector2.from_angle(a)
 		var far := 3.1 + 0.5 * sin(h.now * 2.1 + arm)
-		var tone: int = Blasts.BLOOD if mad and arm == 1 else STUFF[map][4]
+		var tone: int = Blasts.FOE if mad or arm == 1 else STUFF[map][4]
 		blasts.puff(Vector3(king.x + way.x * far, 0.5 + 2.4 * absf(sin(h.now * 1.3 + arm)), king.y + way.y * far), Vector3(-way.y * 6.0, 2.0, way.x * 6.0), 0.3, randf_range(0.6, 0.95), 0.75, tone, 9.0)
 
 
@@ -142,7 +144,7 @@ func _land(at: Vector2, now: float) -> void:
 		_spike(at + Vector2.from_angle(n * TAU / 26.0) * randf_range(2.8, 4.8), now + randf() * 0.08, 1.3)
 	blasts.ring(at, 1.5, 7.5, STUFF[map][4], 26)
 	if map == Maps.KEEP:
-		blasts.tower(at, 5.0, Blasts.FIRE)
+		blasts.tower(at, 5.0, Blasts.FOE)
 	elif map == Maps.DESERT:                              # the sand he came out of falls back
 		for n in 30:
 			var way := Vector2.from_angle(n * 2.4) * randf_range(0.8, 3.2)
@@ -202,7 +204,7 @@ func _erupt(d: Dictionary, now: float) -> void:
 			var side := dir.orthogonal() * randf_range(-r, r) * 0.7
 			_spike(at + dir * (1.5 + n * (float(d["length"]) - 2.0) / 18.0) + side, now + n * 0.008, 0.75)
 	else:
-		blasts.burst(at, r, STUFF[map][4])
+		blasts.burst(at, r, Blasts.FOE)
 		if map == Maps.DESERT:                            # the sand stands in the air for a while
 			for n in 9:
 				var way := Vector2.from_angle(n * TAU / 9.0 + randf()) * r * 0.55

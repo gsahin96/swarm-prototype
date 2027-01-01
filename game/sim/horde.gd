@@ -61,7 +61,7 @@ var keen := PackedFloat32Array()
 var giant := PackedFloat32Array()
 var rng := RandomNumberGenerator.new()
 # Cleared by RunSim every tick; the view and the rules read them in between.
-var hits := PackedFloat32Array()    ## x, z, amount, critical
+var hits := PackedFloat32Array()    ## x, z, amount, critical, whose blow it was
 var deaths := PackedFloat32Array()  ## x, z, type, killer
 var attacks := PackedInt32Array()   ## player slot, type
 var throws := PackedFloat32Array()  ## x, z of casters letting go of a bolt, and the slot they aim at
@@ -164,7 +164,7 @@ func damage(i: int, amount: float, push: Vector2, by: int) -> void:
 	kx[i] += push.x * EnemyTypes.PUSH[t]
 	kz[i] += push.y * EnemyTypes.PUSH[t]
 	buffers[t][(i - t * SEG) * STRIDE + 19] = now
-	hits.append_array([px[i], pz[i], amount, 1.0 if loud else 0.0])
+	hits.append_array([px[i], pz[i], amount, 1.0 if loud else 0.0, float(by)])
 	if hp[i] <= 0.0:
 		_start_dying(t, i)
 		deaths.append_array([px[i], pz[i], float(t), float(by)])

@@ -228,8 +228,12 @@ func _tab() -> void:
 				var said := Tip.about(sim, 0, id, 0)
 				check(Look.spots.any(func(s: Array) -> bool: return s[1] == id) and said["title"] == BuildPanel.NUMBERS[id]["name"] and str(said["text"]).length() > 20, "%s: the cursor explains %s" % [called, id])
 			for i in range(1, 5):
+				check(BuildPanel.switch_at(sim, 0, size, BuildPanel.switch_box(size, i - 1).get_center()) == i, "%s: a click on his switch means friend %d" % [called, i])
+				for id: StringName in BuildPanel.SWITCH:
+					check(str(Tip.about(sim, i, id, 0)["text"]).length() > 20, "%s: the cursor explains %s" % [called, id])
 				var mine := Look.spots.filter(func(s: Array) -> bool: return s[3] == i)
 				var ids := mine.map(func(s: Array) -> StringName: return s[1])
+				check(&"fx_on" in ids, "%s: friend %d has a switch for his effects" % [called, i])
 				check(Arsenal.HERO_SKILL[heroes[i]] in ids and Arsenal.HERO_ULT[heroes[i]] in ids, "%s: E and R of friend %d are there" % [called, i])
 				check(mine.all(func(s: Array) -> bool: return BuildPanel._friend_box(size, i - 1).encloses(s[0])), "%s: everything of friend %d lies in his box" % [called, i])
 				for a in mine.size():

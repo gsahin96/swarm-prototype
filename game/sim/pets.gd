@@ -25,7 +25,7 @@ static func tick(sim: RunSim) -> void:
 			sim.pets.remove_at(i)
 			if d["source"] == &"army" and sim.players[d["by"]].evolved(&"army"):
 				sim.blast(d["by"], &"army", d["at"], 2.4, sim.players[d["by"]].army_damage * 2.0, 8.0)
-				sim.bursts.append({"at": d["at"], "radius": 2.4, "kind": &"spirit"})
+				sim.bursts.append({"at": d["at"], "radius": 2.4, "kind": &"spirit", "by": d["by"]})
 			continue
 		match d["kind"]:
 			&"bones": _bones(sim, d)
@@ -78,8 +78,8 @@ static func _totem(sim: RunSim, d: Dictionary) -> void:
 	sim.blast(d["by"], &"totem", at, 1.9 * p.area, p.totem_damage * Gear.pet(p), 5.0)
 	if p.evolved(&"totem"):
 		sim.horde.slow_area(at, 2.4 * p.area, 1.5)
-	sim.zaps.append({"from": d["at"], "at": at, "evolved": p.evolved(&"totem")})
-	sim.bursts.append({"at": at, "radius": 1.9 * p.area, "kind": &"claw"})
+	sim.zaps.append({"from": d["at"], "at": at, "evolved": p.evolved(&"totem"), "by": d["by"]})
+	sim.bursts.append({"at": at, "radius": 1.9 * p.area, "kind": &"claw", "by": d["by"]})
 
 
 static func _find(sim: RunSim, slot: int, kind: StringName) -> int:
@@ -120,7 +120,7 @@ static func _move(sim: RunSim, d: Dictionary) -> void:
 		sim.blast(d["by"], kind, at + way.normalized() * 0.6, size, float(s["damage"]) * Gear.pet(p), 9.0 if golem else 7.0)
 		d["done"] = float(d["done"]) + h.dealt - before
 		if golem:
-			sim.bursts.append({"at": at + way.normalized() * 0.6, "radius": size, "kind": &"quake" if evolved else &"claw"})
+			sim.bursts.append({"at": at + way.normalized() * 0.6, "radius": size, "kind": &"quake" if evolved else &"claw", "by": d["by"]})
 		d["foe"] = -1 if not golem else foe
 	if golem:
 		return

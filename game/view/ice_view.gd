@@ -6,6 +6,7 @@ var frost := MeshInstance3D.new()
 var burst := GPUParticles3D.new()
 var light := OmniLight3D.new()
 var blasts: Blasts
+var sides: Sides
 var crystals: MultiMesh                     ## what grows out of the frozen ground and sinks back as it thaws
 
 const CRYSTALS := 110
@@ -76,7 +77,11 @@ func _ready() -> void:
 
 
 func after_tick(sim: RunSim) -> float:
+	var shake := 0.0
 	for n in sim.novas:
+		if sides.hides(n["by"]):
+			continue
+		shake = 0.8
 		var at: Vector2 = n["at"]
 		var r: float = n["radius"]
 		frost.transform = Transform3D(Basis.from_scale(Vector3(r, 1, r)), Vector3(at.x, 0.05, at.y))
@@ -94,7 +99,7 @@ func after_tick(sim: RunSim) -> float:
 		blasts.ring(at, 0.6, r * 0.45, Blasts.FROST, 10)
 		light.position = Vector3(at.x, 3.5, at.y)
 		light.light_energy = 3.5
-	return 0.0 if sim.novas.is_empty() else 0.8
+	return shake
 
 
 func render(dt: float) -> void:

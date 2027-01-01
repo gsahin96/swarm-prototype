@@ -383,6 +383,7 @@ func _show_run(names: Array) -> void:
 	hud.toast_left = 0.0
 	hud.names = names
 	hud.view = view
+	view.sides.recall(names, sim.players)
 	hud.giant_top.clear()
 	hud.show()
 	show_names = names
@@ -792,6 +793,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			view.zoom = maxf(view.zoom - 0.06, 0.65)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			view.zoom = minf(view.zoom + 0.06, 1.35)
+		elif event.button_index == MOUSE_BUTTON_LEFT and hud.details and _switch_under() >= 0:
+			view.sides.turn(_switch_under())
 		elif event.button_index == MOUSE_BUTTON_LEFT and not user_paused:
 			view.watch_next()
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
@@ -804,8 +807,17 @@ func _unhandled_input(event: InputEvent) -> void:
 				curtain.next()
 			elif room.visible:
 				room.key(i)
+			elif hud.details and sim.phase == RunSim.Phase.PLAYING:       # Tab and the number on a friend's switch
+				var friends := BuildPanel.others(sim, seat)
+				if i < friends.size():
+					view.sides.turn(friends[i])
 			else:
 				overlay.pick(i)
+
+
+## On Tab: the friend whose effects the click under the cursor turns off or on, or -1.
+func _switch_under() -> int:
+	return BuildPanel.switch_at(sim, seat, hud.size, tip.pointed if tip.pointed.x >= 0.0 else hud.get_local_mouse_position())
 
 
 func _set_paused(on: bool) -> void:

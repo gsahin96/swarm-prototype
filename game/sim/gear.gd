@@ -99,7 +99,7 @@ static func _use(sim: RunSim, slot: int, id: StringName, s: Dictionary, evolved:
 				h.freeze_area(p.pos, size, float(s["seconds"]) * p.lasting)
 			else:
 				h.slow_area(p.pos, size, float(s["seconds"]) * p.lasting)
-			sim.bursts.append({"at": p.pos, "radius": size, "kind": &"winter" if evolved else &"frost"})
+			sim.bursts.append({"at": p.pos, "radius": size, "kind": &"winter" if evolved else &"frost", "by": slot})
 		&"crossbow":
 			for n in amount:
 				var i := _launch(sim, slot, id, p.facing + (n - (amount - 1) * 0.5) * 0.2, 25.0, 0.95, s["damage"], Bolts.LANCE, evolved)
@@ -173,7 +173,7 @@ static func _use(sim: RunSim, slot: int, id: StringName, s: Dictionary, evolved:
 					h.loud = false
 		&"bell":
 			sim.later.append({"time": sim.time + 1.5, "what": &"bell", "by": slot, "at": p.pos})
-			sim.warnings_bell.append(p.pos)
+			sim.warnings_bell.append({"at": p.pos, "by": slot})
 		&"vortex":
 			for n in amount:
 				for side: float in [1.0, -1.0] if evolved else [1.0]:
@@ -232,7 +232,7 @@ static func _ride(sim: RunSim) -> void:
 		if r["evolved"] and sim.time >= float(r["next"]):
 			r["next"] = sim.time + 0.28
 			sim.blast(slot, &"cavalry", at - dir * 1.5, 2.4, float(r["damage"]) * 0.35 * pet(sim.players[slot]), 8.0)
-			sim.bursts.append({"at": at - dir * 1.5, "radius": 2.4, "kind": &"fire"})
+			sim.bursts.append({"at": at - dir * 1.5, "radius": 2.4, "kind": &"fire", "by": slot})
 			if sim.fight_rng.randf() < 0.12:
 				sim.loot.drop(sim, Loot.COIN, at)
 
@@ -248,7 +248,7 @@ static func _launch(sim: RunSim, slot: int, id: StringName, angle: float, speed:
 
 
 static func _zap(sim: RunSim, slot: int, id: StringName, at: Vector2, size: float, damage: float, chain: int) -> void:
-	sim.zaps.append({"from": Vector2.INF, "at": at, "evolved": chain > 0})
+	sim.zaps.append({"from": Vector2.INF, "at": at, "evolved": chain > 0, "by": slot})
 	sim.blast(slot, id, at, size, damage)
 	var struck := PackedInt32Array()
 	var from := at
@@ -259,7 +259,7 @@ static func _zap(sim: RunSim, slot: int, id: StringName, at: Vector2, size: floa
 		struck.append(sim.horde.uid[j])
 		var next := Vector2(sim.horde.px[j], sim.horde.pz[j])
 		if next.distance_to(from) > 0.3:
-			sim.zaps.append({"from": from, "at": next, "evolved": true})
+			sim.zaps.append({"from": from, "at": next, "evolved": true, "by": slot})
 		sim.blast(slot, id, next, 0.5, damage * 0.6)
 		from = next
 
@@ -277,20 +277,20 @@ static func tick_world(sim: RunSim) -> void:
 		match f["what"]:
 			&"keg":
 				sim.blast(slot, &"keg", at, f["radius"], f["damage"], 13.0)
-				sim.bursts.append({"at": at, "radius": f["radius"], "kind": &"fire"})
+				sim.bursts.append({"at": at, "radius": f["radius"], "kind": &"fire", "by": slot})
 				if f["evolved"]:
 					sim.add_zone(&"fire", &"keg", slot, at, float(f["radius"]) * 0.9, float(f["damage"]) * 0.13, 0.4, f["seconds"], true)
 			&"flask":
 				sim.add_zone(&"poison", &"flask", slot, at, f["radius"], f["damage"], 0.4, f["seconds"], f["evolved"])
 			&"stone":
 				sim.blast(slot, &"trebuchet", at, f["radius"], f["damage"], 14.0)
-				sim.bursts.append({"at": at, "radius": f["radius"], "kind": &"quake"})
+				sim.bursts.append({"at": at, "radius": f["radius"], "kind": &"quake", "by": RunSim.NOBODY})
 			&"raven":
 				var j: int = f["enemy"]
 				if sim.horde.uid[j] == int(f["uid"]) and sim.horde.state[j] == Horde.ALIVE:
 					at = Vector2(sim.horde.px[j], sim.horde.pz[j])
 				sim.blast(slot, &"raven", at, f["radius"], float(f["damage"]) * pet(sim.players[slot]), 4.0)
-				sim.bursts.append({"at": at, "radius": maxf(f["radius"], 0.9), "kind": &"spirit" if f["evolved"] else &"claw"})
+				sim.bursts.append({"at": at, "radius": maxf(f["radius"], 0.9), "kind": &"spirit" if f["evolved"] else &"claw", "by": slot})
 	for i in range(sim.hammers.size() - 1, -1, -1):
 		var m := sim.hammers[i]
 		if sim.time >= float(m["until"]):

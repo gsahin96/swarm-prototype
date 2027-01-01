@@ -5,7 +5,7 @@ extends Node3D
 
 const STEPS := 16
 const BONES := 72
-const TINTS: Array[Color] = [Color(0.3, 0.6, 1.0), Color(1.0, 0.75, 0.25), Color(0.85, 0.15, 0.4)]
+const TINTS: Array[Color] = [Color(0.3, 0.6, 1.0), Color(1.0, 0.75, 0.25), Color(0.6, 0.3, 1.0)]       ## never red: a red circle is one to run from
 
 var towers: Array[MeshInstance3D] = []
 var beam: MeshInstance3D
@@ -46,9 +46,9 @@ func _ready() -> void:
 	ring = _circle("warning", Color(1.0, 0.75, 0.25))
 	tower_ring = _circle("warning", Color.WHITE)
 	seal = _circle("warning", Color(0.35, 0.7, 1.0))
-	edge = _circle("ring", Color(1.0, 0.1, 0.25))
+	edge = _circle("ring", Sides.FOE)
 	pole = Models.place(self, Models.banner(), paint)
-	cloth = Models.place(pole, Models.cloth(Color(0.75, 0.12, 0.12)), Models.painted(0.15))
+	cloth = Models.place(pole, Models.cloth(Color(0.14, 0.36, 0.8)), Models.painted(0.15))
 	pole.visible = false
 	var lit := StandardMaterial3D.new()
 	lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -57,7 +57,7 @@ func _ready() -> void:
 	trail = Models.crowd(self, Models.chevron(), STEPS, lit, false)
 	balls = Models.crowd(self, Models.boulder(), Quest.BALLS, paint)
 	sacks = Models.crowd(self, Models.sack(), 24, paint)
-	fairies = Models.crowd(self, Models.fairy(), Quest.FAIRY_COUNT, Models.painted(0.6, 0.0, Color(1.0, 0.55, 0.9)))
+	fairies = Models.crowd(self, Models.fairy(), Quest.FAIRY_COUNT, Models.painted(0.6, 0.0, Color(0.8, 0.78, 1.0)))
 	var link := TorusMesh.new()
 	link.inner_radius = 0.1
 	link.outer_radius = 0.24
@@ -75,7 +75,7 @@ func _ready() -> void:
 	flame.radial_segments = 7
 	var hot := StandardMaterial3D.new()
 	hot.emission_enabled = true
-	hot.emission = Color(1.0, 0.45, 0.08)
+	hot.emission = Color(1.0, 0.72, 0.15)
 	hot.emission_energy_multiplier = 3.0
 	var stand := Models.brazier()
 	for i in Quest.RACE_POINTS:

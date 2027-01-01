@@ -19,7 +19,7 @@ const LINES := {
 	&"breath": ["knight", ["Arkaları kesildi! Kalanları temizleyin.", "Kısa bir nefes. Kristalleri toplayın!", "Bu dalga bitti. Sıradaki yakında."]],
 	&"tower_boon": ["knight", ["Kulemi diktim! Çembere gir, desteğim seninle.", "Mavi kuleye koş, sana güç yolluyorum."]],
 	&"tower_task": ["sage", ["Kuleme gel yolcu, sana bir işim var.", "Kadim bir güç mü istiyorsun? Önce kuleme uğra."]],
-	&"tower_trial": ["curse", ["Kızıl kuleye dokunmaya cesaretin var mı?", "Gel... Ödül büyük, bedeli de öyle."]],
+	&"tower_trial": ["curse", ["Mor kuleye dokunmaya cesaretin var mı?", "Gel... Ödül büyük, bedeli de öyle."]],
 	&"boon": ["knight", ["Desteğim sende. Kısa sürer, iyi kullan!", "Şimdi! Üstlerine yürü!"]],
 	&"quest_done": ["sage", ["Güzel iş. Kadim güçlerden birini seç.", "Sana güvenmekte haklıymışım."]],
 	&"trial_done": ["curse", ["İmkânsız... Al ödülünü ve git.", "Bu yalnızca başlangıçtı."]],

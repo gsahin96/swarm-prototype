@@ -67,13 +67,13 @@ func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	p.facing = Exact.yaw_of(way)
 	for at: Vector2 in [p.pos, to]:
 		sim.blast(slot, &"step", at, p.step_radius * p.area, p.step_damage, 4.0)
-		sim.bursts.append({"at": at, "radius": p.step_radius * p.area, "kind": &"shadow"})
+		sim.bursts.append({"at": at, "radius": p.step_radius * p.area, "kind": &"shadow", "by": slot})
 	if p.evolved(&"step"):
 		sim.add_zone(&"shadow", &"step", slot, p.pos, 3.6 * p.area, p.step_damage * 0.28, 0.35, 3.2 * p.lasting, true)
 	p.dash_left = STEP_SECONDS - RunSim.TICK * 0.5        # exactly six ticks
 	p.dash_dir = way.normalized()
 	p.dash_speed = way.length() / STEP_SECONDS
-	sim.leaps.append({"at": p.pos, "dir": p.dash_dir, "hero": ROGUE})
+	sim.leaps.append({"at": p.pos, "dir": p.dash_dir, "hero": ROGUE, "by": slot})
 
 
 func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:

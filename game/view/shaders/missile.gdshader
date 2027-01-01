@@ -18,8 +18,8 @@ uniform float upright = 0.0;            // 1 = always faces the camera and sways
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec3 dark : source_color = vec3(0.1, 0.4, 1.0);
 uniform vec3 light : source_color = vec3(0.7, 0.9, 1.0);
-uniform vec3 dark_special : source_color = vec3(0.6, 0.1, 1.0);
-uniform vec3 dark_evolved : source_color = vec3(1.0, 0.55, 0.1);
+uniform vec3 dark_special : source_color = vec3(0.45, 0.25, 1.0);
+uniform vec3 dark_evolved : source_color = vec3(1.0, 0.72, 0.12);
 uniform vec3 light_evolved : source_color = vec3(1.0, 0.95, 0.6);
 varying vec3 paint;
 varying float evolved;

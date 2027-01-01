@@ -36,11 +36,11 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 	var r := p.finale_radius * p.area
 	if p.finale_left <= 0.0:
 		sim.blast(slot, &"finale", p.pos, r, p.finale_damage * LAST_BEAT, 18.0)
-		sim.bursts.append({"at": p.pos, "radius": r, "kind": &"applause"})
+		sim.bursts.append({"at": p.pos, "radius": r, "kind": &"applause", "by": slot})
 		return
 	sim.horde.dance_area(p.pos, r, FINALE_EVERY + 0.2)
 	sim.blast(slot, &"finale", p.pos, r, p.finale_damage)
-	sim.bursts.append({"at": p.pos, "radius": r, "kind": &"beat"})
+	sim.bursts.append({"at": p.pos, "radius": r, "kind": &"beat", "by": slot})
 	cheer(sim, slot)
 	for other in sim.players:
 		if other.alive and other.pos.distance_to(p.pos) < r:
@@ -51,7 +51,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 			var j := near[sim.fight_rng.randi() % near.size()]
 			var at := Vector2(sim.horde.px[j], sim.horde.pz[j])
 			sim.blast(slot, &"finale", at, 1.8 * p.area, p.finale_damage * 1.2)
-			sim.bursts.append({"at": at, "radius": 1.8 * p.area, "kind": &"applause"})
+			sim.bursts.append({"at": at, "radius": 1.8 * p.area, "kind": &"applause", "by": slot})
 
 
 ## Everyone near moves to the tune for a while.
@@ -69,7 +69,7 @@ func shoot(sim: RunSim, slot: int) -> void:
 		return
 	var r := CHORUS_RADIUS * p.area * (1.35 if p.evolved(&"notes") else 1.0)
 	sim.blast(slot, &"notes", p.pos, r, p.bolt_damage * CHORUS_POWER * (1.0 + 0.25 * (p.bolt_count - 1)), 5.0)
-	sim.bursts.append({"at": p.pos, "radius": r, "kind": &"beat"})
+	sim.bursts.append({"at": p.pos, "radius": r, "kind": &"beat", "by": slot})
 	cheer(sim, slot)
 
 
@@ -109,7 +109,7 @@ static func tick_echoes(sim: RunSim) -> void:
 func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:
 	var p := sim.players[slot]
 	p.finale_left = p.finale_seconds * p.lasting
-	sim.roars.append({"at": p.pos, "radius": p.finale_radius * p.area})
+	sim.roars.append({"at": p.pos, "radius": p.finale_radius * p.area, "by": slot})
 
 
 func passive_share(p: PlayerState) -> float:

@@ -32,7 +32,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 	p.guard_left = maxf(p.guard_left - RunSim.TICK, 0.0)
 	if p.guard_left > 0.0 and p.evolved(&"roar") and int(guarded) != int(p.guard_left):
 		sim.blast(slot, &"roar", p.pos, 5.5 * p.area, p.roar_damage * 0.4, 9.0)
-		sim.roars.append({"at": p.pos, "radius": 5.5 * p.area})
+		sim.roars.append({"at": p.pos, "radius": 5.5 * p.area, "by": slot})
 	if p.dash_left > 0.0:
 		var power := sim.blow(slot)
 		sim.horde.source = Arsenal.index(&"charge")
@@ -40,7 +40,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 		sim.horde.loud = false
 		if p.dash_left <= RunSim.TICK * 1.5 and p.evolved(&"charge"):
 			sim.blast(slot, &"charge", p.pos, 5.0 * p.area, p.charge_damage, 16.0)
-			sim.bursts.append({"at": p.pos, "radius": 5.0 * p.area, "kind": &"quake"})
+			sim.bursts.append({"at": p.pos, "radius": 5.0 * p.area, "kind": &"quake", "by": slot})
 
 
 func fire_rate(p: PlayerState) -> float:
@@ -92,7 +92,7 @@ func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	p.charge_hit.clear()
 	p.shield_to(maxf(p.shield, p.max_hp * p.charge_shield * 0.01 + p.armor * SHIELD_ARMOR), &"charge")
 	p.shield_until = maxf(p.shield_until, sim.time + SHIELD_SECONDS * p.lasting)
-	sim.leaps.append({"at": p.pos, "dir": dir, "hero": WARRIOR})
+	sim.leaps.append({"at": p.pos, "dir": dir, "hero": WARRIOR, "by": slot})
 
 
 ## Drags everyone near to him and shrugs off most damage for a while.
@@ -101,7 +101,7 @@ func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:
 	p.guard_left = p.guard_seconds * p.lasting
 	sim.horde.pull_area(p.pos, p.roar_radius * p.area)
 	sim.blast(slot, &"roar", p.pos, p.roar_radius * p.area, p.roar_damage)
-	sim.roars.append({"at": p.pos, "radius": p.roar_radius * p.area})
+	sim.roars.append({"at": p.pos, "radius": p.roar_radius * p.area, "by": slot})
 
 
 func passive_share(p: PlayerState) -> float:

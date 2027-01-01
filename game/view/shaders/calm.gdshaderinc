@@ -13,8 +13,8 @@ bool thins_out(vec2 screen, vec2 pixel) {
 	return mix(1.0, leave(screen), smoothstep(0.15, 0.7, fray.z)) < fract(52.9829189 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715))));
 }
 
-// Less glare and a little less colour, the more is going on.
+// Less glare and a little less colour, the more is going on. Not much less: the colour says whose it is (Sides).
 vec3 softer(vec3 c) {
 	c *= mix(0.78, 0.4, fray.z);
-	return mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), mix(0.06, 0.26, fray.z));
+	return mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), mix(0.04, 0.13, fray.z));
 }

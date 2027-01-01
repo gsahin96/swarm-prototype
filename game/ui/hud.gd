@@ -30,7 +30,7 @@ const NEWS := {
 	&"stampede": ["%p akını!", ""],
 	&"tower_boon": ["Komutanın kulesi", "Mavi kulenin çemberinde dur, geçici bir güç kazan"],
 	&"tower_task": ["Bilgenin kulesi", "Sarı kulenin çemberinde dur, görevi başlat"],
-	&"tower_trial": ["Lanetli kule", "Kızıl kulenin çemberinde dur, sınama başlasın"],
+	&"tower_trial": ["Lanetli kule", "Mor kulenin çemberinde dur, sınama başlasın"],
 	&"tower_gone": ["Kule yıkıldı", ""],
 	&"quest_done": ["Görev tamamlandı", "Kadim bir güç kazandın"],
 	&"trial_done": ["Sınama geçildi", "Ruh küresi, sandıklar ve altın seni bekliyor"],
@@ -170,7 +170,7 @@ func _draw() -> void:
 	if sim.time < HINT_SECONDS and not details:
 		_hints(w, h, HeroInfo.LIST[p.hero])
 	if details:
-		BuildPanel.draw(self, sim, slot, names)
+		BuildPanel.draw(self, sim, slot, names, view.sides if view else Sides.new())
 
 
 ## Why my health runs out although nobody strikes me, and that a ring far away does not hold me.

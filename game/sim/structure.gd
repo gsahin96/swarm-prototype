@@ -58,11 +58,11 @@ func _wake(sim: RunSim, at: Vector2) -> void:
 			if p.alive:
 				p.heal(p.max_hp * FOUNTAIN_HEAL, &"fountain")
 				sim.taken.append({"kind": Loot.POTION, "at": p.pos, "slot": slot, "amount": p.max_hp * FOUNTAIN_HEAL})
-		sim.bursts.append({"at": at, "radius": 9.0, "kind": &"holy"})
+		sim.bursts.append({"at": at, "radius": 9.0, "kind": &"holy", "by": RunSim.NOBODY})
 		sim.news.append(&"fountain")
 	elif kind == Maps.VAULT:
 		sim.horde.freeze_area(at, FREEZE_RADIUS, FREEZE_SECONDS)
-		sim.novas.append({"at": at, "radius": FREEZE_RADIUS, "seconds": FREEZE_SECONDS})
+		sim.novas.append({"at": at, "radius": FREEZE_RADIUS, "seconds": FREEZE_SECONDS, "by": RunSim.NOBODY})
 		sim.news.append(&"runes")
 
 

@@ -14,6 +14,6 @@ void fragment() {
 	float edge = smoothstep(0.75, 1.02, r) * smoothstep(1.12, 1.04, r);
 	float body = smoothstep(0.45, 1.0, r) * smoothstep(1.1, 1.0, r) * 0.5;
 	float side = smoothstep(1.0, 0.45, abs(p.x)) * step(-0.1, p.y);
-	ALBEDO = softer(mix(vec3(1.0, 0.35, 0.08), vec3(1.0, 0.9, 0.6), edge) * 1.9);
+	ALBEDO = softer(mix(vec3(1.0, 0.56, 0.06), vec3(1.0, 0.9, 0.6), edge) * 1.9);
 	ALPHA = clamp((edge + body) * side, 0.0, 1.0) * leave(SCREEN_UV);
 }

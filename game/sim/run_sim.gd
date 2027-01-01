@@ -7,6 +7,9 @@ extends RefCounted
 enum Phase { PLAYING, CHOOSING, LOST, WON }
 
 const TICK := 1.0 / 60.0
+## Whose doing something was, where it was no player's: see what happened below.
+const FOE := -1
+const NOBODY := -2
 const ARENA := 50.0                 ## players stay inside this half-size
 const SPAWN_NEAR := 21.0
 const SPAWN_FAR := 27.0
@@ -86,22 +89,23 @@ var warlord_health := 1.0           ## full health of the black knight, for his 
 var slayer := 0                     ## uid of the executioner while he lives: he looks like the knight but is not him
 var slayer_health := 1.0
 var last_id := 0
-# What happened this tick, for the view.
-var impacts: Array[Dictionary] = []     ## at, radius
-var warnings: Array[Dictionary] = []    ## at, radius, delay
-var novas: Array[Dictionary] = []       ## at, radius, seconds
-var leaps: Array[Dictionary] = []       ## at, dir, hero: archer leaps and warrior charges
+# What happened this tick, for the view. `by` is the player whose doing it was, FOE for an enemy, NOBODY for the map and its
+# helpers: what an enemy does is drawn red, and what a friend does can be hidden.
+var impacts: Array[Dictionary] = []     ## at, radius, by
+var warnings: Array[Dictionary] = []    ## at, radius, delay, by: a meteor on its way
+var novas: Array[Dictionary] = []       ## at, radius, seconds, by
+var leaps: Array[Dictionary] = []       ## at, dir, hero, by: archer leaps and warrior charges
 var swings: Array[Dictionary] = []      ## slot, arc, reach, raging
-var roars: Array[Dictionary] = []       ## at, radius
+var roars: Array[Dictionary] = []       ## at, radius, by
 var dangers: Array[Dictionary] = []     ## strikes that just appeared on the ground
 var landed: Array[Dictionary] = []      ## strikes that just hit
-var bursts: Array[Dictionary] = []      ## at, radius, kind: every other round effect
-var zaps: Array[Dictionary] = []        ## from (INF = the sky), at, evolved
+var bursts: Array[Dictionary] = []      ## at, radius, kind, by: every other round effect
+var zaps: Array[Dictionary] = []        ## from (INF = the sky), at, evolved, by
 var cuts: Array[Dictionary] = []        ## at, slot, evolved: the rogue's dance
-var miracles: Array[Dictionary] = []    ## at, radius
-var warnings_bell: Array[Vector2] = []  ## the bell is about to ring here
-var cracked: Array[Dictionary] = []     ## ice armour or its shield bursting: at, radius
-var thorns: Array[Dictionary] = []     ## druid: at, radius, evolved
+var miracles: Array[Dictionary] = []    ## at, radius, by
+var warnings_bell: Array[Dictionary] = []       ## at, by: the bell is about to ring here
+var cracked: Array[Dictionary] = []     ## ice armour or its shield bursting: at, radius, by
+var thorns: Array[Dictionary] = []     ## druid: at, radius, evolved, by
 var taken: Array[Dictionary] = []       ## loot picked up: kind, at, slot, amount
 var news: Array[StringName] = []        ## things to tell the player
 var hurt := PackedFloat32Array()        ## damage taken per player slot
@@ -249,7 +253,7 @@ func _tick_zones() -> void:
 			zones.remove_at(i)
 			if z["kind"] == &"fort" and z["evolved"]:
 				blast(z["by"], z["source"], z["at"], float(z["radius"]) * 1.25, float(z["damage"]) * 6.0, 18.0)
-				bursts.append({"at": z["at"], "radius": float(z["radius"]) * 1.25, "kind": &"holy"})
+				bursts.append({"at": z["at"], "radius": float(z["radius"]) * 1.25, "kind": &"holy", "by": z["by"]})
 			continue
 		if z["kind"] == &"ward" and players[z["by"]].alive:
 			z["at"] = players[z["by"]].pos        # it goes where the priest goes, and stays where he falls
@@ -298,7 +302,7 @@ func _tick_later() -> void:
 			&"miracle": PriestHero.shine(self, l["by"], players[l["by"]].pos)
 			&"hunter":
 				blast(l["by"], &"hunter", l["at"], 5.5, 70.0 * Waves.hp_scale(_wave_time()), 14.0)
-				bursts.append({"at": l["at"], "radius": 5.5, "kind": &"fire"})
+				bursts.append({"at": l["at"], "radius": 5.5, "kind": &"fire", "by": l["by"]})
 			&"bell": _ring_bell(l["by"])
 			&"quake": BarbarianHero.quake(self, l["by"], l["at"], l["size"])
 			&"thorn": DruidHero.thorn(self, l["by"], l["at"], l["damage"])
@@ -310,7 +314,7 @@ func _ring_bell(slot: int) -> void:
 	var p := players[slot]
 	var from := horde.deaths.size()
 	blast(slot, &"bell", p.pos, 23.0, Arsenal.stats(&"bell", p.rank(&"bell"))["damage"], 6.0)
-	bursts.append({"at": p.pos, "radius": 23.0, "kind": &"holy"})
+	bursts.append({"at": p.pos, "radius": 23.0, "kind": &"holy", "by": slot})
 	if not p.evolved(&"bell"):
 		return
 	for i in range(from, mini(horde.deaths.size(), from + 60), 4):
@@ -473,7 +477,7 @@ func _tick_guide() -> void:
 		var at := Vector2(horde.px[near], horde.pz[near]) + (Exact.from_angle(fight_rng.randf() * TAU) * 2.5 if n > 0 else Vector2.ZERO)
 		horde.source = Arsenal.index(&"guide")
 		horde.damage_area(at, 1.3, 13.0 * Waves.hp_scale(_wave_time()), 3.0, slot)
-		zaps.append({"from": guide, "at": at, "evolved": false})
+		zaps.append({"from": guide, "at": at, "evolved": false, "by": NOBODY})
 
 
 func _tick_flood() -> void:
@@ -670,7 +674,7 @@ func _land_meteors() -> void:
 		var m := meteors[i]
 		if time >= float(m["lands"]):
 			blast(m["by"], &"meteor", m["at"], m["radius"], m["damage"], 12.0)
-			impacts.append({"at": m["at"], "radius": m["radius"]})
+			impacts.append({"at": m["at"], "radius": m["radius"], "by": m["by"]})
 			if m.get("burns", false):
 				add_zone(&"fire", &"meteor", m["by"], m["at"], float(m["radius"]) * 0.8, float(m["damage"]) * 0.07, 0.4, 3.0 * players[m["by"]].lasting, true)
 			meteors.remove_at(i)
@@ -923,7 +927,7 @@ func hurt_player(slot: int, amount: float, bare := false, cause := &"") -> void:
 	if p.ranks.has(&"thorns") and p.thorns_wait <= 0.0:
 		p.thorns_wait = 0.5
 		blast(slot, &"thorns", p.pos, 3.2 * p.area, 30.0 * Waves.hp_scale(_wave_time()), 6.0)
-		bursts.append({"at": p.pos, "radius": 3.2 * p.area, "kind": &"thorns"})
+		bursts.append({"at": p.pos, "radius": 3.2 * p.area, "kind": &"thorns", "by": slot})
 	if p.wrath_left > 0.0:                      # the barbarian does not know when he is dead
 		p.ward(minf(1.0 - p.hp, p.max_hp), &"wrath")
 		p.hp = maxf(p.hp, 1.0)
@@ -933,7 +937,7 @@ func hurt_player(slot: int, amount: float, bare := false, cause := &"") -> void:
 		p.heal(p.max_hp * 0.5, &"phoenix")
 		p.shelter(2.5, &"phoenix", slot)
 		blast(slot, &"phoenix", p.pos, 7.0, 120.0 * Waves.hp_scale(_wave_time()), 16.0)
-		bursts.append({"at": p.pos, "radius": 7.0, "kind": &"dragon"})
+		bursts.append({"at": p.pos, "radius": 7.0, "kind": &"dragon", "by": slot})
 		news.append(&"reborn")
 	if p.hp <= 0.0:
 		p.hp = 0.0
@@ -960,8 +964,8 @@ func _crack(slot: int) -> void:
 	var r: float = float(s["size"]) * p.area
 	blast(slot, &"icearmor", p.pos, r, s["damage"], 4.0)
 	horde.freeze_area(p.pos, r, float(s["seconds"]) * p.lasting)
-	cracked.append({"at": p.pos, "radius": r})
-	bursts.append({"at": p.pos, "radius": r, "kind": &"winter"})
+	cracked.append({"at": p.pos, "radius": r, "by": slot})
+	bursts.append({"at": p.pos, "radius": r, "kind": &"winter", "by": slot})
 
 
 func _drop_shield(slot: int) -> void:
@@ -994,7 +998,7 @@ func _collect_deaths() -> void:
 			if killer.evolved(&"aura") and eruptions < 6 and where.distance_to(killer.pos) < float(Arsenal.stats(&"aura", 6)["size"]) * killer.area + 0.8:
 				eruptions += 1
 				blast(by, &"aura", where, 1.7, 34.0, 2.0)
-				bursts.append({"at": where, "radius": 1.7, "kind": &"sun"})
+				bursts.append({"at": where, "radius": 1.7, "kind": &"sun", "by": by})
 			d = horde.deaths
 		if type == EnemyTypes.BOSS:
 			victory_at = time + Horde.BOSS_DEATH_TIME

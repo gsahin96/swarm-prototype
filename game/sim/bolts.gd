@@ -35,7 +35,7 @@ var split := PackedByteArray()          ## small blades let go at the turning po
 var returning := PackedByteArray()      ## 1 = will fly back to its owner, 2 = on the way back
 var struck: Array[PackedInt32Array] = []
 var buffer := PackedFloat32Array()
-var pops := PackedFloat32Array()        ## x, z, splash radius (0 = plain hit), kind + 20 if evolved; cleared by RunSim
+var pops := PackedFloat32Array()        ## x, z, splash radius (0 = plain hit), kind + 20 if evolved, whose; cleared by RunSim
 
 
 func _init() -> void:
@@ -150,7 +150,7 @@ func _hit(i: int, j: int, horde: Horde) -> bool:
 	horde.loud = false
 	if int(buffer[i * 16 + 15]) in [ORB, SHIELD]:
 		struck_by[by[i]] += 1
-	pops.append_array([pos[i].x, pos[i].y, splash[i], buffer[i * 16 + 15] + (20.0 if buffer[i * 16 + 14] >= 2.0 else 0.0)])
+	pops.append_array([pos[i].x, pos[i].y, splash[i], buffer[i * 16 + 15] + (20.0 if buffer[i * 16 + 14] >= 2.0 else 0.0), float(by[i])])
 	if pierce[i] > 0:
 		pierce[i] -= 1
 		struck[i].append(id)

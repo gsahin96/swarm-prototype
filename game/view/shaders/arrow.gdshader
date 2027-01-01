@@ -19,8 +19,8 @@ void vertex() {
 	VERTEX += transpose(mat3(MODEL_MATRIX)) * (vec3(COLOR.x, 0.0, COLOR.y) * (1.0 - tick_alpha));
 }
 void fragment() {
-	vec3 wood = along > 0.42 ? vec3(0.8, 0.85, 0.9) : (along < -0.38 ? vec3(0.25, 0.8, 0.2) : vec3(0.5, 0.3, 0.14));
-	vec3 flame = mix(vec3(1.0, 0.2, 0.02), vec3(1.0, 0.8, 0.3), clamp(along + 0.4, 0.0, 1.0));
+	vec3 wood = along > 0.42 ? vec3(0.8, 0.85, 0.9) : (along < -0.38 ? vec3(0.25, 0.8, 0.2) : vec3(0.5, 0.35, 0.16));
+	vec3 flame = mix(vec3(1.0, 0.52, 0.02), vec3(1.0, 0.9, 0.42), clamp(along + 0.4, 0.0, 1.0));
 	ALBEDO = mix(mix(wood, vec3(1.0, 0.65, 0.12), giant), flame, fire * 0.8);
 	EMISSION = softer(mix(mix(wood * 0.7, vec3(1.0, 0.5, 0.06) * 1.8, giant), flame * 2.0, fire)) * (1.0 - 0.5 * friend);
 }

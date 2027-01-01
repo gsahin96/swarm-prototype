@@ -37,7 +37,7 @@ static func raise(sim: RunSim, slot: int, source: StringName, seconds: float, fa
 	var at := sim.horde.terrain.push((p.pos + Exact.from_angle(sim.fight_rng.randf() * TAU) * far).clampf(-RunSim.ARENA, RunSim.ARENA), 0.5)
 	sim.pets.append({"id": sim.next_id(), "kind": &"bones", "by": slot, "at": at, "was": at, "yaw": p.facing, "next": sim.time + 0.5, "foe": -1, "uid": 0, "done": 0.0,
 			"source": source, "born": sim.time, "until": sim.time + seconds})
-	sim.bursts.append({"at": at, "radius": 1.3, "kind": &"claw"})
+	sim.bursts.append({"at": at, "radius": 1.3, "kind": &"claw", "by": slot})
 
 
 func shoot(sim: RunSim, slot: int) -> void:
@@ -68,7 +68,7 @@ func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:
 	var p := sim.players[slot]
 	for n in p.army_count:
 		raise(sim, slot, &"army", p.army_seconds * p.lasting, 2.0 + n % 3)
-	sim.bursts.append({"at": p.pos, "radius": 5.0, "kind": &"shadow"})
+	sim.bursts.append({"at": p.pos, "radius": 5.0, "kind": &"shadow", "by": slot})
 
 
 func on_kill(p: PlayerState) -> void:

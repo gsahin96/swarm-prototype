@@ -8,7 +8,7 @@ const SECONDS := 0.3
 var trails: Array[Dictionary] = []      ## node, age, slot
 var blasts: Blasts
 var at := 0
-var mine := 0
+var sides: Sides
 
 
 func _ready() -> void:
@@ -28,6 +28,8 @@ func _ready() -> void:
 
 func after_tick(sim: RunSim, heroes: Array[HeroView]) -> void:
 	for s in sim.swings:
+		if sides.hides(s["slot"]):
+			continue
 		var t := trails[at]
 		var m: MeshInstance3D = t["node"]
 		var p := sim.players[s["slot"]]
@@ -36,10 +38,10 @@ func after_tick(sim: RunSim, heroes: Array[HeroView]) -> void:
 		t["slot"] = s["slot"]
 		var r: float = s["reach"]
 		m.transform = Transform3D(Basis(Vector3.UP, p.facing) * Basis.from_scale(Vector3(r, 1, r)), Vector3.ZERO)
-		m.set_instance_shader_parameter("friend", 0.0 if int(s["slot"]) == mine else 1.0)
+		m.set_instance_shader_parameter("friend", 0.0 if int(s["slot"]) == sides.eye else 1.0)
 		m.set_instance_shader_parameter("arc", deg_to_rad(s["arc"]))
 		m.set_instance_shader_parameter("side", 1.0 if heroes[s["slot"]].motion.shots % 2 == 0 else -1.0)
-		m.set_instance_shader_parameter("tint", Color(1.0, 0.25, 0.12) if s["raging"] else (Color(1.0, 0.55, 0.15) if s["evolved"] else Color(1.0, 0.86, 0.62)))
+		m.set_instance_shader_parameter("tint", Color(1.0, 0.94, 0.28) if s["raging"] else (Color(1.0, 0.76, 0.2) if s["evolved"] else Color(1.0, 0.9, 0.7)))
 		m.visible = true
 
 

@@ -20,6 +20,7 @@ var classes := ClassView.new()
 var loot := LootView.new()
 var quests := QuestView.new()
 var guide := GuideView.new()
+var sides := Sides.new()        ## whose effects I do not want to see
 var arena: Arena
 var lead := Vector2.ZERO        ## how far ahead of the rules my own character is drawn (co-op)
 var _lead := Vector2.ZERO
@@ -55,8 +56,10 @@ func _ready() -> void:
 			var tint: Color = Color.WHITE.lerp(Maps.LIST[sim.map]["tint"], 0.12)
 			mat.set_shader_parameter("map_tint", Vector3(tint.r, tint.g, tint.b))
 		mat.set_shader_parameter("death_time", Horde.DEATH_TIME if t != EnemyTypes.BOSS else Horde.BOSS_DEATH_TIME)
-		mat.set_shader_parameter("ember", [Color(1.0, 0.45, 0.12), Color(1.0, 0.45, 0.12), Color(0.35, 0.75, 1.0), Color(1.0, 0.3, 0.05)][sim.map] if t != EnemyTypes.CASTER and t != EnemyTypes.ELITE else Color(0.75, 0.3, 1.0))
+		mat.set_shader_parameter("ember", [Color(1.0, 0.45, 0.12), Color(1.0, 0.45, 0.12), Color(0.35, 0.75, 1.0), Color(1.0, 0.3, 0.05)][sim.map] if t != EnemyTypes.CASTER and t != EnemyTypes.ELITE else Sides.FOE)
 		mat.set_shader_parameter("hit_flash", [1.0, 1.0, 0.8, 1.0, 1.0, 0.4, 0.3, 0.18][t])
+		if t == EnemyTypes.ELITE:
+			mat.set_shader_parameter("rim_tint", Vector3(1.0, 0.16, 0.1))
 		if t == EnemyTypes.WARLORD:
 			mat.set_shader_parameter("rim", 0.3)
 			mat.set_shader_parameter("rim_tint", Vector3(1.0, 0.1, 0.05))
@@ -71,10 +74,10 @@ func _ready() -> void:
 	ball.rings = 5
 	var comet := Models.comet()
 	var knife := Models.knife()
-	_missile(Bolts.STAR, comet, {"comet": 1.0, "size": 1.25, "tail": 2.2, "size_evolved": 1.55, "tail_evolved": 3.0, "dark_evolved": Color(0.9, 0.22, 0.68), "light_evolved": Color(1.0, 0.92, 0.7)})
-	_missile(Bolts.ORB, comet, {"comet": 1.0, "size": 1.4, "size_evolved": 1.7, "tail": 1.6, "tail_evolved": 2.8, "dark": Color(1.0, 0.7, 0.2), "light": Color(1.0, 0.97, 0.85), "dark_evolved": Color(1.0, 0.6, 0.1)})
+	_missile(Bolts.STAR, comet, {"comet": 1.0, "size": 1.25, "tail": 2.2, "size_evolved": 1.55, "tail_evolved": 3.0, "dark_evolved": Color(0.5, 0.36, 1.0), "light_evolved": Color(1.0, 0.95, 0.75)})
+	_missile(Bolts.ORB, comet, {"comet": 1.0, "size": 1.4, "size_evolved": 1.7, "tail": 1.6, "tail_evolved": 2.8, "dark": Color(1.0, 0.72, 0.2), "light": Color(1.0, 0.97, 0.85), "dark_evolved": Color(1.0, 0.72, 0.12)})
 	_missile(Bolts.KNIFE, knife, {"glow": 0.0, "size": 1.1, "size_evolved": 1.35, "dark_evolved": Color(0.05, 0.7, 0.65), "light_evolved": Color(0.6, 1.0, 0.95)})
-	_missile(Bolts.FANG, knife, {"glow": 0.35, "size": 1.05, "size_evolved": 1.8, "spin_evolved": 26.0, "dark": Color(0.4, 0.15, 0.8), "light": Color(0.85, 0.7, 1.0), "dark_evolved": Color(0.75, 0.05, 0.3), "light_evolved": Color(1.0, 0.7, 0.85)})
+	_missile(Bolts.FANG, knife, {"glow": 0.35, "size": 1.05, "size_evolved": 1.8, "spin_evolved": 26.0, "dark": Color(0.34, 0.18, 0.85), "light": Color(0.82, 0.74, 1.0), "dark_evolved": Color(0.1, 0.5, 0.9), "light_evolved": Color(0.7, 1.0, 1.0)})
 	missiles.append(Multi.make(self, CharacterRig.arrow_mesh(), Bolts.CAP, true, false, "arrow"))
 	var lance := Multi.make(self, CharacterRig.arrow_mesh(), Bolts.CAP, true, false, "arrow")
 	(lance.get_meta("material") as ShaderMaterial).set_shader_parameter("kind", float(Bolts.LANCE))
@@ -82,15 +85,15 @@ func _ready() -> void:
 	missiles.append(lance)
 	missiles.append(Multi.make(self, Models.flat(), Bolts.CAP, false, true, "wave"))
 	_missile(Bolts.BLADE, Models.boomerang(), {"glow": 0.15, "size": 1.25, "size_evolved": 1.6, "spin": 18.0, "spin_evolved": 24.0, "dark": Color(0.6, 0.7, 0.9), "light": Color(0.9, 0.95, 1.0), "dark_evolved": Color(0.2, 0.7, 0.2), "light_evolved": Color(0.95, 1.0, 0.5)})
-	_missile(Bolts.BALL, ball, {"glow": 0.7, "size": 2.4, "size_evolved": 3.2, "dark": Color(0.12, 0.1, 0.12), "light": Color(0.75, 0.45, 0.3), "dark_evolved": Color(0.8, 0.12, 0.02), "light_evolved": Color(1.0, 0.75, 0.3)})
-	_missile(Bolts.CRESCENT, Models.crescent(), {"size": 1.5, "size_evolved": 2.5, "dark": Color(0.8, 0.5, 0.14), "light": Color(0.95, 0.78, 0.42), "dark_evolved": Color(0.75, 0.45, 0.12), "light_evolved": Color(0.95, 0.8, 0.45)})
-	_missile(Bolts.SPHERE, comet, {"comet": 1.0, "size": 1.5, "size_evolved": 1.5, "tail": 2.2, "tail_evolved": 2.2, "dark": Color(0.15, 0.75, 0.9), "light": Color(0.8, 1.0, 1.0), "dark_evolved": Color(0.45, 0.1, 0.8), "light_evolved": Color(0.85, 0.6, 1.0)})
-	_missile(Bolts.FIREBALL, comet, {"comet": 1.0, "size": 2.4, "tail": 3.2, "dark": Color(1.0, 0.25, 0.03), "light": Color(1.0, 0.9, 0.5)})
+	_missile(Bolts.BALL, ball, {"glow": 0.7, "size": 2.4, "size_evolved": 3.2, "dark": Color(0.12, 0.1, 0.12), "light": Color(0.7, 0.6, 0.38), "dark_evolved": Color(0.9, 0.62, 0.05), "light_evolved": Color(1.0, 0.94, 0.5)})
+	_missile(Bolts.CRESCENT, Models.crescent(), {"size": 1.5, "size_evolved": 2.5, "dark": Color(0.85, 0.64, 0.14), "light": Color(0.95, 0.84, 0.45), "dark_evolved": Color(0.82, 0.62, 0.12), "light_evolved": Color(0.98, 0.88, 0.5)})
+	_missile(Bolts.SPHERE, comet, {"comet": 1.0, "size": 1.5, "size_evolved": 1.5, "tail": 2.2, "tail_evolved": 2.2, "dark": Color(0.15, 0.75, 0.9), "light": Color(0.8, 1.0, 1.0), "dark_evolved": Color(0.34, 0.16, 0.9), "light_evolved": Color(0.75, 0.66, 1.0)})
+	_missile(Bolts.FIREBALL, comet, {"comet": 1.0, "size": 2.4, "tail": 3.2, "dark": Color(1.0, 0.66, 0.05), "light": Color(1.0, 0.95, 0.6)})
 	_missile(Bolts.SKULL, Models.skull(), {"glow": 0.75, "size": 1.35, "size_evolved": 1.55, "tail": 2.0, "tail_evolved": 2.6, "dark": Color(0.05, 0.6, 0.35), "light": Color(0.75, 1.0, 0.85), "dark_evolved": Color(0.3, 0.75, 0.1), "light_evolved": Color(0.92, 1.0, 0.6)})
 	_missile(Bolts.SPEAR, Models.bone_spear(), {"glow": 0.12, "size": 1.35, "size_evolved": 1.6, "dark": Color(0.8, 0.75, 0.55), "light": Color(1.0, 0.98, 0.88), "dark_evolved": Color(0.2, 0.75, 0.45), "light_evolved": Color(0.95, 1.0, 0.85)})
-	_missile(Bolts.SHIELD, CharacterRig.model("flying_shield"), {"glow": 0.12, "size": 1.35, "size_evolved": 1.6, "spin": 21.0, "spin_evolved": 26.0, "dark": Color(0.35, 0.5, 1.0), "light": Color(1.0, 0.97, 0.85), "dark_evolved": Color(1.0, 0.65, 0.15), "light_evolved": Color(1.0, 0.98, 0.8)})
+	_missile(Bolts.SHIELD, CharacterRig.model("flying_shield"), {"glow": 0.12, "size": 1.35, "size_evolved": 1.6, "spin": 21.0, "spin_evolved": 26.0, "dark": Color(0.35, 0.5, 1.0), "light": Color(1.0, 0.97, 0.85), "dark_evolved": Color(1.0, 0.72, 0.16), "light_evolved": Color(1.0, 0.98, 0.8)})
 	_missile(Bolts.PALM, CharacterRig.model("palm"), {"glow": 0.35, "size": 1.5, "size_evolved": 1.7, "tail": 1.8, "tail_evolved": 2.4, "dark": Color(0.05, 0.7, 0.55), "light": Color(0.8, 1.0, 0.85), "dark_evolved": Color(0.05, 0.75, 0.6), "light_evolved": Color(1.0, 0.97, 0.7)})
-	_missile(Bolts.NOTE, CharacterRig.model("note"), {"upright": 1.0, "size": 1.05, "size_evolved": 1.3, "dark": Color(1.0, 0.16, 0.5), "dark_evolved": Color(1.0, 0.66, 0.1)})
+	_missile(Bolts.NOTE, CharacterRig.model("note"), {"upright": 1.0, "size": 1.05, "size_evolved": 1.3, "dark": Color(0.55, 0.42, 1.0), "dark_evolved": Color(1.0, 0.72, 0.12)})
 	for n in 3:
 		var stones := Multi.make(self, CharacterRig.model("gem_%d" % n), Gems.CAP, true, false, "gem")
 		(stones.get_meta("material") as ShaderMaterial).set_shader_parameter("tier", n * 0.5)
@@ -101,6 +104,8 @@ func _ready() -> void:
 		heroes.append(m)
 	for one: Node in [effects, gear, melee, ice, boss_view, classes, quests]:
 		one.set("blasts", blasts)
+	for one: Node in [effects, gear, melee, ice, rain, classes]:
+		one.set("sides", sides)
 	add_child(blasts)
 	add_child(effects)
 	boss_view.map = sim.map
@@ -157,8 +162,7 @@ func upload_horde() -> void:
 func after_tick() -> void:
 	if sim.step % 2 == 0:
 		upload_horde()
-	gear.mine = eye()
-	melee.mine = gear.mine
+	sides.eye = eye()
 	_listen()
 	var flying := _whose(sim.bolts.buffer)
 	for mm in missiles:
@@ -176,6 +180,7 @@ func after_tick() -> void:
 				return not o.alive and not o.gone and o.pos.distance_to(me.pos) < Party.REVIVE_RADIUS)
 		if sim.players[i].hero == Hero.PALADIN:
 			heroes[i].unarmed = _flies(i)
+		heroes[i].hushed = sides.hides(i)
 		heroes[i].after_tick(sim.players[i], sim.hurt[i])
 	blasts.begin(sim.horde.now, sim.players[eye()].pos)
 	for i in sim.players.size():                      # dust, or snow, off their heels
@@ -204,7 +209,11 @@ func after_tick() -> void:
 ## How loud the fight is, 0 to 1: blows, explosions and missiles. The louder, the softer every effect is drawn
 ## (calm.gdshaderinc), slowly enough that nobody sees it happen.
 func _listen() -> void:
-	var now := sim.horde.hits.size() * 0.25 + (sim.bursts.size() + sim.zaps.size() + sim.impacts.size()) * 3.0 + sim.bolts.count * 0.04
+	var flying := sim.bolts.count
+	if not sides.off.is_empty():
+		for i in sim.bolts.count:
+			flying -= int(sides.hides(sim.bolts.by[i]))
+	var now := sim.horde.hits.size() * 0.2 + (sides.seen(sim.bursts) + sides.seen(sim.zaps) + sides.seen(sim.impacts)) * 3.0 + flying * 0.04
 	rush = lerpf(rush, now, 1.0 / 120.0)
 
 
@@ -212,7 +221,8 @@ func loud() -> float:
 	return smoothstep(1.5, 12.0, rush)
 
 
-## Marks the missiles of friends in what the cards draw, so that my own stand out.
+## Marks the missiles of friends in what the cards draw, so that my own stand out. Those I do not want to see get a kind
+## that no mesh draws.
 func _whose(buffer: PackedFloat32Array) -> PackedFloat32Array:
 	if sim.players.size() > 1:
 		buffer = buffer.duplicate()             # packed arrays are handed over as they are, and the rules go on using this one
@@ -220,6 +230,8 @@ func _whose(buffer: PackedFloat32Array) -> PackedFloat32Array:
 		for i in sim.bolts.count:
 			if sim.bolts.by[i] != me:
 				buffer[i * 16 + 14] += 4.0
+				if sides.hides(sim.bolts.by[i]):
+					buffer[i * 16 + 15] = -9.0
 	return buffer
 
 
@@ -237,7 +249,7 @@ func _fallen_giants() -> void:
 	for i in range(0, d.size(), 4):
 		var type := int(d[i + 2])
 		if type == EnemyTypes.ELITE or type == EnemyTypes.WARLORD:
-			blasts.burst(Vector2(d[i], d[i + 1]), 3.4 if type == EnemyTypes.ELITE else 5.0, Blasts.SHADOW if type == EnemyTypes.ELITE else Blasts.BLOOD, 1.0, true)
+			blasts.burst(Vector2(d[i], d[i + 1]), 3.4 if type == EnemyTypes.ELITE else 5.0, Blasts.DUST, 1.0, true)         # dust, and not red: nobody has to run from the dead
 
 
 # --- watching friends while I am down --------------------------------------------------------------
@@ -327,7 +339,7 @@ func render(fraction: float, dt: float) -> void:
 	var seen_one := sim.players[seen]
 	self_mark.visible = seen_one.alive and sim.victory_at == INF
 	self_mark.position = heroes[seen].position + Vector3(0, 0.05, 0)
-	self_mark.set_instance_shader_parameter("tint", HeroInfo.LIST[seen_one.hero]["tone"])
+	self_mark.set_instance_shader_parameter("tint", HeroInfo.glow(seen_one.hero))
 	self_mark.set_instance_shader_parameter("yaw", seen_one.facing)
 	self_mark.set_instance_shader_parameter("strength", lerpf(0.3, 1.0, loud()))
 	for i in heroes.size():                  # and he shines a little more than the others

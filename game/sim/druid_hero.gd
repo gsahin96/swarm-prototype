@@ -43,7 +43,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 	if p.bear_left > 0.0 and p.evolved(&"bear") and int(before / ROAR_EVERY) != int(p.bear_left / ROAR_EVERY):
 		sim.blast(slot, &"bear", p.pos, 6.5 * p.area, p.bear_damage * 0.6, 5.0)
 		sim.horde.root_area(p.pos, 6.5 * p.area, 1.0)
-		sim.roars.append({"at": p.pos, "radius": 6.5 * p.area})
+		sim.roars.append({"at": p.pos, "radius": 6.5 * p.area, "by": slot})
 
 
 func shoot(sim: RunSim, slot: int) -> void:
@@ -74,7 +74,7 @@ static func thorn(sim: RunSim, slot: int, at: Vector2, damage: float) -> void:
 	sim.horde.damage_area(at, r, damage, 2.0, slot)
 	if p.evolved(&"brambles"):
 		sim.horde.slow_area(at, r * 1.3, 1.4)
-	sim.thorns.append({"at": at, "radius": r, "evolved": p.evolved(&"brambles")})
+	sim.thorns.append({"at": at, "radius": r, "evolved": p.evolved(&"brambles"), "by": slot})
 
 
 ## Roots at the cursor hold everyone but the giants' king.
@@ -102,7 +102,7 @@ func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:
 	p.shield_until = maxf(p.shield_until, sim.time + p.bear_left)
 	p.bolt_wait = minf(p.bolt_wait, 0.15)
 	sim.blast(slot, &"bear", p.pos, 5.0 * p.area, p.bear_damage, 12.0)
-	sim.roars.append({"at": p.pos, "radius": 5.0 * p.area})
+	sim.roars.append({"at": p.pos, "radius": 5.0 * p.area, "by": slot})
 
 
 func on_kill(p: PlayerState) -> void:

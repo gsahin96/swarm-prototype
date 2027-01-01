@@ -105,14 +105,14 @@ func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	p.focus_left = FOCUS_SECONDS + KICK_SECONDS
 	p.strikes = FINISHER - 1            # he lands in a spinning kick
 	p.bolt_wait = minf(p.bolt_wait, KICK_SECONDS)
-	sim.leaps.append({"at": p.pos, "dir": dir, "hero": MONK})
+	sim.leaps.append({"at": p.pos, "dir": dir, "hero": MONK, "by": slot})
 
 
 func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:
 	var p := sim.players[slot]
 	p.wyrm_left = p.wyrm_seconds * p.lasting
 	sim.blast(slot, &"wyrm", p.pos, 4.5 * p.area, p.wyrm_damage * 2.0, 12.0)
-	sim.bursts.append({"at": p.pos, "radius": 4.5 * p.area, "kind": &"spirit"})
+	sim.bursts.append({"at": p.pos, "radius": 4.5 * p.area, "kind": &"spirit", "by": slot})
 
 
 func passive_share(p: PlayerState) -> float:

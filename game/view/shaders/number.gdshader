@@ -3,7 +3,7 @@ render_mode unshaded, depth_test_disabled, cull_disabled, shadows_disabled;
 // INSTANCE_CUSTOM = value, birth time, size, style (0 damage, 1 critical, 2 healing, 3 gold).
 global uniform float horde_time;
 #include "calm.gdshaderinc"
-uniform sampler2D digits : filter_linear, repeat_disable;
+uniform sampler2D digits : hint_default_transparent, filter_linear, repeat_disable;
 varying flat int value;
 varying flat int ndig;
 varying float age;
@@ -30,7 +30,7 @@ void fragment() {
 		d /= 10;
 	}
 	vec4 g = texture(digits, vec2((float(d % 10) + 0.5 + (fract(x) - 0.5) * 0.56) / 10.0, UV.y));
-	vec3 tint = style == 1 ? vec3(1.0, 0.42, 0.1) : (style == 2 ? vec3(0.35, 1.0, 0.4) : (style == 3 ? vec3(1.0, 0.8, 0.2) : vec3(1.0, 0.96, 0.82)));
+	vec3 tint = style == 1 ? vec3(1.0, 0.68, 0.02) : (style == 2 ? vec3(0.35, 1.0, 0.4) : (style == 3 ? vec3(1.0, 0.84, 0.42) : vec3(1.0, 0.96, 0.82)));
 	ALBEDO = g.rgb * tint * mix(1.0, 0.85, fray.z);
 	ALPHA = g.a * clamp((0.65 - age) * 5.0, 0.0, 1.0) * mix(1.0, 0.8, fray.z) * leave(SCREEN_UV);
 }

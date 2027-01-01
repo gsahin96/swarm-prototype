@@ -3,7 +3,7 @@ extends RefCounted
 ## What Tab shows: which passive evolves which weapon, my numbers, and what the friends carry.
 
 
-static func draw(c: Control, sim: RunSim, slot: int, names: Array) -> void:
+static func draw(c: Control, sim: RunSim, slot: int, names: Array, sides: Sides) -> void:
 	var p := sim.players[slot]
 	_evolutions(c, Vector2(24, 96), p)
 	_numbers(c, Vector2(24, 96 + 13 * 50 + 64), p, sim)
@@ -13,12 +13,32 @@ static func draw(c: Control, sim: RunSim, slot: int, names: Array) -> void:
 		if i != slot and not sim.players[i].gone:
 			Look.whose = i
 			_friend(c, _friend_box(c.size, at), sim.players[i], names[i] if i < names.size() else "")
+			_switch(c, switch_box(c.size, at), at, not sides.off.has(i))
 			at += 1
 	Look.whose = slot
 
 
 static func _friend_box(size: Vector2, n: int) -> Rect2:
 	return Rect2(size.x - 420, 100 + n * 142.0, 396, 132)
+
+
+## Where the effects of the n-th friend are switched off and on again.
+static func switch_box(size: Vector2, n: int) -> Rect2:
+	var box := _friend_box(size, n)
+	return Rect2(box.end - Vector2(174, 41), Vector2(162, 33))
+
+
+## The friend whose switch lies here, or -1.
+static func switch_at(sim: RunSim, slot: int, size: Vector2, m: Vector2) -> int:
+	for n in others(sim, slot).size():
+		if switch_box(size, n).has_point(m):
+			return others(sim, slot)[n]
+	return -1
+
+
+## The friends in the order of their boxes.
+static func others(sim: RunSim, slot: int) -> Array:
+	return range(sim.players.size()).filter(func(i: int) -> bool: return i != slot and not sim.players[i].gone)
 
 
 ## The ancient powers, below the bars of the king and his knights when those are there.
@@ -122,6 +142,32 @@ static func _friend(c: Control, box: Rect2, p: PlayerState, called: String) -> v
 	_skill(c, Rect2(at + Vector2(66, 40), Vector2(44, 44)), "R", Arsenal.HERO_ULT[p.hero], p, p.ult_wait / p.ult_cooldown, p.level >= PlayerState.ULT_LEVEL)
 	c.draw_line(at + Vector2(118, 44), at + Vector2(118, 80), Look.EDGE, 2.0)
 	kit(c, at + Vector2(126, 40), p, 44.0, false, -110.0)
+
+
+## What the cursor says about the switch.
+const SWITCH := {
+	&"fx_on": {"name": "Efektleri görünüyor", "text": "Tıklarsan bu arkadaşının silah ve yetenek efektleri yalnızca senin ekranından kalkar. Kendisi, adı ve canı görünür kalır; seni iyileştiren ve koruyan alanlar da. Tab basılıyken düğmedeki sayıya basmak da olur"},
+	&"fx_off": {"name": "Efektleri kapalı", "text": "Bu arkadaşının silah ve yetenek efektlerini görmüyorsun. Vurmaya devam ediyor, oyunda hiçbir şey değişmiyor. Yeniden görmek için tıkla ya da Tab basılıyken düğmedeki sayıya bas"}}
+
+
+static func _switch(c: Control, r: Rect2, n: int, on: bool) -> void:
+	Look.note(c, r, &"fx_on" if on else &"fx_off", 0)
+	var tone := Look.GREEN if on else Look.DIM
+	c.draw_rect(r, Color(0.05, 0.12, 0.08, 0.95) if on else Color(0.07, 0.07, 0.09, 0.95))
+	c.draw_rect(r, Color(tone, 0.8), false, 1.5)
+	eye(c, r.position + Vector2(20, r.size.y * 0.5), 10.0, tone, on)
+	Look.words(c, r.position + Vector2(37, 22), "Efektler açık" if on else "Efektler kapalı", 15, Look.TEXT if on else Look.DIM, HORIZONTAL_ALIGNMENT_LEFT, Look.plain())
+	Look.words(c, r.position + Vector2(r.size.x - 11, 22), str(n + 1), 15, tone)
+
+
+## An open eye, or one with a stroke through it.
+static func eye(c: CanvasItem, mid: Vector2, px: float, tone: Color, open: bool) -> void:
+	for side: float in [-1.0, 1.0]:
+		c.draw_arc(mid + Vector2(0, side * px * 0.75), px * 1.25, -side * PI * 0.5 - 0.927, -side * PI * 0.5 + 0.927, 16, tone, 2.0, true)
+	c.draw_circle(mid, px * 0.34, tone)
+	if not open:
+		c.draw_line(mid + Vector2(-px, px * 0.8), mid + Vector2(px, -px * 0.8), Color(0.07, 0.07, 0.09), 5.0, true)
+		c.draw_line(mid + Vector2(-px, px * 0.8), mid + Vector2(px, -px * 0.8), Look.RED, 2.5, true)
 
 
 ## E or R of a friend: its rank, and a shade that sinks while it recovers.

@@ -1,6 +1,6 @@
 # Swarm incelemesi ve bizdeki karşılığı
 
-31 Aralık 2026. Kaynaklar: kullanıcının verdiği 5 saat 43 dakikalık oynanış videosu (baştan sona 60 saniyede bir kare, görev anlarında daha sık; otomatik altyazının mekanik geçen bütün satırları) ve oyunun wiki sayfaları (Swarm, Swarm/Weapons). İsim, görsel ve metin alınmaz; yalnızca mekanik fikirler, kendi dünyamıza çevrilerek.
+31 Aralık 2026. Kaynaklar: kullanıcının verdiği 5 saat 43 dakikalık [oynanış videosu](https://www.youtube.com/watch?v=2M40lXKoj3k&t=19835s) (baştan sona 60 saniyede bir kare, görev anlarında daha sık; otomatik altyazının mekanik geçen bütün satırları) ve oyunun wiki sayfaları (Swarm, Swarm/Weapons). İsim, görsel ve metin alınmaz; yalnızca mekanik fikirler, kendi dünyamıza çevrilerek.
 
 | Orada | Bizde | Sürüm |
 |---|---|---|

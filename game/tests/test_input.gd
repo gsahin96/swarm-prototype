@@ -226,6 +226,7 @@ func _initialize() -> void:
 	check(main.sounds.wanted == &"menu", "the lobby has its own")
 	await old_runs(main)
 	await watching_friends(main)
+	await hiding_friends(main)
 	await green_numbers(main)
 	await sure_to_leave(main)
 	await shopping_in_a_room(main)
@@ -395,6 +396,61 @@ func watching_friends(main: Node) -> void:
 	check(sim.players[0].alive and view.watched == -1, "and stays there")
 	main.commands = [PlayerCommand.new()] as Array[PlayerCommand]
 	main._to_lobby()
+
+
+## Tab, and a click on a friend's switch or his number: his effects are gone from my screen, and the run does not notice.
+func hiding_friends(main: Node) -> void:
+	for again: bool in [false, true]:
+		main._start()
+		var heroes: Array[int] = [Hero.MAGE, Hero.ARCHER, Hero.PRIEST]
+		main.sim = RunSim.new(5, heroes)
+		var sim: RunSim = main.sim
+		sim.spawn_budget = -1e9
+		sim.tides = false
+		main.commands = [PlayerCommand.new(), PlayerCommand.new(), PlayerCommand.new()] as Array[PlayerCommand]
+		main._show_run(["Ben", "Bir", "İki"])
+		var view: RunView = main.view
+		await ticks(3)
+		if again:
+			check(view.sides.hides(1) and not view.sides.hides(2), "the next run with the same friend and hero starts as I left it")
+			await hold_tab(main, func() -> void: await tap(KEY_1))
+			check(not view.sides.hides(1), "and his number brings them back")
+			main.commands = [PlayerCommand.new()] as Array[PlayerCommand]
+			main._to_lobby()
+			return
+		main.tip.pointed = BuildPanel.switch_box(main.hud.size, 1).get_center()
+		await mouse(MOUSE_BUTTON_LEFT)
+		check(not view.sides.hides(2), "without Tab a click there means nothing")
+		await hold_tab(main, func() -> void: await mouse(MOUSE_BUTTON_LEFT))
+		check(view.sides.hides(2) and not view.sides.hides(1), "Tab and a click on the second friend's switch hide his effects")
+		await hold_tab(main, func() -> void: await mouse(MOUSE_BUTTON_LEFT))
+		check(not view.sides.hides(2), "another click shows them again")
+		main.tip.pointed = main.hud.size * 0.5
+		await hold_tab(main, func() -> void: await mouse(MOUSE_BUTTON_LEFT))
+		check(not view.sides.hides(1) and not view.sides.hides(2), "a click beside the switches changes nothing")
+		main.tip.pointed = Vector2(-1, -1)
+		await tap(KEY_1)
+		check(not view.sides.hides(1), "nor does a number without Tab")
+		await hold_tab(main, func() -> void: await tap(KEY_1))
+		check(view.sides.hides(1) and not view.sides.hides(2) and not view.sides.hides(0) and not view.sides.hides(RunSim.FOE), "Tab and 1 hide the first friend, and nobody else")
+		await hold_tab(main, func() -> void: await tap(KEY_3))
+		check(view.sides.hides(1) and not view.sides.hides(2), "a number nobody has does nothing")
+		sim.hurt_player(0, 1e6)
+		view.watched = 1
+		await ticks(2)
+		check(view.eye() != 1 or not view.sides.hides(1), "through his own eyes I see his effects all the same")
+		main.commands = [PlayerCommand.new()] as Array[PlayerCommand]
+		main._to_lobby()
+		await ticks(2)
+
+
+func hold_tab(main: Node, what: Callable) -> void:
+	key(KEY_TAB, true)
+	await ticks(2)
+	check(main.hud.details, "Tab is held")
+	await what.call()
+	key(KEY_TAB, false)
+	await ticks(2)
 
 
 ## The complaint of 0.10.1: whoever wanted to spend gold had to close the room and send a new code.

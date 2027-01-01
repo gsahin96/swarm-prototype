@@ -80,7 +80,7 @@ func render(sim: RunSim, fraction: float, time: float) -> void:
 		elif kind == Loot.CHEST or kind == Loot.SOUL or kind == Loot.POWDER:
 			if chests < chest_light.size():
 				chest_light[chests].position = Vector3(at.x, 4.5, at.y)
-				chest_light[chests].set_instance_shader_parameter("tint", [Color(1.0, 0.8, 0.3), Color.WHITE, Color(0.6, 0.45, 1.0), Color(1.0, 0.4, 0.15)][kind - Loot.CHEST])
+				chest_light[chests].set_instance_shader_parameter("tint", [Color(1.0, 0.8, 0.3), Color.WHITE, Color(0.6, 0.45, 1.0), Color(0.35, 0.7, 1.0)][kind - Loot.CHEST])
 				chests += 1
 		else:
 			turn = Basis(Vector3.UP, time * 2.4 + at.x)

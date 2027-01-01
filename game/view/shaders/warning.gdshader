@@ -3,7 +3,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 // A circle on the ground: an announced blow (red), or a place to stand in. It fills from the middle; the last moment flashes.
 #include "calm.gdshaderinc"
 instance uniform float progress = 0.0;
-instance uniform vec3 tint : source_color = vec3(1.0, 0.66, 0.3);
+instance uniform vec3 tint : source_color = vec3(1.0, 0.8, 0.3);
 instance uniform float ours = 0.0;          // 1: a blow of ours, nobody has to run from it, so it may be quiet
 void fragment() {
 	float r = length(UV - vec2(0.5)) * 2.0;

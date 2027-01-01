@@ -187,7 +187,7 @@ func _take(sim: RunSim, slot: int, kind: int, at: Vector2, d := {}) -> void:
 		POWDER: p.carrying = &"powder"
 		FIRE:
 			sim.blast(slot, &"dragonfire", p.pos, FIRE_RADIUS, 55.0 * Waves.hp_scale(minf(sim.time, Waves.RUN_SECONDS)), 12.0)
-			sim.bursts.append({"at": p.pos, "radius": FIRE_RADIUS, "kind": &"dragon"})
+			sim.bursts.append({"at": p.pos, "radius": FIRE_RADIUS, "kind": &"dragon", "by": slot})
 		CHEST:
 			for other in sim.players:
 				if not other.gone:

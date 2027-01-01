@@ -36,8 +36,8 @@ def hammer():
 
 def keg():
     m = Model("keg")
-    red = col("c8341e")
-    m.solid(lathe([(0.27, 0.0), (0.34, 0.16), (0.365, 0.38), (0.34, 0.6), (0.27, 0.76)], 14), lambda v: np.outer(0.92 + 0.1 * np.sign(np.sin(np.arctan2(v[:, 0], v[:, 2]) * 7)), red), 0, angle=30)
+    blue = col("2a66b4")          # ours, so not red: red is what hurts us (view/sides.gd)
+    m.solid(lathe([(0.27, 0.0), (0.34, 0.16), (0.365, 0.38), (0.34, 0.6), (0.27, 0.76)], 14), lambda v: np.outer(0.92 + 0.1 * np.sign(np.sin(np.arctan2(v[:, 0], v[:, 2]) * 7)), blue), 0, angle=30)
     for y, r in ((0.14, 0.34), (0.38, 0.372), (0.62, 0.34)):
         m.solid(move(lathe([(r, -0.035), (r + 0.02, 0), (r, 0.035)], 14), (0, y, 0)), IRON, 0)
     m.solid(tube(arc3((0, 0.74, 0), (0.06, 0.96, 0.02), (-0.04, 0.02, 0)), 0.024, 5), col("d8c8a0"), 0, angle=60)
@@ -47,8 +47,8 @@ def keg():
 
 def flask_red():
     m = Model("potion")
-    glass = col("ff3a4a")
-    m.solid(lathe([(0, 0.0), (0.2, 0.03), (0.28, 0.2), (0.25, 0.38), (0.11, 0.5), (0.09, 0.66), (0.12, 0.7)], 12), lambda v: mix(np.tile(glass, (len(v), 1)), np.tile(col("ffd0d8"), (len(v), 1)), ease(0.36, 0.62, v[:, 1])[:, None]), 0, angle=60, glow=0.25)
+    glass = col("22c860")         # green heals, red hurts
+    m.solid(lathe([(0, 0.0), (0.2, 0.03), (0.28, 0.2), (0.25, 0.38), (0.11, 0.5), (0.09, 0.66), (0.12, 0.7)], 12), lambda v: mix(np.tile(glass, (len(v), 1)), np.tile(col("d4ffe2"), (len(v), 1)), ease(0.36, 0.62, v[:, 1])[:, None]), 0, angle=60, glow=0.25)
     m.solid(move(lathe([(0.08, 0), (0.095, 0.1), (0, 0.13)], 8), (0, 0.68, 0)), WOOD, 0)
     m.solid(move(lathe([(0.11, -0.025), (0.125, 0), (0.11, 0.025)], 10), (0, 0.52, 0)), GOLD, 0)
     m.solid(move(chunk((0.07, 0.2, 0.03), 0.01), (0, 0.22, 0.275)), col("ffffff"), 0, glow=0.4)
@@ -156,7 +156,7 @@ def great_fountain():
 
 def towers():
     out = []
-    for no, (stone, tint) in enumerate(((col("b4b8c6"), col("3f8cff")), (col("c4b89c"), col("ffb52e")), (col("6a5a66"), col("e8284e")))):
+    for no, (stone, tint) in enumerate(((col("b4b8c6"), col("3f8cff")), (col("c4b89c"), col("ffb52e")), (col("6a5a66"), col("9a4cff")))):
         m = Model("tower_%d" % no)
         block(m, (0, 0.2, 0), (1.9, 0.4, 1.9), stone, 800, turn(0, 45), 0.08, 0.01)
         block(m, (0, 0.52, 0), (1.5, 0.3, 1.5), light(stone, 0.08), 801, turn(0, 45), 0.06, 0.01)
@@ -177,7 +177,7 @@ def towers():
                 m.solid(move(blade([(0, 0, 0.38), (0, 0, 0.5), (0, 0, 0.72)], [0.07, 0.05, 0], None, 0.03, (0, 1, 0)), (0, 4.6, 0), turn(0, 45 * i)), GOLD, 0, glow=0.5)
         else:
             for i in range(6):
-                m.solid(move(horn([(0, 0, 0), (0.06, 0.4, 0), (-0.03, 1.05 - 0.12 * i, 0.02)], 0.24, 5), (0.22 * math.sin(i), 3.85, 0.22 * math.cos(i)), turn(0, 60 * i)), mix(tint, col("ff9a4a"), 0.3 * (i % 3)), 0, angle=60, glow=1.0)
+                m.solid(move(horn([(0, 0, 0), (0.06, 0.4, 0), (-0.03, 1.05 - 0.12 * i, 0.02)], 0.24, 5), (0.22 * math.sin(i), 3.85, 0.22 * math.cos(i)), turn(0, 60 * i)), mix(tint, col("6ae0ff"), 0.3 * (i % 3)), 0, angle=60, glow=1.0)
         g = np.array([[(x * 0.62 * (1 - 0.06 * t), 3.3 - 1.75 * t + (0.22 * abs(x) if t == 1 else 0), 0.62 + 0.05 * math.sin(x * 4 + t * 3) + 0.07 * t) for x in np.linspace(-1, 1, 7)] for t in np.linspace(0, 1, 6)])
         m.solid(sheet(g, 0.04), lambda v: np.where(((np.abs(v[:, 0]) > 0.5) | (v[:, 1] < 1.75))[:, None], GOLD, tint), 0, angle=60, glow=0.12)
         m.solid(move(blade([(0, -0.32, 0), (0, 0, 0), (0, 0.32, 0)], [0, 0.24, 0], None, 0.03, (0, 0, 1)), (0, 2.5, 0.73)), light(GOLD, 0.2), 0, glow=0.4)
@@ -636,7 +636,7 @@ def dragon_flame():
         a = n * 360 / 7
         r = turn(0, a)
         tall = 0.62 + 0.28 * ((n * 3) % 7) / 7
-        m.solid(move(blade([(0, 0.02, 0.12), (0, 0.24, 0.29), (0.05, 0.24 + tall * 0.5, 0.2), (0.0, 0.3 + tall, 0.06)], [0.06, 0.16, 0.1, 0.0], None, 0.05, (0, 0.2, 1)), (0, 0.04, 0), r), lambda v: mix(np.tile(col("ff4a10"), (len(v), 1)), np.tile(col("ffd23a"), (len(v), 1)), ease(0.2, 1.0, v[:, 1])[:, None]), 0, angle=50, glow=0.6)
+        m.solid(move(blade([(0, 0.02, 0.12), (0, 0.24, 0.29), (0.05, 0.24 + tall * 0.5, 0.2), (0.0, 0.3 + tall, 0.06)], [0.06, 0.16, 0.1, 0.0], None, 0.05, (0, 0.2, 1)), (0, 0.04, 0), r), lambda v: mix(np.tile(col("ffa214"), (len(v), 1)), np.tile(col("ffe98a"), (len(v), 1)), ease(0.2, 1.0, v[:, 1])[:, None]), 0, angle=50, glow=0.6)
     return _done(m)
 
 

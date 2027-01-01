@@ -138,8 +138,8 @@ func _tick_seal(sim: RunSim, here: Vector2) -> void:
 			inside.append(slot)
 	seal_charge = maxf(seal_charge + (inside.size() * RunSim.TICK if inside else -RunSim.TICK * 0.3), 0.0)
 	if seal_charge >= SEAL_NEED:
-		sim.zaps.append({"from": seal, "at": here, "evolved": true})
-		sim.zaps.append({"from": Vector2.INF, "at": here, "evolved": true})
+		sim.zaps.append({"from": seal, "at": here, "evolved": true, "by": RunSim.NOBODY})
+		sim.zaps.append({"from": Vector2.INF, "at": here, "evolved": true, "by": RunSim.NOBODY})
 		seal = Vector2.INF
 		stunned_until = sim.time + SEAL_STUN
 		next_move = stunned_until + 0.5
@@ -261,23 +261,23 @@ func _do(sim: RunSim, plan: Dictionary, here: Vector2) -> void:
 			_shards(sim, here, plan["amount"], spread, Exact.atan2_of(to.y, to.x) - spread * 0.5 if spread < TAU else rng.randf() * TAU)
 		&"dive":
 			buried_until = sim.time + BURIED + 0.1
-			sim.bursts.append({"at": here, "radius": 4.0, "kind": &"quake"})
+			sim.bursts.append({"at": here, "radius": 4.0, "kind": &"quake", "by": RunSim.FOE})
 		&"rise":
 			sim.horde.place(INDEX, aim)
 			sim.add_strike(aim, 5.0, 1.0, SLAM_DAMAGE * anger(sim.time), true)
 		&"blink":
-			sim.bursts.append({"at": here, "radius": 3.0, "kind": &"winter"})
+			sim.bursts.append({"at": here, "radius": 3.0, "kind": &"winter", "by": RunSim.FOE})
 			var next := sim.free_spot(aim, 7.0, 11.0)
 			if sim.cage_at != Vector2.INF and next.distance_to(sim.cage_at) > CAGE - 2.0:
 				next = sim.cage_at + (next - sim.cage_at).normalized() * (CAGE - 2.0)
 			sim.horde.place(INDEX, next)
-			sim.bursts.append({"at": next, "radius": 3.0, "kind": &"winter"})
+			sim.bursts.append({"at": next, "radius": 3.0, "kind": &"winter", "by": RunSim.FOE})
 		&"charge":
 			sim.add_line(here, to, 17.0, 2.3, 0.8, SLAM_DAMAGE * anger(sim.time), true)
 			planned.append({"time": sim.time + 0.8, "what": &"land", "at": here + to * 15.0})
 		&"land":
 			sim.horde.place(INDEX, (plan["at"] as Vector2).clampf(-RunSim.ARENA, RunSim.ARENA))
-			sim.bursts.append({"at": plan["at"], "radius": 4.5, "kind": &"dragon" if furious else &"fire"})
+			sim.bursts.append({"at": plan["at"], "radius": 4.5, "kind": &"dragon" if furious else &"fire", "by": RunSim.FOE})
 
 
 ## Is this point inside the strike? `margin` widens it, for players' own size.

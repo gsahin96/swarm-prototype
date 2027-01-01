@@ -5,7 +5,11 @@ extends Node3D
 const POOL := 6
 const ARROWS := 80
 
+const GREEN := Color(0.24, 0.62, 0.2)
+const GOLDEN := Color(1.0, 0.76, 0.16)       ## of the dragon's rain
+
 var slots: Array[Dictionary] = []       ## id, circle, arrows
+var sides: Sides
 
 
 func _ready() -> void:
@@ -19,7 +23,7 @@ func _ready() -> void:
 		circle.material_override = mat
 		circle.visible = false
 		add_child(circle)
-		circle.set_instance_shader_parameter("tint", Color(0.24, 0.62, 0.2))
+		circle.set_instance_shader_parameter("tint", GREEN)
 		circle.set_instance_shader_parameter("ours", 1.0)
 		var arrows := Multi.make(self, CharacterRig.arrow_mesh(), ARROWS, false, true, "rain_arrow")
 		slots.append({"id": 0, "circle": circle, "arrows": arrows})
@@ -27,11 +31,13 @@ func _ready() -> void:
 
 func render(sim: RunSim, time: float) -> void:
 	for s in slots:
-		if s["id"] != 0 and not sim.rains.any(func(r: Dictionary) -> bool: return r["id"] == s["id"]):
+		if s["id"] != 0 and not sim.rains.any(func(r: Dictionary) -> bool: return r["id"] == s["id"] and not sides.hides(r["by"])):
 			s["id"] = 0
 			(s["circle"] as MeshInstance3D).visible = false
 			(s["arrows"] as MultiMesh).visible_instance_count = 0
 	for r in sim.rains:
+		if sides.hides(r["by"]):
+			continue
 		var slot := _slot_for(r)
 		if slot.is_empty():
 			continue
@@ -47,7 +53,7 @@ func _slot_for(r: Dictionary) -> Dictionary:
 		if s["id"] == 0:
 			s["id"] = r["id"]
 			_start(s, r["at"], r["radius"])
-			(s["circle"] as MeshInstance3D).set_instance_shader_parameter("tint", Color(1.0, 0.35, 0.08) if r["fire"] else Color(0.24, 0.62, 0.2))
+			(s["circle"] as MeshInstance3D).set_instance_shader_parameter("tint", GOLDEN if r["fire"] else GREEN)
 			((s["arrows"] as MultiMesh).get_meta("material") as ShaderMaterial).set_shader_parameter("fire", 1.0 if r["fire"] else 0.0)
 			return s
 	return {}

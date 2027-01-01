@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, shadows_disabled, depth_draw_never;
 // Lightning and blade flashes on a quad, UV.y along its length.
-// INSTANCE_CUSTOM = birth, seed, kind (0 lightning, 1 evolved lightning, 2 cut, 3 red cut).
+// INSTANCE_CUSTOM = birth, seed, kind (0 lightning, 1 evolved lightning, 2 cut, 3 evolved cut).
 global uniform float horde_time;
 #include "calm.gdshaderinc"
 varying flat vec4 info;
@@ -24,7 +24,7 @@ void fragment() {
 		float t = age / 0.22;
 		float taper = 1.0 - pow(abs(UV.y - 0.5) * 2.0, 2.0);
 		float line = smoothstep(0.5 * taper + 0.001, 0.0, abs(UV.x - 0.5) * (1.0 + 3.0 * t));
-		c = info.z > 2.5 ? vec3(1.0, 0.05, 0.12) : vec3(0.55, 0.22, 1.0);
+		c = info.z > 2.5 ? vec3(0.05, 0.6, 1.0) : vec3(0.36, 0.2, 1.0);
 		c = mix(c * 2.0, vec3(2.8), smoothstep(0.55, 0.65, line));
 		a = smoothstep(0.12 + t * 0.5, 0.2 + t * 0.5, line) * step(UV.y, t * 5.0);
 	} else {
@@ -41,7 +41,7 @@ void fragment() {
 		float core = smoothstep(sheath * 0.42, sheath * 0.3, d);
 		float solid = max(smoothstep(sheath, sheath * 0.8, d), smoothstep(0.035, 0.025, twig));
 		float halo = smoothstep(0.32, 0.0, d) * 0.28 * (1.0 - t);
-		c = mix(vec3(0.08, 0.32, 1.0), vec3(0.45, 0.1, 1.0), step(0.5, info.z));
+		c = mix(vec3(0.08, 0.32, 1.0), vec3(0.26, 0.1, 1.0), step(0.5, info.z));
 		c = mix(c * 2.1, vec3(3.0), core);
 		a = max(solid * (1.0 - smoothstep(0.75, 1.0, t)), halo);
 	}

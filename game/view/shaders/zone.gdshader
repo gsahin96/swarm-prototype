@@ -41,7 +41,7 @@ void fragment() {
 		float tri = smoothstep(0.05, 0.0, s2 - (r - 0.68) * 2.2) * step(0.68, r) * step(r, 0.88);
 		float heart = smoothstep(0.36, 0.34, r) * (0.35 + 0.65 * smoothstep(0.0, 0.08, sin(a * 8.0 + t * 0.6)));
 		float breath = 0.75 + 0.25 * sin(t * 4.0 - r * 9.0);
-		c = mix(vec3(1.0, 0.55, 0.12), vec3(1.0, 0.86, 0.5), clamp(ring + heart * 0.4, 0.0, 1.0)) * (1.15 + 0.35 * evolved);
+		c = mix(vec3(1.0, 0.62, 0.14), vec3(1.0, 0.88, 0.52), clamp(ring + heart * 0.4, 0.0, 1.0)) * (1.15 + 0.35 * evolved);
 		alpha = clamp(ring * 0.8 + (ray * 0.24 + tri * 0.18 + heart * 0.16) * breath + 0.04, 0.0, 0.85) * step(r, 1.0);
 	} else if (kind > 5.5) {
 		// Twisted roots: thin lines where two fields of noise cross, growing out from the middle.
@@ -62,17 +62,17 @@ void fragment() {
 		c = mix(vec3(0.012, 0.075, 0.01), vec3(0.05, 0.24, 0.015), smoothstep(0.5, 0.56, n));
 		c = mix(c, vec3(0.09, 0.34, 0.02), smoothstep(0.86, 0.9, n));
 		c += vec3(0.28, 0.8, 0.06) * (bubble * 0.8 + smoothstep(0.075, 0.03, edge) * 0.5);
-		c = mix(c, c * vec3(1.5, 0.45, 1.9), evolved * 0.7);
+		c = mix(c, c * vec3(0.8, 0.7, 2.2), evolved * 0.7);
 		alpha = smoothstep(0.0, 0.035, edge) * (kind > 4.5 ? 0.55 : 0.78);
 	} else if (kind < 1.5) {
-		// Burning ground: soot with flames running over it in three clean colours, open towards the rim.
+		// Burning ground: soot with golden flames running over it in three clean colours, open towards the rim. Never red, see Sides.
 		float n = texture(clouds, at * 0.12 + vec2(t * 0.03, t * 0.09)).r * 0.6 + texture(clouds, at * 0.26 + vec2(-t * 0.04, t * 0.15)).r * 0.4;
 		float edge = 1.0 - wobble - (texture(clouds, at * 0.16).r - 0.5) * 0.35;
 		float hot = n + min(edge, 0.45) * 0.35 - 0.1;
-		c = mix(vec3(0.16, 0.05, 0.03), vec3(1.0, 0.13, 0.01), smoothstep(0.44, 0.48, hot));
-		c = mix(c, vec3(1.35, 0.42, 0.03), smoothstep(0.58, 0.66, hot));
-		c = mix(c, vec3(1.5, 0.8, 0.14), smoothstep(0.78, 0.82, hot));
-		alpha = smoothstep(0.0, 0.05, edge) * mix(0.55, 0.96, smoothstep(0.4, 0.48, hot));
+		c = mix(vec3(0.07, 0.05, 0.02), vec3(0.8, 0.3, 0.0), smoothstep(0.44, 0.48, hot));
+		c = mix(c, vec3(1.3, 0.66, 0.0), smoothstep(0.6, 0.68, hot));
+		c = mix(c, vec3(1.5, 1.15, 0.16), smoothstep(0.8, 0.84, hot));
+		alpha = smoothstep(0.0, 0.05, edge) * mix(0.45, mix(0.9, 0.66, fray.z), smoothstep(0.4, 0.48, hot));
 	} else if (kind < 2.5) {
 		float ring = smoothstep(0.05, 0.0, abs(r - 0.95)) + smoothstep(0.03, 0.0, abs(r - 0.6)) * 0.7;
 		float spokes = smoothstep(0.93, 1.0, abs(cos(a * 4.0 + t * 0.4))) * step(0.1, r) * step(r, 0.95);
@@ -82,13 +82,13 @@ void fragment() {
 	} else if (kind < 3.5) {
 		float swirl = noise(vec2(a * 3.0 + r * 6.0 - t * 5.0, r * 4.0));
 		float blades = smoothstep(0.75, 1.0, sin(a * 3.0 - t * 14.0 + r * 3.0)) * step(0.25, r);
-		c = mix(vec3(0.12, 0.02, 0.25), vec3(0.75, 0.25, 1.3), max(blades, swirl * 0.5));
+		c = mix(vec3(0.05, 0.025, 0.25), vec3(0.42, 0.27, 1.3), max(blades, swirl * 0.5));
 		alpha = smoothstep(1.0, 0.75, r) * (0.35 + 0.65 * max(blades, swirl * 0.6));
 	} else {
 		float ring = smoothstep(0.09, 0.0, abs(r - 0.93));
 		float rays = 0.5 + 0.5 * sin(a * mix(10.0, 16.0, evolved) + t * mix(0.6, 0.9, evolved));
 		float inner = smoothstep(0.2, 1.0, r) * 0.3 * rays;
-		c = mix(vec3(1.0, 0.85, 0.4), vec3(1.0, 0.55, 0.12), evolved) * (1.3 + 0.3 * evolved);
+		c = mix(vec3(1.0, 0.85, 0.4), vec3(1.0, 0.64, 0.12), evolved) * (1.3 + 0.3 * evolved);
 		alpha = clamp(ring * 0.75 + inner + 0.05, 0.0, 0.85) * step(r, 1.0);
 	}
 	ALBEDO = softer(c);

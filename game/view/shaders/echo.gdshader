@@ -12,7 +12,7 @@ void fragment() {
 	float r = length(p);
 	float a = atan(p.y, p.x);
 	float shake = 0.022 * sin(a * 22.0 + horde_time * 26.0) + 0.012 * sin(a * 9.0 - horde_time * 17.0);
-	vec3 c = mix(mix(vec3(1.0, 0.16, 0.5), vec3(1.0, 0.62, 0.1), evolved), vec3(0.1, 0.85, 0.8), back);
+	vec3 c = mix(mix(vec3(0.34, 0.24, 1.0), vec3(1.0, 0.62, 0.1), evolved), vec3(0.1, 0.85, 0.8), back);
 	float light = 0.0;
 	float solid = 0.0;
 	for (int i = 0; i < 4; i++) {
