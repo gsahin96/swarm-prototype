@@ -44,15 +44,17 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - Oyuncuya vuran her şey `hurt_player(oyuncu, miktar, bare, sebep)` üzerinden geçer ve sebebini söyler; sebebin adı `data/perils.gd` içinde olmalı ("Seni düşüren: ..."). Zırhın işe yaramadığı hasarda `bare` verilir, zırh elle eklenmez. Yaratıkların genel gücü `data/difficulty.gd` içinde: `HEALTH` ve `BLOWS` (`bare` hasara işlemez). Testte tam bir sayı vurdurmak için `struck()`.
 - Haritadan gelen hasarın (mühür, fıçı, Mancınık, Komutan) da bir sahibi ve adı vardır: `horde.source` vurmadan hemen önce yazılır, `0. oyuncu` kimsenin yerine geçmez.
 - Yeni sınama ya da görev tek kişiyle değil takımla da denenir (`trial()`, `tests/test_sim.gd`): uzaktaki arkadaş ve aynı anda birden çok kişinin vurulması 0.10.0-0.13.0 arasında böyle gözden kaçtı.
-- Can veren her şey `p.heal(miktar, kaynak, veren)`, kalkan `p.shield_to()`, dokunulmazlık `p.shelter()` üzerinden geçer; yoksa sonuç ekranındaki savunma dökümünde görünmez. Kaynak adı `Arsenal.LIST`, `Boons.LIST` ya da `Care.LIST` içinde olmalı (sınıf pasifi `Care.PASSIVE`). Oyuncunun can barı `Look.life` ile çizilir; dolan can `p.mended`'den okunup barın yanında yeşil yazar (`Hud._mend_numbers`), başka yerde yeniden yazma.
+- Can çalan her şey `p.steal(miktar, kaynak, an, taşan)`, can veren her şey `p.heal(miktar, kaynak, veren)`, kalkan `p.shield_to()`, dokunulmazlık `p.shelter()` üzerinden geçer; yoksa sonuç ekranındaki savunma dökümünde görünmez. Kaynak adı `Arsenal.LIST`, `Boons.LIST` ya da `Care.LIST` içinde olmalı (sınıf pasifi `Care.PASSIVE`). Oyuncunun can barı `Look.life` ile çizilir; dolan can `p.mended`'den okunup barın yanında yeşil yazar (`Hud._mend_numbers`), başka yerde yeniden yazma.
 - Oyuncular her zaman bir listedir. Düşmanların kalıcı `uid`'si vardır.
 - Deneyim ve seviye takımındır: deneyim veren her şey bütün oyunculara (kopmuş olana da) aynı miktarı verir, yoksa seviyeler kayar ve herkes birbirinin kart seçmesini bekler. Tek oyuncuya fazladan kart seçtiren bir şey takım oyununa koyma. `RunSim.together()` bunu denetler.
 - Sıradan düşmanlar paketlenmiş dizidir, MultiMesh ile çizilir, 30 Hz düşünür. Onlara node ya da fizik gövdesi verme.
 - Kime saldırılacağını seçen yeni bir dev ya da boss hamlesi `sim.prey()` kullanır, `nearest_player()` değil; yoksa Savaşçı'nın Meydan Okuma'sına kanmaz. Sıradan canavarlarda bunu `Horde.tick`'in `lures` dizisi yapar.
+- **Kral dövüşü** (0.19.0): 10:00'da sürü biter, `RunSim._cross()` takımı `sim.throne`'a geçirir, orada yaratık doğmaz. Kralın hamleleri ve şartları `data/kings.gd`, üç faz `sim/boss.gd`, şartlar `sim/rite.gd` (1-5 kişiyle yapılabilmeli; yapılamazsa bedeli canın payıdır), yerdeki tehlikeler `sim/hazards.gd`. Kralı ölçerken bota `lag=0.5` ver: kusursuz bot hiç vurulmaz.
 - Boss aynı dizilerde tek kayıttır (`Boss.INDEX`) ve tür listesinin sonunda kalmalı; devler (seçkin, şövalye) hemen önünde.
-- On iki sınıf var. Bir sınıf = `sim/` içinde durumsuz bir `Hero` alt sınıfı (silah, pasif, E, R), metni `data/hero_info.gd`, silahı, E ve R'si `data/arsenal.gd`, simgesi `assets/icons/hero<no>.svg`, modeli `tools/models/heroes.py` (adı `CharacterRig.HEROES` içinde), hareketi `view/*_motion.gd` (`HeroMotion.of`), kendine özgü çizimi `view/class_view.gd`. Her sınıfın kendi pasifi olur. E'si birikebilen sınıf `charge_top` ve `charges` kullanır; E'nin kullanıldığı `p.casts`'tan okunur. Yeni sınıf ayrıca `Bolts.HERO_KIND`, `HeroInfo.KEYS`, `Progress.DEEDS` (nasıl açılacağı), `tests/bot.gd` ve `shoot_<ad>` sesi ister.
+- On sekiz sınıf var. Bir sınıf = `sim/` içinde durumsuz bir `Hero` alt sınıfı (silah, pasif, E, R), metni `data/hero_info.gd`, silahı, E ve R'si `data/arsenal.gd`, simgesi `assets/icons/hero<no>.svg`, modeli `tools/models/heroes.py` ya da `newcomers.py` (adı `CharacterRig.HEROES` içinde), hareketi `view/*_motion.gd` (`HeroMotion.of`), kendine özgü çizimi `view/class_view.gd` ya da `craft_view.gd`. Her sınıfın kendi pasifi olur. E'si birikebilen sınıf `charge_top` ve `charges` kullanır; E'nin kullanıldığı `p.casts`'tan okunur. Yeni sınıf ayrıca `Bolts.HERO_KIND`, `HeroInfo.KEYS`, `Progress.DEEDS` (nasıl açılacağı), `tests/bot.gd` ve `shoot_<ad>` sesi ister.
 - Ham Mixamo FBX dosyalarını projeye koyma. Dışarıdan alınan her şeyi (simge, yazı tipi) `CREDITS.txt`'ye yaz.
 - Modeller elle düzenlenmez: `tools/models/*.py` değişir, Blender `.swm` yazar, Godot `assets/models/*.res` yapar (komutlar aşağıda). Boya köşelerdedir (sRGB, alfa = parlama) ve malzeme `Models.painted()`.
+- **Harita kare değildir** (0.19.0, kullanıcı istedi): dış çizgi `Maps.SHAPES`, kurallarda `Terrain.edge()` (içeride eksi, dışarıda artı) ve `keep()`; "harita 50 m" diye bir sayı kullanma. Canavarlar çizginin dışındaki `gates` noktalarından doğar. Yeni harita ayrıca `Maps.SITES`, `THRONES`, `Structure`, `Kings.LIST`, `Arena.ART`/`HOURS`, yedi canavar kılığı (`tools/models/kin.py`) ve harita sayfasında yer ister.
 - **Haritaların anıtları** (`Maps.SITES`): model `tools/models/sites.py`, yolu kesen daireler `maps.gd`. İkisi birlikte değişir, daireler arasında en az 1 m boşluk kalır; `test_maps_and_rocks` sürünün aralarından geçtiğini dener. Yollar, meydanlar ve çiçek yerleri `Arena.ART`, günün vakitleri `Arena.HOURS`, kral fırtınası `Arena.STORM` içinde; yerdeki kırmızı uyarılar hepsinde okunmalı.
 - Sıradan canavarların kılığı haritaya göre değişir (`tools/models/skins.py`, ad `<tür>_<harita>`), türlerin rengi kalabalıkta birbirinden ayrı kalmalı. `CharacterRig.monster_mesh(tür, harita)` seçer; pişirilen ağda horde shader'ının verisi yoksa canavar hiç çizilmez, `test_motion` bunu yakalar.
 - Yeni süs, ışık ya da büyük ağ eklerken `view/quality.gd`'ye de bak: "Hafif" görüntüde (lobideki anahtar, `Progress.rich`) kapanmalı ya da azalmalı.
@@ -85,7 +87,7 @@ Godot PATH'te değil:
 
 | Ne | Komut |
 |---|---|
-| Kurallar (altı parçada, 10 sn) | `sh tests/test_sim.sh` |
+| Kurallar (on iki parçada, 15 sn) | `sh tests/test_sim.sh` |
 | Tuşlar, menüler | `--script res://tests/test_input.gd` |
 | Hareket ile kural uyumu | `--script res://tests/test_motion.gd` |
 | Ağ, kötü hatta 5 oyuncu (üç parçada, 17 sn) | `sh tests/test_net.sh` |
@@ -96,8 +98,9 @@ Godot PATH'te değil:
 | Güncelleyici, kendi küçük sunucusuyla (17 sn) | `--script res://tests/test_update.gd` |
 | Gerçek bir exe'nin kendini güncellemesi (`same file: yes`, `left over: 0`, `asked again: yes`) | `sh tests/update.sh <eski exe> <yeni exe'nin klasörü>` |
 | Elle oynanan tur: emir ver, gör, yine emir ver (1-5 kişi, alt ajanlar için de) | `sh tests/play.sh <klasör> start heroes=mage+priest seed=5 map=0 [nowindow]`, sonra `sh tests/play.sh <klasör> "1 3; 2 follow 1; run 20"`, `look 1`, `quit` |
-| Kral dövüşü gerçek odada, herkes kralın başında başlar (`repairs 0`) | `sh tests/kings.sh [harita 0-3] [saniye] [kişi] [seviye]` |
-| Denge taraması (kökten) | `python tools/measure.py classes seeds=8` (ayrıca `maps`, `levels`, `kings`, `smith`, `party`) |
+| Tek bir kral dövüşü, geç fark eden botlarla: süre, kim ne kadar vuruldu, hangi şart tuttu | `--script res://tests/king.gd -- <harita> <kahraman> <lag 0.5> <tohum> [kişi] [zorluk]` |
+| Kral dövüşü gerçek odada, herkes kralın başında başlar (`repairs 0`) | `sh tests/kings.sh [harita 0-8] [saniye] [kişi] [seviye]` |
+| Denge taraması (kökten) | `python tools/measure.py classes seeds=8` (ayrıca `maps`, `levels`, `kings`, `smith`, `party`; `maps=0+4`, `lag=0.5`) |
 | Tek tur ya da boss | `--script res://tests/balance.gd -- seed=2 skill=2 assist=0.65 hero=1 map=0 level=0 boss_level=40` |
 | Derleme | `--export-release Windows build/SwarmPrototype.exe` |
 | Yayın dosyaları (her derlemeden sonra yeniden) | `--script res://tools/make_release.gd -- build/SwarmPrototype.exe` |
@@ -109,7 +112,9 @@ Godot PATH'te değil:
 | Bir kahramanın bütün hareketleri (pencereyle) | `--script res://tools/preview_motion.gd -- <klasör> [back] monk bard` |
 | Yeni sınıfların E ve R'si, sade ve evrimli (pencereyle) | `--windowed --resolution 1280x900 --script res://tools/preview_class.gd -- <klasör> [map=0] paladin` |
 | Canavarların ölümü (pencereyle) | `--script res://tools/preview_deaths.gd -- <resim.png> grunt brute` |
-| Haritalar: tepeden, her anıt, duvar dipleri, fırtına (pencereyle) | `--windowed --resolution 1280x720 --script res://tools/preview_maps.gd -- <klasör> [hour=0-2] [0 1 2 3]` |
+| Kral dövüşü, her şart ve hamle (pencereyle) | `--windowed --resolution 1600x900 --script res://tools/preview_throne.gd -- <klasör> map=4 [people=3] [here rite0 move3 done cross]` |
+| Yeni haritaların dev yapıları ve kenardan gelen sürü (pencereyle) | `--script res://tools/preview_structures.gd -- <klasör> [4 5 6 7 8]` |
+| Haritalar: tepeden, her anıt, duvar dipleri, fırtına (pencereyle) | `--windowed --resolution 1280x720 --script res://tools/preview_maps.gd -- <klasör> [hour=0-2] [0 1 ... 8]` |
 | Lobi sayfalarına bakma (pencereyle) | `--windowed --resolution 1920x1080 --script res://tools/preview_pages.gd -- <klasör> [lobby places history past report5 guard5 tips live mage bard ...]` (`tips`: imleç simgelerin üstünde) |
 | Zemin dokuları (kökten) | `python tools/make_grounds.py`, sonra `--import` |
 | Kare süresi (pencereyle, tek başına) | `--script res://tools/measure_frames.gd -- bot god seed=2 skip=520 map=0` |

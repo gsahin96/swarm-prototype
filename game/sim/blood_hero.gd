@@ -4,8 +4,8 @@ extends Hero
 ## Passive "Kan Kadehi": everything he drains fills the cup. When it is full the next draught takes from everybody around him,
 ## twice as much. What he steals with full health becomes a shield.
 
-const SPLASH := 1.15            ## those beside the victim bleed as well
-const SPLASH_SHARE := 0.5
+const SPLASH := 1.4            ## those beside the victim bleed as well
+const SPLASH_SHARE := 0.6
 const FEAST_TARGETS := 14
 const FEAST_POWER := 1.8
 const FEAST_RANGE := 1.25
@@ -20,8 +20,8 @@ const BRIM := 0.25              ## of full health, the shield made of what was t
 
 
 func setup(p: PlayerState) -> void:
-	p.max_hp = 90.0
-	p.hp = 90.0
+	p.max_hp = 96.0
+	p.hp = 96.0
 	p.regen = 0.1
 	p.aim_range = 7.5
 

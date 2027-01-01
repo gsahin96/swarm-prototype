@@ -37,4 +37,19 @@
 | Sağ kenarda arkadaş portreleri, R ışığı, ölünce portrede geri sayım | Var | 0.11.0 |
 | Silahın üstüne gelince açıklama ve ölçeklendiği değerler | Duraklatınca, kart seçerken, sonuç ekranında ve kahraman sayfasında | 0.8.0, 0.13.0 |
 | Müzik ve sesler | Kendi ürettiğimiz sesler | 0.8.0 |
+| Haritaların dışından gelen sürü | Canavarlar harita çizgisinin dışında doğar, duvardan atlar ya da boşluktan tırmanır | 0.19.0 |
 | 9 karakter: 2'si açık başlar, 7'si silah kademesi, harita ve Zor hedefleriyle açılır | 9 sınıf, aynı merdiven; üstüne üç kendi sınıfımız (Paladin, Keşiş, Ozan) | 0.9.0, 0.13.0 |
+
+## Swarm dışından alınanlar (0.19.0)
+
+Kullanıcının verdiği iki video: Path of Exile 2'nin bütün boss'ları (<https://www.youtube.com/watch?v=oyRD2S-QBec>) ve LoL'ün bütün karakterleri (<https://www.youtube.com/watch?v=GWtQVvEYWp0>). Yalnızca mekanik fikirler alındı; ad, görünüş, ses ve metin bizim.
+
+| Orada | Bizde |
+|---|---|
+| Kenardan daralan alev, parça parça düşen zemin | Ejder Lordu'nun son fazında kapanan kenar (`closing`), çizgili alan (`GRID`), yarım alan (`CLAP`) |
+| Dönen ışınlar | `BEAMS` |
+| Fırtınanın gözünde durma | Fırtınanın Gözü şartı |
+| Yere bırakılan küreleri toplama | Ruhları Yakala şartı |
+| Zehirli sis, kalıcı göletler | `POOLS`, krala göre buz, kum, mürekkep, spor ya da kan |
+| (kullanıcının örneği) her oyuncuya bir kare | Mühür Kareleri ve Kendi Rengin |
+| Vladimir, Riven, Jinx, Thresh, Zilean, Illaoi | Kan Lordu, Sürgün, Fişekçi, Fener Bekçisi, Zaman Ustası, Deniz Kâhini |

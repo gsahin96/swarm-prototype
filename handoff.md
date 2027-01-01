@@ -17,7 +17,7 @@ Son güncelleme: 1 Ocak 2027. Her sohbetin başında okunacak kısa özet buras�
 
 ## 1. Proje nedir
 
-League of Legends'ın kaldırılan **Swarm** modunun hissi, klasik MMORPG sınıflarıyla (on iki sınıf), kendi oyunumuzda. Silah kendiliğinden vurur; oyuncu hareket eder, E ve R kullanır, kart seçer, silahlarını evrimleştirir, görev yapar; 10. dakikada kral gelir. Dört harita, 1-5 kişi, Godot 4.7.2, GDScript. Kurallar görüntüden ayrı: aynı tuşlar her bilgisayarda aynı sonucu verir, ağdan yalnızca tuşlar geçer. "Swarm" yalnızca çalışma adı, yayınlanırsa değişmeli.
+League of Legends'ın kaldırılan **Swarm** modunun hissi, klasik MMORPG sınıflarıyla (on sekiz sınıf), kendi oyunumuzda. Silah kendiliğinden vurur; oyuncu hareket eder, E ve R kullanır, kart seçer, silahlarını evrimleştirir, görev yapar; 10. dakikada sürü biter, kralın meydanına geçilir. Dokuz harita, 1-5 kişi, Godot 4.7.2, GDScript. Kurallar görüntüden ayrı: aynı tuşlar her bilgisayarda aynı sonucu verir, ağdan yalnızca tuşlar geçer. "Swarm" yalnızca çalışma adı, yayınlanırsa değişmeli.
 
 Kaynak: kullanıcının verdiği oynanış videosu (oyun baştan sona), adresi CLAUDE.md'de.
 
@@ -45,7 +45,9 @@ Kullanıcı uyudu: "En az 5 saat çalış, her şeye onay veriyorum, bana bir ş
 - **Görünüş (commit c3e42f7, f0a45ef, 3c23e5c):** zemin kendi çizgisinde biter (`view/outline.gd`), beş yeni haritanın modelleri, zeminleri, boyalı resimleri ve kral meydanları; 35 canavar kılığı (`tools/models/kin.py`), beş kral modeli (`rulers.py`), kralın yerine geçiş perdesi, şartların ve tehlikelerin çizimi (`view/rite_view.gd`, `hazard_view.gd`), altı yeni ses. Bakma aracı: `tools/preview_throne.gd`. Harita sayfası dokuz haritalı; beş yenisi herkese açık (`Maps.open`).
 - **Can çalma ve altı kahraman, kurallar (commit b17a7ab, 02:20):** pasif `drain`, silahlar `bats` ve `chalice`, güçler `thirst`, `brim`, `glutton` (`RunSim._drink`). Kahramanlar 12-17: Kan Lordu, Sürgün, Fişekçi, Fener Bekçisi, Zaman Ustası, Deniz Kâhini (`sim/blood|exile|rocket|lantern|time|sea_hero.gd`), bot, hedefler (`Progress.FREE` üçünü baştan açık verir), 8 yeni kural testi. Eski bir hata bulundu: ölen canavarın boşalan yeri eski numarasını taşıyordu, evcil yaratık hayalete saldırıyor ve odaya dönenle ayrı düşülüyordu (`_remove_dead`).
 - **Altı kahramanın görünüşü bitti (02:30):** modeller `tools/models/newcomers.py`, hareketler `view/blood|exile|rocket|lantern|time|sea_motion.gd`, attıkları ve çağırdıkları `view/craft_view.gd`, 50 simge, 11 ses, kahraman sayfası 6x3. Bütün testler geçti (`test_motion` mor tonları da denetliyor).
-- **Sırada:** yeni haritaların hareketli parçaları (rüzgâr kapısı, saat kolu, fener, peri halkası, çan), canavarların kenardan geçişi, `wildlife`; denge (Kan Lordu, Fener Bekçisi, Deniz Kâhini zayıf; kral 1-2 dakikada ölüyor, can artmalı); testler; ajanlarla oyun; yayın.
+- **Yeni haritaların hareketli parçaları (commit a09a13d):** çan sallanır, yelkovan yerden kalkar, fenerin ışığı döner; sürü duvardan atlar, boşluktan tırmanır; beş haritanın hayvanları. Resimlere bakınca bulunan hata: fener ve çan hiç çalışmıyordu (yuvarlama), düzeltildi, testi var.
+- **Denge (02:50):** kralın canı 320.000, şartlar ilk fazdan başlar ve 27 saniyede bir gelir, takımda kral canı `KING_HEALTH`, darbesi `KING_DAMAGE`; bot artık geç fark edebiliyor (`lag`). Kan Lordu, Fener Bekçisi ve Deniz Kâhini güçlendi. Sayılar `notlar/denge.md`. Kızıl Katedral aydınlandı, gargoyleri açık renk oldu. Notlar ve CLAUDE.md yeni içeriğe göre güncellendi.
+- **Sırada:** bütün testler ve gerçek oda denemeleri; ajanlarla 1-5 kişilik oyun; 0.19.0 derleme, güncelleme denemesi, yayın.
 
 ## 3. Açık konular
 

@@ -37,7 +37,7 @@ def parse(lines):
         if not l.startswith("R|"):
             print("!!", l); continue
         d = dict(zip(FIELDS, l[2:].split("|")))
-        d["hero"], d["seed"], d["map"], d["level_"], d["assist"], d["players"], d["perks"], d["start"] = d["job"].split(":")
+        d["hero"], d["seed"], d["map"], d["level_"], d["assist"], d["players"], d["perks"], d["start"] = d["job"].split(":")[:8]
         for k in "time level kills tasks trials boons elites chests downs boss_time".split(): d[k] = int(d[k])
         d["hurt"] = [float(x) for x in d["hurt"].split("/")]; d["dealt"] = [float(x) for x in d["dealt"].split("/")]
         d["left"] = float(d["left"]); d["win"] = d["result"] == "W"
@@ -84,16 +84,17 @@ def weapons(runs):
 
 def main():
     what = sys.argv[1]; opt = dict(a.split("=") for a in sys.argv[2:])
-    seeds = range(int(opt.get("first", 1)), int(opt.get("first", 1)) + int(opt.get("seeds", 4))); assist = opt.get("assist", "0.65")
+    seeds = range(int(opt.get("first", 1)), int(opt.get("first", 1)) + int(opt.get("seeds", 4))); assist = opt.get("assist", "0.65"); lag = opt.get("lag", "0")
     heroes = [int(h) for h in opt["heroes"].split("+")] if "heroes" in opt else range(len(HEROES))
-    job = lambda h, s, m=0, l=0, p=1, k=0, b=0: f"{h}:{s}:{m}:{l}:{assist}:{p}:{k}:{b}"
+    job = lambda h, s, m=0, l=0, p=1, k=0, b=0: f"{h}:{s}:{m}:{l}:{assist}:{p}:{k}:{b}:{lag}"
     m = int(opt.get("map", 0)); l = int(opt.get("level", 0)); k = int(opt.get("perks", 0))
+    which = [int(x) for x in opt["maps"].split("+")] if "maps" in opt else range(len(MAPS))
     sets = {
         "classes": lambda: [job(h, s, m, l, 1, k) for s in seeds for h in heroes],
-        "maps": lambda: [job(h, s, mm, l, 1, k) for s in seeds for h in heroes for mm in range(4)],
+        "maps": lambda: [job(h, s, mm, l, 1, k) for s in seeds for h in heroes for mm in which],
         "levels": lambda: [job(h, s, m, ll, 1, k) for s in seeds for h in heroes for ll in range(3)],
         "smith": lambda: [job(h, s, m, l, 1, kk) for s in seeds for h in heroes for kk in range(4)],
-        "kings": lambda: [job(h, s, mm, l, 1, k, int(opt.get("start", 50))) for s in seeds for h in heroes for mm in range(4)],
+        "kings": lambda: [job(h, s, mm, l, 1, k, int(opt.get("start", 50))) for s in seeds for h in heroes for mm in which],
         "party": lambda: [job((s * 2 + p) % len(HEROES), s, m, l, p, k) for p in (5, 4, 3, 2) for s in seeds]}
     keys = {"classes": (lambda r: int(r["hero"]), lambda h: HEROES[h]), "maps": (lambda r: int(r["map"]), lambda h: MAPS[h]), "levels": (lambda r: int(r["level_"]), lambda h: LEVELS[h]),
             "smith": (lambda r: int(r["perks"]), lambda h: ["yok", "yarısı", "tamamı", "yeni oyuncu"][h]), "kings": (lambda r: int(r["map"]), lambda h: MAPS[h]), "party": (lambda r: int(r["players"]), lambda h: "%d kişi" % h)}

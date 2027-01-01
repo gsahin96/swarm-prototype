@@ -3,6 +3,7 @@
 # Start:  sh tests/play.sh <folder> start heroes=mage+priest seed=5 map=0 level=0 smith=1 assist=0.5 [boss=45] [nowindow]
 # Then:   sh tests/play.sh <folder> "1 3; 1 go 10 -5; all brave; run 20"      (the cards of both, orders, how long)
 #         sh tests/play.sh <folder> look 1        sh tests/play.sh <folder> quit
+# Options of start: lag=0.35 (how late the small steps notice a warning), rites=hand (the king's demands are yours: "1 go 8 -3; 2 still; run 2").
 # The window lies outside the screen only with game/override.cfg (window/size/no_focus, initial_position).
 G="C:/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 D=$1; shift

@@ -22,6 +22,14 @@ Eskiden handoff.md'deydi. Sayıların aslı `game/data/` içinde; burası özeti
 | Paladin (110) | Işık Gürzü, önünde yeri döver | Kutsal Yemin: her zırh puanı hasarı %4 artırır; 60 isabette (bir vuruştan en çok 5 sayılır) kendine ve 9 m içindeki dostlara %12 kalkan | Dönen Kalkan: düşmandan düşmana seker, koluna döner, her isabeti kalkan verir | Işık Kalesi: içindekiler yarım hasar alır, mermiler kenarında söner |
 | Keşiş (105) | Demir Yumruk, her dördüncüsü tam daire tekme | İç Güç: her uçan tekmeden sonra 2,2 sn %32 hızlı, %20 sert | Uçan Tekme: içlerinden uçar, 2-3 hakkı birikir | Ruh Ejderi: çevresinde dönen ejder değdiğini yakar |
 | Ozan (95) | Neşeli Notalar, herkesi delip geçer | Nakarat: her dördüncü ezgi patlar, 10 m içindekilere %15 saldırı hızı, %8 koşma hızı | Yankı: ses halkası gider, geri dönerken bir daha vurur | Büyük Final: çevredekiler dans eder, dostlar her vuruşta %2 iyileşir |
+| **Kan Lordu** (96) | Kan Çekişi: kan çeker, sıçrar, verdiği hasarın bir payı can olur | Kızıl Susuzluk: çaldığı can doldukça sonraki emişi güçlenir; dolu canda çalınan kalkana döner | Kan Gölü: yere karışır, dokunulmaz, altından geçtiklerinin canını çalar | Kan Vebası: farenin olduğu yere bulaşır, patlar, canı ona getirir |
+| **Sürgün** (112) | Rünlü dev kılıç | Rün Gücü: her atılış sonraki vuruşları güçlendirir, ışık savurur | Kırık Kanatlar: üç kez atılır, üçüncüsü serer ve kalkan verir | Yeminin Dönüşü: kılıç bütünlenir, sonunda rüzgâr olup biçer |
+| **Fişekçi** (92) | Çok hızlı tabanca, arada kurbağa roketi | Coşku: kısa sürede çok öldürünce hızlı ateş eder ve koşar | Kapan Kurbağalar: basanı ısırır, tutar, patlar | Koca Kurbağa: fareye dev roket |
+| **Fener Bekçisi** (122) | Zincirli geniş orak | Ruh Feneri: öldürdükçe kalıcı zırh ve hasar | Ruh Kancası: çizgidekileri ayağına çeker | Beş Duvar: ışık duvarları, geçen yaralanır, dostlar kalkan alır |
+| **Zaman Ustası** (95) | Sürünün ortasına saatli bomba | Biriken Zaman: dolunca yakındaki herkesin E ve R'si erken gelir | Zaman Yarığı: düşman ağırlaşır, dost hızlanır | Geri Sar: 4 sn öncesine döner, kaybedilen can geri gelir, dostlarınki de |
+| **Deniz Kâhini** (115) | Düşmanın üstüne inen dokunaç | Derinlerin Çocukları: vurdukça yanında dokunaç büyür | Derinin Çağrısı: fareye dokunaç diker, hepsi birden vurur | Kraken Uyanıyor: kendi başına vuran dokunaçlar |
+
+Kalın yazılanlar 0.19.0'da geldi. Fikirleri kullanıcının verdiği karakter videosundan (sırayla Vladimir, Riven, Jinx, Thresh, Zilean, Illaoi); ad, görünüş ve metin bizim. Kod: `sim/blood|exile|rocket|lantern|time|sea_hero.gd`.
 
 **Açılma sırası** (`Progress.FREE` ve `Progress.DEEDS`; parantez içi Swarm'daki karşılığı):
 
@@ -38,6 +46,10 @@ Eskiden handoff.md'deydi. Sayıların aslı `game/data/` içinde; burası özeti
 | Paladin | Kül Kalesi'nde kazan (`win3`) |
 | Keşiş | bir turda 4 evrim (`evolve4`) |
 | Ozan | bir turda 5 görev ve sınama (`towers7`) |
+| Kan Lordu, Sürgün, Fişekçi | baştan açık (kullanıcı "mutlaka olsun" dedi) |
+| Fener Bekçisi | kralın bir şartını yerine getir (`rite1`) |
+| Zaman Ustası | beş yeni haritadan birinde 8 dakika dayan (`far8`) |
+| Deniz Kâhini | bir turda 300 can çal (`stolen`) |
 
 Toplanan sayılar (`Progress.TOTALS`) turdan tura birikir, kaybedilen turlar da sayılır. Odaya katılan arkadaş kendi açtığı kahramanları seçebilir.
 
@@ -45,27 +57,35 @@ Hareket hızı hepsinde 5,6 m/sn. Seviye için gereken XP: `5 + 4l + 0,6l²`.
 
 ### Güçlenme ([game/data/arsenal.gd](../game/data/arsenal.gd), kart seçimi [game/data/upgrades.gd](../game/data/upgrades.gd))
 
-- **5 silah yuvası** (ilki sınıfın kendi silahı) ve **6 pasif yuvası** (son ikisi kilitli başlar). Herkese açık 21 silah, 12 pasif. 10 silah baştan açık, 11 silah ve Bilgelik pasifi hedeflerle açılır.
+- **5 silah yuvası** (ilki sınıfın kendi silahı) ve **6 pasif yuvası** (son ikisi kilitli başlar). Herkese açık 23 silah, 13 pasif. 10 silah baştan açık, 11 silah ve Bilgelik pasifi hedeflerle açılır.
 - Silah, E ve R 5 kademedir. **Evrim** altıncı adımdır: silah için eşi olan pasif de gerekir (kartta ve Tab'da yazar), E ve R için gerekmez. **Evrim yalnızca sandıktan çıkar**; hazır olan varsa ekranda "EVRİM HAZIR" yazar.
 - **Sandık** (seçkin, Kara Şövalye, sınama ödülü) tek kart gösterir ve yerde bekler.
 - Yeni silahların toplam çıkma şansı, kaç silah açık olursa olsun aynıdır (`Upgrades.weight`). Yoksa havuz büyüdükçe bütün kurulumlar zayıflıyor; ölçüldü.
-- **Kadim güçler** (36 tane, çoğu bedelli): Bilge'nin görev ödülü. Ritimle değişenler `sim/powers.gd` içinde.
+- **Can çalma (0.19.0):** pasif `drain` (bütün hasarın küçük bir payı can olur), silahlar `bats` ve `chalice`, güçler `thirst`, `brim`, `glutton`. Hepsi `p.steal()` ve `RunSim._drink` üzerinden geçer; kaynağı savunma dökümünde görünür.
+- **Kadim güçler** (39 tane, çoğu bedelli): Bilge'nin görev ödülü. Ritimle değişenler `sim/powers.gd` içinde.
 - Öğrenecek bir şey kalmayınca Şifa ya da +25 altın.
 
 ### Harita ve akış
 
 - Türler: iskelet, goblin, kırmızı dev, **barutçu** (yaklaşınca ya da ölünce patlayan fıçı bırakır, sürüyü de yaralar), **kara büyücü** (8,5 m'den atar), seçkin, **Kara Şövalye** (5:30, ara boss), boss. Sayılar [game/data/enemy_types.gd](../game/data/enemy_types.gd).
-- **Dört harita** ([game/data/maps.gd](../game/data/maps.gd)), her biri öncekinin kralı devrilince açılır:
+- **Dokuz harita** ([game/data/maps.gd](../game/data/maps.gd)). İlk dördü sırayla açılır, beş yenisi herkese açık (`Maps.open`). Hiçbiri kare değil: dış çizgisi `Maps.SHAPES` (daire, kutu, köprü, çokgen ve delikler). Canavarlar çizginin dışında doğar (`Terrain.gates`), koşarak gelir; duvardan atlar ya da boşluktan tırmanır, oyuncu çizgiden çıkamaz.
 
-| Harita | Dev yapı | Kral (10:00) |
-|---|---|---|
-| Kadim Avlu | Ulu Çeşme: halkasında 3 sn dur, herkes %50 iyileşir | Kemik Kral: yer sarsma, dikenler, kıymıklar |
-| Kızıl Çöl | Mancınık: barut fıçısını taşı, 30 sn taş yağar | Kum Devi: yere gömülür, altından çıkar |
-| Buz Mahzeni | İki Buz Rünü: sürüyü dondurur | Karakış Lichi: ışınlanır, çapraz buz hatları |
-| Kül Kalesi | Yok, onun yerine ikinci evrede lav yükselir | Ejder Lordu: alev soluğu, meteorlar, hücum; iki evreli |
+| Harita | Şekli | Dev yapı | Kral |
+|---|---|---|---|
+| Kadim Avlu | dört yapraklı yonca | Ulu Çeşme: 3 sn dur, herkes %50 iyileşir | Kemik Kral |
+| Kızıl Çöl | iç içe geçmiş kum çanakları | Mancınık: fıçıyı taşı, taş yağar | Kum Devi |
+| Buz Mahzeni | köşeleri yarık altıgen | iki Buz Rünü: sürüyü dondurur | Karakış Lichi |
+| Kül Kalesi | dört sivri köşeli yıldız | yok | Ejder Lordu |
+| Gök Adaları | köprülerle bağlı altı ada | Rüzgâr Kapısı: seni başka adaya fırlatır | Fırtına Ankası |
+| Batık Liman | hilal ve rıhtımlar | Deniz Feneri: dönen ışık yakar | Derinlik Anası |
+| Mantar Ormanı | patikalı yedi açıklık | Peri Halkası: sürü dans eder | Köklerin Kraliçesi |
+| Çark Kalesi | ortası delik dev çark | Kurma Kolu: yelkovan döner, biçer | Çarkların Efendisi |
+| Kızıl Katedral | haç planlı katedral | Büyük Çan: sersemletir | Kan Kontesi |
 
-- Sıradan düşman ve devlerin canı haritaya göre 1 / 1,07 / 1,14 / 1,22 kat (`Maps.TOUGH`).
-- Krallar: 200.000 can (haritaya göre 1 / 1,08 / 1,15 / 1,3 kat). 140 sn'de çıldırır, **75 sn sonra kıyamet** herkesi öldürür. Arada **kadim mühür** yanar: mavi çemberde 3 sn durmak %5 hasar verir ve 4 sn sersemletir.
+- Sıradan düşman ve devlerin canı haritaya göre değişir (`Maps.TOUGH`).
+- **Son bölüm (0.19.0):** 10:00'da sürü biter, perde iner, takım kralın kendi meydanına geçer (`RunSim._cross`, `Maps.THRONES`). Orada yaratık doğmaz; herkes kalkar, silahlar krala döner.
+- **Krallar** ([game/data/kings.gd](../game/data/kings.gd), [game/sim/boss.gd](../game/sim/boss.gd)): üçer faz, 22 hamle arasından her fazda başka bir küme. Can 320.000 (krala göre 1-1,15 kat, kişiye göre `Party.KING_HEALTH`). 240 sn'de çıldırır, 75 sn sonra kıyamet. Arada **kadim mühür**: mavi çemberde 3 sn durmak %5 hasar ve 4 sn sersemletme.
+- **Şartlar** ([game/sim/rite.gd](../game/sim/rite.gd)): faz geçişinde ve her 27 saniyede bir kral bir şey ister. Yapılırsa kral sersemler, takım biraz iyileşir; yapılmazsa canın büyük payı gider. Mühür Kareleri (herkese bir kare), Kendi Rengin, Yükü Paylaşın, Dağılın, Sipere Gir, Ruhları Yakala, Fırtınanın Gözü, Sırayla Bas, Kalkanı Kır, Kıpırdama, Zinciri Kopar. Kaç kişi olursa olsun yapılabilir; düşen oyuncu sayılmaz.
 - Engeller: haritaların anıtları (`Maps.SITES`) ve rastgele kayalar ([game/sim/terrain.gd](../game/sim/terrain.gd)); ızgaranın her karesi kendine en yakın engeli bilir. Kimse içinden geçemez, düşman kenarından kayar, mermiler üstünden uçar.
 - **On dalga**, her biri bir dakika: 51 sn dövüş, 9 sn nefes. Nefeste yenisi doğmaz, kalanlar dövüşmeye devam eder.
 - Zaman çizelgesi [game/data/waves.gd](../game/data/waves.gd): 10 kule (`TOWERS`), seçkinler 1:30'dan sonra her dakika, Kara Şövalye 5:30, çember ve goblin akınları.
@@ -77,4 +97,4 @@ Hareket hızı hepsinde 5,6 m/sn. Seviye için gereken XP: `5 + 4l + 0,6l²`.
 - Yerde: kırılan sandıklar (üstüne yürü), yeşil iksir (yarısı yakındaki dostlara), mıknatıs, ejder ateşi, altın. Dört **can çeşmesi**, haritada yeşil artı.
 - **Zorluk** ([game/data/difficulty.gd](../game/data/difficulty.gd)): Macera, Zor, Kâbus. Sonraki, zaferle açılır.
 - **Demirci** ([game/data/perks.gd](../game/data/perks.gd)): 16 kalıcı güçlendirme, sonuncusu (Ruh Gücü) sonsuz. İade edilebilir.
-- **Hedefler** (`Progress.DEEDS`): 30 tane; altın verir, 14'ü silah, pasif ya da yuva, 10'u kahraman açar. Kayıt `user://progress.cfg` (Windows'ta `%APPDATA%\Godot\app_userdata\Swarm Prototype`), exe'den ayrı durur: yeni sürüm aynı kaydı bulur, kimse yeniden kasmaz. **Bu klasörün adı `config/name`'den gelir:** oyunun adı değişirse eski kayıt taşınmalı. Botlar kayda dokunmaz ve her şeyi açık oynar, testler ayrı dosya kullanır.
+- **Hedefler** (`Progress.DEEDS`): 35 tane; altın verir, 14'ü silah, pasif ya da yuva, 13'ü kahraman açar. Kayıt `user://progress.cfg` (Windows'ta `%APPDATA%\Godot\app_userdata\Swarm Prototype`), exe'den ayrı durur: yeni sürüm aynı kaydı bulur, kimse yeniden kasmaz. **Bu klasörün adı `config/name`'den gelir:** oyunun adı değişirse eski kayıt taşınmalı. Botlar kayda dokunmaz ve her şeyi açık oynar, testler ayrı dosya kullanır.

@@ -14,6 +14,9 @@ var skill := 1.0
 ## How much it minds danger. tests/play.gd lets somebody else decide that.
 var nerve := 1.0
 var errand_pull := 1.5
+## Like somebody who has never met this king: sees a warning only after this many seconds, turns round less often, and in a
+## quarter of the demands takes very long to understand what is wanted.
+var lag := 0.0
 
 
 func _init(seed_value: int, skill_value := 1.0) -> void:
@@ -127,7 +130,7 @@ func decide(sim: RunSim, slot: int) -> PlayerCommand:
 		_duel(sim, p, c)
 	if skill <= 0.0:
 		return c
-	if sim.step % 6 == 0:
+	if sim.step % (6 if lag == 0.0 else 14) == 0:
 		_steer(sim, p)
 	c.move = heading
 	if sim.boss and sim.boss.rite:
@@ -161,7 +164,8 @@ func _duel(sim: RunSim, p: PlayerState, c: PlayerCommand) -> void:
 func _obey(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	var rite := sim.boss.rite
 	var p := sim.players[slot]
-	if sim.time < rite.born + (0.5 if skill >= 2.0 else 1.3):
+	var slow := lag * (2.0 + 2.5 * fposmod(rite.born * 7.13 + slot * 0.37, 1.0) + (6.0 if fposmod(rite.born * 3.7 + slot * 0.61, 1.0) < 0.25 else 0.0))
+	if sim.time < rite.born + (0.5 if skill >= 2.0 else 1.3) + slow:
 		return
 	if rite.kind == Rite.STILL:
 		if rite.looking(sim.time + 0.16) or rite.looking(sim.time):
@@ -377,6 +381,8 @@ static func _closest(from: Vector2, list: Array[Vector2]) -> Vector2:
 func _announced(sim: RunSim, p: PlayerState, dir: Vector2) -> float:
 	var bad := 0.0
 	for s in sim.strikes:
+		if lag > 0.0 and sim.time < float(s.get("born", 0.0)) + lag:
+			continue
 		var left := maxf(float(s["lands"]) - sim.time, 0.0)
 		if Boss.covers(s, p.pos + dir * p.speed * left, 0.8):
 			bad += 6.0
@@ -395,6 +401,8 @@ func _hazard(sim: RunSim, p: PlayerState, dir: Vector2) -> float:
 		var me := p.pos + dir * p.speed * t
 		for q in sim.pools:
 			var at: Vector2 = q["at"] + (q["vel"] as Vector2) * t
+			if lag > 0.0 and sim.time < float(q.get("born", 0.0)) + lag:
+				continue
 			var gap := me.distance_to(at) - float(q["radius"]) - 0.7
 			if gap < 0.0:
 				bad += 2.2 + minf(-gap, 2.0) * 0.6

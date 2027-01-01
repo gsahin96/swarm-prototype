@@ -542,7 +542,7 @@ def bat_imp():
 
 
 def gargoyle_brute():
-    stone = col("8a86a0")
+    stone = col("c2ae8c")
 
     def horns(m, hd):
         m.both(horn([hd + (-0.1, 0.24, 0.02), hd + (-0.2, 0.42, -0.02), hd + (-0.14, 0.6, -0.14)], 0.07, 7), col("4a465a"), HEAD, HEAD, angle=40)

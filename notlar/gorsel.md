@@ -11,7 +11,7 @@ Eskiden handoff.md'deydi. Görsel iş yapmadan önce oku.
 ### Model hattı
 
 1. `tools/models/*.py` Blender'da (ekransız) çalışır. Yumuşak parçalar mesafe alanlarının eritilmesiyle (`blob`, OpenVDB), sert parçalar düz ağla (`lathe`, `tube`, `blade`, `chunk`, `hull`, `sheet`). `finish()` köşelere gölge, yükseklik geçişi ve hafif leke işler.
-2. Çıktı `.swm` dosyasıdır; `game/tools/bake_models.gd` onu `assets/models/<ad>.res` yapar. 188 model, 5,8 MB. Bir model yaklaşık 1 saniyede kurulur.
+2. Çıktı `.swm` dosyasıdır; `game/tools/bake_models.gd` onu `assets/models/<ad>.res` yapar. 188 model, 5,8 MB (0.19.0 ile 365, 12 MB). Bir model yaklaşık 1 saniyede kurulur.
 3. Eksenler oyununkiyle aynı: Y yukarı, yüz +Z, sağ el -X, silah elde +Z'ye uzanır.
 
 **Kemikler:** 16 Mixamo kemiği + 5 ek kemik (`CharacterRig.WING_R, WING_L, TAIL, CAPE, HEM`; kanat, kuyruk, pelerin, etek), bunları kod oynatır.
@@ -34,6 +34,10 @@ Eskiden handoff.md'deydi. Görsel iş yapmadan önce oku.
 
 Kahraman 3000-4100, sıradan düşman 1500-2150, dev 2750-3000, kral 1900-4100 üçgen.
 
+**Yeni haritalar (0.19.0):** zemin artık kare değil. `view/outline.gd` kuralların çizgisini (`Terrain.edge`) izler: duvarlı haritada duvar parçaları çizgiye dizilir, boşluklu haritada (adalar, liman, orman, çark) uçurum yüzü iner. Canavarlar çizgiyi geçerken shader onları zıplatır ya da aşağıdan tırmandırır (`horde.gdshader`: `shape`, `crossing`; `Arena.let_in`). Dev yapıların kımıldayan parçaları `Arena._stir`. Her kralın ayrı meydanı `Maps.THRONES`.
+
+**Altı kahramanın renkleri:** mor tonlar kırmızıya kaymasın diye ton 0,76'nın altında tutulur (`Sides.is_ours`); `test_motion` 12 tonu da denetler. Kan Lordu'nun kanı bu yüzden mordur, kırmızı yalnızca düşmanındır.
+
 ### Efektler
 
 [game/view/blasts.gd](../game/view/blasts.gd) dört şeyden patlama kurar; her biri **tek çizim çağrısıdır** ve hareketini ekran kartı hesaplar, işlemci yalnızca doğduğu anı yazar (hız, boy, ömür, doğum, tür bir dönüşüm matrisinin içinde taşınır):
@@ -45,7 +49,7 @@ Kahraman 3000-4100, sıradan düşman 1500-2150, dev 2750-3000, kral 1900-4100 �
 | dalga | `flash.gdshader` | yere yayılan yırtık halka ve ilk anda ortada yıldız (`Effects.flash`) |
 | iz (`scar`) | `scar.gdshader` | yerde kalan is, buz ya da toz; damarları kısa süre parlar |
 
-- Renkler 11 türde, `shaders/tones.gdshaderinc` (sıra `Effects.TONES` ile aynı); 9. tür (`Blasts.FOE`) düşmanın kırmızısıdır, bizimkilerden hiçbiri kullanmaz. Gürültü `assets/vfx/noise.png`, `tools/make_noise.py` üretir.
+- Renkler 12 türde (sonuncusu 0.19.0'ın kan moru), `shaders/tones.gdshaderinc` (sıra `Effects.TONES` ile aynı); 9. tür (`Blasts.FOE`) düşmanın kırmızısıdır, bizimkilerden hiçbiri kullanmaz. Gürültü `assets/vfx/noise.png`, `tools/make_noise.py` üretir.
 - **Kahraman görünür kalmalı:** saniyede en çok 5 tam patlama (`FULL_PER_SECOND`), 2 m'den küçükler yalnızca halka ve kıvılcım, kahramanın 2,6 m yakınında toplar küçülür, 27 m'den uzaktaki çizilmez. Meteor, kule ve dev ölümleri (`always`) sınıra takılmaz.
 - **Sakin efektler (0.16.0):** `shaders/calm.gdshaderinc` her efekt shader'ına girer. Tek bir genel değer okur, `fray`: kendi kahramanının ekrandaki yeri ve ortalığın ne kadar kalabalık olduğu (`RunView.loud()`, 0-1; vuruş, patlama ve mermi sayısından, yavaşça değişir). `softer(renk)` kalabalıkta parlaklığı ve doygunluğu düşürür, `leave(yer)` kahramanın üstünde efekti açar, `thins_out()` aynısını saydam olmayanlar için noktalayarak yapar. Düşmandan gelen kırmızı uyarılar buna girmez, tam parlar; kendi çemberlerimiz (`ours` 1) soluk kalır.
 - **Dost ve düşman renkleri (0.18.0):** kural `view/sides.gd`, denetim `test_motion` (`red_is_for_enemies`, `everything_has_an_owner`). Düşman kırmızısı: uyarı çemberleri ve çizgileri (`render_priority` 6, ateşimizin altında kalmaz), kara büyücünün mermisi, kralların patlaması, dikeni ve kıymığı. Dost: ateş altın sarısı, gölge mavi-mor, yıldız lavanta. Sınıfların arayüzdeki rengi (`tone`) aynı kaldı; dünyadaki ışıkları `HeroInfo.glow()`. Canavarların kendi rengi (kırmızı dev, seçkin) değişmedi. `softer()` artık doygunluğu daha az düşürür, yoksa renkler birbirine karışıyor.

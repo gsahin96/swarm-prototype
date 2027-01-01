@@ -1,7 +1,7 @@
 #!/bin/sh
 # The king's fight in a real room: everybody starts at the king, as separate programs over a poor line.
 # Must say "repairs 0" and "somebody idle 0".
-# Usage, from game/: sh tests/kings.sh [map 0-3] [seconds] [players] [level]
+# Usage, from game/: sh tests/kings.sh [map 0-8] [seconds] [players] [level]
 G="C:/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 M=${1:-0}; S=${2:-60}; N=${3:-5}; LV=${4:-45}; L=$((S + 40))
 SHOW="^room|^frames|SCRIPT ERROR|at: _|at: res"

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Plays a list of whole runs and prints one line of numbers for each. Started by tools/measure.py, several at a time.
-## job = hero:seed:map:level:assist:players:perks:boss     perks: 0 none, 1 half of the blacksmith, 2 all of it, 3 a newcomer with everything locked
+## job = hero:seed:map:level:assist:players:perks:boss[:lag of the bots]     perks: 0 none, 1 half of the blacksmith, 2 all of it, 3 a newcomer with everything locked
 ## boss > 0 skips the horde and starts at the king with that level.
 
 func _initialize() -> void:
@@ -31,6 +31,7 @@ func _play(job: String) -> void:
 		heroes.append((int(j[0]) + i * (2 if players > 1 else 1)) % Hero.COUNT)
 		bots.append(Bot.new(seed_value + i * 101, 2.0))
 		perks.append(_perks(int(j[6])))
+		bots[i].lag = float(j[8]) if j.size() > 8 else 0.0
 	var sim := RunSim.new(seed_value, heroes, perks if int(j[6]) > 0 else [], int(j[3]), int(j[2]))
 	for p in sim.players:
 		p.pickup *= 1.0 + assist

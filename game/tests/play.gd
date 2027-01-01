@@ -21,11 +21,17 @@ class Led extends Bot:
 	var skill_on := true
 	var wishes: Array[StringName] = []
 	var by_hand := true             ## the cards
+	var heeds := true               ## does what the king demands on its own; with rites=hand the one who plays must
 
 	func decide(sim: RunSim, slot: int) -> PlayerCommand:
 		var c := super(sim, slot)
 		if not skill_on:
 			c.cast = false
+		if order == "still":
+			c.move = Vector2.ZERO
+			c.cast = false
+			c.ultimate = false
+			return c
 		match ult:
 			"off": c.ultimate = false
 			"now":
@@ -57,6 +63,10 @@ class Led extends Bot:
 			return super(sim, p) if order in ["tower", "chest", "loot", "seal", "powder"] else to
 		errand_pull = 3.0
 		return Vector2.INF if p.pos.distance_to(to) < (3.5 if order == "follow" else 0.9) else to
+
+	func _obey(sim: RunSim, slot: int, c: PlayerCommand) -> void:
+		if heeds:
+			super(sim, slot, c)
 
 	static func _lying(sim: RunSim, kinds: Array) -> Array[Vector2]:
 		var out: Array[Vector2] = []
@@ -118,6 +128,8 @@ func _initialize() -> void:
 			ranks.append([0, mini(perk["top"], 10) / 2, mini(perk["top"], 10)][int(a.get("smith", "1"))])
 		perks.append(Perks.pack(ranks, Array(Perks.LOCKS) if a.get("new", "0") == "0" else []))
 		led.append(Led.new(int(a["seed"]) + i * 101, 2.0))
+		led[i].lag = float(a.get("lag", "0.35"))
+		led[i].heeds = a.get("rites", "bot") != "hand"
 		lost.append({})
 		lost_all.append({})
 		last_blows.append([])
@@ -257,7 +269,8 @@ func _lead(who: String, w: Array) -> String:
 					return "? go <x> <z>\n"
 				b.order = w[0]
 				b.goal = Vector2(float(w[1]), float(w[2]))
-			"auto", "free", "tower", "chest", "loot", "fountain", "seal", "powder": b.order = w[0]
+			"auto", "free", "tower", "chest", "loot", "fountain", "seal", "powder", "still": b.order = w[0]
+			"rites": b.heeds = w.size() > 1 and w[1] == "bot"
 			"follow":
 				b.order = "follow"
 				b.friend = clampi(int(w[1]) - 1, 0, led.size() - 1) if w.size() > 1 else 0
@@ -369,7 +382,7 @@ func _odd(what: String) -> void:
 
 
 func _to_king(to: int) -> void:
-	sim.time = Waves.RUN_SECONDS - 1.0
+	sim.time = Waves.RUN_SECONDS
 	while sim.players[0].level < to:
 		sim._add_xp(sim.players[0].xp_needed())
 		while sim.phase == RunSim.Phase.CHOOSING:
@@ -399,6 +412,23 @@ func _cause(slot: int) -> String:
 		return who
 	if sim.quest and sim.quest.taken and sim.quest.kind in [Quest.CHAIN, Quest.WAVE]:
 		return "sınama"
+	if sim.news.has(&"rite_failed"):
+		return "yapılmayan şart"
+	var at := sim.players[slot].pos
+	if sim.boss:
+		for h in sim.hoops:
+			if absf(at.distance_to(h["at"]) - float(h["r"])) < 1.2:
+				return "halka"
+		for b in sim.beams:
+			var way: Vector2 = at - (b["at"] as Vector2)
+			var dir := Vector2.from_angle(b["angle"])
+			if sim.time >= float(b["from"]) and way.dot(dir) > 0.0 and absf(way.cross(dir)) < float(b["half"]) + 1.0:
+				return "ışın"
+		for q in sim.pools:
+			if at.distance_to(q["at"]) < float(q["radius"]) + 0.8:
+				return "gölet ya da testere"
+		if at.length() > sim.closing - 0.5:
+			return "kapanan alev"
 	return "mermi ya da diğer"
 
 
@@ -423,7 +453,7 @@ func _news(n: StringName) -> String:
 	if n == &"quest_new" and sim.quest:
 		return head + "%s: %s" % [Quest.NAMES[sim.quest.kind], Quest.TEXTS[sim.quest.kind]]
 	if n in Hud.NEWS:
-		return head + str(Hud.NEWS[n][0]).replace("%w", str(Waves.number(sim.time))).replace("%s", Maps.LIST[sim.map]["boss"]).replace("%p", Maps.LIST[sim.map]["pack"]) + (". " + Hud.NEWS[n][1] if Hud.NEWS[n][1] != "" else "")
+		return head + str(Hud.NEWS[n][0]).replace("%w", str(Waves.number(sim.time))).replace("%s", Maps.LIST[sim.map]["boss"]).replace("%p", Maps.LIST[sim.map]["pack"]) + (". " + str(Hud.NEWS[n][1]).replace("%k", Kings.of(sim.map)["place"]) if Hud.NEWS[n][1] != "" else "")
 	if n in [&"ult_unlocked", &"reborn", &"boss_here"]:
 		return head + {&"ult_unlocked": "R yeteneği açıldı", &"reborn": "Anka tüyü birini diriltti", &"boss_here": "KRAL GELDİ"}[n]
 	return ""
@@ -478,7 +508,7 @@ func _around() -> String:
 		if q.taken:
 			parts.append("GÖREV %s: %d/%d, %d sn kaldı, hedef %s" % [Quest.NAMES[q.kind], q.progress, q.goal, q.until - sim.time, _way(from, q.target()) if q.target() != Vector2.INF else "-"])
 		else:
-			parts.append("KULE (%s) %s %s, %d sn sonra yıkılır" % [["mavi, Komutan", "sarı, Bilge", "kızıl, Lanet"][q.family], _place(q.tower), _way(from, q.tower), q.until - sim.time])
+			parts.append("KULE (%s) %s %s, %d sn sonra yıkılır" % [["mavi, Komutan", "sarı, Bilge", "mor, Lanet"][q.family], _place(q.tower), _way(from, q.tower), q.until - sim.time])
 	for type: int in [EnemyTypes.ELITE, EnemyTypes.WARLORD, EnemyTypes.BOSS]:
 		for i in range(type * Horde.SEG, type * Horde.SEG + sim.horde.count[type]):
 			if sim.horde.state[i] == Horde.ALIVE:
@@ -500,10 +530,32 @@ func _around() -> String:
 	if sim.closing != INF:
 		parts.append("alev çemberi kapanıyor, ortadan %d m'den uzağı yakar" % sim.closing)
 	if sim.boss and sim.boss.rite:
-		var to := sim.boss.rite.goal_of(sim, who)
-		parts.append("KRALIN ŞARTI: %s (%s), %.1f sn kaldı%s" % [Rite.NAMES[sim.boss.rite.kind], sim.boss.rite.text(sim.party()), sim.boss.rite.left(sim.time), ", git: " + _place(to) if to != Vector2.INF else ""])
+		parts.append(_rite(sim.boss.rite))
 	t += "ÇEVRE (%s için): %s\n" % [names[who], "; ".join(parts)]
 	return t
+
+
+## What the king demands, as it stands on the floor and over the heads.
+func _rite(r: Rite) -> String:
+	var seen: Array[String] = []
+	for i in r.places.size():
+		var line := _place(r.places[i])
+		match r.kind:
+			Rite.RUNES: line = "%d. taş %s%s" % [i + 1, line, " (basıldı)" if i < int(r.progress) else ""]
+			Rite.COLOURS: line = "%s %s" % [line, "%s rengi" % names[r.owners[i]] if r.owners[i] >= 0 else "kimsenin rengi değil"]
+			Rite.SPREAD: line = "%s çemberi %s" % [names[r.owners[i]], line]
+		seen.append(line)
+	if r.kind == Rite.CHAINS:
+		seen.clear()
+		for i in range(0, r.owners.size(), 2):
+			seen.append("%s ile %s arasında zincir%s" % [names[r.owners[i]] if r.owners[i] >= 0 else "?", names[r.owners[i + 1]] if r.owners[i + 1] >= 0 else "direk " + _place(r.other_end(sim, i)), " (koptu)" if r.torn(i) else ""])
+	for m in r.movers:
+		if not m["done"] and sim.time >= float(m["from"]):
+			seen.append("ruh " + _place(m["at"]))
+	if r.kind == Rite.STILL:
+		var t := fmod(sim.time - r.born, Rite.GAZE_EVERY)
+		seen.append("göz %s" % ("AÇIK, kıpırdama" if r.looking(sim.time) else "%.1f sn sonra açılır" % (Rite.GAZE_EVERY - Rite.GAZE_LASTS - t)))
+	return "KRALIN ŞARTI: %s (%s), %.1f sn kaldı, kral %s | %s" % [Rite.NAMES[r.kind], r.text(sim.party()), r.left(sim.time), _place(r.seat), "; ".join(seen)]
 
 
 func _cards() -> String:

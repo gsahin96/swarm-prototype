@@ -8,7 +8,7 @@ extends RefCounted
 enum Move { SLAM, SPIKES, SHARDS, BURROW, QUAKE, SPIT, CROSS, BLINK, TOMBS, BREATH, METEORS, CHARGE, HOOP, SPIRAL, CLAP, WHIRL, GRID, POOLS, BEAMS, FEATHERS, ARMS, SAWS }
 
 const INDEX := EnemyTypes.BOSS * Horde.SEG      ## there is only ever one
-const HEALTH := 200000.0
+const HEALTH := 320000.0
 const PHASES := 3
 const GATES: Array[float] = [0.68, 0.34]        ## share of health where the next phase begins
 const INTRO := 2.6                              ## seconds he takes to arrive
@@ -29,7 +29,7 @@ const BEAM_DAMAGE := 18.0
 const POOL_DAMAGE := 12.0
 const BURIED := 1.7
 const RITE_FIRST := 16.0                        ## seconds into a phase
-const RITE_EVERY := 34.0
+const RITE_EVERY := 27.0
 const RITE_STUN := 5.0                          ## when all did what he asked for
 const WEAK := 1.35                              ## and meanwhile every blow counts this much more
 ## An ancient seal lights up now and then: whoever stands in it long enough strikes the king down for a moment.
@@ -75,10 +75,10 @@ func _init(seed_value := 0, time := 0.0, player_count := 1, level := 0, map := 0
 	kind = map
 	born = time
 	next_move = time + INTRO + 0.6
-	blow = Party.pick(Party.DAMAGE, player_count)
-	max_hp = HEALTH * float(Kings.of(kind)["tough"]) * Party.pick(Party.BOSS_HEALTH, player_count) * Difficulty.HEALTH[level]
+	blow = Party.pick(Party.KING_DAMAGE, player_count)
+	max_hp = HEALTH * float(Kings.of(kind)["tough"]) * Party.pick(Party.KING_HEALTH, player_count) * Difficulty.HEALTH[level]
 	next_seal = time + SEAL_FIRST
-	next_rite = time + RITE_FIRST + 10.0
+	next_rite = time + INTRO + RITE_FIRST
 
 
 func anger(time: float) -> float:
@@ -119,7 +119,7 @@ func tick(sim: RunSim) -> void:
 	if rite == null and stage < PHASES - 1 and h.hp[INDEX] <= max_hp * GATES[stage]:
 		h.hp[INDEX] = maxf(h.hp[INDEX], max_hp * (GATES[stage] - 0.02))
 		_demand(sim, Kings.of(kind)["gates"][stage], true)
-	elif rite == null and stage > 0 and sim.time >= next_rite and planned.is_empty() and sim.time >= stunned_until:
+	elif rite == null and sim.time >= next_rite and planned.is_empty() and sim.time >= stunned_until:
 		var list: Array = Kings.of(kind)["rites"]
 		_demand(sim, list[rites_seen % list.size()], false)
 	if rite:
@@ -225,7 +225,7 @@ func _tick_rite(sim: RunSim) -> void:
 
 func _tick_seal(sim: RunSim) -> void:
 	if seal == Vector2.INF:
-		if sim.time < next_seal or next_rite - sim.time < 6.0 and stage > 0:
+		if sim.time < next_seal or next_rite - sim.time < 6.0:
 			return
 		next_seal = sim.time + SEAL_EVERY
 		seal = sim.horde.terrain.keep(here(sim) + Exact.from_angle(rng.randf() * TAU) * 11.0, 4.0)
@@ -277,7 +277,7 @@ func _start_move(sim: RunSim, at: Vector2) -> void:
 		pick = (pick + 1) % list.size()
 	last_move = list[pick]
 	var now := sim.time
-	var rest: float = [2.1, 1.75, 1.4][stage]
+	var rest: float = [1.9, 1.5, 1.2][stage]
 	if enraged:
 		rest = 0.9
 	sim.horde.boss_swing()

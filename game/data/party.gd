@@ -9,7 +9,11 @@ const ENEMIES: Array[float] = [1.0, 1.0, 1.63, 2.25, 2.8, 3.25]
 const HEALTH: Array[float] = [1.0, 1.0, 1.9, 2.9, 3.8, 4.6]
 ## Friends draw enemies away from each other, so each blow has to count for more.
 const DAMAGE: Array[float] = [1.0, 1.0, 1.42, 1.7, 1.92, 2.1]
+## Of the knights; and of the king, where nobody else is there to hide behind.
 const BOSS_HEALTH: Array[float] = [1.0, 1.0, 2.3, 3.7, 5.2, 6.8]
+const KING_HEALTH: Array[float] = [1.0, 1.0, 1.7, 2.6, 3.7, 4.9]
+## His blows hit everybody at once, so they need little more weight against many.
+const KING_DAMAGE: Array[float] = [1.0, 1.0, 1.12, 1.2, 1.27, 1.33]
 ## Everybody gets all XP, so more kills must not mean faster levels for all.
 const XP_SHARE: Array[float] = [1.0, 1.0, 1.6, 2.05, 2.45, 2.7]
 

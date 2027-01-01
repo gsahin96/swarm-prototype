@@ -35,6 +35,20 @@ Ana fikir: **kurallar görüntüden tamamen ayrı.** `RunSim.tick(commands)` san
 | `tools/` | `make_sounds.py`: bütün sesleri ve müziği sıfırdan üretir (numpy ve ffmpeg gerekir) |
 | `perf-test/` | İşi bitmiş hız ölçümü. Üstüne bir şey kurulmaz |
 
+**0.19.0'da gelen dosyalar:**
+
+| Dosya | Ne yapar |
+|---|---|
+| `data/kings.gd`, `sim/boss.gd`, `sim/rite.gd`, `sim/hazards.gd` | kralların hamleleri ve şartları; üç fazlı dövüş; on bir şart; halka, ışın, gölet, testere ve kapanan kenar (`sim.hoops`, `beams`, `pools`, `closing`) |
+| `sim/terrain.gd` | haritanın dış çizgisi: `edge(nokta)` çizgiye uzaklık (içeride eksi, dışarıda artı), `keep()` içeri çeker, `gates` canavarların doğduğu dış noktalar |
+| `sim/blood|exile|rocket|lantern|time|sea_hero.gd` | altı yeni kahraman |
+| `view/outline.gd` | aynı çizginin resmi: duvar parçaları, uçurum yüzleri, shader'lara uzaklık resmi |
+| `view/scenery.gd` | yeni haritaların duvar dışı ve süsleri |
+| `view/hazard_view.gd`, `rite_view.gd`, `craft_view.gd` | kralın tehlikeleri, şartları, altı kahramanın attıkları |
+| `tools/preview_throne.gd`, `preview_structures.gd` | kral dövüşünün her hamlesi ve şartı; dev yapılar ve kenardan gelen sürü |
+| `tools/models/realms.py`, `realms_land.py`, `kin.py`, `rulers.py`, `newcomers.py` | beş haritanın parçaları, 35 canavar kılığı, beş kral, altı kahraman |
+| `tools/fetch_icons.py` | game-icons kopyasından simge alıp bizim biçime çevirir |
+
 Performans için: sıradan düşmanlar node değil, paketlenmiş dizilerdir ve tür başına bir MultiMesh ile çizilir. Sürü 30 Hz düşünür, aradaki kareleri vertex shader doldurur. Boss da aynı dizilerde tek bir kayıttır (`Boss.INDEX`), bu yüzden bütün büyüler ona kendiliğinden işler.
 
 Oyuncunun verdiği her hasar `RunSim.blast()` ya da `RunSim.blow()` üzerinden geçer: kudret, kritik ve kadim güçler orada çarpılır, hangi silahın ne kadar vurduğu `horde.tally`'ye yazılır (tur sonu tablosu ve denge ölçümü oradan okur). Oyunculara vuran her alan saldırısı `add_strike()` ya da `add_line()` ile önce yerde gösterilir.
@@ -97,6 +111,9 @@ Takım kuralları: düşenin yanında 3 sn durunca kalkar (yarım can, 2 sn doku
 - **YouTube videosunu hızlı taramak:** oynatıcının küçük resim şeritleri (storyboard) 10 saniyede bir kare verir; 5 saatlik video dokuz ekran görüntüsüne sığar.
 - Dahili tarayıcıdan başlatılan indirme İndirilenler'e hemen düşmeyebilir; birkaç dakika sonra ortaya çıktı.
 
+- **Paketlenmiş float dizisi 32 bittir:** `PackedFloat32Array`'e yazılan 2,8 geri okununca 2,8'den küçüktür; `>= NEED` hiç doğru olmaz. Deniz Feneri ve Çan bu yüzden hiç çalışmıyordu, hata da vermiyordu. Karşılaştırırken küçük bir pay bırak.
+- **Ölenin boşalan yeri eski numarasını taşır:** `uid` ile hedef tutan şey (evcil yaratık, takip eden mermi) hayalete saldırabilir; `_remove_dead` artık numarayı da siler.
+- **Kusursuz bot kralı ölçemez:** bot uyarıyı ilk karede görüyordu ve 200 saniyelik kral dövüşünde hiç vurulmuyordu. `bot.lag` (saniye) uyarıyı ve şartı geç fark ettirir; kral ölçerken 0,45-0,7 ver.
 - **Üst üste binen uyarı alanları toplanmamalı:** yelpaze açan her saldırı dibinde katlanır.
 - **Ölçü aletini de denetle:** botun körlüğü (devi goblin sanması) iki kez denge sorunu gibi göründü.
 - **Ölümler her şeyden sonra sayılmalı:** `_collect_deaths` tick'in sonunda. Erken çağrılınca golem, peri ya da ejder ateşiyle ölenler (kral dahil) sayılmıyordu.

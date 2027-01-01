@@ -73,7 +73,7 @@ const ART: Array[Dictionary] = [
 		"veins": [Vector3(30, 12, 7), Vector3(-30, -12, 7), Vector3(-12, 33, 6), Vector3(13, -33, 6), Vector3(31, -20, 5), Vector3(-31, 20, 5)], "lamp": Color(1.0, 0.78, 0.35),
 		"air": [Vector3(0.1, 1, 0), 0.6, 1.8, 0.16, Color(1, 0.7, 0.3, 0.5), 260]},
 	{"slabs": "cathedral_slabs", "over": "cathedral_petals", "floor": {"cover": 0.42, "bumps": 0.55, "slab_size": 8.5, "warm": Color(1.0, 0.95, 0.96), "cool": Color(0.9, 0.9, 1.0)},
-		"sun": Color(0.76, 0.8, 1.0), "sun_energy": 1.1, "shade": Color(0.5, 0.4, 0.68), "shade_energy": 0.76, "haze": Color(0.15, 0.1, 0.19),
+		"sun": Color(0.82, 0.86, 1.0), "sun_energy": 1.3, "shade": Color(0.58, 0.52, 0.78), "shade_energy": 0.88, "haze": Color(0.15, 0.1, 0.19),
 		"rocks": 4, "beyond": [0.44, 0.34], "strewn": [200, 130, 90, 120, 50, 60], "grows": [true, true, false, true, false, false],
 		"fields": [Vector3(33, 30, 11), Vector3(-33, 30, 11), Vector3(0, -38, 9), Vector3(36, -10, 9), Vector3(-36, -10, 9), Vector3(0, 30, 10)], "clouds": 0.0,
 		"roads": [[3.4, Vector2(0, 44), Vector2(0, -34)], [3.0, Vector2(-40, -10), Vector2(40, -10)], [2.4, Vector2(10, 30), Vector2(26, 30)], [2.4, Vector2(-10, 30), Vector2(-26, 30)]],
@@ -100,8 +100,8 @@ const HOURS: Array[Array] = [
 		{"sun": Color(0.7, 0.72, 1.0), "sun_energy": 0.85, "shade": Color(0.44, 0.4, 0.86), "shade_energy": 0.78, "haze": Color(0.1, 0.09, 0.22), "light": Vector3(-52, -28, 0), "fires": 2.0}],
 	[{}, {"sun": Color(1.0, 0.62, 0.38), "sun_energy": 1.35, "shade": Color(0.52, 0.42, 0.62), "shade_energy": 0.7, "haze": Color(0.32, 0.17, 0.12), "light": Vector3(-35, 62, 0), "fires": 1.5},
 		{"sun": Color(0.72, 0.8, 1.0), "sun_energy": 0.88, "shade": Color(0.42, 0.44, 0.72), "shade_energy": 0.76, "haze": Color(0.11, 0.12, 0.17), "light": Vector3(-50, -32, 0), "fires": 2.1}],
-	[{}, {"sun": Color(1.0, 0.62, 0.58), "sun_energy": 1.1, "shade": Color(0.52, 0.34, 0.58), "shade_energy": 0.78, "haze": Color(0.24, 0.07, 0.11), "light": Vector3(-40, 48, 0), "fires": 1.5},
-		{"sun": Color(1.0, 0.82, 0.72), "sun_energy": 1.0, "shade": Color(0.46, 0.44, 0.78), "shade_energy": 0.74, "haze": Color(0.25, 0.2, 0.32), "light": Vector3(-32, -56, 0), "fires": 1.5}]]
+	[{}, {"sun": Color(1.0, 0.72, 0.64), "sun_energy": 1.3, "shade": Color(0.58, 0.46, 0.68), "shade_energy": 0.88, "haze": Color(0.24, 0.07, 0.11), "light": Vector3(-40, 48, 0), "fires": 1.5},
+		{"sun": Color(1.0, 0.86, 0.76), "sun_energy": 1.25, "shade": Color(0.54, 0.52, 0.82), "shade_energy": 0.84, "haze": Color(0.25, 0.2, 0.32), "light": Vector3(-32, -56, 0), "fires": 1.5}]]
 
 const HOUR_NAMES: Array[Array] = [["Gündüz", "Gün batımı", "Ay ışığı"], ["Öğle sıcağı", "Gün batımı", "Çöl gecesi"], ["Donuk gün", "Kutup ışığı", "Mor gece"], ["Kızıl gün", "Kor akşamı", "Kül gecesi"],
 	["Açık gök", "Altın saat", "Yıldızlı gece"], ["Sisli sabah", "Kızıl akşam", "Denizci gecesi"], ["Yeşil loşluk", "Sonbahar akşamı", "Peri gecesi"], ["Pirinç gün", "Fırın akşamı", "Buhar gecesi"], ["Dolunay", "Kanlı ay", "Şafak öncesi"]]

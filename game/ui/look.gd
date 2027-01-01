@@ -57,7 +57,7 @@ static func _lined(path: String, space: int) -> Font:
 
 static func icon(called: String) -> Texture2D:
 	if not _icons.has(called):
-		_icons[called] = load("res://assets/icons/%s.svg" % called)
+		_icons[called] = load("res://assets/icons/%s.svg" % BORROWED.get(StringName(called), called))
 	return _icons[called]
 
 

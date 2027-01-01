@@ -23,7 +23,7 @@ const LIST: Array[Dictionary] = [
 	{"id": &"clock", "place": "Büyük Kadran", "moves": [[Boss.Move.BEAMS, Boss.Move.SLAM, Boss.Move.GRID], [Boss.Move.BEAMS, Boss.Move.SAWS, Boss.Move.SLAM, Boss.Move.HOOP], [Boss.Move.BEAMS, Boss.Move.SAWS, Boss.Move.GRID, Boss.Move.CLAP]],
 		"gates": [Rite.COLOURS, Rite.STILL], "rites": [Rite.SQUARES], "pool": &"saw", "shot": 6, "tough": 1.1},
 	{"id": &"blood", "place": "Kızıl Ayin Avlusu", "moves": [[Boss.Move.BLINK, Boss.Move.FEATHERS, Boss.Move.POOLS], [Boss.Move.BLINK, Boss.Move.POOLS, Boss.Move.CROSS, Boss.Move.SPIRAL], [Boss.Move.BLINK, Boss.Move.FEATHERS, Boss.Move.HOOP, Boss.Move.BEAMS]],
-		"gates": [Rite.SHARE, Rite.RUNES], "rites": [Rite.STILL, Rite.ORBS], "pool": &"blood", "shot": 7, "tough": 1.15}]
+		"gates": [Rite.SHARE, Rite.RUNES], "rites": [Rite.STILL, Rite.ORBS], "pool": &"blood", "shot": 7, "tough": 1.08}]
 
 const SEAT := Vector2(0, -14.5)     ## of those who never leave it
 
