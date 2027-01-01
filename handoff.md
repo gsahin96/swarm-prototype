@@ -287,7 +287,7 @@ Aynı tohumlarla 0.12.0 ve 0.13.0 yan yana oynatıldı. "Zafer" yüzdesi, parant
 |---|---|---|
 | Eski dokuz sınıf, Avlu, 0.65 | %44, ortanca 9:58 (45) | %42, 8:53 (45) |
 | Eski dokuz sınıf, Avlu, 0.35 | %23, 6:09 (90) | %18, 5:55 (90) |
-| Eski dokuz sınıf, Avlu, 0.5 | %17, 6:20 (72) | %22, 6:15 (72) |
+| Eski dokuz sınıf, Avlu, 0.5 | %17, 6:31 (72) | %22, 6:13 (72) |
 | Paladin, 0.35 | - | %44 (16) |
 | Keşiş, 0.35 | - | %28 (18) |
 | Ozan, 0.35 | - | %12 (8) |
