@@ -51,6 +51,8 @@ const HOURS: Array[Array] = [
 	[{}, {"sun": Color(1.0, 0.72, 0.56), "sun_energy": 1.15, "shade": Color(0.54, 0.44, 0.66), "shade_energy": 0.74, "haze": Color(0.24, 0.1, 0.12), "light": Vector3(-36, 60, 0), "fires": 1.5},
 		{"sun": Color(0.74, 0.7, 0.95), "sun_energy": 0.85, "shade": Color(0.46, 0.4, 0.66), "shade_energy": 0.78, "haze": Color(0.12, 0.07, 0.12), "light": Vector3(-50, -32, 0), "fires": 2.0}]]
 
+const HOUR_NAMES: Array[Array] = [["Gündüz", "Gün batımı", "Ay ışığı"], ["Öğle sıcağı", "Gün batımı", "Çöl gecesi"], ["Donuk gün", "Kutup ışığı", "Mor gece"], ["Kızıl gün", "Kor akşamı", "Kül gecesi"]]
+
 ## The weather when the king comes: light, its strength, shade, haze; and how it clears up once he has fallen.
 const STORM: Array[Array] = [
 	[Color(0.86, 0.8, 0.96), 0.95, Color(0.47, 0.5, 0.82), Color(0.24, 0.25, 0.38)],
