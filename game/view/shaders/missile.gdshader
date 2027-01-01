@@ -54,8 +54,8 @@ void fragment() {
 	vec3 high = mix(light, light_evolved, evolved);
 	if (upright > 0.5) {
 		low = own < 0.34 ? low : (own < 0.67 ? vec3(1.0, 0.62, 0.08) : vec3(0.05, 0.75, 0.72));
-		low = mix(low, dark_evolved, evolved);
-		high = mix(low, vec3(1.0), 0.35);
+		low = mix(low, dark_evolved * vec3(1.0, 0.8, 0.5), evolved);
+		high = mix(low, vec3(1.0), 0.12);
 	}
 	vec3 shine = mix(low, high, face) * (1.0 - back * 0.6);
 	float g = max(glow, evolved * 0.75);
@@ -70,7 +70,7 @@ void fragment() {
 		shine = mix(low * 0.75, mix(low, high, 0.45), smoothstep(0.2, 0.27, heat));
 		shine = mix(shine, mix(high, vec3(1.0), 0.45), smoothstep(0.55, 0.62, heat));
 	}
-	ALBEDO = mix(paint, shine, g);
-	EMISSION = mix(paint * 0.25, shine * mix(1.7, 1.25, comet), g);
+	ALBEDO = mix(paint, shine * (1.0 - 0.45 * upright), g);
+	EMISSION = mix(paint * 0.25, shine * mix(mix(1.7, 1.25, comet), 0.7, upright), g);
 	ROUGHNESS = 0.5;
 }
