@@ -22,6 +22,9 @@ var fairies: MultiMesh
 var trail: MultiMesh
 var chain: MultiMesh
 var cage: MultiMesh
+var blasts: Blasts
+var tower_of: Quest                         ## the tower that stands, and for how long: it grows out of the ground
+var tower_age := 0.0
 var cage_up := 0.0
 
 
@@ -96,7 +99,14 @@ func render(sim: RunSim, me: Vector3, fraction: float, time: float, dt: float) -
 	for f in towers.size():
 		towers[f].visible = q != null and q.family == f
 		if towers[f].visible:
-			towers[f].position = Vector3(q.tower.x, 0, q.tower.y)
+			if q != tower_of:
+				tower_of = q
+				tower_age = 0.0
+				blasts.ring(q.tower, 0.8, 4.2, Blasts.DUST, 20)
+			tower_age += dt
+			var up := 1.0 - pow(1.0 - clampf(tower_age / 0.9, 0.0, 1.0), 3.0)
+			var shiver := 0.05 * sin(tower_age * 70.0) * (1.0 - up)
+			towers[f].position = Vector3(q.tower.x + shiver, -5.6 * (1.0 - up), q.tower.y)
 	beam.visible = q != null and not q.taken
 	tower_ring.visible = q != null and (not q.taken or q.kind == Quest.SUPPLY)
 	if q:

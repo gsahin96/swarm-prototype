@@ -91,7 +91,7 @@ func _ready() -> void:
 		var m := HeroView.new(p.hero)
 		add_child(m)
 		heroes.append(m)
-	for one: Node in [effects, gear, melee, ice, boss_view, classes]:
+	for one: Node in [effects, gear, melee, ice, boss_view, classes, quests]:
 		one.set("blasts", blasts)
 	add_child(blasts)
 	add_child(effects)
