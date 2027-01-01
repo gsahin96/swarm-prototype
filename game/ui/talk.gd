@@ -16,6 +16,7 @@ const PLACE: Array[Array] = [
 
 const LINES := {
 	&"start": ["knight", ["Sürü yaklaşıyor. Dağılma, kristalleri topla!", "Buradayım, birlikte dayanacağız.", "On dakika. Sonra kral uyanır."]],
+	&"breath": ["knight", ["Çekiliyorlar! Yaralarınızı sarın.", "Kısa bir nefes. Kristalleri toplayın!", "Bu dalga bitti. Sıradaki yakında."]],
 	&"tower_boon": ["knight", ["Kulemi diktim! Çembere gir, desteğim seninle.", "Mavi kuleye koş, sana güç yolluyorum."]],
 	&"tower_task": ["sage", ["Kuleme gel yolcu, sana bir işim var.", "Kadim bir güç mü istiyorsun? Önce kuleme uğra."]],
 	&"tower_trial": ["curse", ["Kızıl kuleye dokunmaya cesaretin var mı?", "Gel... Ödül büyük, bedeli de öyle."]],

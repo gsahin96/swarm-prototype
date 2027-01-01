@@ -63,7 +63,7 @@ const LIST := {
 		"ranks": [{"bolt_damage": 30.0}, {"bolt_count": 2}, {"bolt_damage": 38.0, "bolt_bounce": 4}, {"bolt_count": 3, "bolt_interval": 0.78}],
 		"evo": {"bolt_damage": 53.0, "bolt_count": 4, "bolt_bounce": 6, "bolt_splash": 1.2},
 		"evo_name": "Serafim Işığı", "evo_text": "Küreler altın meleklere dönüşür, çok daha uzun sıçrar ve parlayarak patlar"},
-	&"ward": {"kind": Kind.SKILL, "hero": Hero.PRIEST, "name": "Kutsal Alan", "text": "Çevrende açılır, dostları iyileştirir, düşmanları yakar",
+	&"ward": {"kind": Kind.SKILL, "hero": Hero.PRIEST, "name": "Kutsal Alan", "text": "Çevrende açılır ve seninle yürür, dostları iyileştirir, düşmanları yakar",
 		"base": {"ward_damage": 15.0, "ward_radius": 4.2, "ward_seconds": 5.0, "ward_heal": 4.0, "skill_cooldown": 9.0},
 		"ranks": [{"ward_damage": 24.0}, {"ward_radius": 5.0}, {"ward_heal": 6.0, "skill_cooldown": 7.5}, {"ward_damage": 38.0, "ward_seconds": 6.5}],
 		"evo": {"ward_damage": 50.0, "ward_radius": 6.0, "ward_heal": 8.0}, "evo_name": "Göklerin Kapısı", "evo_text": "Alanın içindeki düşmanlara gökten ışık mızrakları iner"},

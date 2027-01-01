@@ -54,6 +54,9 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - Yeni süs, ışık ya da büyük ağ eklerken `view/quality.gd`'ye de bak: "Hafif" görüntüde (lobideki anahtar, `Progress.rich`) kapanmalı ya da azalmalı.
 - Haritada kımıldayan süs (kelebek, kuş, çalı, lav kabarcığı, savrulan kar) `view/wildlife.gd` içindedir, ekran kartı oynatır, kurallara dokunmaz.
 - Duvarın dışındakiler ve `decor_*` yolu kesmez; içerideki süsler 0,35 m'yi geçmesin. Kameraya yakın (güney) duvar alçak kalsın.
+- **Dalgalar:** nefes `RunSim.resting()`, kaçış `Horde.routed`. Kendi küçük sahnesini kuran her şey (test, önizleme, kahraman sayfası) `sim.tides = false` der, yoksa 42. saniyede canavarlar kaçar. Yeni akın ya da lanet kulesi dövüşe denk gelsin (`test_waves`).
+- **Yeni efekt shader'ı `calm.gdshaderinc` içerir:** rengi `softer()`, kahramanı örtebilecek olan `leave()` ya da `thins_out()` ile geçer. Arkadaşınki kendininkinden soluk olur. Düşmanın kırmızı uyarıları sakinleştirilmez. Hızlı yanıp sönen bir şey koyma.
+- Kurallardan alınan paketlenmiş diziyi (`hits`, `bolts.buffer`) değiştirmeden önce `duplicate()`: kopya gelmez, kuralların verisi bozulur.
 - Efektler `view/blasts.gd` ile: patlama başına düğüm ya da `GPUParticles3D` açma. Yeni patlama = `sim.bursts` türü + `GearView.BURST_KIND` rengi. Kalabalıkta kahraman görünür kalmalı.
 - Arayüz çizimi `ui/look.gd` ve `ui/stage.gd` üzerinden; uzunluğu bilinmeyen yazı `say_in()` ile. Yeni sayfa `tests/test_layout.gd`'ye eklenir. Üstüne gelince açıklanan simge `Look.note()` ile bildirilir (kimin olduğu `Look.whose`), kutuyu `Tip.over()` çizer; yeni kaynakların metni de olmalı. Kahraman sayfasındaki canlı sahne `ui/demo.gd`: kendi dünyası ve kendi `RunSim`'i vardır, lobiye, ağa ve kayda dokunmaz. Boyalı resimler `assets/art/` (aslı `art/gemini/`), yüzlerin yeri `Look.FACES`. Başlık yazı tipi elle çizilirken "i" noktasını kaybeder; `Look.words` bunu düzeltir.
 

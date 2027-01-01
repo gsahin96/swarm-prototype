@@ -20,6 +20,7 @@ func _ready() -> void:
 		circle.visible = false
 		add_child(circle)
 		circle.set_instance_shader_parameter("tint", Color(0.24, 0.62, 0.2))
+		circle.set_instance_shader_parameter("ours", 1.0)
 		var arrows := Multi.make(self, CharacterRig.arrow_mesh(), ARROWS, false, true, "rain_arrow")
 		slots.append({"id": 0, "circle": circle, "arrows": arrows})
 

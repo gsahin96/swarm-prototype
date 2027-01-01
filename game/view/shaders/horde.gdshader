@@ -7,6 +7,7 @@ render_mode diffuse_lambert_wrap;
 // CUSTOM0 = bones, CUSTOM1 = weights, CUSTOM2 = paint, its alpha is how much a vertex glows.
 global uniform float horde_time;
 global uniform float horde_alpha;
+#include "calm.gdshaderinc"
 uniform float death_row = 54.0;         // where the last of the three clips begins
 uniform float death_time = 0.95;
 uniform vec3 ember : source_color = vec3(1.0, 0.45, 0.12);       // the edge of what is left while they dissolve
@@ -113,6 +114,7 @@ void vertex() {
 	// No two of a kind have quite the same colour: dark and cool to light and warm.
 	tint = pow(max(CUSTOM2.rgb, vec3(0.0)), vec3(2.2)) * map_tint * mix(vec3(0.72, 0.74, 0.86), vec3(1.2, 1.12, 1.0), own);
 	shine = CUSTOM2.a * (1.0 - ice);
+	flash *= mix(0.55, 0.12, fray.z);      // dozens are hit at once late in a run: they still flinch, but the crowd must not flicker
 }
 
 void fragment() {
@@ -126,13 +128,13 @@ void fragment() {
 			discard;
 		}
 	}
-	vec3 c = mix(tint, vec3(0.25, 0.6, 0.95), ice * 0.75);
+	vec3 c = mix(tint, mix(vec3(0.25, 0.6, 0.95), vec3(0.16, 0.38, 0.62), fray.z), ice * 0.75);
 	// A blow makes them flare up in their own colour instead of turning into white shapes.
 	ALBEDO = mix(c, vec3(1.0, 0.93, 0.82), flash * 0.3);
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 	EMISSION = (c * 0.45 + vec3(0.1, 0.075, 0.05) + vec3(0.5, 0.42, 0.3) * edge) * flash + c * shine * 2.2
-			+ rim_tint * edge * rim + vec3(0.1, 0.4, 0.8) * (edge + 0.25) * ice
-			+ ember * 2.2 * smoothstep(0.11, 0.02, left);
+			+ rim_tint * edge * rim + vec3(0.1, 0.4, 0.8) * (edge + 0.25) * ice * mix(0.8, 0.3, fray.z)
+			+ ember * mix(1.7, 0.7, fray.z) * smoothstep(0.11, 0.02, left);
 	ROUGHNESS = mix(0.8, 0.2, ice);
 	SPECULAR = 0.3;
 }

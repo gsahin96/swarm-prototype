@@ -19,10 +19,49 @@ func _initialize() -> void:
 	warrior_blow()
 	mage_meteor()
 	monsters_can_be_drawn()
+	await the_picture_only_reads()
 	for hero in Hero.COUNT:
 		sane_poses(hero)
 	print("%d checks, %d failed" % [checks, failed])
 	quit(1 if failed else 0)
+
+
+## The same run with and without somebody looking: drawing must not change the rules. Packed arrays are handed over as they
+## are, so a picture that marks something in one marks it in the run.
+func the_picture_only_reads() -> void:
+	var runs: Array[RunSim] = []
+	var bots: Array[Bot] = []
+	for n in 2:
+		var heroes: Array[int] = [Hero.MAGE, Hero.ARCHER, Hero.PALADIN]
+		var sim := RunSim.new(11, heroes)
+		sim.time = 300.0
+		for p in sim.players:
+			p.max_hp = 1e6
+			p.hp = 1e6
+			for id: StringName in [&"axes", &"lightning", &"keg", &"crescent", &"hammer"]:
+				p.ranks[id] = Arsenal.EVOLVED
+		runs.append(sim)
+	for slot in 3:
+		bots.append(Bot.new(slot + 1, 2.0))
+	var view := RunView.new(runs[0])
+	root.add_child(view)
+	await process_frame
+	var same := true
+	for k in 60 * 12:
+		var c: Array[PlayerCommand] = []
+		for slot in 3:
+			c.append(bots[slot].decide(runs[1], slot))
+		for s in runs:
+			s.tick(c)
+		view.after_tick()
+		if k % 3 == 0:
+			view.render(1.0, 0.05)
+		if k % 60 == 59:
+			same = same and Snapshot.fingerprint(runs[0]) == Snapshot.fingerprint(runs[1])
+	check(same and runs[0].horde.alive > 20, "looking changes nothing in the run (%d creatures)" % runs[0].horde.alive)
+	check(runs[0].horde.hits == runs[1].horde.hits and runs[0].bolts.buffer == runs[1].bolts.buffer, "nor in what it hands over to be drawn")
+	view.queue_free()
+	await process_frame
 
 
 func start(hero: int) -> Array:

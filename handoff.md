@@ -1,6 +1,6 @@
 # Handoff: Swarm prototipi
 
-Son güncelleme: 1 Ocak 2027. Yayında olan **0.15.0** (üç kişilik oyunlardan sonra gelen altı istek, yaratıklar %10 zayıf); kendini güncelleyen ilk sürüm 0.13.0'dı. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
+Son güncelleme: 1 Ocak 2027. Yayında olan **0.16.0** (dalgalar, sakin efektler, kalabalıkta belli olan kahraman ve fare); kendini güncelleyen ilk sürüm 0.13.0'dı. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
 
 ## 1. Proje nedir
 
@@ -15,8 +15,16 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 
 ### Yeni sohbet buradan başlasın (1 Ocak 2027)
 
-**0.15.0 yayında (1 Ocak 2027).** Aynı gün önce 0.14.0 ve 0.13.1 (yedi hata düzeltmesi), ondan önce 0.13.0 çıktı: kullanıcı uyurken yapılan gece çalışması (görsel, animasyon, harita, üç yeni sınıf), yetenek bilgi kutusu ve kendini güncelleme. Kullanıcı geceyi denedi: "denedim ve beğendim, mainle birleştir"; sonra "Yayınla" dedi. 0.13.1'i aynı akşam arkadaşlarıyla oynadı; Arkadaşlarıyla oynamayı sürdürdü (bilgisayarındaki oyun 0.14.0'a güncellenmişti), altı istek çıktı; 0.15.0 onlar.
+**0.16.0 yayında (1 Ocak 2027).** Aynı gün önce 0.15.0, 0.14.0 ve 0.13.1 (yedi hata düzeltmesi), ondan önce 0.13.0 çıktı: kullanıcı uyurken yapılan gece çalışması (görsel, animasyon, harita, üç yeni sınıf), yetenek bilgi kutusu ve kendini güncelleme. Kullanıcı geceyi denedi: "denedim ve beğendim, mainle birleştir"; sonra "Yayınla" dedi. 0.13.1'i aynı akşam arkadaşlarıyla oynadı; Arkadaşlarıyla oynamayı sürdürdü (bilgisayarındaki oyun 0.14.0'a güncellenmişti), altı istek çıktı; 0.15.0 onlar. Onu da oynadı, üç istek daha geldi; 0.16.0 onlar.
 
+- **0.16.0** (1 Ocak 2027, kullanıcı istekle birlikte "değişiklikler bitince yeni sürümü yayınla" dedi). Kurallar değişti, 0.15.0 ile aynı odaya giremez.
+  - **Rahip'in E'si onunla yürür** (`RunSim._tick_zones`), düşerse düştüğü yerde kalır.
+  - **Dalgalar** (`data/waves.gd`: `WAVE`, `FIGHT`, `resting()`, `number()`): her dakika bir dalga, 42 sn dövüş, 18 sn nefes. Nefeste sıradan canavarlar kaçar (`Horde.routed`, 1,8 kat hızlı, vurmazlar), gözden uzaklaşınca silinir, yenisi doğmaz. Devler (seçkin, şövalye) kaçmaz. Başlamış bir sınama nefesi bozar, sürü geri gelir (`RunSim.resting()`). Kral varken kimse kaçmaz ama yardımcıları da aynı aralıkla gelir. Saatin altında on ışık (`Hud._waves`), nefeste yeşil "Nefes al · yeni dalga 00:12", duyurular, Komutan'ın sözü, iki ses (`surge`, `relief`). Lanet kulelerinden 7:50'deki nefese denk geldiği için 8:01'e alındı.
+  - **Sakin efektler:** aşağıda "Efektler" bölümünde.
+  - **Kendi kahramanın belli:** ayağında her şeyin üstüne çizilen yarım halka ve baktığı yönü gösteren uç (`self_mark.gdshader`), başının üstünde kalabalıkta beliren ok, beyaz çerçeveli ve en üste çizilen can barı, çevresinde açıklık. Arkadaşların mermileri, çekiçleri ve alanları daha küçük ve soluk.
+  - **Fare:** tur sırasında işaretçi büyük, siyah kenarlı beyaz bir hedef (`ui/pointer.gd`, ekran boyunun %5'i). Menülerde, kartlarda, Tab'da ve duraklatmada bildiğimiz ok.
+  - Denendi: `test_sim` 533, `test_layout` 3144, `test_net` 53, `test_motion` 49, `test_update` 59 denetim ve `test_input`; üç programlı gerçek oda, aynı odada iki tur ve Mahzen'de kral dövüşü: `repairs 0`, `somebody idle 0`. Resimlere ekran dışında bakıldı. **Denenmedi:** gerçek kişilerle oynamak; büyük işaretçi gerçek ekranda (resme çıkmaz, yalnızca kendi resmine bakıldı).
+  - Dosyalar `game/build/0.16.0/` içinde.
 - **0.15.0** (1 Ocak 2027, kullanıcı "Yayınla" dedi). Kurallar değişti, 0.14.0 ile aynı odaya giremez.
   - **Düşen, düştüğü yerde kalkar** (`RunSim._tick_downed`). Tek istisna: lavın içindeyse bir arkadaşının yanında.
   - **Rahip'in E'si** kendi çevresinde açılır; bot da ona göre kullanır.
@@ -131,6 +139,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 | 0.13.1 | alt ajanlarla 1-5 kişilik deneme, sonra "bütün hataları düzelt" | yedi hata: Ölüm Dalgası, zırh, uzaktaki arkadaş, Cellat, hasar tablosu, yenilgi sebebi, oklar ve sayaçlar |
 | 0.14.0 | arkadaşlarla oynarken: geçmiş sekmesi, düşünce arkadaşını izleme, Tab'da E ve R | geçmiş sayfası, izleme kamerası, Tab'da arkadaşların E ve R'si |
 | 0.15.0 | arkadaşlarla oynadıktan sonra altı istek | yerinde kalkma, Rahip'in E'si, yeşil can sayıları, tank Savaşçı, yaratıklar %10 zayıf, çıkarken soru |
+| 0.16.0 | Rahip'in E'si onunla gelsin; dalga dalga gelsinler, nefes alalım; renk cümbüşü azalsın; kahraman, yetenekler ve fare kaybolmasın | dalgalar ve nefes, sakin efektler, kendi kahramanının işaretleri, büyük fare |
 
 0.11.0'ın son hali: bütün testler geçti (`test_sim` 368 denetim, `test_net` 53, `test_layout` 432, `test_motion` 34, `test_input`), exe derlendi (131 MB). Derlenen oyunla dört ayrı program aynı odada iki tur oynadı: arkadaşlar odayı kodsuz buldu, arada demirciden alınanlar herkeste işledi, `repairs 0`, `somebody idle 0`. Takım dengesi 0.9.1'den beri ölçülmedi. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
 
@@ -160,7 +169,7 @@ Yararlı seçenekler (`--` sonrasına yazılır): `boss=36` doğrudan boss'a gö
 | Büyücü (100 can) | Arkan Füzeler | Büyü Akışı: E veya R sonrası 3 sn %50 hızlı füze | Meteor | Buz Çağı |
 | Okçu (90) | Delici Oklar | Avcı Adımı: 12 m koşunca dev ok | Sıçrayan Atış | Ok Yağmuru |
 | Savaşçı (120) | Geniş Kılıç, seçkin ve boss'a 2,5 kat | Savaş Öfkesi: 90 vuruşta 5 sn tam daire savurma, can | Kalkan Hücumu: koşar, devirir, canı ve zırhı kadar kalkan (4 sn) | Meydan Okuma: çeker, darbelerin %60'ını keser, 12 m yakındaymış gibi canavarları üstüne alır |
-| Rahip (100) | Kutsal Küreler, düşmandan düşmana sıçrar | İnanç: 45 vuruşta kendine ve 8 m içindeki dostlara %7 can, çevreye hasar | Kutsal Alan: kendi çevresinde açılır, iyileştirir ve yakar | Mucize: %40 can, düşenleri kaldırır, 2,5 sn korur |
+| Rahip (100) | Kutsal Küreler, düşmandan düşmana sıçrar | İnanç: 45 vuruşta kendine ve 8 m içindeki dostlara %7 can, çevreye hasar | Kutsal Alan: çevresinde açılır, onunla yürür, iyileştirir ve yakar | Mucize: %40 can, düşenleri kaldırır, 2,5 sn korur |
 | Suikastçı (95) | İkiz Hançerler, kısa menzil | Kan Dansı: art arda öldürme hız verir (30'a kadar), darbe yarısını götürür | Gölge Adımı: 8 m ışınlanma, iki uçta hasar | Hançer Dansı: 2,4 sn dokunulmaz |
 | Barbar (110) | Çifte Balta, her isabet can verir | Kan Öfkesi: canı azaldıkça %60'a kadar hızlı vurur | Yer Yaran: fareye sıçrar, yeri yarar | Ölümsüz Öfke: 4 sn ölemez, tam daire savurur |
 | Nekromant (95) | Ruh Oku, hedefini kendi arar | Ölüleri Çağır: 16 öldürmede bir iskelet kalkar (en çok 4), vurduğu düşman yerinde kalır | Kemik Mızrağı: herkesi deler | Ölüler Ordusu: 6 iskelet, 12 sn |
@@ -214,6 +223,7 @@ Hareket hızı hepsinde 5,6 m/sn. Seviye için gereken XP: `5 + 4l + 0,6l²`.
 - Sıradan düşman ve devlerin canı haritaya göre 1 / 1,07 / 1,14 / 1,22 kat (`Maps.TOUGH`).
 - Krallar: 200.000 can (haritaya göre 1 / 1,08 / 1,15 / 1,3 kat). 140 sn'de çıldırır, **75 sn sonra kıyamet** herkesi öldürür. Arada **kadim mühür** yanar: mavi çemberde 3 sn durmak %5 hasar verir ve 4 sn sersemletir.
 - Engeller: haritaların anıtları (`Maps.SITES`) ve rastgele kayalar ([game/sim/terrain.gd](game/sim/terrain.gd)); ızgaranın her karesi kendine en yakın engeli bilir. Kimse içinden geçemez, düşman kenarından kayar, mermiler üstünden uçar.
+- **On dalga**, her biri bir dakika: 42 sn dövüş, 18 sn nefes. Nefeste sıradan canavarlar kaçar, devler kalır.
 - Zaman çizelgesi [game/data/waves.gd](game/data/waves.gd): 10 kule (`TOWERS`), seçkinler 1:30'dan sonra her dakika, Kara Şövalye 5:30, çember ve goblin akınları.
 - **Kuleler** ([game/sim/quest.gd](game/sim/quest.gd)), çemberinde 1,8 sn durunca başlar:
   - mavi, Komutan: 15 sn'lik destek (9 çeşit, [game/data/boons.gd](game/data/boons.gd))
@@ -296,6 +306,7 @@ Takım kuralları: düşenin yanında 3 sn durunca kalkar (yarım can, 2 sn doku
 12. Yeni efektler için: "efektleri beğendim." Denerken sonuç ekranında can yenileme ve hasar soğurma dökümü, can barında LoL'deki gibi beyaz kalkan istedi; ikisi de 0.12.0'da.
 13. 0.13.0 için: "denedim ve beğendim, mainle birleştir." Yanında sonuç ekranında yetenek açıklaması, kendini güncelleyen oyun ve hesap istedi. Gece çalışmasını arkadaşlarıyla mı yoksa yalnız mı denediğini söylemedi; denge üzerine bir şey demedi.
 14. 0.14.0 çıktıktan sonra (üç kişi oynarken): ölen olduğu yerde doğsun; Rahip E'yi üstüne açsın; yenilenen can yeşil "+34" diye görünsün; Savaşçı "tank kassa da tank olamıyor"; **"en basitte bile 3 kişi asla kazanamıyoruz"**, bütün yaratıklar %10 düşsün; çarpı ile çıkarken sorsun. Hepsi 0.15.0'da. Botların üç kişilik turları o sırada 0,65 yardımla 8'de 6 kazanıyordu: demek ki bu grup 0,65'ten zayıf oynuyor, 0,35 (8'de 1) daha yakın duruyor. Takım dengesine bakarken ikisini de ölç.
+15. 0.15.0'dan sonra (arkadaşlarıyla oynadı): "rahibin açtığı e skili rahiple birlikte ilerlesin"; "yaratıklar dalga dalga gelsin, arada nefes alalım"; "oyun sonunda epilepsi krizi geçireceğiz, renk cümbüşünü biraz azalt"; bir süre sonra kendi yeteneklerini, karakterini ve fareyi göremiyorlar. Hepsi 0.16.0'da. Görünürlüğe "dokunma" kararı böylece kalktı.
 
 ## 10. Denge ölçümü
 
@@ -304,6 +315,22 @@ Araç: `python tools/measure.py <küme>`. Kümeler: `classes`, `maps`, `levels`,
 `assist`, alınan hasarın ne kadarının geri verildiği. 0.65, kullanıcının "çok kolay" dediği sürümü 4'te 4 kazandığı için "iyi oyuncu" sayılıyor; ama **sürünün içinde duranları kayırır**. Sınıf karşılaştırırken 0, 0.35 ve 0.65'e birlikte bak. `assist=1` ile kimse ölmez ve saniyede alınan/verilen hasar tablosu çıkar: en az oynayan ölçü odur.
 
 **Çapa:** kullanıcının onayladığı 0.6.0, bot ile 0.65'te büyücüde ortanca 6:13 (12 turda 1 zafer), okçuda 6:48 (0 zafer), savaşçıda 9:18 (11'de 2).
+
+### 0.16.0 sonuçları (1 Ocak 2027)
+
+Aynı tohumlarla 0.15.0 ve 0.16.0, demirci boş, Avlu, Macera:
+
+| Ne | 0.15.0 | 0.16.0 |
+|---|---|---|
+| 3 kişi, 0,35, 8 tur | 3 zafer, ortanca 8:49 | 5 zafer, ortanca 11:30 |
+| 3 kişi, 0,65, 8 tur | 7 zafer | 7 zafer |
+| On iki sınıf tek tek, 0,65, 36 tur | 19 zafer | **31 zafer** |
+| Savaşçı tek, 0,35, 12 tur | 9 zafer | 9 zafer |
+| Paladin tek, 0,35, 12 tur | 8 zafer | 9 zafer |
+
+Nefes alınca toplanan can ve bekleme süreleri **tek kişilik oyunu belirgin kolaylaştırdı**. Krala varanların seviyesi 2-3 düşük (3 kişide 51,8 → 48,7), öldürme sayısı üçte bir az. Ölçüm 7:50'deki kulenin 8:01'e alınmasından önceydi. 2, 4, 5 kişi, öteki haritalar ve zorluklar ölçülmedi. Kullanıcı kolay bulursa: `Waves.FIGHT` uzar ya da `TARGET` artar.
+
+Kare süresi (1920x1080, Avlu, 8:40, RX 6700): ortanca 12,9 → 4,7 ms, %99'u 19,5 → 22 ms.
 
 ### 0.15.0 sonuçları (1 Ocak 2027)
 
@@ -385,12 +412,12 @@ Harita, zorluk, demirci ve takım satırları, yakın dövüşçülerin devlere 
 
 | Kişi | Düşman sayısı | Can | Hasar | Boss canı | XP bölünmesi |
 |---|---|---|---|---|---|
-| 2 | 1,8 | 1,9 | 1,42 | 2,3 | 1,6 |
-| 3 | 2,5 | 2,9 | 1,7 | 3,7 | 2,05 |
-| 4 | 3,1 | 3,8 | 1,92 | 5,2 | 2,45 |
-| 5 | 3,6 | 4,6 | 2,1 | 6,8 | 2,7 |
+| 2 | 1,63 | 1,9 | 1,42 | 2,3 | 1,6 |
+| 3 | 2,25 | 2,9 | 1,7 | 3,7 | 2,05 |
+| 4 | 2,8 | 3,8 | 1,92 | 5,2 | 2,45 |
+| 5 | 3,25 | 4,6 | 2,1 | 6,8 | 2,7 |
 
-Aynı anda en çok 950 düşman.
+Aynı anda en çok 700 düşman (0.15.0'da 950). Düşman sayıları 0.16.0'da %10 düştü, çünkü tek kişinin hedefi (`Waves.TARGET`) aynı oranda arttı; takımda sayı aynı kaldı. Daha az canavar öldüğü için kristaller 1,3 kat sayılır (`Waves.WORTH`).
 
 ## 11. Öğrenilen dersler
 
@@ -400,6 +427,7 @@ Aynı anda en çok 950 düşman.
 - Blender betiğinde yaprak gibi çok küçük parçalar için `blade` pahalıdır; `places.leaves` köşeleri doğrudan yazar.
 - **Kalabalık çöküyor:** düşmanlar yalnızca birbirini iterse hepsi tek noktaya yığılır. Önü dolu olan ilerlemeyi bırakıp sıraya girmeli.
 - **Geri itme gizli bir zırhtır:** savaşçının her vuruşu düşmanı itince kimse ona vuramıyordu (0.13.0'da Paladin'de yine oldu; yeni yakın dövüşçünün itmesi 1-1,5'i geçmesin). Can yenileme de küçük sayılarla bile çok güçlü.
+- **Paketlenmiş diziler kopyalanmaz, olduğu gibi verilir:** görüntü `sim.bolts.buffer` ya da `horde.hits` içinde bir şeyi işaretlerse kuralların verisini bozar, co-op kayar. Önce `duplicate()`. 0.16.0'ı yaparken iki kez oldu; artık `test_motion` aynı turu görüntülü ve görüntüsüz oynatıp karşılaştırıyor.
 - **Olaylar bir tick yaşar:** `hits`, `deaths`, `news` gibi listeler her tick başında temizlenir. Testte hasarı tick dışında verirsen ölüm olayı kaybolur.
 - `StandardMaterial3D.vertex_color_is_srgb` bu makinede yüzeyde siyah çizgiler yaptı (4.7.2, RX 6700). Renk mesh üretilirken `srgb_to_linear()` ile çevriliyor.
 - Kontrol düğümlerini kodla oluştururken `set_anchors_and_offsets_preset` kullan; `set_anchors_preset` boyutu sıfır bırakıyor.
@@ -445,8 +473,8 @@ Beş alt ajan, `tests/play.sh` ile: kartları ve kararları kendileri verdi, kü
 **Duruyor: kullanıcı şimdilik dokunma dedi** ("kart ve görünürlük kalır"); beş kişinin kolaylığına da arkadaşlarıyla oynamadan dokunulmayacak:
 
 - **Kart duruşları:** turda 70-76 kez. Mıknatıs 4-10 ekranı art arda açar; kurulum 8:20-9:20 arası dolunca yalnızca "Şifa / +25 altın" için bile herkes durur.
-- **Kalabalıkta kahraman kaybolur:** evrimli Kutsal Çekiç, Hilal Dalgaları ve füzeler kahramanı ve kırmızı uyarıları örter. Gerçek oda resimlerinde de var.
-- **Beş kişi kolay:** 950 düşman sınırına 5:28'de gelinir, sonra kişi başına düşman azalır (10:00'da 190; tek kişide 660).
+- ~~Kalabalıkta kahraman kaybolur~~: kullanıcı 0.16.0'da istedi, düzeltildi (bölüm 2 ve "Efektler").
+- **Beş kişi kolay:** düşman sınırına tur ortasında gelinir, sonra kişi başına düşman azalır. Sınır 0.16.0'da 700'e indi, beş kişi yeniden ölçülmedi.
 
 ### Öteden beri bilinenler
 
@@ -501,7 +529,10 @@ Kahraman 3000-4100, sıradan düşman 1500-2150, dev 2750-3000, kral 1900-4100 �
 | iz (`scar`) | `scar.gdshader` | yerde kalan is, buz ya da toz; damarları kısa süre parlar |
 
 - Renkler 11 türde, `shaders/tones.gdshaderinc` (sıra `Effects.TONES` ile aynı). Gürültü `assets/vfx/noise.png`, `tools/make_noise.py` üretir.
-- **Kahraman görünür kalmalı:** saniyede en çok 11 tam patlama (`FULL_PER_SECOND`), 2 m'den küçükler yalnızca halka ve kıvılcım, kahramanın 2,6 m yakınında toplar küçülür, 27 m'den uzaktaki çizilmez. Meteor, kule ve dev ölümleri (`always`) sınıra takılmaz.
+- **Kahraman görünür kalmalı:** saniyede en çok 5 tam patlama (`FULL_PER_SECOND`), 2 m'den küçükler yalnızca halka ve kıvılcım, kahramanın 2,6 m yakınında toplar küçülür, 27 m'den uzaktaki çizilmez. Meteor, kule ve dev ölümleri (`always`) sınıra takılmaz.
+- **Sakin efektler (0.16.0):** `shaders/calm.gdshaderinc` her efekt shader'ına girer. Tek bir genel değer okur, `fray`: kendi kahramanının ekrandaki yeri ve ortalığın ne kadar kalabalık olduğu (`RunView.loud()`, 0-1; vuruş, patlama ve mermi sayısından, yavaşça değişir). `softer(renk)` kalabalıkta parlaklığı ve doygunluğu düşürür, `leave(yer)` kahramanın üstünde efekti açar, `thins_out()` aynısını saydam olmayanlar için noktalayarak yapar. Düşmandan gelen kırmızı uyarılar buna girmez, tam parlar; kendi çemberlerimiz (`ours` 1) soluk kalır.
+- Saniyede en çok 4 parlama halkası, 5 yıldırım, 36 hasar sayısı (en büyükleri), 1,5 ışık. Kar yağar gibi beyazlayan vuruş parlaması kalabalıkta onda birine iner.
+- **Ölçüldü** (üç evrimli kişi, 9:30 kalabalığı ve 10:30 kral dövüşü; ekranın saniyede 3'ten çok belirgin parlayan payı): kalabalıkta %54 → %11, kralda %39 → %10. Çok parlak alan %29 → %4 ve %29 → %7. Ölçü WCAG'in kaba bir benzeri (parlaklık farkı 0,2); gerçek bir epilepsi sınaması değil, **oyun fotosensitif epilepsi için güvenli diye tanıtılmasın**.
 - Kılıç izi, ejder nefesi, yıldırım, yanan yer ve zehir aynı üslupta: düz renkli iki üç kademe, sert kenar, gürültüyle yırtılma. Toplamalı (blend_add) bulanık ışık kullanma, açık zeminde beyazlıyor.
 - Efektlere bakmak için `tools/preview_fx.gd`: her efektin doğumundan sonuna yedi karesi.
 - Bedeli (Kadim Avlu, 8:40, aynı tur): ortanca kare 3,4 → 3,7 ms, ekran kartı 2,4 → 2,5 ms, %99'u 7,9 → 10,5 ms.

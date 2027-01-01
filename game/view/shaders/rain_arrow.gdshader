@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode shadows_disabled;
 // INSTANCE_CUSTOM.x = phase, .y = 1 while it is raining.
 global uniform float horde_time;
+#include "calm.gdshaderinc"
 uniform float fire = 0.0;
 varying float along;
 void vertex() {
@@ -16,5 +17,5 @@ void fragment() {
 	vec3 wood = along > 0.42 ? vec3(0.8, 0.85, 0.9) : (along < -0.38 ? vec3(0.3, 0.9, 0.25) : vec3(0.5, 0.3, 0.14));
 	vec3 flame = mix(vec3(1.0, 0.18, 0.02), vec3(1.0, 0.75, 0.25), clamp(along + 0.4, 0.0, 1.0));
 	ALBEDO = mix(wood, flame, fire * 0.8);
-	EMISSION = mix(wood * 0.6, flame * 2.4, fire);
+	EMISSION = softer(mix(wood * 0.7, flame * 2.2, fire));
 }

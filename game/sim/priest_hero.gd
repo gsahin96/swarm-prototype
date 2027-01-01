@@ -32,7 +32,7 @@ func shoot(sim: RunSim, slot: int) -> void:
 	fan(sim, slot, p.bolt_count + p.extra, 22.0, p.facing)
 
 
-## Holy ground around himself: friends inside heal, enemies burn.
+## Holy ground around himself that walks with him (RunSim._tick_zones): friends inside heal, enemies burn.
 func skill(sim: RunSim, slot: int, _c: PlayerCommand) -> void:
 	var p := sim.players[slot]
 	var z := sim.add_zone(&"ward", &"ward", slot, p.pos, p.ward_radius * p.area, p.ward_damage, 0.5,

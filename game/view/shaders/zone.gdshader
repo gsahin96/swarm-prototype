@@ -3,9 +3,11 @@ render_mode unshaded, blend_mix, cull_disabled, shadows_disabled, depth_draw_nev
 // Areas on the ground. kind: 0 poison, 1 fire, 2 holy ground, 3 shadow, 4 halo around a player, 5 the plague trail, 6 vines,
 // 7 the floor of the fortress of light, 8 a whirlwind.
 global uniform float horde_time;
+#include "calm.gdshaderinc"
 instance uniform float kind = 0.0;
 instance uniform float evolved = 0.0;
 instance uniform float fade = 1.0;          // 0..1, grows in and dies out
+instance uniform float friend = 0.0;        // 1 = it belongs to somebody else
 uniform sampler2D clouds : repeat_enable, filter_linear_mipmap;
 varying vec2 at;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
@@ -64,18 +66,18 @@ void fragment() {
 		alpha = smoothstep(0.0, 0.035, edge) * (kind > 4.5 ? 0.55 : 0.78);
 	} else if (kind < 1.5) {
 		// Burning ground: soot with flames running over it in three clean colours, open towards the rim.
-		float n = texture(clouds, at * 0.12 + vec2(t * 0.05, t * 0.22)).r * 0.6 + texture(clouds, at * 0.26 + vec2(-t * 0.09, t * 0.38)).r * 0.4;
+		float n = texture(clouds, at * 0.12 + vec2(t * 0.03, t * 0.09)).r * 0.6 + texture(clouds, at * 0.26 + vec2(-t * 0.04, t * 0.15)).r * 0.4;
 		float edge = 1.0 - wobble - (texture(clouds, at * 0.16).r - 0.5) * 0.35;
 		float hot = n + min(edge, 0.45) * 0.35 - 0.1;
-		c = mix(vec3(0.05, 0.012, 0.006), vec3(1.15, 0.13, 0.01), smoothstep(0.44, 0.48, hot));
-		c = mix(c, vec3(1.7, 0.52, 0.03), smoothstep(0.6, 0.64, hot));
-		c = mix(c, vec3(1.9, 1.15, 0.22), smoothstep(0.78, 0.82, hot));
+		c = mix(vec3(0.16, 0.05, 0.03), vec3(1.0, 0.13, 0.01), smoothstep(0.44, 0.48, hot));
+		c = mix(c, vec3(1.35, 0.42, 0.03), smoothstep(0.58, 0.66, hot));
+		c = mix(c, vec3(1.5, 0.8, 0.14), smoothstep(0.78, 0.82, hot));
 		alpha = smoothstep(0.0, 0.05, edge) * mix(0.55, 0.96, smoothstep(0.4, 0.48, hot));
 	} else if (kind < 2.5) {
 		float ring = smoothstep(0.05, 0.0, abs(r - 0.95)) + smoothstep(0.03, 0.0, abs(r - 0.6)) * 0.7;
 		float spokes = smoothstep(0.93, 1.0, abs(cos(a * 4.0 + t * 0.4))) * step(0.1, r) * step(r, 0.95);
-		float rise = 0.5 + 0.5 * sin(r * 14.0 - t * 5.0);
-		c = mix(vec3(1.0, 0.75, 0.25), vec3(1.0, 0.95, 0.7), ring) * (1.3 + 0.7 * evolved);
+		float rise = 0.5 + 0.5 * sin(r * 14.0 - t * 2.5);
+		c = mix(vec3(1.0, 0.75, 0.25), vec3(1.0, 0.95, 0.7), ring) * (1.3 + 0.25 * evolved);
 		alpha = clamp(ring + spokes * 0.6 + rise * 0.13 + 0.12, 0.0, 0.9) * step(r, 1.0);
 	} else if (kind < 3.5) {
 		float swirl = noise(vec2(a * 3.0 + r * 6.0 - t * 5.0, r * 4.0));
@@ -84,11 +86,11 @@ void fragment() {
 		alpha = smoothstep(1.0, 0.75, r) * (0.35 + 0.65 * max(blades, swirl * 0.6));
 	} else {
 		float ring = smoothstep(0.09, 0.0, abs(r - 0.93));
-		float rays = 0.5 + 0.5 * sin(a * mix(10.0, 16.0, evolved) + t * mix(1.5, 3.0, evolved));
+		float rays = 0.5 + 0.5 * sin(a * mix(10.0, 16.0, evolved) + t * mix(0.6, 0.9, evolved));
 		float inner = smoothstep(0.2, 1.0, r) * 0.3 * rays;
-		c = mix(vec3(1.0, 0.85, 0.4), vec3(1.0, 0.55, 0.12), evolved) * (1.3 + evolved);
+		c = mix(vec3(1.0, 0.85, 0.4), vec3(1.0, 0.55, 0.12), evolved) * (1.3 + 0.3 * evolved);
 		alpha = clamp(ring * 0.75 + inner + 0.05, 0.0, 0.85) * step(r, 1.0);
 	}
-	ALBEDO = c;
-	ALPHA = alpha * fade;
+	ALBEDO = softer(c);
+	ALPHA = alpha * fade * mix(1.0, 0.5, friend) * mix(1.0, 0.8, fray.z) * mix(leave(SCREEN_UV), 1.0, 0.45);
 }

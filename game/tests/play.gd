@@ -423,7 +423,7 @@ func _news(n: StringName) -> String:
 	if n == &"quest_new" and sim.quest:
 		return head + "%s: %s" % [Quest.NAMES[sim.quest.kind], Quest.TEXTS[sim.quest.kind]]
 	if n in Hud.NEWS:
-		return head + str(Hud.NEWS[n][0]).replace("%s", Maps.LIST[sim.map]["boss"]).replace("%p", Maps.LIST[sim.map]["pack"]) + (". " + Hud.NEWS[n][1] if Hud.NEWS[n][1] != "" else "")
+		return head + str(Hud.NEWS[n][0]).replace("%w", str(Waves.number(sim.time))).replace("%s", Maps.LIST[sim.map]["boss"]).replace("%p", Maps.LIST[sim.map]["pack"]) + (". " + Hud.NEWS[n][1] if Hud.NEWS[n][1] != "" else "")
 	if n in [&"ult_unlocked", &"reborn", &"boss_here"]:
 		return head + {&"ult_unlocked": "R yeteneği açıldı", &"reborn": "Anka tüyü birini diriltti", &"boss_here": "KRAL GELDİ"}[n]
 	return ""

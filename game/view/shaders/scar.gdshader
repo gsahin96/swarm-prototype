@@ -3,6 +3,7 @@ render_mode unshaded, blend_mix, cull_disabled, shadows_disabled, depth_draw_nev
 // What a blast leaves on the ground: a sooty, icy or dirty patch whose veins glow for a moment.
 // INSTANCE_CUSTOM = birth time, radius, lifetime, kind.
 #include "tones.gdshaderinc"
+#include "calm.gdshaderinc"
 global uniform float horde_time;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 varying flat float age;
@@ -25,6 +26,6 @@ void fragment() {
 	float patch_ = 1.0 - r + (cloud - 0.5) * 0.55 + (ray - 0.5) * 0.35;
 	float vein = smoothstep(0.86, 0.95, texture(noise, at * 0.16).b);
 	float glow = (1.0 - smoothstep(0.1, 1.3, age)) * smoothstep(0.1, 0.5, patch_);
-	ALBEDO = mix(ASH[kind] * 0.8, mix(MID[kind], HOT[kind], 0.3) * 1.7, vein * glow);
+	ALBEDO = softer(mix(ASH[kind] * 0.8, mix(MID[kind], HOT[kind], 0.3) * 1.7, vein * glow));
 	ALPHA = clamp(smoothstep(0.08, 0.5, patch_) * (kind == 4 ? 0.34 : 0.6) + vein * glow, 0.0, 0.95) * (1.0 - smoothstep(life * 0.55, life, age));
 }

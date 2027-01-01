@@ -25,12 +25,14 @@ var lead := Vector2.ZERO        ## how far ahead of the rules my own character i
 var _lead := Vector2.ZERO
 var camera := Camera3D.new()
 var aim_mark := MeshInstance3D.new()
+var self_mark := MeshInstance3D.new()       ## the ring and the point under my own hero, over everything
 var zoom := 1.0
 var local_slot := 0
 var watched := -1               ## the friend I look at while I am down, -1 = my own body
 var down_for := 0.0             ## seconds
 var _eye := 0                   ## whose surroundings were on the screen last
 var _slip := Vector3.ZERO       ## what is left of the camera's way from one to the other
+var rush := 0.0                 ## how much happens, smoothed over two seconds, see _listen
 const HOME_EARLY := 1.0         ## seconds before I get up the camera is back with me
 var frozen := false             ## the player paused the game
 
@@ -69,8 +71,8 @@ func _ready() -> void:
 	ball.rings = 5
 	var comet := Models.comet()
 	var knife := Models.knife()
-	_missile(Bolts.STAR, comet, {"comet": 1.0, "size": 1.25, "tail": 2.4, "size_evolved": 1.9, "tail_evolved": 4.6, "dark_evolved": Color(1.0, 0.25, 0.75), "light_evolved": Color(1.0, 0.92, 0.7)})
-	_missile(Bolts.ORB, comet, {"comet": 1.0, "size": 1.5, "size_evolved": 2.1, "tail": 1.6, "tail_evolved": 4.0, "dark": Color(1.0, 0.7, 0.2), "light": Color(1.0, 0.97, 0.85), "dark_evolved": Color(1.0, 0.6, 0.1)})
+	_missile(Bolts.STAR, comet, {"comet": 1.0, "size": 1.25, "tail": 2.2, "size_evolved": 1.55, "tail_evolved": 3.0, "dark_evolved": Color(0.9, 0.22, 0.68), "light_evolved": Color(1.0, 0.92, 0.7)})
+	_missile(Bolts.ORB, comet, {"comet": 1.0, "size": 1.4, "size_evolved": 1.7, "tail": 1.6, "tail_evolved": 2.8, "dark": Color(1.0, 0.7, 0.2), "light": Color(1.0, 0.97, 0.85), "dark_evolved": Color(1.0, 0.6, 0.1)})
 	_missile(Bolts.KNIFE, knife, {"glow": 0.0, "size": 1.1, "size_evolved": 1.35, "dark_evolved": Color(0.05, 0.7, 0.65), "light_evolved": Color(0.6, 1.0, 0.95)})
 	_missile(Bolts.FANG, knife, {"glow": 0.35, "size": 1.05, "size_evolved": 1.8, "spin_evolved": 26.0, "dark": Color(0.4, 0.15, 0.8), "light": Color(0.85, 0.7, 1.0), "dark_evolved": Color(0.75, 0.05, 0.3), "light_evolved": Color(1.0, 0.7, 0.85)})
 	missiles.append(Multi.make(self, CharacterRig.arrow_mesh(), Bolts.CAP, true, false, "arrow"))
@@ -81,7 +83,7 @@ func _ready() -> void:
 	missiles.append(Multi.make(self, Models.flat(), Bolts.CAP, false, true, "wave"))
 	_missile(Bolts.BLADE, Models.boomerang(), {"glow": 0.15, "size": 1.25, "size_evolved": 1.6, "spin": 18.0, "spin_evolved": 24.0, "dark": Color(0.6, 0.7, 0.9), "light": Color(0.9, 0.95, 1.0), "dark_evolved": Color(0.2, 0.7, 0.2), "light_evolved": Color(0.95, 1.0, 0.5)})
 	_missile(Bolts.BALL, ball, {"glow": 0.7, "size": 2.4, "size_evolved": 3.2, "dark": Color(0.12, 0.1, 0.12), "light": Color(0.75, 0.45, 0.3), "dark_evolved": Color(0.8, 0.12, 0.02), "light_evolved": Color(1.0, 0.75, 0.3)})
-	_missile(Bolts.CRESCENT, Models.crescent(), {"size": 1.5, "size_evolved": 2.7, "dark": Color(1.0, 0.75, 0.3), "light": Color(1.0, 0.95, 0.75), "dark_evolved": Color(1.0, 0.85, 0.45), "light_evolved": Color(1.0, 1.0, 0.92)})
+	_missile(Bolts.CRESCENT, Models.crescent(), {"size": 1.5, "size_evolved": 2.5, "dark": Color(0.8, 0.5, 0.14), "light": Color(0.95, 0.78, 0.42), "dark_evolved": Color(0.75, 0.45, 0.12), "light_evolved": Color(0.95, 0.8, 0.45)})
 	_missile(Bolts.SPHERE, comet, {"comet": 1.0, "size": 1.5, "size_evolved": 1.5, "tail": 2.2, "tail_evolved": 2.2, "dark": Color(0.15, 0.75, 0.9), "light": Color(0.8, 1.0, 1.0), "dark_evolved": Color(0.45, 0.1, 0.8), "light_evolved": Color(0.85, 0.6, 1.0)})
 	_missile(Bolts.FIREBALL, comet, {"comet": 1.0, "size": 2.4, "tail": 3.2, "dark": Color(1.0, 0.25, 0.03), "light": Color(1.0, 0.9, 0.5)})
 	_missile(Bolts.SKULL, Models.skull(), {"glow": 0.75, "size": 1.35, "size_evolved": 1.55, "tail": 2.0, "tail_evolved": 2.6, "dark": Color(0.05, 0.6, 0.35), "light": Color(0.75, 1.0, 0.85), "dark_evolved": Color(0.3, 0.75, 0.1), "light_evolved": Color(0.92, 1.0, 0.6)})
@@ -125,6 +127,12 @@ func _ready() -> void:
 	aim_mark.material_override = am
 	aim_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(aim_mark)
+	self_mark.mesh = Models.flat(4.4)
+	var mark := Models.shader("self_mark")
+	mark.render_priority = 20
+	self_mark.material_override = mark
+	self_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(self_mark)
 	upload_horde()
 	render(1.0, 1.0)
 
@@ -149,8 +157,12 @@ func upload_horde() -> void:
 func after_tick() -> void:
 	if sim.step % 2 == 0:
 		upload_horde()
+	gear.mine = eye()
+	melee.mine = gear.mine
+	_listen()
+	var flying := _whose(sim.bolts.buffer)
 	for mm in missiles:
-		mm.buffer = sim.bolts.buffer
+		mm.buffer = flying
 		mm.visible_instance_count = sim.bolts.count
 	if sim.gems.dirty:
 		for mm in gems:
@@ -187,6 +199,28 @@ func after_tick() -> void:
 		king.set_shader_parameter("manner", sim.map)
 	if sim.news.has(&"boss_furious"):
 		(horde[EnemyTypes.BOSS].get_meta("material") as ShaderMaterial).set_shader_parameter("rim", 0.9)
+
+
+## How loud the fight is, 0 to 1: blows, explosions and missiles. The louder, the softer every effect is drawn
+## (calm.gdshaderinc), slowly enough that nobody sees it happen.
+func _listen() -> void:
+	var now := sim.horde.hits.size() * 0.25 + (sim.bursts.size() + sim.zaps.size() + sim.impacts.size()) * 3.0 + sim.bolts.count * 0.04
+	rush = lerpf(rush, now, 1.0 / 120.0)
+
+
+func loud() -> float:
+	return smoothstep(1.5, 12.0, rush)
+
+
+## Marks the missiles of friends in what the cards draw, so that my own stand out.
+func _whose(buffer: PackedFloat32Array) -> PackedFloat32Array:
+	if sim.players.size() > 1:
+		buffer = buffer.duplicate()             # packed arrays are handed over as they are, and the rules go on using this one
+		var me := eye()
+		for i in sim.bolts.count:
+			if sim.bolts.by[i] != me:
+				buffer[i * 16 + 14] += 4.0
+	return buffer
 
 
 ## Is the shield of this paladin on its way?
@@ -286,9 +320,26 @@ func render(fraction: float, dt: float) -> void:
 	quests.render(sim, seen, heroes[seen].position, fraction, time, dt)
 	guide.render(sim, fraction, dt)
 	arena.render(sim, focus, time, dt)
-	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.22 * effects.shake * effects.shake
+	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.22 * effects.shake * effects.shake * lerpf(1.0, 0.4, loud())
 	camera.position = focus + CAMERA_OFFSET * zoom + jolt
 	camera.look_at(focus + Vector3(0, 0.6, 0) + jolt)
+	_keep_clear(heroes[seen].position)
+	var seen_one := sim.players[seen]
+	self_mark.visible = seen_one.alive and sim.victory_at == INF
+	self_mark.position = heroes[seen].position + Vector3(0, 0.05, 0)
+	self_mark.set_instance_shader_parameter("tint", HeroInfo.LIST[seen_one.hero]["tone"])
+	self_mark.set_instance_shader_parameter("yaw", seen_one.facing)
+	self_mark.set_instance_shader_parameter("strength", lerpf(0.3, 1.0, loud()))
+	for i in heroes.size():                  # and he shines a little more than the others
+		heroes[i].material.set_shader_parameter("rim", 0.75 + (0.75 * loud() if i == seen else 0.0))
+		heroes[i].material.set_shader_parameter("shine", 0.16 + (0.3 * loud() if i == seen else 0.0))
+
+
+## Tells every effect where my own hero stands on the screen and how much is going on, see calm.gdshaderinc.
+func _keep_clear(here: Vector3) -> void:
+	var room := get_viewport().get_visible_rect().size
+	var at := camera.unproject_position(here + Vector3(0, 0.9, 0)) / room
+	RenderingServer.global_shader_parameter_set("fray", Vector4(at.x, at.y, loud(), room.x / maxf(room.y, 1.0)))
 
 
 ## Where the mouse points in the arena, slightly above the ground so bodies are easy to hit.

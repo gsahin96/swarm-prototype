@@ -102,6 +102,7 @@ func _tick(happen: Callable) -> void:
 	var c := PlayerCommand.new()
 	c.aim = p.pos + Vector2(5, 0)
 	sim.spawn_budget = -1e6
+	sim.tides = false
 	sim.tick([c])
 	if happen.is_valid():
 		happen.call()

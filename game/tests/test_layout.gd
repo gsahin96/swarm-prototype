@@ -76,6 +76,7 @@ func _initialize() -> void:
 	await _tips(room)
 	await _past(room)
 	await _tab()
+	await _clock()
 	room.hide()                     # its texts must not be counted among those of the run
 	await _fallen()
 	await _sure()
@@ -259,6 +260,44 @@ func _sure() -> void:
 			check(Look.written.size() >= 3 and out.is_empty() and over.is_empty(), "the question before leaving, %dx%d: %s %s" % [size.x, size.y, out, over])
 			Look.written = null
 	layer.queue_free()
+
+
+## What stands under the clock in a wave, in the pause after it and before the king: nothing over anything else.
+func _clock() -> void:
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	var sim := RunSim.new(1, [0, 1, 2])
+	var view := RunView.new(sim)
+	root.add_child(view)
+	var hud := Hud.new()
+	hud.sim = sim
+	hud.view = view
+	hud.names = ["WWWWWWWWWWWWWW", "Ğüşiöçışğü Ayşe", "MMMMMMMMMMMMMM"]
+	layer.add_child(hud)
+	hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	for map in Maps.LIST.size():
+		sim.map = map
+		for at: float in [10.0, 50.0, 350.0, 585.0, 599.0]:
+			sim.time = at
+			for size in SCREENS:
+				hud.size = size
+				await process_frame
+				Look.written = []
+				hud.queue_redraw()
+				await process_frame
+				await process_frame
+				var top: Array = Look.written.filter(func(w: Array) -> bool: return absf((w[0] as Rect2).get_center().x - size.x * 0.5) < 300.0 and (w[0] as Rect2).end.y < 130.0)
+				Look.written = null
+				var over := []
+				for i in top.size():
+					for j in i:
+						if top[i][1] != top[j][1] and (top[i][0] as Rect2).intersects(top[j][0]):
+							over.append([top[i], top[j]])
+				var calm: bool = top.any(func(w: Array) -> bool: return str(w[1]).begins_with("Nefes al"))
+				check(top.size() >= 1 and over.is_empty() and calm == (at in [50.0, 350.0]), "under the clock at %d s, map %d, %dx%d: %s" % [at, map, size.x, size.y, over if over else top])
+	layer.queue_free()
+	view.queue_free()
+	await process_frame
 
 
 ## Down: what is written about it lies below the quest and the bars of the kings, and so does the line while I watch a friend.

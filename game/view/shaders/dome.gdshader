@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;
 // The paladin's fortress of light: cells of a honeycomb that glow at the rim, near the ground and in waves climbing up.
 global uniform float horde_time;
+#include "calm.gdshaderinc"
 instance uniform float strength = 1.0;      // 0..1, it rises out of the ground and falls apart
 instance uniform float evolved = 0.0;
 varying vec3 at;
@@ -24,6 +25,6 @@ void fragment() {
 	float foot = smoothstep(0.16, 0.0, high);
 	float born = smoothstep(0.1, 0.0, abs(high - strength)) * step(strength, 0.985);
 	vec3 gold = mix(vec3(1.0, 0.62, 0.18), vec3(1.0, 0.8, 0.45), evolved);
-	ALBEDO = mix(gold, vec3(1.0, 0.95, 0.8), clamp(line * wave + born, 0.0, 1.0));
+	ALBEDO = softer(mix(gold, vec3(1.0, 0.95, 0.8), clamp(line * wave + born, 0.0, 1.0)));
 	ALPHA = clamp(edge * 0.24 + line * (0.05 + 0.32 * wave + 0.3 * edge + 0.35 * foot) + foot * 0.08 + born * 0.6, 0.0, 0.9) * clamp(strength * 2.0, 0.0, 1.0);
 }

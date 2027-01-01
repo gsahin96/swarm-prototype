@@ -8,6 +8,7 @@ const SECONDS := 0.3
 var trails: Array[Dictionary] = []      ## node, age, slot
 var blasts: Blasts
 var at := 0
+var mine := 0
 
 
 func _ready() -> void:
@@ -35,6 +36,7 @@ func after_tick(sim: RunSim, heroes: Array[HeroView]) -> void:
 		t["slot"] = s["slot"]
 		var r: float = s["reach"]
 		m.transform = Transform3D(Basis(Vector3.UP, p.facing) * Basis.from_scale(Vector3(r, 1, r)), Vector3.ZERO)
+		m.set_instance_shader_parameter("friend", 0.0 if int(s["slot"]) == mine else 1.0)
 		m.set_instance_shader_parameter("arc", deg_to_rad(s["arc"]))
 		m.set_instance_shader_parameter("side", 1.0 if heroes[s["slot"]].motion.shots % 2 == 0 else -1.0)
 		m.set_instance_shader_parameter("tint", Color(1.0, 0.25, 0.12) if s["raging"] else (Color(1.0, 0.55, 0.15) if s["evolved"] else Color(1.0, 0.86, 0.62)))

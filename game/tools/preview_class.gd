@@ -57,6 +57,7 @@ func _strip(hero: int, map: int, ult: bool, evolved: bool, sheet: Image, row: in
 		if not ult:
 			p.bolt_wait = 1e6
 		sim.spawn_budget = -1e9
+		sim.tides = false
 		sim.guide = Vector2(40, 40)
 		sim.guide_was = sim.guide
 		p.xp = 0

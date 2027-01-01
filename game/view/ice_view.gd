@@ -47,7 +47,7 @@ func _ready() -> void:
 	chip.material = cm
 	burst.process_material = pm
 	burst.draw_pass_1 = chip
-	burst.amount = 220
+	burst.amount = 110
 	burst.lifetime = 0.9
 	burst.one_shot = true
 	burst.explosiveness = 1.0
@@ -64,7 +64,7 @@ func _ready() -> void:
 	crystals = Multi.make(self, cone, CRYSTALS, false, true, "spike", true)
 	var glass: ShaderMaterial = crystals.get_meta("material")
 	glass.set_shader_parameter("body", Color(0.36, 0.7, 0.96))
-	glass.set_shader_parameter("tip", Color(0.92, 1.0, 1.0))
+	glass.set_shader_parameter("tip", Color(0.68, 0.86, 0.96))
 	glass.set_shader_parameter("heat", Color(0.1, 0.36, 0.7))
 	for i in CRYSTALS:
 		crystals.set_instance_custom_data(i, Color(-100.0, 1.0, 0, 0))
@@ -93,7 +93,7 @@ func after_tick(sim: RunSim) -> float:
 		blasts.ring(at, 1.2, r * 0.85, Blasts.FROST, 20)
 		blasts.ring(at, 0.6, r * 0.45, Blasts.FROST, 10)
 		light.position = Vector3(at.x, 3.5, at.y)
-		light.light_energy = 8.0
+		light.light_energy = 3.5
 	return 0.0 if sim.novas.is_empty() else 0.8
 
 

@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, shadows_disabled, depth_draw_never;
 // Breath of fire on a flat 2x2 plane; +Z is ahead, the mouth is in the middle. Tongues with hard edges, hottest at the mouth.
 global uniform float horde_time;
+#include "calm.gdshaderinc"
 instance uniform float evolved = 0.0;
 instance uniform float strength = 1.0;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
@@ -16,6 +17,6 @@ void fragment() {
 	vec3 deep = mix(vec3(1.0, 0.13, 0.01), vec3(0.05, 0.22, 1.0), evolved);
 	vec3 warm = mix(vec3(1.0, 0.42, 0.04), vec3(0.2, 0.62, 1.0), evolved);
 	vec3 white = mix(vec3(1.0, 0.7, 0.18), vec3(0.8, 0.96, 1.0), evolved);
-	ALBEDO = mix(mix(deep * 1.3, warm * 1.5, smoothstep(0.2, 0.24, body)), white * 1.7, smoothstep(0.6, 0.66, body));
-	ALPHA = smoothstep(0.0, 0.05, body) * 0.72;
+	ALBEDO = softer(mix(mix(deep * 1.3, warm * 1.5, smoothstep(0.2, 0.24, body)), white * 1.7, smoothstep(0.6, 0.66, body)));
+	ALPHA = smoothstep(0.0, 0.05, body) * 0.72 * leave(SCREEN_UV);
 }

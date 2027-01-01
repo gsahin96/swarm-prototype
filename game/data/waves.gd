@@ -5,7 +5,13 @@ extends RefCounted
 const RUN_SECONDS := 600.0
 const FIRST_ELITE := 90.0
 const ELITE_EVERY := 60.0
-const MAX_ALIVE := 950              ## what an ordinary computer still runs smoothly
+const MAX_ALIVE := 700              ## more than that and nobody finds himself on the screen any more
+## They come in waves. One begins with every minute and lasts FIGHT seconds; then whoever is left runs away and the
+## players can breathe, pick things up and drink. Elites, formations and the cursed towers come during the fight.
+const WAVE := 60.0
+const FIGHT := 42.0
+const COUNT := 10
+const WORTH := 1.3                  ## what a crystal counts for, as fewer are killed than if they never stopped coming
 const BOSS_ARRIVES_AFTER := 3.0      ## seconds of quiet between the horde and the boss
 const WARLORD_AT := 330.0           ## the black knight takes the elite's place at this moment
 ## Moments when many come at once: a closing ring, or a stampede from one side.
@@ -13,10 +19,20 @@ const FORMATIONS: Array[Array] = [[150.0, &"ring"], [200.0, &"stampede"], [250.0
 		[380.0, &"ring"], [430.0, &"stampede"], [500.0, &"ring"], [545.0, &"stampede"]]
 const RING_RADIUS := 17.0
 ## Towers: when, and whose (Quest.Family: 0 the commander, 1 the sage, 2 the cursed one).
-const TOWERS: Array[Array] = [[45.0, 0], [90.0, 1], [155.0, 2], [205.0, 0], [250.0, 1], [310.0, 2], [375.0, 1], [430.0, 0], [470.0, 2], [530.0, 1]]
+const TOWERS: Array[Array] = [[45.0, 0], [90.0, 1], [155.0, 2], [205.0, 0], [250.0, 1], [310.0, 2], [375.0, 1], [430.0, 0], [481.0, 2], [530.0, 1]]
 ## seconds -> living enemies the spawner aims for (one player)
 const TARGET: Array[Vector2] = [Vector2(0, 8), Vector2(25, 20), Vector2(60, 52),
-		Vector2(180, 135), Vector2(300, 230), Vector2(420, 380), Vector2(600, 660)]
+		Vector2(180, 155), Vector2(300, 268), Vector2(420, 405), Vector2(600, 600)]
+
+
+## Between two waves.
+static func resting(time: float) -> bool:
+	return fmod(time, WAVE) >= FIGHT
+
+
+## The wave that runs or has just ended, from 1.
+static func number(time: float) -> int:
+	return clampi(int(time / WAVE) + 1, 1, COUNT)
 
 
 static func target_alive(time: float, player_count: int) -> int:
@@ -30,7 +46,7 @@ static func target_alive(time: float, player_count: int) -> int:
 
 ## Limits refills, so a strong build really thins the crowd instead of farming it.
 static func spawns_per_second(time: float, player_count: int) -> float:
-	return lerpf(12.0, 75.0, clampf(time / RUN_SECONDS, 0.0, 1.0)) * Party.pick(Party.ENEMIES, player_count)
+	return lerpf(14.0, 80.0, clampf(time / RUN_SECONDS, 0.0, 1.0)) * Party.pick(Party.ENEMIES, player_count)
 
 
 ## Grows with what weapons, evolutions and passives add up to by then.

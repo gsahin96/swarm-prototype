@@ -6,6 +6,7 @@ render_mode unshaded, skip_vertex_transform, shadows_disabled;
 // column 2 = birth, whole part: how fast it cools (tenths) + fraction: seed, kind. Column 3 is where it was born.
 // After the smoke of Binbun's Explosion FX (CC0), moved into one draw call.
 #include "tones.gdshaderinc"
+#include "calm.gdshaderinc"
 global uniform float horde_time;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 varying flat int kind;
@@ -43,15 +44,15 @@ void fragment() {
 	float t = state.x;
 	vec3 n = normalize(out_there);
 	float bump = lumps(n, state.y);
-	if (bump < (t - 0.42) * 1.75) {
+	if (bump < (t - 0.42) * 1.75 || thins_out(SCREEN_UV, FRAGCOORD.xy)) {
 		discard;
 	}
 	float heat = 1.35 - bump * 0.8 - t * state.z;            // the cracks between the lumps stay hot longest
 	float light = dot(n, vec3(0.42, 0.8, 0.42)) + (bump - 0.5) * 0.7;
-	vec3 ash = ASH[kind] * (light > 0.62 ? 2.1 : (light > 0.12 ? 1.25 : 0.7));
+	vec3 ash = (ASH[kind] + vec3(0.03)) * (light > 0.62 ? 2.1 : (light > 0.12 ? 1.25 : 0.7));
 	ash = mix(MID[kind] * 0.75, ash, smoothstep(0.1, 0.36, t * state.z));      // nothing is burnt yet at the start
 	vec3 c = mix(ash, MID[kind] * 1.45, smoothstep(0.42, 0.48, heat));
 	c = mix(c, mix(MID[kind], HOT[kind], 0.55) * 1.6, smoothstep(0.64, 0.7, heat));
 	c = mix(c, HOT[kind] * 1.9, smoothstep(0.92, 0.99, heat));
-	ALBEDO = c;
+	ALBEDO = softer(c);
 }

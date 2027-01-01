@@ -4,7 +4,7 @@ extends RefCounted
 
 const MAX_PLAYERS := 5
 ## Living enemies and how fast they are replaced.
-const ENEMIES: Array[float] = [1.0, 1.0, 1.8, 2.5, 3.1, 3.6]
+const ENEMIES: Array[float] = [1.0, 1.0, 1.63, 2.25, 2.8, 3.25]
 ## Health of common enemies.
 const HEALTH: Array[float] = [1.0, 1.0, 1.9, 2.9, 3.8, 4.6]
 ## Friends draw enemies away from each other, so each blow has to count for more.

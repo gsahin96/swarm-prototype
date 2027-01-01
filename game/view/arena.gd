@@ -112,10 +112,10 @@ func _ready() -> void:
 	env.ambient_light_energy = art["shade_energy"]
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.glow_enabled = true
-	env.glow_intensity = 0.55
-	env.glow_bloom = 0.03
+	env.glow_intensity = 0.35
+	env.glow_bloom = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.08
+	env.adjustment_saturation = 1.03
 	env.adjustment_contrast = 1.04
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH

@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, shadows_disabled, depth_draw_never;
 // A wave of sound around the bard: one strong line shaped like a vibrating string, weaker ones following it.
 global uniform float horde_time;
+#include "calm.gdshaderinc"
 instance uniform float back = 0.0;          // 1 on its way home
 instance uniform float evolved = 0.0;
 instance uniform float fade = 1.0;
@@ -22,6 +23,6 @@ void fragment() {
 		solid = max(solid, smoothstep(w, w * 0.55, d) * (0.92 - float(i) * 0.27));
 		light = max(light, smoothstep(w * 0.55, w * 0.2, d) * step(float(i), 0.5));
 	}
-	ALBEDO = mix(c * 1.3, vec3(1.6, 1.5, 1.35), light);
-	ALPHA = solid * fade;
+	ALBEDO = softer(mix(c * 1.3, vec3(1.6, 1.5, 1.35), light));
+	ALPHA = solid * fade * leave(SCREEN_UV);
 }

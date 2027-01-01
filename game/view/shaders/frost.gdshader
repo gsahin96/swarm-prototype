@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 // Ice spreading over the ground in plates, each with its own shade, bright cracks between them and a torn white front.
 global uniform float horde_time;
+#include "calm.gdshaderinc"
 instance uniform float birth = -100.0;
 instance uniform float seconds = 3.0;
 varying vec2 at;
@@ -35,6 +36,6 @@ void fragment() {
 	float glint = smoothstep(0.985, 1.0, sin(horde_time * 1.7 + plate * 40.0)) * 0.5;
 	vec3 c = mix(vec3(0.2, 0.5, 0.82), vec3(0.62, 0.88, 1.0), plate);
 	c = mix(c, vec3(0.8, 0.96, 1.0), inner * 0.6 + glint);
-	ALBEDO = mix(c, vec3(0.98, 1.08, 1.14), max(cracks, front));
-	ALPHA = clamp((0.42 + 0.14 * plate + inner * 0.12 + cracks * 0.5) * step(r, edge) * melt * step(r, 0.99 - 0.08 * plate) + front, 0.0, 0.95) * step(0.0, age);
+	ALBEDO = softer(mix(c, vec3(0.9, 1.0, 1.06), max(cracks * 0.6, front)));
+	ALPHA = clamp((0.42 + 0.14 * plate + inner * 0.12 + cracks * 0.5) * step(r, edge) * melt * step(r, 0.99 - 0.08 * plate) + front, 0.0, 0.9) * step(0.0, age) * mix(0.9, 0.7, fray.z);
 }

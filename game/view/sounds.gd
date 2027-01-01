@@ -14,7 +14,7 @@ const LOUD := {&"hit": -20.0, &"kill": -15.0, &"gem": -21.0, &"coin": -14.0, &"b
 		&"shoot_mage": -18.0, &"shoot_archer": -15.0, &"shoot_warrior": -15.0, &"shoot_priest": -18.0, &"shoot_rogue": -17.0, &"shoot_barbarian": -15.0, &"shoot_necromancer": -17.0, &"shoot_shaman": -16.0, &"shoot_druid": -14.0, &"shoot_paladin": -13.0, &"shoot_monk": -17.0, &"shoot_bard": -16.0, &"cast": -10.0, &"leap": -9.0, &"ult": -4.0,
 		&"click": -12.0, &"pick": -8.0, &"dice": -6.0, &"level": -7.0, &"bell": -8.0, &"quake": -5.0, &"roar": -3.0, &"glass": -10.0, &"storm": -6.0, &"crate": -9.0}
 
-const NEWS := {&"warlord_here": &"roar", &"boss_coming": &"quake", &"boss_here": &"roar", &"boss_furious": &"roar", &"boss_enraged": &"roar", &"boss_dead": &"success", &"doom": &"doom", &"flood": &"fire",
+const NEWS := {&"wave": &"surge", &"breath": &"relief", &"warlord_here": &"roar", &"boss_coming": &"quake", &"boss_here": &"roar", &"boss_furious": &"roar", &"boss_enraged": &"roar", &"boss_dead": &"success", &"doom": &"doom", &"flood": &"fire",
 		&"seal_here": &"seal", &"seal_broken": &"smash", &"ring": &"warn", &"stampede": &"warn", &"tower_boon": &"tower", &"tower_task": &"tower", &"tower_trial": &"tower", &"boon": &"rise",
 		&"quest_new": &"warn", &"quest_done": &"success", &"trial_done": &"success", &"quest_failed": &"failure", &"quest_cut": &"thud", &"tower_gone": &"thud", &"fountain": &"water", &"runes": &"freeze",
 		&"powder": &"crate", &"trebuchet": &"warn", &"friend_down": &"down", &"back_up": &"rise", &"reborn": &"rise", &"ult_unlocked": &"level", &"warlord_dead": &"success"}

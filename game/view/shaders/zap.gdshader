@@ -3,6 +3,7 @@ render_mode unshaded, blend_mix, cull_disabled, shadows_disabled, depth_draw_nev
 // Lightning and blade flashes on a quad, UV.y along its length.
 // INSTANCE_CUSTOM = birth, seed, kind (0 lightning, 1 evolved lightning, 2 cut, 3 red cut).
 global uniform float horde_time;
+#include "calm.gdshaderinc"
 varying flat vec4 info;
 float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 float jag(float y, float s) {
@@ -27,7 +28,7 @@ void fragment() {
 		c = mix(c * 2.0, vec3(2.8), smoothstep(0.55, 0.65, line));
 		a = smoothstep(0.12 + t * 0.5, 0.2 + t * 0.5, line) * step(UV.y, t * 5.0);
 	} else {
-		float s = info.y * 100.0 + floor(age * 24.0) * 7.0;
+		float s = info.y * 100.0;                     // it keeps its shape: one that jumps about only flickers
 		float bend = (jag(UV.y * 9.0, s) * 0.5 + jag(UV.y * 22.0, s + 3.0) * 0.2) * smoothstep(0.0, 0.12, UV.y) * smoothstep(1.0, 0.9, UV.y);
 		// A white thread in a coloured sheath, both thinning out, and a few side branches that die first.
 		float t = age / 0.26;
@@ -44,6 +45,6 @@ void fragment() {
 		c = mix(c * 2.1, vec3(3.0), core);
 		a = max(solid * (1.0 - smoothstep(0.75, 1.0, t)), halo);
 	}
-	ALBEDO = c;
-	ALPHA = a;
+	ALBEDO = softer(c * 0.8);
+	ALPHA = a * mix(0.9, 0.6, fray.z) * leave(SCREEN_UV);
 }

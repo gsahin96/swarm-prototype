@@ -10,6 +10,8 @@ const HINT := "WASD hareket   ·   Fare nişan   ·   %s (6. seviye)   ·   C ot
 const HINT_SECONDS := 14.0
 const TOAST_SECONDS := 3.2
 const NEWS := {
+	&"wave": ["%w. dalga", "Sürü geliyor"],
+	&"breath": ["Dalga kırıldı", "Nefes al, kristalleri topla"],
 	&"friend_down": ["Bir arkadaşın düştü", "Yanına git, onu kaldır"],
 	&"back_up": ["Yeniden ayakta!", ""],
 	&"reborn": ["Anka küllerinden doğdu", "Bu güç bir daha çalışmaz"],
@@ -219,14 +221,21 @@ func _hints(w: float, h: float, who: Dictionary) -> void:
 func _heads() -> void:
 	var cam := view.camera
 	_gather_mends()
-	for i in sim.players.size():
+	var order := range(sim.players.size())      # mine last, so it lies over the others
+	order.erase(view.eye())
+	order.append(view.eye())
+	for i: int in order:
 		var p := sim.players[i]
 		if p.gone or not p.alive:
 			continue
 		var at := cam.unproject_position(view.heroes[i].position + Vector3(0, 3.0, 0))
 		var tone: Color = HeroInfo.LIST[p.hero]["tone"]
 		var bar := Rect2(at.x - 44, at.y, 104, 11)
-		Look.words(self, Vector2(at.x + 8, at.y - 6), names[i] if i < names.size() else "", 16, tone.lightened(0.3), HORIZONTAL_ALIGNMENT_CENTER, Look.plain(), 4)
+		var mine := i == view.eye()
+		if mine:                             # a pale frame, and the more is going on the clearer a point above it
+			draw_rect(Rect2(at.x - 69, at.y - 8, 132, 27), Color(1, 1, 1, lerpf(0.35, 0.95, view.loud())), false, 2.5)
+			_here(Vector2(at.x - 3, at.y - 26.0 - 4.0 * absf(sin(age * 3.0))), tone, lerpf(0.0, 1.0, view.loud()))
+		Look.words(self, Vector2(at.x + 8, at.y - (12 if mine else 6)), names[i] if i < names.size() else "", 16, tone.lightened(0.3 if not mine else 0.6), HORIZONTAL_ALIGNMENT_CENTER, Look.plain(), 4)
 		draw_rect(Rect2(at.x - 66, at.y - 5, 21, 21), Color(0.03, 0.03, 0.05, 0.9))
 		_text(Vector2(at.x - 55.5, at.y + 11), str(p.level), 15, GOLD)
 		var full := p.hp / p.max_hp
@@ -249,6 +258,14 @@ func _heads() -> void:
 			for n in range(1, 10):
 				draw_line(bar.position + Vector2(n * 14, 0), bar.position + Vector2(n * 14, 12 if n == 5 else 6), Color(0, 0, 0, 0.6), 1.5)
 			_text(Vector2(at.x, at.y - 5), Look.thousands(h.hp[i]), 15, TEXT)
+
+
+## A point over my own head.
+func _here(at: Vector2, tone: Color, a: float) -> void:
+	if a <= 0.02:
+		return
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-31, -33), at + Vector2(31, -33), at + Vector2(0, 9)]), Color(0, 0, 0, 0.85 * a))
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-22, -28), at + Vector2(22, -28), at + Vector2(0, 0)]), Color(tone.lerp(Color.WHITE, 0.55), a))
 
 
 var giant_top: Dictionary[int, float] = {}
@@ -330,7 +347,8 @@ func talk(about: StringName) -> void:
 func _top(w: float, p: PlayerState) -> void:
 	var plate := Rect2(w * 0.5 - 92, -14, 184, 82)
 	Look.panel(self, plate, 18.0)
-	_text(Vector2(w * 0.5, 50), Look.clock(sim.time), 42, TEXT)
+	_text(Vector2(w * 0.5, 46), Look.clock(sim.time), 42, TEXT)
+	_waves(Vector2(w * 0.5, 57))
 	if sim.level > 0:
 		_text(Vector2(w * 0.5 - 112, 34), Difficulty.NAMES[sim.level], 22, Look.RED, HORIZONTAL_ALIGNMENT_RIGHT)
 	Look.panel(self, Rect2(w - 330, -12, 342, 54), 12.0)
@@ -340,13 +358,35 @@ func _top(w: float, p: PlayerState) -> void:
 	_text(Vector2(w - 146, 30), Look.thousands(p.kills), 25, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	Look.words(self, Vector2(w - 14, 62), "%d düşman  ·  %d FPS" % [sim.horde.alive, Engine.get_frames_per_second()], 16, DIM, HORIZONTAL_ALIGNMENT_RIGHT, Look.plain())
 	if sim.boss == null and sim.quest == null and sim.horde.count[EnemyTypes.WARLORD] == 0:
-		Look.words(self, Vector2(w * 0.5, 92), _goal(), 19, DIM, HORIZONTAL_ALIGNMENT_CENTER, Look.plain())
+		var calm := sim.resting()
+		Look.words(self, Vector2(w * 0.5, 92), _goal(), 22 if calm else 19, Look.GREEN if calm else DIM, HORIZONTAL_ALIGNMENT_CENTER, Look.plain())
 
 
 func _goal() -> String:
 	if sim.time >= Waves.RUN_SECONDS:
 		return "%s geliyor" % Maps.LIST[sim.map]["boss"]
+	if sim.resting() and Waves.number(sim.time) < Waves.COUNT:
+		return "Nefes al  ·  yeni dalga %s" % Look.clock(ceilf(Waves.WAVE - fmod(sim.time, Waves.WAVE)))
 	return "%s'da %s geliyor" % [Look.clock(Waves.RUN_SECONDS), Maps.LIST[sim.map]["boss"]]
+
+
+## Ten lights under the clock, one for each wave: gold behind us, red while it runs, green for the pause after it.
+func _waves(at: Vector2) -> void:
+	if sim.boss or sim.time >= Waves.RUN_SECONDS:
+		return
+	var now := Waves.number(sim.time)
+	var t := fmod(sim.time, Waves.WAVE)
+	for n in range(1, Waves.COUNT + 1):
+		var r := Rect2(at.x - 79.0 + (n - 1) * 16.0, at.y, 14.0, 6.0)
+		draw_rect(r.grow(1.0), Color(0, 0, 0, 0.7))
+		if n < now:
+			draw_rect(r, Color(GOLD, 0.75))
+		elif n == now:
+			var calm := t >= Waves.FIGHT
+			draw_rect(r, Color(0.3, 0.27, 0.3))
+			draw_rect(Rect2(r.position, Vector2(r.size.x * (1.0 - (t - Waves.FIGHT) / (Waves.WAVE - Waves.FIGHT) if calm else t / Waves.FIGHT), r.size.y)), Look.GREEN if calm else Look.RED)
+		else:
+			draw_rect(r, Color(0.2, 0.19, 0.22))
 
 
 func _quest(w: float) -> void:
@@ -619,11 +659,15 @@ func announce(news: Array[StringName]) -> void:
 			_tell(Boons.LIST[sim.players[slot].boon]["name"], Boons.LIST[sim.players[slot].boon]["text"])
 		elif n == &"quest_new" and sim.quest:
 			_tell(Quest.NAMES[sim.quest.kind], Quest.TEXTS[sim.quest.kind])
+		elif n == &"breath" and Waves.number(sim.time) == Waves.COUNT:
+			_tell("Son dalga kırıldı", "%s yolda: iyileş ve hazırlan" % Maps.LIST[sim.map]["boss"])
+		elif n == &"wave" and Waves.number(sim.time) == Waves.COUNT:
+			_tell("Son dalga", NEWS[n][1])
 		elif n == &"ult_unlocked":
 			var said: PackedStringArray = str(HeroInfo.LIST[sim.players[slot].hero]["unlocked"]).split(": ")
 			_tell(said[0], said[1] if said.size() > 1 else "")
 		elif n in NEWS:
-			_tell(str(NEWS[n][0]).replace("%s", Maps.LIST[sim.map]["boss"]).replace("%p", Maps.LIST[sim.map]["pack"]), NEWS[n][1])
+			_tell(str(NEWS[n][0]).replace("%w", str(Waves.number(sim.time))).replace("%s", Maps.LIST[sim.map]["boss"]).replace("%p", Maps.LIST[sim.map]["pack"]), NEWS[n][1])
 
 
 func _tell(head: String, line: String) -> void:

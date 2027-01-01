@@ -4,7 +4,10 @@ extends Node3D
 
 const NUMBERS := 256
 const FLASHES := 256
-const NUMBERS_PER_TICK := 9
+const NUMBERS_PER_SECOND := 36.0    ## the biggest ones of each tick; more would only be a white cloud
+const NUMBERS_SAVED := 6.0
+const FLASHES_PER_SECOND := 4.0     ## so many may light up with a star in their middle; the others are faint rings
+const FLASHES_SAVED := 3.0
 const METEOR_POOL := 12
 const SPARKLING := 12               ## hits per tick that throw sparks
 ## Same order as the colours in flash.gdshader.
@@ -27,6 +30,8 @@ var blasts: Blasts
 var falling: Array[Dictionary] = []     ## slot, at, start (sim time)
 var pool_at := 0
 var shake := 0.0
+var to_say := NUMBERS_SAVED
+var to_flash := FLASHES_SAVED
 
 
 func _ready() -> void:
@@ -62,11 +67,11 @@ func _build_meteors() -> void:
 	rock.height = 1.6
 	rock.radial_segments = 9
 	rock.rings = 5
-	var hot := StandardMaterial3D.new()
-	hot.albedo_color = Color(0.25, 0.08, 0.03)
+	var hot := StandardMaterial3D.new()          # a dark stone with a hot skin, not a lamp
+	hot.albedo_color = Color(0.3, 0.14, 0.085)
 	hot.emission_enabled = true
-	hot.emission = Color(1.0, 0.35, 0.05)
-	hot.emission_energy_multiplier = 3.0
+	hot.emission = Color(0.9, 0.3, 0.05)
+	hot.emission_energy_multiplier = 0.1
 	rock.material = hot
 	for i in METEOR_POOL:
 		_build_meteor(flat, wm, rock)
@@ -78,6 +83,7 @@ func _build_meteor(flat: Mesh, wm: Material, rock: Mesh) -> void:
 	w.material_override = wm
 	w.visible = false
 	add_child(w)
+	w.set_instance_shader_parameter("ours", 1.0)
 	warnings.append(w)
 	var r := MeshInstance3D.new()
 	r.mesh = rock
@@ -116,13 +122,9 @@ func _build_digits() -> void:
 
 func after_tick(sim: RunSim) -> void:
 	var now := sim.horde.now
-	var hits := sim.horde.hits
-	var shown := 0
-	for i in range(0, hits.size(), 4):
-		if shown >= NUMBERS_PER_TICK:
-			break
-		shown += 1
-		number(hits[i], hits[i + 1], hits[i + 2], now, hits[i + 3])
+	to_say = minf(to_say + NUMBERS_PER_SECOND * RunSim.TICK, NUMBERS_SAVED)
+	to_flash = minf(to_flash + FLASHES_PER_SECOND * RunSim.TICK, FLASHES_SAVED)
+	_count_up(sim.horde.hits, now)
 	_burn_down(sim.time)
 	var sparkling := SPARKLING
 	var pops := sim.bolts.pops
@@ -137,7 +139,7 @@ func after_tick(sim: RunSim) -> void:
 		flash((l["at"] as Vector2).x, (l["at"] as Vector2).y, 1.9, 0.35, [0.0, 2.0, 3.0, 5.0, 6.0, 9.0, 7.0, 4.0, 2.0, 5.0, 8.0, 10.0][l["hero"]], 0.1, now)
 	for r in sim.roars:
 		var at: Vector2 = r["at"]
-		flash(at.x, at.y, r["radius"], 0.5, 1.0, 0.15, now)
+		flash(at.x, at.y, r["radius"], 0.5, 1.0, 0.15, now, true)
 		shake = maxf(shake, 0.8)
 	for w in sim.warnings:
 		_start_meteor(w, sim.time)
@@ -145,7 +147,7 @@ func after_tick(sim: RunSim) -> void:
 		_land(m, now)
 	if sim.news.has(&"boss_here") or sim.news.has(&"boss_dead"):
 		var at := Vector2(sim.horde.px[Boss.INDEX], sim.horde.pz[Boss.INDEX])
-		flash(at.x, at.y, 9.0, 0.7, 1.0, 0.12, now)
+		flash(at.x, at.y, 9.0, 0.7, 1.0, 0.12, now, true)
 		blasts.tower(at, 8.0, Blasts.FIRE if sim.map == Maps.KEEP else (Blasts.FROST if sim.map == Maps.VAULT else (Blasts.DUST if sim.map == Maps.DESERT else Blasts.SHADOW)))
 	if num_dirty:
 		numbers.buffer = num_buf
@@ -153,6 +155,24 @@ func after_tick(sim: RunSim) -> void:
 	if flash_dirty:
 		flashes.buffer = flash_buf
 		flash_dirty = false
+
+
+## Only the hardest blows of a tick are written down, and never more than the eye can read. Works on a copy: packed arrays
+## are handed over as they are, and the list belongs to the rules.
+func _count_up(all: PackedFloat32Array, now: float) -> void:
+	if to_say < 1.0 or all.is_empty():
+		return
+	var hits := all.duplicate()
+	while to_say >= 1.0:
+		var best := -1
+		for i in range(0, hits.size(), 4):
+			if hits[i + 2] > 0.0 and (best < 0 or hits[i + 2] > hits[best + 2]) and Vector2(hits[i], hits[i + 1]).distance_squared_to(blasts.focus) < Blasts.SEEN * Blasts.SEEN:
+				best = i
+		if best < 0:
+			return
+		to_say -= 1.0
+		number(hits[best], hits[best + 1], hits[best + 2], now, hits[best + 3])
+		hits[best + 2] = 0.0
 
 
 ## style: 0 damage, 1 critical, 2 healing, 3 gold. What players get back stands over their heads, see Hud.
@@ -172,7 +192,13 @@ func number(x: float, z: float, amount: float, now: float, style := 0.0) -> void
 	num_dirty = true
 
 
-func flash(x: float, z: float, radius: float, seconds: float, kind: float, height: float, now: float) -> void:
+## `always` is for the few that matter; of the rest only some light up, or a crowd would flicker.
+func flash(x: float, z: float, radius: float, seconds: float, kind: float, height: float, now: float, always := false) -> void:
+	if not always:
+		if to_flash < 1.0:
+			kind += 20.0
+		else:
+			to_flash -= 1.0
 	var k := flash_at * 16
 	flash_at = (flash_at + 1) % FLASHES
 	flash_buf[k] = 1.0

@@ -302,6 +302,7 @@ func green_numbers(main: Node) -> void:
 	var hud: Hud = main.hud
 	var p := sim.players[0]
 	sim.spawn_budget = -1e9
+	sim.tides = false
 	p.max_hp = 200.0
 	p.hp = 20.0
 	await ticks(70)
@@ -351,6 +352,7 @@ func watching_friends(main: Node) -> void:
 	main.sim = RunSim.new(5, heroes)
 	var sim: RunSim = main.sim
 	sim.spawn_budget = -1e9
+	sim.tides = false
 	sim.players[1].pos = Vector2(30, 0)
 	sim.players[2].pos = Vector2(-30, 10)
 	main.commands = [PlayerCommand.new(), PlayerCommand.new(), PlayerCommand.new()] as Array[PlayerCommand]

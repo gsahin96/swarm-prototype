@@ -15,6 +15,7 @@
 | 4 harita, engeller, her birinde dev yapı (şifa istasyonu, top, dondurucu, yükselen deniz) | 4 harita: ulu çeşme, mancınık, buz rünleri, lav | 0.8.0 |
 | 4 ayrı boss, sonuncusu iki evreli; 5 dakikada öfke, 30 sn sonra herkesi öldüren patlama | 4 boss, ejder iki evreli, kıyamet sayacı | 0.8.0 |
 | Kırılan kutular: altın, can, mıknatıs, mayın | Var | 0.7.0 |
+| Sürü tur boyunca hiç durmaz | Bilerek farklı: on dalga, 42 sn dövüş, 18 sn nefes (kullanıcı istedi) | 0.16.0 |
 | Haritada gezen yardımcı komutan | Komutan Aybars | 0.8.0 |
 | Hedefler yeni silah, pasif yuvası, harita, yükseltme açar | Hedefler ve kilitler | 0.8.0 |
 | 15 kalıcı yükseltme, sonsuz "güç" yükseltmesi, yeniden çekme hakkı | 9 → 16, zar hakkı | 0.8.0 |

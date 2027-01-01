@@ -86,6 +86,7 @@ func _begin(strong: bool) -> void:
 	sim.gems.dirty = true
 	sim.loot.items.clear()
 	sim.loot.next_crate = INF
+	sim.tides = false
 	sim.next_elite = INF
 	sim.next_quest = Waves.TOWERS.size()
 	sim.next_formation = Waves.FORMATIONS.size()

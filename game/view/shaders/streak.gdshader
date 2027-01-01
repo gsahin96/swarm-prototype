@@ -3,6 +3,7 @@ render_mode unshaded, skip_vertex_transform, shadows_disabled, cull_disabled;
 // Sparks and embers: a thin crystal that flies, falls and points where it is going; the faster, the longer.
 // Instance matrix: column 0 = velocity, column 1 = width, length per speed, life, column 2 = birth, gravity, kind.
 #include "tones.gdshaderinc"
+#include "calm.gdshaderinc"
 global uniform float horde_time;
 varying flat int kind;
 varying flat float t;
@@ -30,5 +31,8 @@ void vertex() {
 	NORMAL = vec3(0.0, 0.0, 1.0);
 }
 void fragment() {
-	ALBEDO = mix(HOT[kind] * 2.3, MID[kind] * 1.7, clamp(t * 1.3 - along * 0.35, 0.0, 1.0));
+	if (thins_out(SCREEN_UV, FRAGCOORD.xy)) {
+		discard;
+	}
+	ALBEDO = softer(mix(HOT[kind] * 2.0, MID[kind] * 1.6, clamp(t * 1.3 - along * 0.35, 0.0, 1.0)));
 }

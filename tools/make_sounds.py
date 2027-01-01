@@ -160,6 +160,10 @@ def heart(): return over((sweep(90, 45, .16) * decay(.16, 18), 0, 1), (sweep(80,
 @fx
 def warn(): return room(over((horn(hz("A3"), .35), 0, .6), (horn(hz("A3"), .7), .3, .7), (horn(hz("E3"), .7), .3, .5)), .8, .3)
 @fx
+def surge(): return room(over((horn(hz("D3"), .5), 0, .6), (horn(hz("A3"), 1.1), .42, .7), (horn(hz("D3"), 1.1), .42, .45), (drum(54, .6, .5), 0, .8), (drum(54, .6, .5), .42, 1.0), (drum(66, .4, .4), .62, .5)), .9, .3)
+@fx
+def relief(): return room(over((horn(hz("A3"), .5), 0, .3), (horn(hz("F#3"), .9), .35, .3), *[(pluck(hz(n), 1.1, .5, 2.2), .3 + .13 * i, .5) for i, n in enumerate(("D4", "F#4", "A4", "D5"))]), 1.0, .4)
+@fx
 def tower(): return room(over((ring([294, 440, 588], 1.4, 2.5), 0, .5), (ring([392, 588, 880], 1.4, 2.5), .22, .5), (drum(70, .4, .3), 0, .5)), .8, .35)
 @fx
 def success(): return room(over(*[(horn(hz(n), d), s, .5) for n, s, d in (("D4", 0, .22), ("F#4", .16, .22), ("A4", .32, .3), ("D5", .5, .9), ("F#4", .5, .9), ("A4", .5, .9))], (drum(60, .5, .4), .5, .8)), .8, .3)

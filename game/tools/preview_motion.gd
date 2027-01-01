@@ -76,6 +76,7 @@ func _one(hero: int, what: String, ticks: int, at: Vector3, yaw: float) -> HeroV
 	var sim := RunSim.new(3, [hero])
 	sim.next_elite = INF
 	sim.spawn_budget = -1e9
+	sim.tides = false
 	sim.loot.items.clear()
 	sim.horde.terrain.rocks.clear()
 	sim.horde.terrain.cells.fill(-1)

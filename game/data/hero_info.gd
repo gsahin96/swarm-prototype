@@ -34,7 +34,7 @@ static var LIST: Array[Dictionary] = [
 	{"name": "Rahip", "role": "Şifacı, takımın dayanağı", "shot": "Küre",
 		"weapon": "Sıçrayan ışık küreleri",
 		"passive": "İnanç: küreler vurdukça dolar, dolunca sana ve yakındaki dostlara can veren bir ışık patlar",
-		"skill": "Kutsal Alan: durduğun yerde açılır, içindeki dostlar iyileşir, düşmanlar yanar",
+		"skill": "Kutsal Alan: çevrende açılır, seninle yürür; içindeki dostlar iyileşir, düşmanlar yanar",
 		"ultimate": "Mucize: yakındaki herkesi iyileştirir, düşenleri kaldırır, kısa süre korur",
 		"keys": "E Kutsal Alan   ·   R Mucize",
 		"unlocked": "Mucize açıldı: R ile herkesi koru",

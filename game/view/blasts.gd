@@ -13,10 +13,11 @@ const LIGHTS := 6
 const STRIDE := 12
 ## Late in a run dozens of things explode every second. Beyond these many a second (and a few saved up) a burst is only
 ## its wave and a few sparks, or nobody would find his own hero.
-const FULL_PER_SECOND := 11.0
-const FULL_SAVED := 4.0
-const SPARKS_PER_SECOND := 420.0
-const SPARKS_SAVED := 90.0
+const FULL_PER_SECOND := 5.0
+const FULL_SAVED := 3.0
+const SPARKS_PER_SECOND := 220.0
+const SPARKS_SAVED := 60.0
+const LIGHTS_PER_SECOND := 1.5     ## a light that comes and goes makes the whole ground flicker
 const CLEAR := 2.6                  ## metres around my hero where lumps stay small
 const SEEN := 27.0                  ## metres from my own hero; nobody sees what is further away
 const AIRY: Array[int] = [HOLY, STAR, FROST]       ## light, not smoke: small lumps that fly apart, more sparks
@@ -31,6 +32,7 @@ var focus := Vector2.ZERO           ## where my own hero is
 var now := 0.0
 var full := FULL_SAVED
 var spare := SPARKS_SAVED
+var glare := 1.0
 var _puff_buf := PackedFloat32Array()
 var _streak_buf := PackedFloat32Array()
 var _scar_buf := PackedFloat32Array()
@@ -99,6 +101,7 @@ func begin(time: float, here: Vector2) -> void:
 	focus = here
 	full = minf(full + FULL_PER_SECOND * RunSim.TICK, FULL_SAVED)
 	spare = minf(spare + SPARKS_PER_SECOND * RunSim.TICK, SPARKS_SAVED)
+	glare = minf(glare + LIGHTS_PER_SECOND * RunSim.TICK, 1.0)
 
 
 ## A lump of fire. `cooling` in tenths: 6 burns to the end, 16 is soon dark, 24 is hardly ever hot.
@@ -165,8 +168,9 @@ func burst(at: Vector2, r: float, kind: int, strong := 1.0, always := false) -> 
 		streak(mid, way, randf_range(0.05, 0.1), 0.012, randf_range(0.5, 0.85), 15.0, kind)
 	if r >= 2.0 and kind in SOOTY:
 		scar(at, r * 0.95, 4.5 if kind != FROST else 2.5, kind)
-	if r >= 2.2:
-		light(at, r, Effects.TONES[kind], 2.2 + r * 0.9)
+	if r >= 2.2 and glare >= 1.0:
+		glare -= 1.0
+		light(at, r, Effects.TONES[kind], 1.4 + r * 0.5)
 
 
 ## Bright needles shooting out flat over the ground.
@@ -190,7 +194,7 @@ func tower(at: Vector2, r: float, kind: int) -> void:
 	for i in 9:
 		var way := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 9.0 + 0.3)
 		puff(Vector3(at.x, 0.3, at.y) + way * r * 0.2, way * r * 2.6, 0.6, 0.95, randf_range(0.6, 0.85), kind, COOLING[kind], 0.06)
-	light(at, r * 1.4, Effects.TONES[kind], 12.0)
+	light(at, r * 1.4, Effects.TONES[kind], 7.0)
 
 
 ## Dust or ice thrown outwards in a circle, low over the ground.
@@ -226,5 +230,5 @@ func flush() -> void:
 func render(dt: float) -> void:
 	for l in lights:
 		if l.visible:
-			l.light_energy = maxf(l.light_energy - dt * (4.0 + l.light_energy * 6.0), 0.0)
+			l.light_energy = maxf(l.light_energy - dt * (2.0 + l.light_energy * 3.5), 0.0)
 			l.visible = l.light_energy > 0.0

@@ -269,6 +269,10 @@ func _quit() -> void:
 	get_tree().quit()
 
 
+func _exit_tree() -> void:
+	Pointer.set_fighting(false, 0.0)
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if bot or ask == null or ask.visible:       # whoever closes it twice means it
@@ -1026,6 +1030,7 @@ func _process(dt: float) -> void:
 	if "bot" in args:
 		_unattended(dt)
 	if in_lobby or view == null:
+		Pointer.set_fighting(false, 0.0)
 		return
 	var held := user_paused and _alone()
 	var running := not held and sim.phase == RunSim.Phase.PLAYING
@@ -1039,6 +1044,7 @@ func _process(dt: float) -> void:
 	if "tab" in args:
 		hud.details = true
 	view.aim_mark.visible = running and view.eye() == seat
+	Pointer.set_fighting(running and not hud.details and bot == null, get_window().size.y)
 	if view.aim_mark.visible:
 		var m := view.mouse_point()
 		view.aim_mark.position = Vector3(m.x, 0.1, m.y)

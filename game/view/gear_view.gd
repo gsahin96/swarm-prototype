@@ -7,6 +7,8 @@ const ZAPS := 96
 const KINDS := {&"poison": 0.0, &"fire": 1.0, &"ward": 2.0, &"shadow": 3.0, &"trail": 5.0, &"vines": 6.0, &"fort": 7.0, &"whirl": 8.0}
 const BURST_KIND := {&"fire": 1.0, &"quake": 3.0, &"holy": 5.0, &"shadow": 6.0, &"frost": 4.0, &"winter": 4.0, &"claw": 0.0,
 		&"spirit": 8.0, &"thorns": 9.0, &"dragon": 1.0, &"sun": 5.0, &"smite": 5.0, &"beat": 10.0, &"applause": 10.0}
+const ZAPS_PER_SECOND := 5.0         ## more lightning than that is only white
+const ZAPS_SAVED := 4.0
 const SPIKES := 260
 const SPIKE_SECONDS := 0.55
 
@@ -20,6 +22,7 @@ var birds: MultiMesh
 var eagles: MultiMesh
 var zaps: MultiMesh
 var zap_at := 0
+var to_zap := ZAPS_SAVED
 var zones: Array[Dictionary] = []       ## node, id
 var halos: Array[MeshInstance3D] = []
 var blasts: Blasts
@@ -40,21 +43,22 @@ var spike_born := PackedFloat32Array()
 var spike_place: Array[Transform3D] = []
 var bell: MeshInstance3D
 var bell_left := 0.0
+var mine := 0                                ## whose weapons stand out, see RunView.eye
 
 
 func _ready() -> void:
 	var paint := Models.painted()
-	var hot := Models.painted(0.3, 0.0, Color(1.0, 0.5, 0.42), Color(0.95, 0.25, 0.1))
-	var golden := Models.painted(0.4)
+	var hot := _flying(0.25, Color(1.0, 0.5, 0.42), Color(0.95, 0.25, 0.1))
+	var golden := _flying(0.05, Color(0.8, 0.66, 0.42))
 	var ghost := StandardMaterial3D.new()
-	ghost.albedo_color = Color(0.3, 1.0, 0.9, 0.75)
+	ghost.albedo_color = Color(0.3, 0.72, 0.7, 0.6)
 	ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ghost.emission_enabled = true
-	ghost.emission = Color(0.2, 0.9, 0.85)
-	ghost.emission_energy_multiplier = 2.0
-	axes = Models.crowd(self, Models.axe(), 60, paint)
+	ghost.emission = Color(0.1, 0.5, 0.48)
+	ghost.emission_energy_multiplier = 0.5
+	axes = Models.crowd(self, Models.axe(), 60, _flying(0.06))
 	red_axes = Models.crowd(self, Models.axe(), 80, hot)
-	hammers = Models.crowd(self, Models.hammer(), 60, Models.painted(0.35))
+	hammers = Models.crowd(self, Models.hammer(), 60, _flying(0.04, Color(0.66, 0.68, 0.76)))
 	big_hammers = Models.crowd(self, Models.hammer(), 80, golden)
 	kegs = Models.crowd(self, Models.keg(), 80, paint)
 	flasks = Models.crowd(self, Models.flask(), 60, Models.painted(0.2))
@@ -95,6 +99,7 @@ func _ready() -> void:
 		a.visible = false
 		auras.append(a)
 	bell = Models.place(self, Models.flat(), Models.shader("warning"), Vector3.ZERO, false)
+	bell.set_instance_shader_parameter("ours", 1.0)
 	bell.scale = Vector3(23, 1, 23)
 	bell.set_instance_shader_parameter("tint", Color(1.0, 0.85, 0.4))
 	bell.visible = false
@@ -127,6 +132,15 @@ func _ready() -> void:
 		m.visible = false
 		pillars.append(m)
 		pillar_left.append(0.0)
+
+
+## Paint for what flies around the heroes, see flying.gdshader.
+static func _flying(shine: float, wash := Color.WHITE, stain := Color.BLACK) -> ShaderMaterial:
+	var m := Models.shader("flying")
+	m.set_shader_parameter("shine", shine)
+	m.set_shader_parameter("wash", wash)
+	m.set_shader_parameter("stain", stain)
+	return m
 
 
 func pillar(at: Vector2, radius: float, tint: Color, seconds := 1.0) -> void:
@@ -165,10 +179,15 @@ func after_tick(sim: RunSim, effects: Effects) -> float:
 			blasts.burst(at, r, tone)
 		if r > 3.0:
 			shake = maxf(shake, 0.35)
+	to_zap = minf(to_zap + ZAPS_PER_SECOND * RunSim.TICK, ZAPS_SAVED)
 	for z in sim.zaps:
 		var to: Vector2 = z["at"]
 		var from: Vector2 = z["from"]
 		var kind := 1.0 if z["evolved"] else 0.0
+		if to_zap < 1.0:
+			blasts.sparks(Vector3(to.x, 0.5, to.y), 1.5, Blasts.SHADOW if z["evolved"] else Blasts.ARCANE, 2)
+			continue
+		to_zap -= 1.0
 		if from == Vector2.INF:
 			_quad(Vector3(to.x, 0.05, to.y), Vector3(to.x + randf_range(-1.5, 1.5), 9.0, to.y - 1.0), 2.4, kind, now)
 			effects.flash(to.x, to.y, 1.9, 0.3, 6.0 if z["evolved"] else 0.0, 0.1, now)
@@ -261,6 +280,7 @@ func render(sim: RunSim, heroes: Array[HeroView], fraction: float, time: float, 
 			var r: float = float(s["size"]) * p.area
 			halos[slot].position = here + Vector3(0, 0.05 + slot * 0.004, 0)
 			halos[slot].scale = Vector3(r, 1, r)
+			halos[slot].set_instance_shader_parameter("friend", 0.0 if slot == mine else 1.0)
 			halos[slot].set_instance_shader_parameter("evolved", 1.0 if p.evolved(&"aura") else 0.0)
 		if not p.alive:
 			continue
@@ -270,7 +290,7 @@ func render(sim: RunSim, heroes: Array[HeroView], fraction: float, time: float, 
 			for k in Gear.axe_count(p, s):
 				var off := Gear.axe_offset(p, s, k, time)
 				var size: float = float(s["size"]) * p.area * 1.5
-				_put(mm, counts, Transform3D(Basis(Vector3.UP, time * 14.0 + k).scaled(Vector3.ONE * size), here + Vector3(off.x, 0.95, off.y)))
+				_put(mm, counts, Transform3D(Basis(Vector3.UP, time * 9.0 + k).scaled(Vector3.ONE * size), here + Vector3(off.x, 0.95, off.y)))
 		if p.rank(&"raven") > 0:
 			var evolved := p.evolved(&"raven")
 			var amount := int(Arsenal.stats(&"raven", p.rank(&"raven"))["count"])
@@ -281,7 +301,7 @@ func render(sim: RunSim, heroes: Array[HeroView], fraction: float, time: float, 
 	for h in sim.hammers:
 		var at := Gear.hammer_place(h, time)
 		var mm := big_hammers if h["evolved"] else hammers
-		_put(mm, counts, Transform3D(Basis(Vector3.UP, -time * 13.0).scaled(Vector3.ONE * float(h["size"]) * 1.35), Vector3(at.x, 0.9, at.y)))
+		_put(mm, counts, Transform3D(Basis(Vector3.UP, -time * 7.0).scaled(Vector3.ONE * float(h["size"]) * (1.05 if int(h["by"]) == mine else 0.75)), Vector3(at.x, 0.9, at.y)))
 	for f in sim.fuses:
 		var from: Vector2 = f["from"]
 		var to: Vector2 = f["at"]
@@ -344,7 +364,7 @@ func render(sim: RunSim, heroes: Array[HeroView], fraction: float, time: float, 
 	bell.visible = bell_left > 0.0
 	for mm: MultiMesh in counts:
 		mm.visible_instance_count = counts[mm]
-	_render_zones(sim, time)
+	_render_zones(sim, heroes, time)
 	for i in pillars.size():
 		if pillar_left[i] > 0.0:
 			pillar_left[i] -= dt
@@ -381,7 +401,7 @@ static func _put(mm: MultiMesh, counts: Dictionary, at: Transform3D) -> void:
 		counts[mm] = i + 1
 
 
-func _render_zones(sim: RunSim, time: float) -> void:
+func _render_zones(sim: RunSim, heroes: Array[HeroView], time: float) -> void:
 	var living := {}
 	for z in sim.zones:
 		living[z["id"]] = z
@@ -407,5 +427,10 @@ func _render_zones(sim: RunSim, time: float) -> void:
 			m.transform = Transform3D(Basis.from_scale(Vector3(r, 1, r)), Vector3(at.x, 0.055 + 0.002 * (int(z["id"]) % 12), at.y))
 			m.set_instance_shader_parameter("kind", KINDS.get(z["kind"], 0.0))
 			m.set_instance_shader_parameter("evolved", 1.0 if z["evolved"] else 0.0)
+			m.set_instance_shader_parameter("friend", 0.0 if int(z["by"]) == mine or z["kind"] == &"ward" else 1.0)
 			m.visible = true
+		if z["kind"] == &"ward":                 # the priest's ground walks with him, as smoothly as he does
+			var priest := sim.players[z["by"]]
+			var here := heroes[z["by"]].position if priest.alive else Vector3((z["at"] as Vector2).x, 0, (z["at"] as Vector2).y)
+			m.position = Vector3(here.x, m.position.y, here.z)
 		m.set_instance_shader_parameter("fade", clampf((time - float(z["born"])) * 5.0, 0.0, 1.0) * clampf((float(z["until"]) - time) * 2.5, 0.0, 1.0))

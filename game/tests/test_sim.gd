@@ -35,6 +35,7 @@ func struck(amount: float) -> float:
 
 ## Nothing on the map but what the test puts there.
 func hush(s: RunSim, rocks := false) -> void:
+	s.tides = false
 	s.next_elite = INF
 	s.next_quest = Waves.TOWERS.size()
 	s.next_formation = Waves.FORMATIONS.size()
@@ -1252,11 +1253,16 @@ func test_priest() -> void:
 	c[0].aim = p.pos + Vector2(9, 0)
 	s.tick(c)
 	check(s.zones.size() == 1 and s.zones[0]["at"] == p.pos, "holy ground opens around him, wherever he points")
+	c[0].cast = false
 	var mended := friend.mended
+	var from := p.pos
+	c[0].move = Vector2.RIGHT
 	for k in 60 * 3:
 		friend.pos = p.pos + Vector2(2, 0)
 		friend.safe_left = 1.0
 		s.tick(c)
+	c[0].move = Vector2.ZERO
+	check(p.pos.distance_to(from) > 8.0 and s.zones.size() == 1 and s.zones[0]["at"] == p.pos, "and walks with him (%.1f m)" % p.pos.distance_to(from))
 	check(friend.hp > 48.0, "holy ground heals whoever stands on it")
 	check(absf(friend.mended - mended - (friend.hp - 40.0)) < 1.0, "and all of it is counted for the green numbers (%.1f)" % (friend.mended - mended))
 	p.level = PlayerState.ULT_LEVEL
@@ -1266,6 +1272,17 @@ func test_priest() -> void:
 	c[0].ultimate = true
 	s.tick(c)
 	check(friend.alive and friend.safe_left > 1.0, "the miracle lifts and shields him")
+	c[0].ultimate = false
+	p.skill_wait = 0.0
+	c[0].cast = true
+	s.tick(c)
+	c[0].cast = false
+	var fell := p.pos
+	p.safe_left = 0.0
+	s.hurt_player(0, 1e6)
+	p.pos += Vector2(3, 0)
+	s.tick(c)
+	check(not p.alive and s.zones[-1]["at"] == fell, "when he falls his ground stays where he fell")
 
 
 func test_rogue() -> void:
@@ -2047,6 +2064,74 @@ func test_armour_never_kills() -> void:
 			wait_at(s, [Vector2(20, 0)], 1.0)
 			left[[&"lava", level]] = left.get([&"lava", level], []) + [s.players[0].hp]
 	check(left.values().all(func(l: Array) -> bool: return l.max() - l.min() < 0.01 and l[0] > 0.0 and l[0] < 1000.0), "outside a ring and in lava armour changes nothing: %s" % left)
+
+
+## A wave is over: whoever is left runs away and strikes nobody, and the field is empty until the next one.
+func test_waves() -> void:
+	check(not Waves.resting(0.0) and not Waves.resting(41.9) and Waves.resting(42.0) and Waves.resting(59.9) and not Waves.resting(60.0), "every minute begins with a wave and ends with a pause")
+	check(Waves.number(0.0) == 1 and Waves.number(59.9) == 1 and Waves.number(60.0) == 2 and Waves.number(599.9) == Waves.COUNT, "there are ten")
+	for at: Array in Waves.TOWERS + Waves.FORMATIONS:
+		if at[1] is StringName or at[1] == Quest.Family.TRIAL:
+			check(not Waves.resting(float(at[0])), "nothing evil begins in a pause (%s)" % [at])
+	for people: int in [1, 3]:
+		var s := quiet_sim(people)
+		s.tides = true
+		s.time = Waves.WAVE + Waves.FIGHT - 1.0
+		for p in s.players:
+			p.bolt_damage = 0.0
+			p.max_hp = 1e6
+			p.hp = 1e6
+			p.regen = 0.0
+		for k in 30 * people:
+			var foe: int = [EnemyTypes.GRUNT, EnemyTypes.RUNNER, EnemyTypes.BRUTE, EnemyTypes.BOMBER, EnemyTypes.CASTER][k % 5]
+			s.horde.spawn(foe, s.players[k % people].pos + Vector2(2.0 + k % 7, k % 5 - 2.0), 1e6)
+		var giant := s.horde.spawn(EnemyTypes.ELITE, Vector2(12, 0), 1e6)
+		var heard := {}
+		for k in 60 * 2:
+			s.tick(idle(people))
+			for n in s.news:
+				heard[n] = true
+		check(s.resting() and s.horde.routed and heard.has(&"breath") and not heard.has(&"wave"), "%d players: the pause is announced" % people)
+		for k in 60:
+			s.tick(idle(people))
+		var hp: Array = s.players.map(func(p: PlayerState) -> float: return p.hp)
+		var kills: Array = s.players.map(func(p: PlayerState) -> int: return p.kills)
+		s.horde.place(giant, Vector2(40, 40))               # he does not run, so he would go on striking
+		var near := INF
+		for k in 60 * 7:
+			s.tick(idle(people))
+		for t in EnemyTypes.ELITE:
+			for i in range(t * Horde.SEG, t * Horde.SEG + s.horde.count[t]):
+				if s.horde.state[i] == Horde.ALIVE:
+					near = minf(near, Vector2(s.horde.px[i], s.horde.pz[i]).length())
+		check(near > 12.0, "%d players: nobody is left around them (%.1f m)" % [people, near])
+		check(s.horde.alive <= 8 and s.horde.count[EnemyTypes.ELITE] == 1, "%d players: only the giant stays (%d)" % [people, s.horde.alive])
+		check(s.players.map(func(p: PlayerState) -> int: return p.kills) == kills, "%d players: nobody gets anything for those who ran" % people)
+		for i in people:
+			check(s.players[i].hp > float(hp[i]) - 60.0, "%d players: and %d can breathe (%.0f)" % [people, i + 1, float(hp[i]) - s.players[i].hp])
+		var bytes := Snapshot.save(s)
+		var other := quiet_sim(people)
+		check(Snapshot.load_into(other, bytes) and other.horde.routed and other.tides and other.resting(), "%d players: a friend who comes back finds the pause too" % people)
+		heard.clear()
+		for k in 60 * 11:
+			s.tick(idle(people))
+			other.tick(idle(people))
+			for n in s.news:
+				heard[n] = true
+		check(heard.has(&"wave") and not s.horde.routed and s.horde.alive > 8, "%d players: then the next wave comes (%d)" % [people, s.horde.alive])
+		check(Snapshot.fingerprint(other) == Snapshot.fingerprint(s), "%d players: in both programs alike" % people)
+	var t := quiet_sim()
+	t.tides = true
+	t.time = Waves.FIGHT + 2.0
+	t.quest = Quest.new(Quest.Family.TRIAL, Quest.SLAYER, Vector2.ZERO, t.time)
+	check(t.resting(), "a tower that waits disturbs nobody")
+	t.quest.taken = true
+	check(not t.resting(), "whoever wakes it calls the horde in the pause as well")
+	var k := boss_sim()
+	k.tides = true
+	for n in 60 * 6:
+		k.tick(idle())
+	check(k.boss != null and not k.resting() and not k.horde.routed, "nobody runs while the king is there")
 
 
 func test_executioner_is_not_the_knight() -> void:

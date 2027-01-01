@@ -6,6 +6,8 @@ instance uniform float arc = 2.6;           // radians
 instance uniform float side = 1.0;          // sweep direction
 instance uniform vec3 tint : source_color = vec3(1.0, 0.85, 0.6);
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+instance uniform float friend = 0.0;
+#include "calm.gdshaderinc"
 void fragment() {
 	vec2 p = (UV - vec2(0.5)) * 2.0;
 	float r = length(p);
@@ -20,6 +22,6 @@ void fragment() {
 	float body = across * taper - (1.0 - threads) * (0.18 + behind * 0.55 + max(progress - 0.45, 0.0) * 1.5);
 	float shape = smoothstep(0.0, 0.06, body) * smoothstep(1.0, 0.975, r) * inside;
 	float hot = smoothstep(0.42, 0.7, body) + smoothstep(0.9, 0.97, r) * taper * 0.8;
-	ALBEDO = mix(mix(tint * tint, tint, 0.35) * 1.25, mix(tint, vec3(1.0), 0.6) * 2.0, clamp(hot, 0.0, 1.0));
-	ALPHA = shape * 0.92 * (1.0 - smoothstep(0.75, 1.0, progress));
+	ALBEDO = softer(mix(mix(tint * tint, tint, 0.35) * 1.25, mix(tint, vec3(1.0), 0.45) * 1.6, clamp(hot, 0.0, 1.0)));
+	ALPHA = shape * 0.9 * (1.0 - smoothstep(0.75, 1.0, progress)) * mix(1.0, 0.45, friend) * leave(SCREEN_UV);
 }

@@ -4,6 +4,7 @@ render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_nev
 // a soft core keeps it whole.
 instance uniform vec3 tint : source_color = vec3(1.0, 0.8, 0.3);
 instance uniform float strength = 0.0;
+#include "calm.gdshaderinc"
 void fragment() {
 	float face = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
 	float down = UV.y;                                             // 1 at the foot
@@ -13,6 +14,6 @@ void fragment() {
 	float ribbons = smoothstep(thin, thin + 0.06, wind) * 0.75 + smoothstep(thin + 0.05, thin + 0.1, second) * 0.4;
 	float rungs = smoothstep(0.93, 0.97, sin(down * 26.0 + TIME * 9.0)) * 0.35;
 	float body = pow(face, 1.6);
-	ALBEDO = mix(tint * 1.7, vec3(1.7, 1.65, 1.5), clamp(ribbons - 0.55, 0.0, 0.5));
-	ALPHA = (body * 0.3 + (ribbons + rungs) * smoothstep(0.05, 0.45, face)) * smoothstep(0.0, 0.85, down) * strength;
+	ALBEDO = softer(mix(tint * 1.7, vec3(1.7, 1.65, 1.5), clamp(ribbons - 0.55, 0.0, 0.5)));
+	ALPHA = (body * 0.3 + (ribbons + rungs) * smoothstep(0.05, 0.45, face)) * smoothstep(0.0, 0.85, down) * strength * leave(SCREEN_UV);
 }
