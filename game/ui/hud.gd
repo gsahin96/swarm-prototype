@@ -410,7 +410,7 @@ func _hero_panel(foot: Vector2, p: PlayerState) -> void:
 		var x := life.position.x + life.size.x * n * 25.0 / whole
 		draw_line(Vector2(x, life.position.y), Vector2(x, life.position.y + (24 if n % 4 == 0 else 9)), Color(0, 0, 0, 0.45), 1.5)
 	var rim := 10 if p.shield > 0.0 else 5         # light figures need a darker edge on the white of the shield
-	Look.words(self, Vector2(life.get_center().x, life.position.y + 19), "%d / %d" % [ceili(p.hp), int(p.max_hp)], 20, TEXT, HORIZONTAL_ALIGNMENT_CENTER, null, rim)
+	Look.words(self, Vector2(life.get_center().x, life.position.y + 19), "%d / %d" % [ceili(p.hp), ceili(p.max_hp)], 20, TEXT, HORIZONTAL_ALIGNMENT_CENTER, null, rim)
 	Look.words(self, Vector2(life.end.x - 8, life.position.y + 18), "+%s" % Arsenal.number(snappedf(p.regen, 0.1)), 16, Look.GREEN, HORIZONTAL_ALIGNMENT_RIGHT, null, rim)
 	Look.bar(self, Rect2(left + 128, foot.y - 16, 596, 9), shown_xp, Color(0.55, 0.4, 1.0))
 	Look.words(self, Vector2(box.end.x + 14, foot.y - 16), "C  Nişan: %s" % ("otomatik" if auto_aim else "fare"), 18, DIM, HORIZONTAL_ALIGNMENT_LEFT, Look.plain())
