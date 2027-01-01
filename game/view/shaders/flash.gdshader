@@ -7,12 +7,14 @@ global uniform float horde_time;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 varying float t;
 varying flat float wide;
+varying flat float slim;             // beyond six metres a ring gets no thicker
 varying flat int kind;
 varying flat float seed;
 void vertex() {
 	t = (horde_time - INSTANCE_CUSTOM.x) / INSTANCE_CUSTOM.z;
 	kind = clamp(int(INSTANCE_CUSTOM.w + 0.5), 0, 10);
 	wide = clamp((INSTANCE_CUSTOM.y - 1.5) / 5.0, 0.0, 1.0);       // big ones are a thin line, or they would hide the fight
+	slim = min(1.0, 6.0 / max(INSTANCE_CUSTOM.y, 0.1));
 	seed = fract(INSTANCE_CUSTOM.x * 7.13 + MODEL_MATRIX[3].x * 0.37 + MODEL_MATRIX[3].z * 0.61);
 	VERTEX *= (t < 0.0 || t > 1.0) ? 0.0 : INSTANCE_CUSTOM.y * 1.08;
 }
@@ -23,7 +25,7 @@ void fragment() {
 	float torn = texture(noise, vec2(a * 2.0 + seed, r * 0.22 - t * 0.35 + seed)).r;
 	float fine = texture(noise, vec2(a * 5.0 - seed, r * 0.4 - t * 0.5)).r;
 	float front = mix(0.3, 1.0, 1.0 - pow(1.0 - t, 2.6)) + (torn - 0.5) * 0.09;
-	float thick = mix(mix(0.42, 0.1, t), mix(0.17, 0.035, t), wide);
+	float thick = mix(mix(0.42, 0.1, t), mix(0.17, 0.035, t), wide) * slim;
 	float inside = (front - r) / thick;                             // 0 at the edge of the wave, 1 behind it
 	float body = (1.0 - inside) - (1.0 - mix(torn, fine, 0.5)) * (0.25 + t * 1.05);
 	float ring = smoothstep(0.0, 0.07, body) * smoothstep(-0.03, 0.05, inside);
