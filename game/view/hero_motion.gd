@@ -103,6 +103,9 @@ func update(p: PlayerState, yaw: float, ready: bool, dt: float) -> void:
 		_lean(target, -0.42 * flinch * flinch, 0.14 * flinch * (1.0 if shots % 2 == 0 else -1.0))
 	if won:
 		sink = _cheer(target, sink, dt)
+	_help = move_toward(_help, 1.0 if helping and effort < 0.25 else 0.0, dt * 4.0)
+	if _help > 0.0:
+		sink = _kneel(target, sink, smoothstep(0.0, 1.0, _help))
 	_settle(target, sink, 1.0 - exp(-32.0 * dt))
 	_bend_knees()
 
@@ -261,6 +264,26 @@ func _hand_to(target: Array[Quaternion], sink: Vector3, right: bool, place: Vect
 ## Smooth 0..1..0 over the time around a blow: up during `lead` before it, back during `follow` after it.
 static func _beat(since: float, until: float, lead: float, follow: float) -> float:
 	return maxf(1.0 - smoothstep(0.0, follow, since), smoothstep(lead, 0.0, until))
+
+
+var helping := false                    ## a fallen friend lies within reach
+var _help := 0.0
+## Down on one knee beside him, a hand under his shoulder; the weapon waits on the ground.
+func _kneel(target: Array[Quaternion], sink: Vector3, share: float) -> Vector3:
+	var busy := 0.05 * sin(_idle * 3.2)
+	pull(target, HIPS, rx(0.16), share)
+	pull(target, SPINE, rx(0.42), share)
+	pull(target, CHEST, rx(0.62 + busy), share)
+	pull(target, HEAD, rx(0.5), share)
+	sink.y -= 0.36 * share
+	_hand_to(target, sink, false, Vector3(0.14, -0.3 + busy, 0.44), Vector3(1.0, -0.3, 0.0), share)
+	_hand_to(target, sink, true, Vector3(-0.22, -0.34 - busy, 0.36), Vector3(-1.0, -0.3, 0.0), share)
+	pull(target, R_HAND, rx(0.25), share)
+	pull(target, R_LEG, rx(0.3), share)
+	pull(target, R_SHIN, rx(1.55), share)
+	pull(target, L_LEG, rx(-1.3), share)
+	pull(target, L_SHIN, rx(0.2), share)
+	return sink
 
 
 var _joy := 0.0

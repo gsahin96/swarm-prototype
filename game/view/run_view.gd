@@ -153,6 +153,9 @@ func after_tick() -> void:
 		sim.gems.dirty = false
 	for i in heroes.size():
 		heroes[i].motion.won = sim.victory_at < INF
+		var me := sim.players[i]
+		heroes[i].motion.helping = me.alive and not me.moving and sim.players.any(func(o: PlayerState) -> bool:
+				return not o.alive and not o.gone and o.pos.distance_to(me.pos) < Party.REVIVE_RADIUS)
 		if sim.players[i].hero == Hero.PALADIN:
 			heroes[i].unarmed = _flies(i)
 		heroes[i].after_tick(sim.players[i], sim.hurt[i])
