@@ -382,6 +382,8 @@ func furnish(sim: RunSim) -> void:
 				water.bottom_radius = 1.5
 				water.height = 0.08
 				Models.place(self, water, glow, at + Vector3(0, 0.75, 0), false)
+				var top := Models.place(self, Models.flat(), Models.basin(Color(0.02, 0.36, 0.5), Color(0.65, 1.0, 1.0)), at + Vector3(0, 0.8, 0), false)
+				top.scale = Vector3(1.5, 1, 1.5)
 			Maps.DESERT:
 				Models.place(self, Models.trebuchet_base(), paint, at)
 				arm = Node3D.new()

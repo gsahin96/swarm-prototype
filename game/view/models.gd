@@ -254,6 +254,15 @@ static func shader(called: String) -> ShaderMaterial:
 	return m
 
 
+## Water of a fountain, see basin.gdshader.
+static func basin(deep: Color, bright: Color) -> ShaderMaterial:
+	var m := shader("basin")
+	m.set_shader_parameter("noise", load("res://assets/vfx/noise.png"))
+	m.set_shader_parameter("deep", deep)
+	m.set_shader_parameter("bright", bright)
+	return m
+
+
 static func flat(size := 2.0) -> PlaneMesh:
 	var p := PlaneMesh.new()
 	p.size = Vector2(size, size)

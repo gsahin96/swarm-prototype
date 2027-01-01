@@ -15,17 +15,11 @@ func _ready() -> void:
 			[Models.dragon_flame(), Models.painted(0.35)], [Models.chest(), shiny], [Models.crate(), paint], [Models.soul(), Models.painted(0.35)], [Models.keg(), shiny], [Models.flower(), Models.painted(0.25)]]:
 		kinds.append(Models.crowd(self, made[0], Loot.CAP + 40, made[1]))
 	var stone := Models.fountain()
-	var water := CylinderMesh.new()
-	water.top_radius = 1.7
-	water.bottom_radius = 1.7
-	water.height = 0.06
 	for at in Loot.FOUNTAINS:
 		Models.place(self, stone, paint, Vector3(at.x, 0, at.y))
-		var blue := StandardMaterial3D.new()
-		blue.albedo_color = Color(0.1, 0.5, 0.35)
-		blue.emission_enabled = true
-		blue.roughness = 0.1
-		waters.append(Models.place(self, water, blue, Vector3(at.x, 0.5, at.y), false))
+		var water := Models.place(self, Models.flat(), Models.basin(Color(0.0, 0.34, 0.2), Color(0.55, 1.0, 0.75)), Vector3(at.x, 0.5, at.y), false)
+		water.scale = Vector3(1.72, 1, 1.72)
+		waters.append(water)
 		var l := OmniLight3D.new()
 		l.light_color = Color(0.3, 1.0, 0.6)
 		l.omni_range = 7.0
@@ -105,5 +99,5 @@ func render(sim: RunSim, fraction: float, time: float) -> void:
 		var full := time >= sim.loot.fountains[i]
 		var share := 1.0 if full else 1.0 - (sim.loot.fountains[i] - time) / Loot.FOUNTAIN_REST
 		waters[i].position.y = lerpf(0.2, 0.5, clampf(share, 0.0, 1.0))
-		(waters[i].material_override as StandardMaterial3D).emission = Color(0.1, 0.9, 0.45) * (1.0 + 0.3 * sin(time * 3.0)) if full else Color(0.0, 0.05, 0.05)
+		(waters[i].material_override as ShaderMaterial).set_shader_parameter("lit", 1.0 if full else 0.25 * share)
 		glows[i].light_energy = 2.2 if full else 0.0
