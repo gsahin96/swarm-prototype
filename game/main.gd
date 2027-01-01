@@ -239,6 +239,8 @@ func _look_for_newer() -> void:
 ## Leaving halfway keeps the gold found so far.
 func _bank() -> void:
 	if not booked and bot == null and sim and seat < sim.players.size():
+		if sim.time >= Past.LEAST:
+			Progress.remember(Past.note(sim, seat, show_names))
 		Progress.gold += int(me().gold)
 		Progress.save_all()
 	booked = true
@@ -761,6 +763,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			view.zoom = maxf(view.zoom - 0.06, 0.65)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			view.zoom = minf(view.zoom + 0.06, 1.35)
+		elif event.button_index == MOUSE_BUTTON_LEFT and not user_paused:
+			view.watch_next()
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			view.watch_me()
 	if not event.is_echo() and InputMap.has_action("details") and event.is_action("details"):
 		hud.details = event.is_pressed()
 	for i in 9:
@@ -859,7 +865,7 @@ func _after_tick() -> void:
 		view.after_tick()
 		hud.note_hurt(sim.hurt[seat])
 		hud.announce(sim.news)
-		sounds.after_tick(sim, seat)
+		sounds.after_tick(sim, seat, view.eye())
 	sounds.hushed = sim.phase == RunSim.Phase.CHOOSING
 	if sim.phase == RunSim.Phase.CHOOSING and _phase_shown == RunSim.Phase.PLAYING:
 		stops += 1
@@ -883,6 +889,7 @@ func _after_tick() -> void:
 			overlay.close()
 			var fresh: Array[Dictionary] = []
 			if bot == null:
+				Progress.remember(Past.note(sim, seat, show_names))
 				fresh = Progress.finish(sim, seat)
 			_send_perks()                    # objectives may have opened something for the next run
 			curtain.finish(sim, seat)
@@ -1006,7 +1013,7 @@ func _process(dt: float) -> void:
 		tip.pointed = Vector2(float(args["point"].get_slice(",", 0)), float(args["point"].get_slice(",", 1)))
 	if "tab" in args:
 		hud.details = true
-	view.aim_mark.visible = running
+	view.aim_mark.visible = running and view.eye() == seat
 	if view.aim_mark.visible:
 		var m := view.mouse_point()
 		view.aim_mark.position = Vector3(m.x, 0.1, m.y)

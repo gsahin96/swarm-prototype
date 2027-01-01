@@ -120,7 +120,7 @@ var _dark := 0.0
 
 ## Colour drains away while I am down; darkness closes in during its trial.
 func _veils(p: PlayerState, dt: float) -> void:
-	_gray = move_toward(_gray, 1.0 if not p.alive and sim.phase != RunSim.Phase.WON else 0.0, dt * 2.5)
+	_gray = move_toward(_gray, 1.0 if not p.alive and not watching() and sim.phase != RunSim.Phase.WON else 0.0, dt * 2.5)
 	gray.visible = _gray > 0.0
 	(gray.material as ShaderMaterial).set_shader_parameter("strength", _gray)
 	var night := sim.quest != null and sim.quest.taken and sim.quest.kind == Quest.DARK
@@ -128,10 +128,15 @@ func _veils(p: PlayerState, dt: float) -> void:
 	dark.visible = _dark > 0.0
 	if dark.visible and _placed():
 		var m := dark.material as ShaderMaterial
-		m.set_shader_parameter("centre", view.camera.unproject_position(view.heroes[slot].position + Vector3(0, 0.8, 0)) / size)
+		m.set_shader_parameter("centre", view.camera.unproject_position(view.heroes[view.eye()].position + Vector3(0, 0.8, 0)) / size)
 		m.set_shader_parameter("aspect", size.x / size.y)
 		m.set_shader_parameter("radius", Quest.DARK_SIGHT * 0.062)
 		m.set_shader_parameter("strength", _dark * 0.97)
+
+
+## I am down and look at a friend instead.
+func watching() -> bool:
+	return _placed() and view.eye() != slot
 
 
 func _placed() -> bool:
@@ -180,8 +185,9 @@ func _burning(w: float, h: float, p: PlayerState) -> void:
 		Look.words(self, Vector2(w * 0.5, h * 0.5 + 150), "Uzaktasın, bu çember seni bağlamıyor", 22, DIM, HORIZONTAL_ALIGNMENT_CENTER, Look.plain(), 7)
 
 
-## Where something already stands, for whatever else wants to write on the screen.
-static func busy(run: RunSim, size: Vector2) -> Array[Rect2]:
+## Where something already stands, for whatever else wants to write on the screen. With `mine` also what is said above
+## that player's own panel.
+static func busy(run: RunSim, size: Vector2, mine := -1) -> Array[Rect2]:
 	var w := size.x
 	var out: Array[Rect2] = [Rect2(w * 0.5 - 210, 0, 420, 100), Rect2(w - 330, 0, 330, 70), Rect2(w - 244, size.y - 244, 244, 244), Rect2(w * 0.5 - 374, size.y - 176, 748, 176)]
 	if run.quest:
@@ -189,6 +195,12 @@ static func busy(run: RunSim, size: Vector2) -> Array[Rect2]:
 	var bars := 1 if run.boss else knights(run).size()
 	if bars > 0:
 		out.append(Rect2(w * 0.5 - 482, 163.0 if run.quest else 91.0, 964, 50.0 * bars + (22.0 if run.boss else 0.0)))
+	if mine >= 0:
+		var p := run.players[mine]
+		if p.boon != &"" or Upgrades.due(p):
+			out.append(Rect2(w * 0.5 - 246, size.y - 236, 310, 60))
+		if p.carrying != &"" or p.sacks > 0:
+			out.append(Rect2(w * 0.5 - 190, size.y - 274, 380, 34))
 	return out
 
 
@@ -616,7 +628,7 @@ func _banner(w: float) -> void:
 	var grow := 1.0 + 0.25 * clampf((toast_left - TOAST_SECONDS + 0.18) / 0.18, 0.0, 1.0)
 	var px := int(36 * grow)
 	var wide := maxf(Look.title().get_string_size(Look.caps(toast[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, Look.plain().get_string_size(toast[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x) + 180
-	var y := 262.0 if sim.players[slot].alive else 640.0      # up there stands how long I am down
+	var y := 262.0 if sim.players[slot].alive or watching() else 640.0      # up there stands how long I am down
 	var tall := 104.0 if toast[1] != "" else 72.0
 	var shade := PackedColorArray([Color(0, 0, 0, 0), Color(0.03, 0.02, 0.05, 0.85 * a), Color(0.03, 0.02, 0.05, 0.85 * a), Color(0, 0, 0, 0)])
 	var l := w * 0.5 - wide * 0.5

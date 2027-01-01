@@ -53,17 +53,19 @@ static func care_total(book: Dictionary[StringName, float]) -> float:
 static func draw(s: RoomScreen, main: Rect2) -> void:
 	var sim: RunSim = s.report["sim"]
 	var won := sim.phase == RunSim.Phase.WON
+	var past: Dictionary = s.report.get("past", {})
+	var end: Array = Past.verdict(past) if not past.is_empty() else ["Zafer", Look.GOLD] if won else ["Yenilgi", Look.RED]
 	s.picture(Look.art("map%d" % sim.map), main, Vector2(0.5, 0.5), Color(0.34, 0.36, 0.42), 1.25)
 	s.draw_rect(main, Color(Stage.NIGHT, 0.62))
-	s.draw_texture_rect(Look.icon("trophy" if won else "kills"), Rect2(38, 28, 66, 66), false, Look.GOLD if won else Look.RED)
-	s.say(Vector2(124, 66), "Zafer" if won else "Yenilgi", 42, Look.GOLD if won else Look.RED, HORIZONTAL_ALIGNMENT_LEFT, Look.title())
-	s.say(Vector2(126, 98), "%s   ·   %s   ·   %s" % [Maps.LIST[sim.map]["name"], Difficulty.NAMES[sim.level], Look.clock(sim.time)], 21, Look.DIM)
-	if not won:
+	s.draw_texture_rect(Look.icon("trophy" if won else "kills"), Rect2(38, 28, 66, 66), false, end[1])
+	s.say(Vector2(124, 66), end[0], 42, end[1], HORIZONTAL_ALIGNMENT_LEFT, Look.title())
+	s.say(Vector2(126, 98), "%s   ·   %s   ·   %s" % [Maps.LIST[sim.map]["name"], Difficulty.NAMES[sim.level], Look.clock(sim.time)] + ("" if past.is_empty() else "   ·   " + Past.date_of(past)), 21, Look.DIM)
+	if not won and past.get("end", "") != "left":
 		s.say(Vector2(main.end.x - 40, 66), Perils.verdict(sim), 23, Look.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 		s.say(Vector2(main.end.x - 40, 98), Perils.line(sim, s.report["slot"]), 21, Look.RED.lightened(0.25), HORIZONTAL_ALIGNMENT_RIGHT)
 	s.draw_line(Vector2(38, 116), Vector2(main.end.x - 38, 116), Stage.LINE, 1.5)
 	var y := _party(s, main, 126.0, sim)
-	for i in TABS.size():
+	for i in TABS.size() - (0 if past.is_empty() else 1):      # the objectives are only news right after a run
 		var tab := Rect2(38 + i * 216.0, y + 12, 206, 44)
 		var id: StringName = TABS[i][0]
 		var on: bool = id == s.report["tab"]
@@ -294,6 +296,9 @@ static func _goals(s: RoomScreen, r: Rect2) -> void:
 
 static func _bottom(s: RoomScreen, main: Rect2) -> void:
 	var mid := Vector2(main.get_center().x, main.end.y - 62)
+	if s.report.has("past"):
+		s.main_button(&"main", mid, "Geçmişe dön", s.leave_past, 360.0)
+		return
 	s.main_button(&"main", mid, "Tekrar oyna", s.again_asked.emit, 360.0)
 	if s.party and s.seats.size() > 1:
 		s.round_button(&"leave", mid - Vector2(226, -4), 25, s.leave_asked.emit)

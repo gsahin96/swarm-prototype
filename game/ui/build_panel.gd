@@ -7,14 +7,42 @@ static func draw(c: Control, sim: RunSim, slot: int, names: Array) -> void:
 	var p := sim.players[slot]
 	_evolutions(c, Vector2(24, 96), p)
 	_numbers(c, Vector2(24, 96 + 13 * 50 + 64), p, sim)
-	_powers(c, Vector2(404, 96), p)
-	var y := 100.0
+	_powers(c, _powers_box(sim, slot, c.size), p)
+	var at := 0
 	for i in sim.players.size():
 		if i != slot and not sim.players[i].gone:
 			Look.whose = i
-			_friend(c, Vector2(c.size.x - 400, y), sim.players[i], names[i] if i < names.size() else "")
-			y += 142.0
+			_friend(c, _friend_box(c.size, at), sim.players[i], names[i] if i < names.size() else "")
+			at += 1
 	Look.whose = slot
+
+
+static func _friend_box(size: Vector2, n: int) -> Rect2:
+	return Rect2(size.x - 420, 100 + n * 142.0, 396, 132)
+
+
+## The ancient powers, below the bars of the king and his knights when those are there.
+static func _powers_box(sim: RunSim, slot: int, size: Vector2) -> Rect2:
+	var own := powers(sim.players[slot]).size()
+	if own == 0:
+		return Rect2()
+	var box := Rect2(404, 96, 214, 50 + ceili(own / 4.0) * 48)
+	for bar in Hud.busy(sim, size):
+		if bar.intersects(box) and bar.position.y < 400.0:
+			box.position.y = bar.end.y + 8.0
+	return box
+
+
+static func powers(p: PlayerState) -> Array:
+	return p.ranks.keys().filter(func(id: StringName) -> bool: return Arsenal.kind(id) == Arsenal.Kind.RUNE)
+
+
+## What all this covers, for whoever else writes on the screen.
+static func covers(sim: RunSim, slot: int, size: Vector2) -> Array[Rect2]:
+	var out: Array[Rect2] = [Rect2(24, 96, 364, 826), _powers_box(sim, slot, size)]
+	for n in sim.players.filter(func(p: PlayerState) -> bool: return not p.gone).size() - 1:
+		out.append(_friend_box(size, n))
+	return out
 
 
 static func _evolutions(c: Control, at: Vector2, p: PlayerState) -> void:
@@ -46,11 +74,12 @@ static func _evolutions(c: Control, at: Vector2, p: PlayerState) -> void:
 
 
 ## Ancient powers gathered in this run.
-static func _powers(c: Control, at: Vector2, p: PlayerState) -> void:
-	var own := p.ranks.keys().filter(func(id: StringName) -> bool: return Arsenal.kind(id) == Arsenal.Kind.RUNE)
+static func _powers(c: Control, box: Rect2, p: PlayerState) -> void:
+	var own := powers(p)
 	if own.is_empty():
 		return
-	Look.panel(c, Rect2(at, Vector2(214, 50 + ceili(own.size() / 4.0) * 48)), 12.0, Color(Look.PANEL, 0.94))
+	var at := box.position
+	Look.panel(c, box, 12.0, Color(Look.PANEL, 0.94))
 	Look.words(c, at + Vector2(107, 30), "Kadim güçler", 20, Look.GOLD, HORIZONTAL_ALIGNMENT_CENTER, Look.title())
 	for i in own.size():
 		var r := Rect2(at + Vector2(14 + (i % 4) * 48, 42 + (i / 4) * 48), Vector2(42, 42))
@@ -71,18 +100,34 @@ static func _numbers(c: Control, at: Vector2, p: PlayerState, sim: RunSim) -> vo
 		Look.words(c, Vector2(x + 150, y), rows[i][1], 20, Look.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
-static func _friend(c: Control, at: Vector2, p: PlayerState, called: String) -> void:
-	Look.panel(c, Rect2(at, Vector2(376, 132)), 12.0, Color(Look.PANEL, 0.94))
+## A friend: E and R in front, then the weapons, and the passives below.
+static func _friend(c: Control, box: Rect2, p: PlayerState, called: String) -> void:
+	var at := box.position
+	Look.panel(c, box, 12.0, Color(Look.PANEL, 0.94))
 	Look.words(c, at + Vector2(16, 28), "%s  ·  %s  ·  Sv %d" % [called, HeroInfo.LIST[p.hero]["name"], p.level], 18, HeroInfo.LIST[p.hero]["tone"], HORIZONTAL_ALIGNMENT_LEFT)
-	kit(c, at + Vector2(16, 40), p, 44.0)
+	_skill(c, Rect2(at + Vector2(16, 40), Vector2(44, 44)), "E", Arsenal.HERO_SKILL[p.hero], p, p.skill_wait / p.skill_cooldown if p.charges == 0 or p.charge_top == 1 else 0.0, true)
+	_skill(c, Rect2(at + Vector2(66, 40), Vector2(44, 44)), "R", Arsenal.HERO_ULT[p.hero], p, p.ult_wait / p.ult_cooldown, p.level >= PlayerState.ULT_LEVEL)
+	c.draw_line(at + Vector2(118, 44), at + Vector2(118, 80), Look.EDGE, 2.0)
+	kit(c, at + Vector2(126, 40), p, 44.0, false, -110.0)
 
 
-## Weapons and passives in two rows, or side by side.
-static func kit(c: Control, at: Vector2, p: PlayerState, px: float, one_row := false) -> void:
+## E or R of a friend: its rank, and a shade that sinks while it recovers.
+static func _skill(c: Control, r: Rect2, key: String, id: StringName, p: PlayerState, wait: float, open: bool) -> void:
+	Look.slot(c, r, id, p.rank(id), open)
+	if not open:
+		c.draw_rect(r, Color(0, 0, 0, 0.75))
+		c.draw_texture_rect(Look.icon("locked"), r.grow(-13), false, Look.DIM)
+	elif wait > 0.0:
+		c.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * clampf(wait, 0.0, 1.0))), Color(0, 0, 0, 0.6))
+	Look.words(c, r.position + Vector2(9, 14), key, 15, Look.TEXT if open else Look.DIM)
+
+
+## Weapons and passives in two rows, or side by side. `below` moves the second row.
+static func kit(c: Control, at: Vector2, p: PlayerState, px: float, one_row := false, below := 0.0) -> void:
 	for i in Arsenal.WEAPON_SLOTS:
 		var r := Rect2(at + Vector2(i * (px + 6.0), 0), Vector2(px, px))
 		Look.slot(c, r, p.weapons[i] if i < p.weapons.size() else &"", p.rank(p.weapons[i]) if i < p.weapons.size() else 0)
-	var from := at + (Vector2(5 * (px + 6.0) + 14.0, px * 0.12) if one_row else Vector2(0, px + 8.0))
+	var from := at + (Vector2(5 * (px + 6.0) + 14.0, px * 0.12) if one_row else Vector2(below, px + 8.0))
 	var small := px * 0.76
 	for i in Arsenal.PASSIVE_SLOTS:
 		var r := Rect2(from + Vector2(i * (small + 5.0), 0), Vector2(small, small))

@@ -74,6 +74,22 @@ func _initialize() -> void:
 		u.why = "İndirme yarıda kaldı. İnternet bağlantını denetle."
 		await _shot(room, RoomScreen.Page.UPDATE, "update%d" % n)
 	u.newer = ""
+	for n in 12:                             # old runs and one of them opened again
+		var some: Array[int] = []
+		for i in 1 + n * 3 % 5:
+			some.append((n + i * 3) % Hero.COUNT)
+		var old := RunSim.new(n, some, [], n % 3, n % 4)
+		old.time = 200.0 + n * 47
+		old.phase = [RunSim.Phase.LOST, RunSim.Phase.WON, RunSim.Phase.LOST, RunSim.Phase.PLAYING][n % 4]
+		for i in some.size():
+			old.players[i].kills = 900 + n * 431
+			old.horde.tally[i * Horde.SOURCES + Arsenal.index(Arsenal.HERO_WEAPON[some[i]])] = 63000.0 * (n + 1)
+		var kept := Past.note(old, 0, ["Deniz", "Ahmet", "Zeynep", "Burak", "Elif"])
+		kept["when"] -= n * 30000
+		Progress.past.append(kept)
+	await _shot(room, RoomScreen.Page.HISTORY, "history")
+	room.show_past(Progress.past[1])
+	await _shot(room, RoomScreen.Page.PAST, "past")
 	room.calling = room.beacon.rooms[0]
 	await _shot(room, RoomScreen.Page.LOBBY, "call")
 	room.calling = {}

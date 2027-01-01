@@ -27,6 +27,11 @@ var camera := Camera3D.new()
 var aim_mark := MeshInstance3D.new()
 var zoom := 1.0
 var local_slot := 0
+var watched := -1               ## the friend I look at while I am down, -1 = my own body
+var down_for := 0.0             ## seconds
+var _eye := 0                   ## whose surroundings were on the screen last
+var _slip := Vector3.ZERO       ## what is left of the camera's way from one to the other
+const HOME_EARLY := 1.0         ## seconds before I get up the camera is back with me
 var frozen := false             ## the player paused the game
 
 
@@ -35,6 +40,7 @@ func _init(run: RunSim) -> void:
 
 
 func _ready() -> void:
+	_eye = local_slot
 	arena = Arena.new(sim.map, Arena.hour_of(sim))
 	add_child(arena)
 	arena.furnish(sim)
@@ -159,7 +165,7 @@ func after_tick() -> void:
 		if sim.players[i].hero == Hero.PALADIN:
 			heroes[i].unarmed = _flies(i)
 		heroes[i].after_tick(sim.players[i], sim.hurt[i])
-	blasts.begin(sim.horde.now, sim.players[local_slot].pos)
+	blasts.begin(sim.horde.now, sim.players[eye()].pos)
 	for i in sim.players.size():                      # dust, or snow, off their heels
 		var p := sim.players[i]
 		if p.alive and p.moving and (sim.step + i * 5) % 13 == 0 and p.pos.distance_to(blasts.focus) < Blasts.SEEN:
@@ -200,6 +206,50 @@ func _fallen_giants() -> void:
 			blasts.burst(Vector2(d[i], d[i + 1]), 3.4 if type == EnemyTypes.ELITE else 5.0, Blasts.SHADOW if type == EnemyTypes.ELITE else Blasts.BLOOD, 1.0, true)
 
 
+# --- watching friends while I am down --------------------------------------------------------------
+
+## Whose surroundings are on the screen: mine, or while I am down those of the friend I chose.
+func eye() -> int:
+	var me := sim.players[local_slot]
+	if me.alive or not can_watch(watched) or me.returns_in < HOME_EARLY or (1.0 - me.revive) * Party.REVIVE_SECONDS < HOME_EARLY:
+		return local_slot
+	return watched
+
+
+func can_watch(slot: int) -> bool:
+	return slot >= 0 and slot != local_slot and slot < sim.players.size() and sim.players[slot].alive and not sim.players[slot].gone
+
+
+## The next friend who still stands. Not in the moment I fall: that click was meant for something else.
+func watch_next() -> void:
+	if sim.players[local_slot].alive or down_for < 0.4 or sim.phase != RunSim.Phase.PLAYING:
+		return
+	var from := watched if watched >= 0 else local_slot
+	for k in range(1, sim.players.size() + 1):
+		var slot := (from + k) % sim.players.size()
+		if can_watch(slot):
+			watched = slot
+			return
+
+
+func watch_me() -> void:
+	watched = -1
+
+
+## Whoever I watch may fall too: then it goes on to the next one.
+func _keep_watching(dt: float) -> void:
+	if sim.players[local_slot].alive:
+		watched = -1
+		down_for = 0.0
+		return
+	down_for += dt
+	if watched >= 0 and not can_watch(watched):
+		var was := watched
+		watch_next()
+		if watched == was:
+			watched = -1
+
+
 ## `fraction` is how far we are between two 60 Hz ticks; 1 while the run is paused.
 func render(fraction: float, dt: float) -> void:
 	var half := clampf((float(sim.step % 2) + fraction) * 0.5, 0.0, 1.0)
@@ -216,6 +266,13 @@ func render(fraction: float, dt: float) -> void:
 		heroes[i].show_help(p, sim.players.size() > 1 and sim.phase == RunSim.Phase.PLAYING)
 	_lead = _lead.lerp(lead, 1.0 - exp(-25.0 * dt))
 	heroes[local_slot].position += Vector3(_lead.x, 0, _lead.y)
+	_keep_watching(dt)
+	var seen := eye()
+	if seen != _eye and _eye < heroes.size():
+		_slip += heroes[_eye].position - heroes[seen].position
+		_eye = seen
+	_slip *= exp(-7.0 * dt)
+	var focus := heroes[seen].position + _slip
 	melee.render(heroes, dt)
 	var time := sim.time - RunSim.TICK * (1.0 - fraction)
 	blasts.render(dt)
@@ -226,10 +283,9 @@ func render(fraction: float, dt: float) -> void:
 	gear.render(sim, heroes, fraction, time, dt)
 	classes.render(sim, heroes, time)
 	loot.render(sim, fraction, time)
-	quests.render(sim, local_slot, heroes[local_slot].position, fraction, time, dt)
+	quests.render(sim, seen, heroes[seen].position, fraction, time, dt)
 	guide.render(sim, fraction, dt)
-	arena.render(sim, heroes[local_slot].position, time, dt)
-	var focus := heroes[local_slot].position
+	arena.render(sim, focus, time, dt)
 	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.22 * effects.shake * effects.shake
 	camera.position = focus + CAMERA_OFFSET * zoom + jolt
 	camera.look_at(focus + Vector3(0, 0.6, 0) + jolt)

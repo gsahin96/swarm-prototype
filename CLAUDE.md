@@ -29,6 +29,8 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - `game/sim/` bütün kuralları tutar; node, girdi, çizim içermez. `RunSim.tick(commands)` saniyede 60 kez, oyuncu başına bir `PlayerCommand` ile ilerler.
 - **Oda dağılmaz:** iki tur arasındaki her şey (`ui/room.gd` ve üstüne açılan sayfalar) odayı kapatmadan çalışır. Kahraman, güçlendirme ya da kilit değişince odaya bildirilmeli (`_send_perks`, `set_hero`), yoksa sonraki tura işlemez.
 - **Kayıt sürümler arasında yaşar:** `config/name`, güçlendirme ve hedef `id`'leri değişmez; yeni kayıt alanı eskisini okuyabilmeli (`test_saves_outlive_versions`).
+- **Geçmiş turlar** (`ui/past.gd`): bir tur adlarla (kahraman, silah, güç `id`'si) yazılır ve sonuç ekranına `Past.revive` ile geri verilir. Sonuç ekranına yeni bir sayı eklersen `Past.note` ve `revive`'a da ekle; `test_layout` gidiş dönüşü denetler.
+- Ekranda kimin çevresi göründüğü `RunView.eye()`'dir, `local_slot` değil: düşen oyuncu arkadaşını izleyebilir. Kameraya, sese ya da oka bağlı yeni bir şey `eye()` kullanır.
 - `game/view/` ve `game/ui/` kuralları yalnızca okur. Tek istisna `Gems.dirty`. Kalıcı kayıt yalnızca `ui/progress.gd` içinde; botlar ona yazmaz, testler `Progress.path`'i değiştirir.
 - Denge sayıları `game/data/` içinde: silah, yetenek, evrim ve pasifler `arsenal.gd`, düşmanlar `enemy_types.gd`, zaman çizelgesi `waves.gd`, haritalar `maps.gd`.
 - Swarm'daki her mekaniğin bizdeki karşılığı [analiz.md](analiz.md) içinde. Bir mekanik eklemeden önce oraya bak, ekleyince güncelle.
@@ -98,7 +100,7 @@ Godot PATH'te değil:
 | Yeni sınıfların E ve R'si, sade ve evrimli (pencereyle) | `--windowed --resolution 1280x900 --script res://tools/preview_class.gd -- <klasör> [map=0] paladin` |
 | Canavarların ölümü (pencereyle) | `--script res://tools/preview_deaths.gd -- <resim.png> grunt brute` |
 | Haritalar: tepeden, her anıt, duvar dipleri, fırtına (pencereyle) | `--windowed --resolution 1280x720 --script res://tools/preview_maps.gd -- <klasör> [hour=0-2] [0 1 2 3]` |
-| Lobi sayfalarına bakma (pencereyle) | `--windowed --resolution 1920x1080 --script res://tools/preview_pages.gd -- <klasör> [lobby places report5 guard5 tips live mage bard ...]` (`tips`: imleç simgelerin üstünde) |
+| Lobi sayfalarına bakma (pencereyle) | `--windowed --resolution 1920x1080 --script res://tools/preview_pages.gd -- <klasör> [lobby places history past report5 guard5 tips live mage bard ...]` (`tips`: imleç simgelerin üstünde) |
 | Zemin dokuları (kökten) | `python tools/make_grounds.py`, sonra `--import` |
 | Kare süresi (pencereyle, tek başına) | `--script res://tools/measure_frames.gd -- bot god seed=2 skip=520 map=0` |
 
@@ -109,5 +111,5 @@ Resim çekmek için `--headless` olmadan: `-- bot seed=2 skip=150 gear=axes6,fro
 - Bağımsız testleri aynı anda çalıştır. Hız ölçümlerini tek başına yap, yoksa sonuç yanıltır.
 - Bu bilgisayarda kullanıcının başka Godot süreçleri olabilir ("beylikler" projesi). Yalnızca kendi başlattığını kapat.
 - Oyun açıkken derleme exe'nin üstüne yazamaz; önce açık mı diye bak.
-- Ana sahneyi (`main.tscn`) bir betikle açarken önce `Progress.path`'i değiştir ve `beacon`'ı durdur. Yoksa kullanıcının adıyla gerçek bir oda açılır ve arkadaşları görür (1 Ocak 2027'de oldu).
+- Ana sahneyi (`main.tscn`) bir betikle açarken önce `Progress.path`'i değiştir ve `beacon`'ı durdur (`process_mode = DISABLED`). `tests/update.sh` bunun için `bot join=-` ile açar: lobide bekler, ağa hiçbir şey sormaz. Yoksa kullanıcının adıyla gerçek bir oda açılır ve arkadaşları görür (1 Ocak 2027'de oldu).
 - Oyun tam ekran açılır. Kullanıcı bilgisayarda bir şey izliyor ya da "ekran açma" dediyse pencere açan hiçbir şey çalıştırma; testlerin hepsi `--headless` çalışır.

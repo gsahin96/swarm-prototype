@@ -1,6 +1,6 @@
 # Handoff: Swarm prototipi
 
-Son güncelleme: 1 Ocak 2027. Yayında olan **0.13.1**; kendini güncelleyen ilk sürüm 0.13.0'dı. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
+Son güncelleme: 1 Ocak 2027. Yayında olan **0.14.0** (geçmiş, arkadaşı izleme, Tab'da E ve R); kendini güncelleyen ilk sürüm 0.13.0'dı. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
 
 ## 1. Proje nedir
 
@@ -15,8 +15,14 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 
 ### Yeni sohbet buradan başlasın (1 Ocak 2027)
 
-**0.13.1 yayında (1 Ocak 2027): yedi hata düzeltmesi.** Aynı gün önce 0.13.0 çıktı: kullanıcı uyurken yapılan gece çalışması (görsel, animasyon, harita, üç yeni sınıf), yetenek bilgi kutusu ve kendini güncelleme. Kullanıcı geceyi denedi: "denedim ve beğendim, mainle birleştir"; sonra "Yayınla" dedi. Arkadaşlarıyla henüz oynanmadı.
+**0.14.0 yayında (1 Ocak 2027).** Aynı gün önce 0.13.1 (yedi hata düzeltmesi), ondan önce 0.13.0 çıktı: kullanıcı uyurken yapılan gece çalışması (görsel, animasyon, harita, üç yeni sınıf), yetenek bilgi kutusu ve kendini güncelleme. Kullanıcı geceyi denedi: "denedim ve beğendim, mainle birleştir"; sonra "Yayınla" dedi. 0.13.1'i aynı akşam arkadaşlarıyla oynadı; 0.14.0 henüz birlikte oynanmadı.
 
+- **0.14.0** (1 Ocak 2027, kullanıcı "Bak ve yayınla" dedi). Kullanıcı ve arkadaşları 0.13.1'i oynarken üç şey istedi, üçü de yapıldı. Kurallar (`sim/`, `data/`) değişmedi, denge aynı.
+  - **Geçmiş** (`ui/past.gd`, `ui/past_page.gd`): lobide Hedefler ve Demirci'nin altında. Son 100 tur: sonuç, harita, zorluk, kimler, süre, hasar, öldürme, tarih; Hepsi / Zaferler / Birlikte. Tıklayınca o turun sonuç ekranı hasar ve savunma dökümüyle açılır. 1 dakikadan uzun süren ve yarıda bırakılan tur "Yarıda kaldı" diye yazılır, sonradan biterse o satırın yerine biten geçer. Her bilgisayar kendi turlarını `progress_runs.cfg` içinde saklar (100 tur, 5 kişi: yaklaşık 330 KB); 0.14.0'dan önceki turlar yok.
+  - **Düşünce arkadaşını izleme** (`RunView.eye()`, `watch_next()`): sol tık sıradaki ayakta arkadaşa geçer, sağ tık kendine döner. Kalkmaya 1 saniye kala kamera kendiliğinden döner; izlenen de düşerse sıradakine geçer. İzlerken renkler geri gelir, sesler oradan duyulur, geri sayım aşağıda küçük durur.
+  - **Tab'da arkadaşların E ve R'si**: kademesi, bekleme gölgesi, üstüne gelince açıklaması. Aynı ekranda kadim güçler artık kral barının altına iner, arkadaş okları Tab kutularının ve "Evrim hazır" yazısının üstüne binmez (kullanıcının ekran görüntüsünde görüldü). "Düştün" yazısı da barların altına iner; iki bar varken üstlerine biniyordu, gerçek resimde görüldü.
+  - Denendi: `test_layout` 3075, `test_sim` 482, `test_net` 53, `test_motion` 47 denetim, `test_input`; üç programlı gerçek oda 1 dakika `repairs 0`. Yeni ekranlara gerçek resimde bakıldı; 0.13.1'den güncelleme geçti (602 KB indi). **Denenmedi:** gerçek kişilerle oynamak.
+  - Yayın dosyaları `game/build/0.14.0/` içinden gitti, çünkü kullanıcının oyunu açıktı ve `game/build/SwarmPrototype.exe` 0.13.1 kaldı; açılınca kendini günceller.
 - **Elle oynanan deneme (1 Ocak 2027):** beş alt ajan oyunu 1-5 kişiyle oynadı, bulunan yedi hata 0.13.1'de düzeltildi; liste ve duran konular bölüm 12'de. Araç: `tests/play.sh`.
 - **0.13.1** (1 Ocak 2027, kullanıcı "Yayınla" dedi). Yedi hata düzeltildi (bölüm 12). Kurallar değişti, 0.13.0 ile aynı odaya giremez; arkadaşların oyunu kendini günceller. Denendi: `test_sim` 482, `test_layout` 2454, `test_net` 53, `test_motion` 47, `test_update` 59 denetim ve `test_input` geçti; dört ve üç kişilik gerçek odalar altışar dakika (sınamalar ve şövalye dahil) ve lavlı haritada beş kişilik kral dövüşü `repairs 0`, `somebody idle 0`; yayındaki exe kendini 0.13.1'e güncelledi (0,8 MB). Değişen ekranlara resimde bakıldı. Gerçek kişilerle denenmedi.
 - **Bilgi kutusu** (`ui/tip.gd`). Kullanıcı sonuç ekranında yeteneklerin üstüne gelince ne yaptıklarını okumak istedi. Artık sonuç tablosundaki silah ve pasif simgelerinde, hasar ve savunma dökümünün her satırında ("Diğerleri" dahil), kart seçerken alttaki kendi silahlarında, E, R, pasif, kadim güç ve komutan desteğinde, kahraman sayfasında çıkıyor. Kademesini, sayılarını, o turda ne yaptığını ve neye evrimleşeceğini yazar. Aynı işte sonuç tablosunda altı pasif simgesinin hasar yazısına binmesi düzeldi.
@@ -114,6 +120,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 | 0.12.0 | videodaki gibi patlama efektleri | bütün patlamalar, kılıç izi, ejder nefesi, yıldırım, yanan yer, zehir |
 | 0.13.0 | gece boyunca görsel, animasyon, harita, yeni karakter; yetenek açıklaması; kendini güncelleyen oyun | üç sınıf, bilgi kutusu, güncelleyici, anıtlı haritalar, haritaya özel canavarlar, hava, kanatlar, canlı kahraman sayfası |
 | 0.13.1 | alt ajanlarla 1-5 kişilik deneme, sonra "bütün hataları düzelt" | yedi hata: Ölüm Dalgası, zırh, uzaktaki arkadaş, Cellat, hasar tablosu, yenilgi sebebi, oklar ve sayaçlar |
+| 0.14.0 | arkadaşlarla oynarken: geçmiş sekmesi, düşünce arkadaşını izleme, Tab'da E ve R | geçmiş sayfası, izleme kamerası, Tab'da arkadaşların E ve R'si |
 
 0.11.0'ın son hali: bütün testler geçti (`test_sim` 368 denetim, `test_net` 53, `test_layout` 432, `test_motion` 34, `test_input`), exe derlendi (131 MB). Derlenen oyunla dört ayrı program aynı odada iki tur oynadı: arkadaşlar odayı kodsuz buldu, arada demirciden alınanlar herkeste işledi, `repairs 0`, `somebody idle 0`. Takım dengesi 0.9.1'den beri ölçülmedi. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
 

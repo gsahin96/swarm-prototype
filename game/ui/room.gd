@@ -20,7 +20,7 @@ signal bought
 signal page_changed
 signal update_asked
 
-enum Page { NONE, LOBBY, HEROES, PLACES, SMITH, DEEDS, CODES, WAIT, REPORT, UPDATE }
+enum Page { NONE, LOBBY, HEROES, PLACES, SMITH, DEEDS, CODES, WAIT, REPORT, UPDATE, HISTORY, PAST }
 
 const SOCIAL := 384.0
 const DOING: Array[String] = ["seçiyor", "hazır", "sonuçlara bakıyor", "demircide"]
@@ -44,7 +44,9 @@ var wait_words := ""
 var notice := ""
 var notice_left := 0.0
 var gossip: Array[String] = []      ## who came and went
-var report := {}                    ## the run that just ended: sim, slot, names, fresh, tab (what is shown below the party)
+var report := {}                    ## the run that just ended: sim, slot, names, fresh, tab (what is shown below the party); `past` if it is an old one
+var past_tab := 0
+var _past_scroll := 0                ## where the list stood when a run was opened
 var picked_perk := 0                ## last one under the cursor
 var deed_tab := 0
 var deed_hide := false
@@ -126,11 +128,26 @@ func show_report(sim: RunSim, slot: int, names: Array, fresh: Array[Dictionary])
 	go(Page.REPORT)
 
 
+## The results of an old run, from the list.
+func show_past(run: Dictionary) -> void:
+	_past_scroll = scroll
+	var fresh: Array[Dictionary] = []
+	report = {"sim": Past.revive(run), "slot": Past.slot(run), "names": run["players"].map(func(p: Dictionary) -> String: return str(p.get("name", ""))), "fresh": fresh, "tab": &"damage", "past": run}
+	go(Page.PAST)
+
+
+func leave_past() -> void:
+	go(Page.HISTORY)
+	scroll = _past_scroll
+
+
 ## Esc closes what lies on top. False when there was nothing.
 func back() -> bool:
 	if not calling.is_empty():
 		calling = {}
-	elif page in [Page.HEROES, Page.PLACES, Page.SMITH, Page.DEEDS, Page.CODES, Page.UPDATE]:
+	elif page == Page.PAST:
+		leave_past()
+	elif page in [Page.HEROES, Page.PLACES, Page.SMITH, Page.DEEDS, Page.CODES, Page.UPDATE, Page.HISTORY]:
 		if page == Page.UPDATE:
 			updater.cancel()
 		go(Page.LOBBY)
@@ -148,7 +165,7 @@ func key(index: int) -> void:
 func confirm() -> void:
 	if not calling.is_empty():
 		press(&"call_yes")
-	elif page in [Page.LOBBY, Page.REPORT]:
+	elif page in [Page.LOBBY, Page.REPORT, Page.PAST]:
 		press(&"main")
 
 
@@ -213,7 +230,8 @@ func _draw() -> void:
 	var main := Rect2(0, 0, size.x - SOCIAL, size.y)
 	draw_rect(Rect2(Vector2.ZERO, size), NIGHT)
 	match page:
-		Page.REPORT: Report.draw(self, main)
+		Page.REPORT, Page.PAST: Report.draw(self, main)
+		Page.HISTORY: PastPage.draw(self, main)
 		Page.PLACES: PlacesPage.draw(self, main)
 		_: _lobby(main)
 	match page:
@@ -228,8 +246,8 @@ func _draw() -> void:
 		_notice(main)
 	if not calling.is_empty():
 		_call_box(main)
-	elif page in [Page.REPORT, Page.HEROES]:
-		Tip.over(self, size, cursor(), report["sim"] if page == Page.REPORT else null)
+	elif page in [Page.REPORT, Page.PAST, Page.HEROES]:
+		Tip.over(self, size, cursor(), report["sim"] if page != Page.HEROES else null)
 
 
 func _lobby(r: Rect2) -> void:
@@ -307,6 +325,13 @@ func _right_side(r: Rect2) -> void:
 	purse(Vector2(r.end.x - 16, y + 37))
 	if SmithPage.affordable() > 0:
 		draw_circle(Vector2(r.end.x - 4, y + 4), 8, Look.GOLD)
+	y += 86
+	one = Rect2(x, y, r.size.x, 74)
+	lit = area(&"past", one, go.bind(Page.HISTORY))
+	plate(one, lit)
+	draw_texture_rect(Look.icon("wisdom"), Rect2(x + 20, y + 19, 36, 36), false, Look.GOLD)
+	say(Vector2(x + 74, y + 47), "Geçmiş", 25, Look.TEXT, HORIZONTAL_ALIGNMENT_LEFT, Look.title())
+	say(Vector2(r.end.x - 20, y + 46), "%d tur" % Progress.past.size(), 22, Look.DIM, HORIZONTAL_ALIGNMENT_RIGHT, Look.bold())
 	y += 100
 	for i in seats.size():
 		if i != me:

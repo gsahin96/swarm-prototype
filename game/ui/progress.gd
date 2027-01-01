@@ -56,6 +56,7 @@ static var best := {}               ## stat -> the most ever reached, for the ba
 static var winners: Array = []      ## heroes that have won
 static var total_kills := 0
 static var best_time := 0.0
+static var past: Array[Dictionary] = []     ## the last runs, newest first, see Past
 static var volume := 0.7
 static var music := 0.5
 static var rich := true             ## pictures with everything, or light ones for a weak graphics card (Quality)
@@ -87,6 +88,26 @@ static func load_all() -> void:
 	music = clampf(float(f.get_value("sound", "music", 0.5)), 0.0, 1.0)
 	# Whoever has not chosen yet: light where the graphics are part of the processor, rich everywhere else.
 	rich = bool(f.get_value("picture", "rich", RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU))
+	var old := ConfigFile.new()
+	if old.load(past_path()) != OK:
+		old.load(past_path() + ".bak")
+	past = Past.clean(old.get_value("past", "runs", []))
+
+
+## The runs played lie in a file of their own: the save is written often and has to stay small.
+static func past_path() -> String:
+	return path.get_basename() + "_runs.cfg"
+
+
+## Keeps a run. One that was left and ended later after all replaces what was written when it was left.
+static func remember(run: Dictionary) -> void:
+	past = past.filter(func(o: Dictionary) -> bool: return o.get("run") != run["run"] or o.get("end", "") != "left")
+	past.push_front(run)
+	past = past.slice(0, Past.KEPT)
+	if keep:
+		var f := ConfigFile.new()
+		f.set_value("past", "runs", past)
+		_write(f, past_path())
 
 
 ## Ranks by name. Up to 0.10.1 there was only a plain list in the order of that time; it is still written for those versions.
@@ -112,12 +133,16 @@ static func save_all() -> void:
 	f.set_value("sound", "volume", volume)
 	f.set_value("sound", "music", music)
 	f.set_value("picture", "rich", rich)
-	# Written aside first: a crash or a power cut in between must not cost anybody their progress.
-	if f.save(path + ".new") != OK:
+	_write(f, path)
+
+
+## Written aside first: a crash or a power cut in between must not cost anybody their progress.
+static func _write(f: ConfigFile, to: String) -> void:
+	if f.save(to + ".new") != OK:
 		return
-	if FileAccess.file_exists(path):
-		DirAccess.rename_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(path + ".bak"))
-	DirAccess.rename_absolute(ProjectSettings.globalize_path(path + ".new"), ProjectSettings.globalize_path(path))
+	if FileAccess.file_exists(to):
+		DirAccess.rename_absolute(ProjectSettings.globalize_path(to), ProjectSettings.globalize_path(to + ".bak"))
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(to + ".new"), ProjectSettings.globalize_path(to))
 
 
 ## Everything objectives have opened so far.

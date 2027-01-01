@@ -74,6 +74,11 @@ func _initialize() -> void:
 						room.map = 0
 						room.level = 0
 	await _tips(room)
+	await _past(room)
+	await _tab()
+	room.hide()                     # its texts must not be counted among those of the run
+	await _fallen()
+	room.show()
 	_texts(room)
 	_arrows()
 	u.need = 137628992
@@ -113,10 +118,178 @@ func _point(room: RoomScreen, page: int, called: String, least: int) -> void:
 	room.pointed = Vector2(-1, -1)
 
 
-## Friends out of sight all around, four of them at a time: their arrows keep off each other, the quest, the kings and the map.
-func _arrows() -> void:
+## Old runs: kept, written to a file and read again they show the very same numbers; the list and the pages hold them.
+func _past(room: RoomScreen) -> void:
+	Progress.past = []
+	await _paint(room, SCREENS[0], RoomScreen.Page.HISTORY, "no old runs")
+	var runs := []
+	for people: int in [5, 1, 3, 2, 4]:
+		for friend: bool in [false, true]:
+			_fill(room, people, friend and people > 1)
+			var sim: RunSim = room.report["sim"]
+			if people == 2:
+				sim.phase = RunSim.Phase.PLAYING          # left halfway
+			var was := Past.note(sim, room.me, room.report["names"])
+			var f := ConfigFile.new()
+			f.set_value("past", "runs", [was])
+			var g := ConfigFile.new()
+			g.parse(f.encode_to_text())
+			var back := Past.clean(g.get_value("past", "runs", []))
+			check(back.size() == 1 and back[0] == was, "%d people come back from the file as they were" % people)
+			var again := Past.revive(back[0])
+			for i in people:
+				var a := sim.players[i]
+				var b := again.players[i]
+				check(a.hero == b.hero and a.level == b.level and a.kills == b.kills and a.ranks == b.ranks and a.weapons == b.weapons and a.passives == b.passives and a.healed.size() == b.healed.size(), "%d of %d: the same hero with the same things" % [i, people])
+				check(absf(Report.total(again, i) - Report.total(sim, i)) < 20.0 and absf(Report.care_total(a.warded) - Report.care_total(b.warded)) < 20.0 and absf(Past.dealt(was["players"][i]) - Report.total(sim, i)) < 20.0, "%d of %d: the same damage and protection" % [i, people])
+			if people != 2:
+				check(Perils.verdict(again) == Perils.verdict(sim) or sim.phase == RunSim.Phase.WON, "and the king had as much health left")
+				check(Perils.line(again, 0) == Perils.line(sim, 0), "and the same one brought me down")
+			was["when"] = int(Time.get_unix_time_from_system()) - runs.size() * 50000
+			runs.append(was)
+	for n in 130:
+		runs.append(runs[n % 10])
+	Progress.past = Past.clean(runs)
+	check(Progress.past.size() == Past.KEPT, "only so many are kept")
+	var f := ConfigFile.new()
+	f.set_value("past", "runs", Progress.past)
+	var size := f.encode_to_text().length()
+	var begun := Time.get_ticks_msec()
+	ConfigFile.new().parse(f.encode_to_text())
+	print("a full list of old runs: %d KB, read in %d ms" % [size / 1024, Time.get_ticks_msec() - begun])
+	for screen in SCREENS:
+		for tab in PastPage.TABS.size():
+			room.past_tab = tab
+			for to: int in [0, 7, 999]:
+				room.scroll = to
+				await _paint(room, screen, RoomScreen.Page.HISTORY, "old runs, tab %d from %d, %dx%d" % [tab, to, screen.x, screen.y])
+		for n in 10:
+			room.show_past(Progress.past[n])
+			for tab: StringName in [&"damage", &"guard"]:
+				room.report["tab"] = tab
+				var read := await _paint(room, screen, RoomScreen.Page.PAST, "old run %d, %s, %dx%d" % [n, tab, screen.x, screen.y])
+				check("Geçmişe dön".to_lower() in " ".join(read).to_lower().replace("i̇", "i") or read.any(func(t: String) -> bool: return t == Look.caps("Geçmişe dön")), "and the way back is there")
+	room.past_tab = 0
+	for junk: Variant in [null, 7, {}, [1, "x", {}, {"players": 3}, {"players": []}, {"players": [1]}]]:
+		check(Past.clean(junk).is_empty(), "a damaged file is an empty list")
+	var odd := Past.clean([{"players": [{"hero": "ninja", "ranks": {"laser": 3, "axes": 99}, "weapons": ["laser", "axes"], "dealt": {"laser": 5, "axes": 7}, "healed": {"moon": 4}}], "map": 77, "level": -4, "slot": 9}])
+	var strange := Past.revive(odd[0])
+	check(strange.players[0].weapons == ([&"axes"] as Array[StringName]) and strange.players[0].rank(&"axes") == Arsenal.EVOLVED and strange.players[0].healed.is_empty() and Report.total(strange, 0) == 7.0, "what this version does not know is left out")
+	Progress.past = odd
+	await _paint(room, SCREENS[0], RoomScreen.Page.HISTORY, "a strange old run")
+	var noon := 1798804800                  # 1 January 2027, 12:00
+	check(Past.date(noon, noon + 60, 0) == "Bugün 12:00" and Past.date(noon, noon + 43200, 0) == "Dün 12:00" and Past.date(noon - 86400 * 4, noon, 0) == "28 Aralık 2026 12:00" and Past.date(noon - 3600 * 13, noon, 10800) == "Bugün 02:00" and Past.date(noon, noon + 86400 * 40, 0) == "1 Ocak 12:00", "days are called by their names")
+	Progress.past = []
+
+
+## Tab: the friends' E and R are there and explain themselves, and nothing covers anything else, whoever is on the screen.
+func _tab() -> void:
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	var hud := Hud.new()
+	layer.add_child(hud)
+	hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	hud.names = ["WWWWWWWWWWWWWW", "Ğüşiöçışğü Ayşe", "MMMMMMMMMMMMMM", "Al", "Büyükbabaannem"]
+	hud.details = true
 	for size in SCREENS:
 		for stage in 4:
+			var heroes: Array[int] = [0, 1, 11, 6, 10]
+			var sim := RunSim.new(1, heroes)
+			sim.time = 100.0
+			for p in sim.players:
+				p.level = 57 if stage > 0 else 3
+				for id: StringName in Arsenal.LIST:
+					if Arsenal.kind(id) == Arsenal.Kind.RUNE and p.ranks.size() < 12 * stage:
+						p.ranks[id] = 1
+				p.ult_wait = 20.0
+			if stage > 1:
+				sim.quest = Quest.new(Quest.Family.TRIAL, Quest.SLAYER, Vector2.ZERO, 300.0)
+				sim.quest.taken = true
+				for uid in 2:
+					sim.horde.spawn(EnemyTypes.WARLORD, Vector2(uid * 5, 0), 100.0)
+			hud.sim = sim
+			hud.size = size
+			hud.queue_redraw()
+			await process_frame
+			await process_frame
+			var called := "Tab, %dx%d, stage %d" % [size.x, size.y, stage]
+			var boxes := BuildPanel.covers(sim, 0, size).filter(func(r: Rect2) -> bool: return r.has_area())
+			var over := []
+			for i in boxes.size():
+				if not Rect2(Vector2.ZERO, size).encloses(boxes[i]):
+					over.append("%s is off the screen" % boxes[i])
+				for r: Rect2 in boxes.slice(0, i) + Hud.busy(sim, size).filter(func(b: Rect2) -> bool: return b.position.y < 400.0):
+					if r.intersects(boxes[i]):
+						over.append("%s over %s" % [boxes[i], r])
+			check(over.is_empty(), "%s: %s" % [called, over])
+			for i in range(1, 5):
+				var mine := Look.spots.filter(func(s: Array) -> bool: return s[3] == i)
+				var ids := mine.map(func(s: Array) -> StringName: return s[1])
+				check(Arsenal.HERO_SKILL[heroes[i]] in ids and Arsenal.HERO_ULT[heroes[i]] in ids, "%s: E and R of friend %d are there" % [called, i])
+				check(mine.all(func(s: Array) -> bool: return BuildPanel._friend_box(size, i - 1).encloses(s[0])), "%s: everything of friend %d lies in his box" % [called, i])
+				for a in mine.size():
+					for b in a:
+						check(not (mine[a][0] as Rect2).intersects(mine[b][0]), "%s: %s and %s of friend %d side by side" % [called, mine[a][1], mine[b][1], i])
+	layer.queue_free()
+
+
+## Down: what is written about it lies below the quest and the bars of the kings, and so does the line while I watch a friend.
+func _fallen() -> void:
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	for knights in 5:
+		var heroes: Array[int] = [0, 1, 11, 6, 10]
+		var sim := RunSim.new(1, heroes)
+		sim.quest = Quest.new(Quest.Family.TRIAL, Quest.SLAYER, Vector2.ZERO, 0.0)
+		sim.quest.taken = true
+		for uid in knights:
+			sim.horde.spawn(EnemyTypes.WARLORD, Vector2(uid * 5, 0), 100.0)
+		for i in 5:
+			sim.players[i].pos = Vector2(i * 3, 0)       # all in sight: no arrows
+		sim.players[0].alive = false
+		sim.players[0].returns_in = 88.0
+		sim.players[0].felled_by = &"brute"
+		var view := RunView.new(sim)
+		root.add_child(view)
+		var team := TeamView.new()
+		team.sim = sim
+		team.view = view
+		team.names = ["WWWWWWWWWWWWWW", "Ğüşiöçışğü Ayşe", "MMMMMMMMMMMMMM", "Al", "Büyükbabaannem"]
+		layer.add_child(team)
+		team.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		view.down_for = 1.0
+		for watching: bool in [false, true]:
+			if watching:
+				view.watch_next()
+				check(view.eye() == 1, "a friend is watched")
+			for size in SCREENS:
+				team.size = size
+				await process_frame
+				Look.written = []
+				team.queue_redraw()
+				await process_frame
+				await process_frame
+				var over := []
+				var read := 0
+				for w: Array in Look.written:
+					if absf((w[0] as Rect2).get_center().x - size.x * 0.5) < 330.0:
+						read += 1
+						for r in Hud.busy(sim, size, 0):
+							if r.intersects(w[0]):
+								over.append("%s over %s" % [w[1], r])
+				Look.written = null
+				check(read >= 3 and over.is_empty(), "down, %d bars, watching %s, %dx%d: %d texts, %s" % [knights, watching, size.x, size.y, read, over])
+		team.queue_free()
+		view.queue_free()
+		await process_frame
+	layer.queue_free()
+
+
+## Friends out of sight all around, four of them at a time: their arrows keep off each other, the quest, the kings and the map,
+## what is said above my own panel, and the Tab panels.
+func _arrows() -> void:
+	for size in SCREENS:
+		for stage in 5:
 			var sim := RunSim.new(1, [0, 1, 2, 3, 4])
 			if stage > 0:
 				sim.quest = Quest.new(Quest.Family.TRIAL, Quest.SLAYER, Vector2.ZERO, 300.0)
@@ -124,11 +297,17 @@ func _arrows() -> void:
 			if stage > 2:
 				for uid in 2:
 					sim.horde.spawn(EnemyTypes.WARLORD, Vector2(uid * 5, 0), 100.0)
+			if stage > 3:
+				sim.players[0].boon = Boons.LIST.keys()[0]
+				sim.players[0].sacks = 1
 			var area := Rect2(Vector2(60, 110), size - Vector2(120, 230))
 			var over := []
 			for turn in 72:
-				var full := Hud.busy(sim, size)
-				full.append(Rect2(size.x - 200, 174, 200, 432))
+				var full := Hud.busy(sim, size, 0)
+				if stage > 3:
+					full.append_array(BuildPanel.covers(sim, 0, size))
+				else:
+					full.append(Rect2(size.x - 200, 174, 200, 432))
 				for friend in 4:
 					var way := Vector2.from_angle(turn * TAU / 72.0 + friend * [0.0, 0.05, 0.3][turn % 3]) * 3000.0
 					var tip := area.get_center() + way * minf(area.size.x * 0.5 / maxf(absf(way.x), 0.001), area.size.y * 0.5 / maxf(absf(way.y), 0.001))

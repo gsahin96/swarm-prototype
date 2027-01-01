@@ -94,10 +94,11 @@ static func ui(what: StringName) -> void:
 		here.play(what, 1.0, 0.0, 0.02)
 
 
-func after_tick(sim: RunSim, slot: int) -> void:
+## `ear` is whose surroundings are heard, if not my own.
+func after_tick(sim: RunSim, slot: int, ear := -1) -> void:
 	var me := sim.players[slot]
 	var h := sim.horde
-	var at := me.pos
+	var at := sim.players[ear].pos if ear >= 0 else me.pos
 	for n in sim.news:
 		if NEWS.has(n):
 			play(NEWS[n], 1.0, 0.0, 0.0)

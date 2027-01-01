@@ -50,6 +50,7 @@ func _initialize() -> void:
 	Progress.path = "user://test_progress_input.cfg"      # the rule tests run at the same time
 	var main: Node3D = (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
+	main.beacon.process_mode = Node.PROCESS_MODE_DISABLED       # friends who play right now must not see this one
 	await ticks(20)
 	Progress.all_open = true            # after the game has started; the locks have their own check below
 	var room: RoomScreen = main.room
@@ -133,6 +134,7 @@ func _initialize() -> void:
 	check(main.ended, "dying ends the run")
 	await create_timer(2.2).timeout
 	check(room.page == RoomScreen.Page.REPORT and room.visible, "and shows the results")
+	check(Progress.past.size() == 1 and Progress.past[0]["end"] == "lost" and Progress.past[0]["players"][0]["hero"] == "mage", "the run is kept")
 	var dealt := Report.sources(main.sim, 0)
 	var sum := 0.0
 	for one in dealt:
@@ -222,11 +224,101 @@ func _initialize() -> void:
 	check(main.sounds.wanted == &"horde" or main.sim.time < 0.2, "and the music starts")
 	main._to_lobby()
 	check(main.sounds.wanted == &"menu", "the lobby has its own")
+	await old_runs(main)
+	await watching_friends(main)
 	await shopping_in_a_room(main)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path + ".bak"))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
+	for file: String in [Progress.path, Progress.path + ".bak", Progress.past_path(), Progress.past_path() + ".bak"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	print("%d failed" % failed)
 	quit(1 if failed else 0)
+
+
+## The list of old runs, and one of them opened again.
+func old_runs(main: Node) -> void:
+	var room: RoomScreen = main.room
+	var before := Progress.past.size()
+	check(before == 3 and Progress.past[0]["end"] == "won", "every finished run is kept, those left at once are not (%d)" % before)
+	await click(main, &"main")
+	main.sim.time = 200.0
+	main._break_off()
+	check(Progress.past.size() == before + 1 and Progress.past[0]["end"] == "left" and int(Progress.past[0]["time"]) == 200, "one left after some minutes is kept as such")
+	var left := Progress.past[0]
+	main.sim.phase = RunSim.Phase.LOST
+	Progress.remember(Past.note(main.sim, 0, ["Oyuncu"]))
+	check(Progress.past.size() == before + 1 and Progress.past[0]["end"] == "lost" and Progress.past[0]["run"] == left["run"], "if it ends later after all, only the end stays")
+	Progress.past = []
+	Progress.load_all()
+	check(Progress.past.size() == before + 1 and Progress.past[0]["end"] == "lost", "and the next start of the game finds them")
+	Progress.all_open = true
+	check(await click(main, &"past") and room.page == RoomScreen.Page.HISTORY, "one click in the lobby opens the list")
+	check(await click(main, &"past1") and room.page == RoomScreen.Page.PAST and room.report["past"] == Progress.past[1], "another one the results of an old run")
+	check(await click(main, &"guard") and room.report["tab"] == &"guard" and not await click(main, &"goals"), "with its tables, without objectives")
+	await tap(KEY_R)
+	check(main.in_lobby and room.visible, "R starts nothing there")
+	await tap(KEY_ESCAPE)
+	check(room.page == RoomScreen.Page.HISTORY, "Esc goes back to the list")
+	await tap(KEY_ESCAPE)
+	check(room.page == RoomScreen.Page.LOBBY and main.in_lobby, "and then to the lobby")
+
+
+func mouse(button: MouseButton) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = button
+		e.pressed = down
+		Input.parse_input_event(e)
+		await ticks(2)
+
+
+## Whoever is down may look through the eyes of a friend who still stands.
+func watching_friends(main: Node) -> void:
+	main._start()
+	var heroes: Array[int] = [Hero.MAGE, Hero.ARCHER, Hero.PRIEST]
+	main.sim = RunSim.new(5, heroes)
+	var sim: RunSim = main.sim
+	sim.spawn_budget = -1e9
+	sim.players[1].pos = Vector2(30, 0)
+	sim.players[2].pos = Vector2(-30, 10)
+	main.commands = [PlayerCommand.new(), PlayerCommand.new(), PlayerCommand.new()] as Array[PlayerCommand]
+	main._show_run(["Ben", "Bir", "İki"])
+	var view: RunView = main.view
+	await ticks(10)
+	await mouse(MOUSE_BUTTON_LEFT)
+	check(view.eye() == 0, "as long as I stand, a click changes nothing")
+	sim.hurt_player(0, 1e6)
+	await ticks(3)
+	await mouse(MOUSE_BUTTON_LEFT)
+	check(not sim.players[0].alive and not main.ended and view.eye() == 0, "the click in which I fall does not turn the camera")
+	await create_timer(0.7).timeout
+	check(main.hud._gray > 0.9, "my own place is grey")
+	await mouse(MOUSE_BUTTON_LEFT)
+	await create_timer(1.2).timeout
+	var on := view.camera.position - RunView.CAMERA_OFFSET * view.zoom
+	check(view.eye() == 1 and Vector2(on.x, on.z).distance_to(sim.players[1].pos) < 0.6, "a click takes the camera to a friend (%s)" % on)
+	check(main.hud._gray < 0.1 and main.hud.watching() and not view.aim_mark.visible, "in full colour and without my cursor on the ground")
+	await mouse(MOUSE_BUTTON_LEFT)
+	check(view.eye() == 2, "the next click to the next one")
+	sim.players[1].gone = true
+	main.commands[1].gone = true
+	await ticks(3)
+	await mouse(MOUSE_BUTTON_LEFT)
+	check(view.eye() == 2, "never to somebody who has left")
+	main.commands[1].gone = false
+	await ticks(3)
+	sim.hurt_player(2, 1e6)
+	await ticks(4)
+	check(view.eye() == 1, "if he falls too it goes on to another")
+	await mouse(MOUSE_BUTTON_RIGHT)
+	check(view.eye() == 0, "the right button brings it back to me")
+	await mouse(MOUSE_BUTTON_LEFT)
+	check(view.eye() == 1, "and I may look again")
+	sim.players[0].returns_in = 0.9
+	await ticks(3)
+	check(view.eye() == 0 and not sim.players[0].alive, "a moment before I get up it is with me")
+	await ticks(60)
+	check(sim.players[0].alive and view.watched == -1, "and stays there")
+	main.commands = [PlayerCommand.new()] as Array[PlayerCommand]
+	main._to_lobby()
 
 
 ## The complaint of 0.10.1: whoever wanted to spend gold had to close the room and send a new code.
