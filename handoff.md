@@ -31,6 +31,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 - **Animasyon:** Rahip'in hareketini paylaşan Nekromant, Şaman ve Druid kendi hareketine kavuştu; her canavar türü kendince ölür (iskelet dağılır, dev ağaç gibi devrilir, büyücünün cübbesi boşalır) ve korlanarak erir; vurulan sarsılır; kral devrilince kahramanlar sevinir; düşen arkadaşının yanında duran diz çöküp elini uzatır (`HeroMotion.helping`); çömelen dizini büker.
 - **Efekt ve eşya:** Buz Çağı buz plakaları ve kristallerle; ışık sütunları; her kral kendi toprağından diken çıkarır (kemik, kumtaşı, buz, kor) ve arenayı kendi çitiyle kapatır; her birinin ayrı bir gelişi var (gökten, kumun içinden, buzdan belirerek, dalarak); uyarı çemberleri son anda parlar; mermiler kuyruklu yıldız gibi; deneyim taşları kesme taş; basit şekilden kurulan 18 eşya yeniden modellendi.
 - **Gizlenen kahraman** bir çadırın ya da kulenin arkasında kalınca kendi renginde silueti görünür (`behind.gdshader`, 1,3 m'den derindeyse).
+- **Kral çubuğu** ülkenin renginde, yarısında öfke işareti; öfkelenen kralın çevresinde kendi elementi döner.
 - **Su:** vahada ışık oynar, içinden geçenin ayağında halkalar açılır (`pool.gdshader`).
 - **Görüntü anahtarı:** lobide "Zengin / Hafif" (`Progress.rich`, `view/quality.gd`). Hafif: %75 çözünürlük, tek gölge haritası, yarı ot, kımıldayan süsler yok. Komut satırında `light`.
 - **Yazılar ve ses:** akın duyurusu haritanın yaratığını söyler (`Maps.LIST` `pack`), Komutan'ın her harita için açılış sözleri var (`Talk.PLACE`), kral gelirken rüzgâr ve gök gürültüsü.

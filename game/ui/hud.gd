@@ -310,16 +310,35 @@ func _bosses(w: float) -> void:
 		return
 	shown_boss = lerpf(shown_boss, share, 0.12)
 	var y := 172.0 if sim.quest else 100.0
-	var bar := Rect2(w * 0.5 - 400, y, 800, 24)
-	Look.panel(self, bar.grow(8), 10.0)
-	Look.bar(self, bar, share, Color(0.75, 0.1, 0.16), shown_boss)
-	if sim.boss:
-		for part: Array in [[0.0, 5], [19.0, 5]]:
-			draw_rect(Rect2(bar.position.x + bar.size.x * Boss.FURY_BELOW - 1.5, bar.position.y + float(part[0]), 3, part[1]), GOLD)
-	draw_texture_rect(Look.icon("boss"), Rect2(bar.position + Vector2(-58, -14), Vector2(52, 52)), false, GOLD)
-	Look.words(self, Vector2(w * 0.5, y + 19), called, 19, TEXT, HORIZONTAL_ALIGNMENT_CENTER, Look.title())
+	var bar := Rect2(w * 0.5 - 400, y, 800, 26)
+	var tone: Color = KING_TONES[sim.map] if sim.boss else Color(0.55, 0.08, 0.12)
+	var angry := sim.boss != null and sim.boss.furious
+	if angry:                            # his blood boils
+		tone = tone.lerp(Color(1.0, 0.16, 0.1), 0.45 + 0.25 * sin(age * (11.0 if sim.boss.enraged else 6.0)))
+	Look.panel(self, bar.grow(9), 12.0)
+	Look.bar(self, bar, share, tone, shown_boss)
+	var end := bar.position.x + bar.size.x * clampf(share, 0.0, 1.0)
+	draw_polygon(PackedVector2Array([Vector2(maxf(end - 60.0, bar.position.x), y), Vector2(end, y), Vector2(end, y + 26), Vector2(maxf(end - 60.0, bar.position.x), y + 26)]), PackedColorArray([Color(1, 1, 1, 0), Color(1, 0.95, 0.85, 0.4), Color(1, 0.95, 0.85, 0.4), Color(1, 1, 1, 0)]))
+	for side: float in [-1.0, 1.0]:
+		_diamond(Vector2(w * 0.5 + side * 411.0, y + 13), 11.0, Color(0.06, 0.05, 0.08), GOLD)
+	if sim.boss:                         # below this mark he loses his temper
+		_diamond(Vector2(bar.position.x + bar.size.x * Boss.FURY_BELOW, y + 29), 7.0, Look.RED if angry else Color(0.1, 0.08, 0.05), GOLD)
+	var crest := Vector2(bar.position.x - 44, y + 13)
+	_diamond(crest, 37.0, Color(0.05, 0.045, 0.07, 0.96), GOLD)
+	draw_texture_rect(Look.icon("boss"), Rect2(crest - Vector2(20, 21), Vector2(40, 40)), false, GOLD if not angry else Look.RED.lightened(0.2))
+	Look.words(self, Vector2(w * 0.5, y + 21), called, 21, TEXT, HORIZONTAL_ALIGNMENT_CENTER, Look.title())
 	if note != "":
-		Look.words(self, Vector2(w * 0.5, y + 54), note, 21, Look.RED if sim.boss and sim.boss.enraged else DIM, HORIZONTAL_ALIGNMENT_CENTER, Look.plain())
+		Look.words(self, Vector2(w * 0.5, y + 60), note, 21, Look.RED if sim.boss and sim.boss.enraged else TEXT.darkened(0.1), HORIZONTAL_ALIGNMENT_CENTER, Look.plain(), 7)
+
+
+const KING_TONES: Array[Color] = [Color(0.75, 0.1, 0.16), Color(0.82, 0.38, 0.08), Color(0.15, 0.4, 0.88), Color(0.88, 0.26, 0.05)]
+
+
+func _diamond(at: Vector2, r: float, fill: Color, edge: Color) -> void:
+	var shape := PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)])
+	draw_colored_polygon(shape, fill)
+	shape.append(shape[0])
+	draw_polyline(shape, edge, 2.0, true)
 
 
 ## Portrait, E and R, weapons, passives, health and experience.
