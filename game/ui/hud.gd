@@ -16,8 +16,16 @@ const NEWS := {
 	&"back_up": ["Yeniden ayakta!", ""],
 	&"reborn": ["Anka küllerinden doğdu", "Bu güç bir daha çalışmaz"],
 	&"boss_coming": ["Sürü dağılıyor...", ""],
-	&"boss_here": ["%s geldi", "Yol kapandı: ya o, ya sen"],
-	&"boss_furious": ["%s öfkelendi", "Saldırıları sıklaşıyor"],
+	&"boss_here": ["%s", "%k  ·  burada sürü yok, yalnızca o var"],
+	&"boss_angry": ["%s kızdı", "İkinci evre: yeni saldırıları var"],
+	&"boss_furious": ["%s öfkeden deliye döndü", "Son evre: saldırıları sıklaşıyor"],
+	&"rite_done": ["Şart yerine geldi!", "Kral sersemledi, şimdi vur"],
+	&"rite_failed": ["Şart yerine gelmedi", "Bir sonrakinde ekrandaki yazıyı izle"],
+	&"windgate": ["Rüzgâr Kapısı", "Rüzgâr herkesi bulutların üstünden uçuruyor"],
+	&"lighthouse": ["Fener uyandı!", "Işığı döndükçe sürüyü yakıyor"],
+	&"clockhand": ["Büyük akrep dönüyor!", "Yoluna çıkanı biçiyor"],
+	&"fairyring": ["Peri halkası uyandı", "Sürü dansa kalktı, dövüşmüyor"],
+	&"greatbell": ["Büyük Çan çaldı", "Çan sesi karanlığı ezip sana kalkan veriyor"],
 	&"boss_enraged": ["%s çıldırdı", "Acele et, kıyamet yaklaşıyor"],
 	&"boss_dead": ["%s devrildi", ""],
 	&"doom": ["Kıyamet geliyor", "Onu hemen devir, yoksa kimse kurtulamaz"],
@@ -52,6 +60,7 @@ var shown_boss: Dictionary[int, float] = {}     ## uid (0 = the king) -> where t
 var shown_xp := 0.0
 var toast := ["", ""]
 var toast_left := 0.0
+var rite_age := 0.0             ## seconds since a king began to demand something
 var lost_line := false          ## nothing has come from the host for a while
 var vignette := ColorRect.new()
 var vignette_mat := ShaderMaterial.new()
@@ -104,6 +113,7 @@ func _process(dt: float) -> void:
 	shown_xp = lerpf(shown_xp, xp, 1.0 - exp(-12.0 * dt)) if xp >= shown_xp else xp
 	hurt = move_toward(hurt, 0.0, dt * 1.6)
 	toast_left = maxf(toast_left - dt, 0.0)
+	rite_age += dt
 	_find_place(p, dt)
 	if toast_left <= 0.0 and legend != sim and Glory.evolved(p) == 3:
 		legend = sim
@@ -154,6 +164,8 @@ func _draw() -> void:
 	Look.noting = self
 	Look.whose = slot
 	Look.spots.clear()
+	if view and view.veil() > 0.0:       # on the way to the king's place
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.01, 0.02, view.veil()))
 	if _placed():
 		_heads()
 	_top(w, p)
@@ -197,6 +209,8 @@ static func busy(run: RunSim, size: Vector2, mine := -1) -> Array[Rect2]:
 	var bars := 1 if run.boss else knights(run).size()
 	if bars > 0:
 		out.append(Rect2(w * 0.5 - 482, 163.0 if run.quest else 91.0, 964, 50.0 * bars + (22.0 if run.boss else 0.0)))
+	if run.boss and run.boss.rite:
+		out.append(Rect2(w * 0.5 - 400, 174, 800, 104))
 	if mine >= 0:
 		var p := run.players[mine]
 		if p.boon != &"" or Upgrades.due(p):
@@ -427,6 +441,8 @@ func _bosses(w: float) -> void:
 		if sim.time < sim.boss.stunned_until:
 			note = "Sersemledi!"
 		_boss_bar(w, y, 0, Maps.LIST[sim.map]["boss"], sim.horde.hp[Boss.INDEX] / sim.boss.max_hp, KING_TONES[sim.map], note)
+		if sim.boss.rite:
+			_rite(w, y + 74)
 		return
 	shown_boss.erase(0)
 	for g in knights(sim):
@@ -470,6 +486,30 @@ func _boss_bar(w: float, y: float, id: int, called: String, share: float, tone: 
 
 
 const KING_TONES: Array[Color] = [Color(0.75, 0.1, 0.16), Color(0.82, 0.38, 0.08), Color(0.15, 0.4, 0.88), Color(0.88, 0.26, 0.05), Color(0.35, 0.5, 0.95), Color(0.05, 0.5, 0.5), Color(0.25, 0.55, 0.15), Color(0.8, 0.52, 0.12), Color(0.68, 0.02, 0.12)]
+
+
+## What he demands right now: its name, what to do, how far it is and how long there is.
+func _rite(w: float, y: float) -> void:
+	var r := sim.boss.rite
+	var tone := Look.GOLD if r.kind != Rite.SPREAD and r.kind != Rite.STILL else Color(1.0, 0.6, 0.35)
+	var pop := 1.0 + 0.35 * clampf(1.0 - rite_age / 0.3, 0.0, 1.0)
+	var line := r.text(Rite.living(sim).size())
+	var wide := maxf(Look.plain().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 120.0, 520.0)
+	var box := Rect2(w * 0.5 - wide * 0.5, y, wide, 104)
+	Look.panel(self, box, 14.0, Color(0.05, 0.035, 0.06, 0.92), tone)
+	Look.words(self, Vector2(w * 0.5, y + 40), Rite.NAMES[r.kind], int(32 * pop), tone, HORIZONTAL_ALIGNMENT_CENTER, Look.title(), 8)
+	_text(Vector2(w * 0.5, y + 70), line, 24, TEXT)
+	var left := r.left(sim.time)
+	var share := left / maxf(r.until - r.born, 0.1)
+	Look.bar(self, Rect2(box.position + Vector2(60, 82), Vector2(wide - 120, 11)), share, Look.RED if left < 2.0 else tone)
+	_text(box.position + Vector2(wide - 30, 94), str(ceili(left)), 24, Look.RED if left < 2.0 else TEXT)
+	var said := ""
+	match r.kind:
+		Rite.SQUARES, Rite.COLOURS, Rite.SHARE, Rite.HIDE: said = "%d/%d" % [int(r.progress), int(r.goal)]
+		Rite.ORBS: said = "%d/%d" % [int(r.progress) + r.missed, int(r.goal)]
+		Rite.RUNES, Rite.CHAINS: said = "%d/%d" % [int(r.progress), int(r.goal)]
+		Rite.SHELL: said = "%%%d" % int(r.share() * 100.0)
+	_text(box.position + Vector2(32, 94), said, 21, DIM)
 
 
 func _diamond(at: Vector2, r: float, fill: Color, edge: Color) -> void:
@@ -587,14 +627,16 @@ func _ability(r: Rect2, key: String, id: StringName, p: PlayerState, wait: float
 ## The arena from above: friends, giants, loot, fountains, quest.
 func _map(r: Rect2) -> void:
 	Look.panel(self, r.grow(7), 14.0)
+	var span := RunSim.ARENA * 2.0 if not sim.throne else 62.0      # the king's place is smaller
 	if view and view.arena.chart:
-		draw_texture_rect(view.arena.chart, r, false, Color(1, 1, 1, 0.94))
+		var full := view.arena.chart.get_size()
+		draw_texture_rect_region(view.arena.chart, r, Rect2(full * (0.5 - 0.5 * span / (RunSim.ARENA * 2.0)), full * span / (RunSim.ARENA * 2.0)), Color(1, 1, 1, 0.94))
 	else:
 		draw_rect(r, Color((Maps.LIST[sim.map]["low"] as Color).lightened(0.04), 0.92))
-	var put := func(at: Vector2) -> Vector2: return r.position + (at / (RunSim.ARENA * 2.0) + Vector2(0.5, 0.5)) * r.size
+	var put := func(at: Vector2) -> Vector2: return r.position + (at / span + Vector2(0.5, 0.5)) * r.size
 	var h := sim.horde
 	for rock in h.terrain.rocks:
-		draw_circle(put.call(Vector2(rock.x, rock.y)), rock.z / (RunSim.ARENA * 2.0) * r.size.x + 0.5, (Maps.LIST[sim.map]["stone"] as Color).lightened(0.12))
+		draw_circle(put.call(Vector2(rock.x, rock.y)), rock.z / span * r.size.x + 0.5, (Maps.LIST[sim.map]["stone"] as Color).lightened(0.12))
 	for i in sim.structure.spots().size():
 		var at: Vector2 = put.call(sim.structure.spots()[i])
 		var ready := sim.time >= sim.structure.ready_at[i] if sim.map != Maps.DESERT else sim.time < sim.structure.firing_until
@@ -625,11 +667,14 @@ func _map(r: Rect2) -> void:
 		elif kind >= Loot.POTION:
 			draw_rect(Rect2((put.call(d["at"]) as Vector2) - Vector2(2, 2), Vector2(4, 4)), Color(0.62, 0.46, 0.28) if kind == Loot.CRATE else Color(1.0, 0.7, 0.3))
 	var goal := sim.quest.target() if sim.quest and sim.quest.taken else (sim.boss.seal if sim.boss else Vector2.INF)
+	if sim.boss and sim.boss.rite:
+		goal = sim.boss.rite.goal_of(sim, slot)
 	if sim.quest:
 		var at: Vector2 = put.call(sim.quest.tower)
 		draw_circle(at, 9, Color(0, 0, 0, 0.7))
 		draw_circle(at, 7, QuestView.TINTS[sim.quest.family])
-	draw_rect(Rect2((put.call(sim.guide) as Vector2) - Vector2(3, 3), Vector2(6, 6)), Color(0.5, 0.75, 1.0))
+	if not sim.throne:
+		draw_rect(Rect2((put.call(sim.guide) as Vector2) - Vector2(3, 3), Vector2(6, 6)), Color(0.5, 0.75, 1.0))
 	for at in QuestView.marks(sim.quest):
 		draw_circle(put.call(at), 4.5, Color(0, 0, 0, 0.8))
 		draw_circle(put.call(at), 3.5, Color(1.0, 0.55, 0.9) if sim.quest.kind == Quest.FAIRIES else GOLD)
@@ -637,7 +682,7 @@ func _map(r: Rect2) -> void:
 		var beat := 6.0 + 2.5 * sin(age * 5.0)
 		draw_arc(put.call(goal), beat, 0, TAU, 20, GOLD, 2.5, true)
 	if sim.closing < INF:
-		draw_arc(put.call(Vector2.ZERO), sim.closing / (RunSim.ARENA * 2.0) * r.size.x, 0, TAU, 48, Look.RED, 2.5, true)
+		draw_arc(put.call(Vector2.ZERO), sim.closing / span * r.size.x, 0, TAU, 48, Look.RED, 2.5, true)
 	for i in sim.players.size():
 		var p := sim.players[i]
 		if p.gone:
@@ -653,6 +698,9 @@ func announce(news: Array[StringName]) -> void:
 		if n == &"friend_down" and not sim.players[slot].alive:
 			continue                     # the team display already says so, bigger
 		talk(n)
+		if n == &"rite":
+			toast_left = 0.0             # his demand stands below his bar, _rite
+			rite_age = 0.0
 		if n == &"boon":
 			_tell(Boons.LIST[sim.players[slot].boon]["name"], Boons.LIST[sim.players[slot].boon]["text"])
 		elif n == &"quest_new" and sim.quest:
@@ -665,7 +713,7 @@ func announce(news: Array[StringName]) -> void:
 			var said: PackedStringArray = str(HeroInfo.LIST[sim.players[slot].hero]["unlocked"]).split(": ")
 			_tell(said[0], said[1] if said.size() > 1 else "")
 		elif n in NEWS:
-			_tell(str(NEWS[n][0]).replace("%w", str(Waves.number(sim.time))).replace("%s", Maps.LIST[sim.map]["boss"]).replace("%p", Maps.LIST[sim.map]["pack"]), NEWS[n][1])
+			_tell(str(NEWS[n][0]).replace("%w", str(Waves.number(sim.time))).replace("%s", Maps.LIST[sim.map]["boss"]).replace("%p", Maps.LIST[sim.map]["pack"]), str(NEWS[n][1]).replace("%k", Kings.of(sim.map)["place"]))
 
 
 func _tell(head: String, line: String) -> void:
@@ -716,7 +764,7 @@ func _banner(w: float) -> void:
 	var grow := 1.0 + 0.25 * clampf((toast_left - TOAST_SECONDS + 0.18) / 0.18, 0.0, 1.0)
 	var px := int(36 * grow)
 	var wide := maxf(Look.title().get_string_size(Look.caps(toast[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, Look.plain().get_string_size(toast[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x) + 180
-	var y := 262.0 if sim.players[slot].alive or watching() else 640.0      # up there stands how long I am down
+	var y := (262.0 if sim.boss == null or sim.boss.rite == null else 300.0) if sim.players[slot].alive or watching() else 640.0      # up there stands how long I am down
 	var tall := 104.0 if toast[1] != "" else 72.0
 	var shade := PackedColorArray([Color(0, 0, 0, 0), Color(0.03, 0.02, 0.05, 0.85 * a), Color(0.03, 0.02, 0.05, 0.85 * a), Color(0, 0, 0, 0)])
 	var l := w * 0.5 - wide * 0.5

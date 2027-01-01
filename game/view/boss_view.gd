@@ -3,20 +3,29 @@ extends Node3D
 ## Warnings on the ground for every announced blow, bone spikes, and what flies at the players.
 
 const SPIKES := 256
-const MARKS := 48
+const MARKS := 72
+const ARMS := 8                 ## of the two who never leave their seat, see _raise
+const ARM_LIES := 0.3           ## seconds on the ground before it draws back
 ## What the ground of each map throws up: colour of the spikes, of their tips, what glows at their foot, what the king throws, the
 ## dust it raises. All of it glows red: that is how everybody tells it from what the party does (Sides).
 const STUFF: Array[Array] = [
 	[Color(0.6, 0.4, 0.37), Color(0.95, 0.72, 0.66), Color(1.0, 0.02, 0.05), Color(0.8, 0.24, 0.2), Blasts.DUST],
 	[Color(0.5, 0.25, 0.16), Color(0.85, 0.45, 0.3), Color(1.0, 0.05, 0.02), Color(0.78, 0.2, 0.12), Blasts.DUST],
 	[Color(0.42, 0.1, 0.18), Color(1.0, 0.62, 0.66), Color(1.0, 0.02, 0.09), Color(0.85, 0.22, 0.3), Blasts.FOE],
-	[Color(0.14, 0.09, 0.1), Color(0.42, 0.14, 0.12), Color(1.0, 0.05, 0.02), Color(0.8, 0.15, 0.1), Blasts.FOE]]
+	[Color(0.14, 0.09, 0.1), Color(0.42, 0.14, 0.12), Color(1.0, 0.05, 0.02), Color(0.8, 0.15, 0.1), Blasts.FOE],
+	[Color(0.3, 0.3, 0.42), Color(1.0, 0.7, 0.62), Color(1.0, 0.04, 0.06), Color(0.92, 0.36, 0.34), Blasts.FOE],
+	[Color(0.1, 0.16, 0.2), Color(0.75, 0.3, 0.32), Color(1.0, 0.02, 0.06), Color(0.62, 0.12, 0.22), Blasts.FOE],
+	[Color(0.26, 0.15, 0.1), Color(0.62, 0.28, 0.2), Color(1.0, 0.03, 0.05), Color(0.7, 0.2, 0.16), Blasts.DUST],
+	[Color(0.34, 0.28, 0.26), Color(0.95, 0.5, 0.36), Color(1.0, 0.05, 0.02), Color(0.9, 0.3, 0.16), Blasts.DUST],
+	[Color(0.24, 0.05, 0.1), Color(0.9, 0.2, 0.28), Color(1.0, 0.02, 0.06), Color(0.95, 0.1, 0.2), Blasts.FOE]]
 
 ## Seconds from the news of a king to the moment he stands: out of the sky, the sand, thin air, or swooping in.
-const LANDING: Array[float] = [0.45, 0.1, 0.35, 0.42]
+const LANDING: Array[float] = [0.45, 0.1, 0.35, 0.42, 0.42, 0.1, 0.1, 0.45, 0.35]
 
 var map := 0
 var lands_at := INF
+var arms: Array[Dictionary] = []        ## node, id, born, lands
+var crossed := false
 
 var marks: Array[Dictionary] = []       ## {circle, line, id}
 var spikes: MultiMesh
@@ -58,6 +67,46 @@ func _ready() -> void:
 	(shards.get_meta("material") as ShaderMaterial).set_shader_parameter("body", STUFF[map][3])
 
 
+	if map in [Maps.HARBOUR, Maps.WOOD]:
+		for k in ARMS:
+			var limb := Models.place(self, CharacterRig.model("arm_%s" % Scenery.NAMES[map]), Models.painted(0.05))
+			limb.visible = false
+			arms.append({"node": limb, "id": 0, "born": 0.0, "lands": -9.0})
+
+
+## A limb rises behind the edge where a strip is announced, hangs over it, comes down with the blow and is drawn back.
+func _raise(d: Dictionary) -> void:
+	for a in arms:
+		if a["id"] == 0:
+			a["id"] = d["id"]
+			a["born"] = d["born"]
+			a["lands"] = d["lands"]
+			var way: Vector2 = d["dir"]
+			a["way"] = way
+			a["at"] = d["at"]
+			return
+
+
+func _arms(time: float) -> void:
+	for a in arms:
+		var limb: MeshInstance3D = a["node"]
+		limb.visible = a["id"] != 0
+		if not limb.visible:
+			continue
+		var total := maxf(float(a["lands"]) - float(a["born"]), 0.1)
+		var p := (time - float(a["born"])) / total
+		var after := time - float(a["lands"])
+		var way: Vector2 = a["way"]
+		var at: Vector2 = a["at"]
+		var high := smoothstep(0.0, 0.55, p) * (1.0 - pow(clampf((p - 0.84) / 0.16, 0.0, 1.0), 2.0))
+		var back := smoothstep(ARM_LIES, ARM_LIES + 0.55, after)
+		var turned := Basis(Vector3.UP, atan2(way.x, way.y)) * Basis(Vector3.RIGHT, -1.05 * high - 0.06 * sin(time * 5.0 + at.x) * high)
+		at -= way * back * 22.0
+		limb.transform = Transform3D(turned, Vector3(at.x, -5.0 * (1.0 - smoothstep(0.0, 0.3, p)) - 1.6 * back, at.y))
+		if after > ARM_LIES + 0.6:
+			a["id"] = 0
+
+
 func _mark(mesh: Mesh, shader: String) -> MeshInstance3D:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://view/shaders/%s.gdshader" % shader)
@@ -77,11 +126,22 @@ func after_tick(sim: RunSim) -> float:
 	var shake := 0.0
 	for d in sim.dangers:
 		_show(d)
+		if not arms.is_empty() and d["line"] and d["boss"] and is_equal_approx(float(d["length"]), 24.0):
+			_raise(d)
 	for d in sim.landed:
 		_hide(d["id"])
 		if d["boss"] or d["line"]:
 			_erupt(d, sim.horde.now)
 			shake = 0.7
+	for d in sim.cancelled:
+		_hide(d["id"])
+		for a in arms:
+			if a["id"] == d["id"]:
+				a["id"] = 0
+	if sim.throne and not crossed:                # what was announced on the map stays there
+		crossed = true
+		for m in marks:
+			_hide(m["id"])
 	if sim.news.has(&"boss_here"):
 		lands_at = sim.horde.now + LANDING[map]
 	if sim.boss and sim.horde.now >= lands_at:
@@ -92,7 +152,7 @@ func after_tick(sim: RunSim) -> float:
 		for m in marks:
 			_hide(m["id"])
 		shake = 1.0
-	if sim.news.has(&"warlord_here") or sim.news.has(&"boss_furious") or sim.news.has(&"boss_enraged"):
+	if sim.news.has(&"warlord_here") or sim.news.has(&"boss_angry") or sim.news.has(&"boss_furious") or sim.news.has(&"boss_enraged"):
 		shake = maxf(shake, _rise(sim))
 	if sim.boss and sim.boss.furious and sim.victory_at == INF and not sim.horde.boss_shell:
 		_seethe(sim)
@@ -143,9 +203,9 @@ func _land(at: Vector2, now: float) -> void:
 	for n in 26:
 		_spike(at + Vector2.from_angle(n * TAU / 26.0) * randf_range(2.8, 4.8), now + randf() * 0.08, 1.3)
 	blasts.ring(at, 1.5, 7.5, STUFF[map][4], 26)
-	if map == Maps.KEEP:
+	if map in [Maps.KEEP, Maps.ISLES, Maps.CATHEDRAL]:
 		blasts.tower(at, 5.0, Blasts.FOE)
-	elif map == Maps.DESERT:                              # the sand he came out of falls back
+	elif map in [Maps.DESERT, Maps.HARBOUR, Maps.WOOD]:    # the sand he came out of falls back
 		for n in 30:
 			var way := Vector2.from_angle(n * 2.4) * randf_range(0.8, 3.2)
 			blasts.puff(Vector3(at.x + way.x, 0.2, at.y + way.y), Vector3(way.x * 0.8, randf_range(5.0, 12.0), way.y * 0.8), 0.5, randf_range(0.9, 1.6), randf_range(0.9, 1.4), Blasts.DUST, 24.0, randf() * 0.5)
@@ -153,6 +213,7 @@ func _land(at: Vector2, now: float) -> void:
 
 
 func render(sim: RunSim, time: float) -> void:
+	_arms(time)
 	for d in sim.strikes:
 		for m in marks:
 			if m["id"] == d["id"]:

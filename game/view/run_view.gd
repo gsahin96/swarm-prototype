@@ -20,6 +20,8 @@ var classes := ClassView.new()
 var loot := LootView.new()
 var quests := QuestView.new()
 var guide := GuideView.new()
+var hazards := HazardView.new()
+var rites := RiteView.new()
 var sides := Sides.new()        ## whose effects I do not want to see
 var arena: Arena
 var lead := Vector2.ZERO        ## how far ahead of the rules my own character is drawn (co-op)
@@ -34,6 +36,11 @@ var down_for := 0.0             ## seconds
 var _eye := 0                   ## whose surroundings were on the screen last
 var _slip := Vector3.ZERO       ## what is left of the camera's way from one to the other
 var rush := 0.0                 ## how much happens, smoothed over two seconds, see _listen
+## The edge of what is left while a monster dissolves.
+const EMBERS: Array[Color] = [Color(1.0, 0.45, 0.12), Color(1.0, 0.45, 0.12), Color(0.35, 0.75, 1.0), Color(1.0, 0.3, 0.05), Color(0.6, 0.85, 1.0), Color(0.15, 0.9, 0.75), Color(0.6, 1.0, 0.25), Color(1.0, 0.6, 0.15), Color(0.75, 0.3, 1.0)]
+const MANNERS: Array[int] = [0, 1, 2, 3, 3, 1, 1, 0, 2]      ## how each king comes: out of the sky, the ground, thin air, or swooping in
+const VEIL := 0.55              ## seconds it takes to get dark before the king's place, and light again there
+var crossed := INF              ## when we got there
 const HOME_EARLY := 1.0         ## seconds before I get up the camera is back with me
 var frozen := false             ## the player paused the game
 
@@ -44,9 +51,7 @@ func _init(run: RunSim) -> void:
 
 func _ready() -> void:
 	_eye = local_slot
-	arena = Arena.new(sim.map, Arena.hour_of(sim))
-	add_child(arena)
-	arena.furnish(sim)
+	_lay_out()
 	for t in Horde.TYPES:
 		var mm := Multi.make(self, CharacterRig.monster_mesh(t, sim.map), Horde.SEG, true, true, "horde", true)
 		var mat: ShaderMaterial = mm.get_meta("material")
@@ -56,7 +61,7 @@ func _ready() -> void:
 			var tint: Color = Color.WHITE.lerp(Maps.LIST[sim.map]["tint"], 0.12)
 			mat.set_shader_parameter("map_tint", Vector3(tint.r, tint.g, tint.b))
 		mat.set_shader_parameter("death_time", Horde.DEATH_TIME if t != EnemyTypes.BOSS else Horde.BOSS_DEATH_TIME)
-		mat.set_shader_parameter("ember", [Color(1.0, 0.45, 0.12), Color(1.0, 0.45, 0.12), Color(0.35, 0.75, 1.0), Color(1.0, 0.3, 0.05)][sim.map] if t != EnemyTypes.CASTER and t != EnemyTypes.ELITE else Sides.FOE)
+		mat.set_shader_parameter("ember", EMBERS[sim.map] if t != EnemyTypes.CASTER and t != EnemyTypes.ELITE else Sides.FOE)
 		mat.set_shader_parameter("hit_flash", [1.0, 1.0, 0.8, 1.0, 1.0, 0.4, 0.3, 0.18][t])
 		if t == EnemyTypes.ELITE:
 			mat.set_shader_parameter("rim_tint", Vector3(1.0, 0.16, 0.1))
@@ -102,13 +107,15 @@ func _ready() -> void:
 		var m := HeroView.new(p.hero)
 		add_child(m)
 		heroes.append(m)
-	for one: Node in [effects, gear, melee, ice, boss_view, classes, quests]:
+	for one: Node in [effects, gear, melee, ice, boss_view, classes, quests, hazards, rites]:
 		one.set("blasts", blasts)
 	for one: Node in [effects, gear, melee, ice, rain, classes]:
 		one.set("sides", sides)
 	add_child(blasts)
 	add_child(effects)
 	boss_view.map = sim.map
+	add_child(hazards)
+	add_child(rites)
 	add_child(boss_view)
 	add_child(ice)
 	add_child(rain)
@@ -143,6 +150,23 @@ func _ready() -> void:
 	render(1.0, 1.0)
 
 
+## The ground under everything. Another one at the king's place.
+func _lay_out() -> void:
+	if arena:
+		arena.queue_free()
+		remove_child(arena)
+	arena = Arena.new(sim.map, Arena.hour_of(sim), sim.throne)
+	add_child(arena)
+	arena.furnish(sim)
+
+
+## How dark the picture is, 0 to 1, on the way from the map to the king's place.
+func veil() -> float:
+	if sim.boss_arrives < INF and not sim.throne:
+		return clampf(1.0 - (sim.boss_arrives - sim.time) / VEIL, 0.0, 1.0)
+	return clampf(1.0 - (sim.time - crossed - 0.15) / VEIL, 0.0, 1.0) if crossed < INF else 0.0
+
+
 func _missile(kind: int, mesh: Mesh, looks: Dictionary) -> void:
 	var mm := Multi.make(self, mesh, Bolts.CAP, false, true, "missile")
 	var mat: ShaderMaterial = mm.get_meta("material")
@@ -161,6 +185,11 @@ func upload_horde() -> void:
 
 
 func after_tick() -> void:
+	if sim.throne and not arena.throne:
+		crossed = sim.time
+		_lay_out()
+		arena.storm = 1.0
+		_slip = Vector3.ZERO
 	if sim.step % 2 == 0:
 		upload_horde()
 	sides.eye = eye()
@@ -198,11 +227,13 @@ func after_tick() -> void:
 	classes.after_tick(sim)
 	loot.after_tick(sim, effects, gear)
 	effects.shake = maxf(effects.shake, maxf(boss_view.after_tick(sim), ice.after_tick(sim)))
+	hazards.after_tick(sim)
+	rites.after_tick(sim)
 	blasts.flush()
 	if sim.news.has(&"boss_here"):
 		var king: ShaderMaterial = horde[EnemyTypes.BOSS].get_meta("material")
 		king.set_shader_parameter("arrived", sim.horde.now)
-		king.set_shader_parameter("manner", sim.map)
+		king.set_shader_parameter("manner", MANNERS[sim.map])
 	if sim.news.has(&"boss_furious"):
 		(horde[EnemyTypes.BOSS].get_meta("material") as ShaderMaterial).set_shader_parameter("rim", 0.9)
 
@@ -325,6 +356,8 @@ func render(fraction: float, dt: float) -> void:
 	blasts.render(dt)
 	effects.render(time, dt)
 	boss_view.render(sim, time)
+	hazards.render(sim, fraction, time)
+	rites.render(sim, heroes, seen, fraction, time, dt)
 	ice.render(dt)
 	rain.render(sim, time)
 	gear.render(sim, heroes, fraction, time, dt)

@@ -4,7 +4,7 @@ extends SceneTree
 ## Colours stay sRGB (the shaders sculpted and horde make them linear); their fourth channel says how much a vertex glows.
 ## A mesh remembers the proportions of its skeleton in the meta "offsets".
 
-const GRUNTS := ["grunt", "runner", "brute", "bomber", "caster", "elite", "warlord", "king_bone", "king_sand", "king_ice", "king_dragon"]
+const GRUNTS := ["grunt", "runner", "brute", "bomber", "caster", "elite", "warlord", "king"]
 const HEROES := ["mage", "archer", "warrior", "priest", "rogue", "barbarian", "necromancer", "shaman", "druid", "paladin", "monk", "bard", "commander"]
 
 

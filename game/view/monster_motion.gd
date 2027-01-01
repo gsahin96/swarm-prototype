@@ -2,10 +2,12 @@ class_name MonsterMotion
 extends RefCounted
 ## How each kind of monster walks, strikes and falls: Mixamo clips bent into characters by code.
 ## Everything here is baked into a texture once, at the start of a run. Rotations are relative to the
-## character, not to the parent bone. `style` is the type of the monster; the four kings follow the types.
+## character, not to the parent bone. `style` is the type of the monster; the kings follow the types, and the
+## nine of them share four ways to move.
 
 enum { HIPS, SPINE, CHEST, HEAD, R_ARM, R_FORE, L_ARM, L_FORE, R_LEG, R_SHIN, L_LEG, L_SHIN, R_HAND, L_HAND, R_FOOT, L_FOOT }
 enum { KING_BONE = EnemyTypes.BOSS, KING_SAND, KING_ICE, KING_DRAGON }
+const KINGS: Array[int] = [KING_BONE, KING_SAND, KING_ICE, KING_DRAGON, KING_DRAGON, KING_ICE, KING_ICE, KING_SAND, KING_DRAGON]      ## by map
 
 const R_WEAPON: Array[int] = [R_ARM, R_FORE, R_HAND]
 const FLOATING: Array[int] = [EnemyTypes.CASTER, KING_ICE]

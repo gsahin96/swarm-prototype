@@ -192,6 +192,16 @@ def storm():
     return room(over((wind, 0, .9), (clap(.3, 300, 4200, 14), 1.15, .5), (thunder, 1.18, 1.1)), 1.0, .3, 60, 3000)
 
 @fx
+def gong(): return room(over((ring([98, 147, 233, 311, 415, 587], 2.4, 1.6, [1, .8, .7, .5, .35, .25]), 0, 1), (band(noise(.5), 300, 3000) * decay(.5, 9), 0, .3), (horn(hz("D3"), .8), .25, .35), (horn(hz("G#3"), .8), .25, .25)), 1.1, .35)
+@fx
+def gust(): return room(band(noise(1.1), 300, 2600) * np.sin(np.linspace(0, np.pi, int(SR * 1.1))) ** 1.4 * (1 + .3 * np.sin(2 * np.pi * 7 * t(1.1))) + sweep(180, 620, 1.1) * np.sin(np.linspace(0, np.pi, int(SR * 1.1))) * .15, .7, .3)
+@fx
+def foghorn(): return room(over((horn(hz("D2"), 1.5), 0, .9), (horn(hz("A2"), 1.5), .04, .5), (band(noise(1.5), 100, 700) * np.sin(np.linspace(0, np.pi, int(SR * 1.5))) * .25, 0, 1)), 1.2, .4)
+@fx
+def clockwork(): return room(over(*[(ring([1100 + 260 * (i % 2), 2400], .07, 60), .14 * i, .5) for i in range(8)], (ring([196, 294, 440], 1.3, 2.6), 1.05, .6), (clap(.16, 300, 2400, 26), 1.05, .5)), .7, .3)
+@fx
+def fairies(): return room(over(*[(ring([hz(n), hz(n) * 2.01], .5, 8), .075 * i, .42) for i, n in enumerate(("A5", "C#6", "E6", "D6", "F#6", "A6", "E6", "C#6"))]), .9, .45, 800, 9000)
+@fx
 def doom(): return room(over((horn(hz("D2"), 2.0), 0, .8), (horn(hz("G#2"), 2.0), .1, .7), (bell()[:int(SR * 2.4)], 0, .7), (drum(40, 1.0, .4), 0, 1.0)), 1.2, .4)
 @fx
 def victory(): return room(over(*[(horn(hz(n), d), s, .4) for n, s, d in (("D4", 0, .2), ("D4", .2, .15), ("D4", .35, .15), ("G4", .5, .5), ("D4", .5, .5), ("A4", 1.0, .5), ("D4", 1.0, .5), ("D5", 1.5, 1.8), ("A4", 1.5, 1.8), ("F#4", 1.5, 1.8), ("D3", 1.5, 1.8))], *[(drum(58, .5, .4), s, .8) for s in (0, .5, 1.0, 1.5, 1.75)], (holy(), 1.5, .6)), 1.2, .35)

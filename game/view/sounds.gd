@@ -17,7 +17,8 @@ const LOUD := {&"hit": -20.0, &"kill": -15.0, &"gem": -21.0, &"coin": -14.0, &"b
 const NEWS := {&"wave": &"surge", &"breath": &"relief", &"warlord_here": &"roar", &"boss_coming": &"quake", &"boss_here": &"roar", &"boss_furious": &"roar", &"boss_enraged": &"roar", &"boss_dead": &"success", &"doom": &"doom", &"flood": &"fire",
 		&"seal_here": &"seal", &"seal_broken": &"smash", &"ring": &"warn", &"stampede": &"warn", &"tower_boon": &"tower", &"tower_task": &"tower", &"tower_trial": &"tower", &"boon": &"rise",
 		&"quest_new": &"warn", &"quest_done": &"success", &"trial_done": &"success", &"quest_failed": &"failure", &"quest_cut": &"thud", &"tower_gone": &"thud", &"fountain": &"water", &"runes": &"freeze",
-		&"powder": &"crate", &"trebuchet": &"warn", &"friend_down": &"down", &"back_up": &"rise", &"reborn": &"rise", &"ult_unlocked": &"level", &"warlord_dead": &"success"}
+		&"powder": &"crate", &"trebuchet": &"warn", &"friend_down": &"down", &"back_up": &"rise", &"reborn": &"rise", &"ult_unlocked": &"level", &"warlord_dead": &"success",
+		&"rite": &"gong", &"rite_done": &"success", &"rite_failed": &"failure", &"boss_angry": &"roar", &"windgate": &"gust", &"lighthouse": &"foghorn", &"clockhand": &"clockwork", &"fairyring": &"fairies", &"greatbell": &"bell"}
 
 const TAKEN: Array[StringName] = [&"coin", &"coin", &"heal", &"magnet", &"fire", &"chest", &"crate", &"soul", &"crate", &"heal"]
 

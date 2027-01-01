@@ -57,10 +57,11 @@ static func _ball(radius: float) -> PrimitiveMesh:
 
 
 ## The kings, one per map, and the names of all sculpted monsters (assets/models, made by tools/models).
-const KINGS: Array[String] = ["king_bone", "king_sand", "king_ice", "king_dragon"]
+const KINGS: Array[String] = ["king_bone", "king_sand", "king_ice", "king_dragon", "king_storm", "king_deep", "king_root", "king_gear", "king_blood"]
 const MONSTERS: Array[String] = ["grunt", "runner", "brute", "bomber", "caster", "elite", "warlord"]
 const TYPE_OF := {"grunt": EnemyTypes.GRUNT, "runner": EnemyTypes.RUNNER, "brute": EnemyTypes.BRUTE, "bomber": EnemyTypes.BOMBER, "caster": EnemyTypes.CASTER,
-		"elite": EnemyTypes.ELITE, "warlord": EnemyTypes.WARLORD, "king_bone": EnemyTypes.BOSS, "king_sand": EnemyTypes.BOSS, "king_ice": EnemyTypes.BOSS, "king_dragon": EnemyTypes.BOSS}
+		"elite": EnemyTypes.ELITE, "warlord": EnemyTypes.WARLORD, "king_bone": EnemyTypes.BOSS, "king_sand": EnemyTypes.BOSS, "king_ice": EnemyTypes.BOSS, "king_dragon": EnemyTypes.BOSS,
+		"king_storm": EnemyTypes.BOSS, "king_deep": EnemyTypes.BOSS, "king_root": EnemyTypes.BOSS, "king_gear": EnemyTypes.BOSS, "king_blood": EnemyTypes.BOSS}
 
 
 static func model(id: String) -> ArrayMesh:
@@ -102,7 +103,7 @@ static func bake_monster_clips(type: int, map := 0) -> ImageTexture:
 	var rest: Array[Vector3] = []
 	for b in ALL_BONES:
 		rest.append(places[b] + (rest[PARENT[b]] if PARENT[b] >= 0 else Vector3.ZERO))
-	var style := type if type != EnemyTypes.BOSS else EnemyTypes.BOSS + map
+	var style := type if type != EnemyTypes.BOSS else MonsterMotion.KINGS[map]
 	var tall := places[0].y / 0.9
 	var data := PackedFloat32Array()
 	var rows := 0

@@ -35,7 +35,7 @@ def beam(m, a, b, w, t, tone, seed=0, glow=0.0, angle=25):
     m.solid(move(chunk((w, t, long), min(w, t) * 0.16, 1.0, 1, 0.0, seed), (a + b) / 2, rot), np.asarray(tone) * (0.9 + 0.2 * k.uniform()), 0, angle=angle, glow=glow)
 
 
-def gear(m, at, r, thick, teeth, tone, rot=None, hub=None, spokes=5, hole=0.55, glow=0.0):
+def gear(m, at, r, thick, teeth, tone, rot=None, hub=None, spokes=5, hole=0.55, glow=0.0, bone=0):
     """A cogwheel lying flat; `hole` is how much of it is open between the spokes."""
     hub = light(tone, 0.25) if hub is None else hub
     at = np.asarray(at, float)
@@ -53,12 +53,12 @@ def gear(m, at, r, thick, teeth, tone, rot=None, hub=None, spokes=5, hole=0.55, 
     for i in range(n):
         j = (i + 1) % n
         f += [(i, j, 2 * n + j, 2 * n + i), (n + j, n + i, 3 * n + i, 3 * n + j), (2 * n + i, 2 * n + j, 3 * n + j, 3 * n + i), (j, i, n + i, n + j)]
-    m.solid(move((np.array(v), f), at, rot), tone, 0, angle=25, glow=glow)
+    m.solid(move((np.array(v), f), at, rot), tone, bone, angle=25, glow=glow)
     R = np.eye(3) if rot is None else rot
     for s in range(spokes):
         t = turn(0, 360.0 * s / spokes)
-        m.solid(move(chunk((r * 0.13, thick * 0.7, inner * 1.05), 0.0), at + R @ t @ np.array((0, 0, inner * 0.5)), R @ t), dark(tone, 0.1), 0, angle=25)
-    m.solid(move(lathe([(0, -thick * 0.75), (r * 0.2, -thick * 0.7), (r * 0.2, thick * 0.7), (r * 0.1, thick * 0.95), (0, thick)], 10), at, rot), hub, 0, angle=35, glow=glow)
+        m.solid(move(chunk((r * 0.13, thick * 0.7, inner * 1.05), 0.0), at + R @ t @ np.array((0, 0, inner * 0.5)), R @ t), dark(tone, 0.1), bone, angle=25)
+    m.solid(move(lathe([(0, -thick * 0.75), (r * 0.2, -thick * 0.7), (r * 0.2, thick * 0.7), (r * 0.1, thick * 0.95), (0, thick)], 10), at, rot), hub, bone, angle=35, glow=glow)
 
 
 def shroom(m, at, h, r, cap_tone, seed=0, glow=0.0, lean=0.0, spots=5, stem=STEMMY, seg=12):

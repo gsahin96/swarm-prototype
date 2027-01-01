@@ -23,6 +23,7 @@ func _ready() -> void:
 
 
 func render(sim: RunSim, fraction: float, dt: float) -> void:
+	visible = not sim.throne                     # he waits on the map: the king is not his business
 	var at := sim.guide_was.lerp(sim.guide, fraction)
 	position = Vector3(at.x, 0, at.y)
 	state.prev_pos = sim.guide_was
