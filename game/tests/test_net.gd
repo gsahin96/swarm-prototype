@@ -124,7 +124,7 @@ func _heal(sim: RunSim) -> void:
 			p.hp = p.max_hp
 
 
-## Compares a client with the host at the same frame.
+## Compares a client with the host at the same frame. They also have to see the same hour of the day.
 func agrees(c: ClientSession) -> bool:
 	for k in 240:
 		if c.frame >= host.frame:
@@ -134,7 +134,7 @@ func agrees(c: ClientSession) -> bool:
 		host._send_frames(host.slots[c.slot])
 		c.step(PlayerCommand.new(), func() -> void: _heal(c.sim))
 	_heal(host.sim)
-	return c.frame == host.frame and Snapshot.fingerprint(c.sim) == Snapshot.fingerprint(host.sim)
+	return c.frame == host.frame and Snapshot.fingerprint(c.sim) == Snapshot.fingerprint(host.sim) and Arena.hour_of(c.sim) == Arena.hour_of(host.sim)
 
 
 func _initialize() -> void:
