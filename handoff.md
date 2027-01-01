@@ -42,7 +42,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 
 **Denge:** botlarla ölçüldü, bölüm 10 "0.13.0 sonuçları". Kısaca: yeni haritalar zorluğu değiştirmedi (207'şer turda %26 ve %25 zafer); Paladin ve Keşiş ilk halleriyle fazla güçlüydü, öteki yakın dövüşçülerin düzeyine indirildi; Ozan menzilliler gibi.
 
-**Hız:** ekran kilitli olduğu için kare süresi her zamanki yolla ölçülemedi. Ekran dışında bir resme çizip eski sürümle karşılaştırıldı (500 düşman, 1920x1080): ekran kartının süresi Avlu ve Kale'de aynı (%2 içinde), Çöl ve Mahzen'de %14 daha az; kuralların hızı da aynı (tick 1,07 ms). Hafif görüntü ekran kartı yükünü üçte bir azaltıyor. **`measure_frames.gd` ekran açıkken yeniden çalıştırılmalı.**
+**Hız:** ekran kilitli olduğu için kare süresi her zamanki yolla ölçülemedi. Ekran dışında bir resme çizip eski sürümle karşılaştırıldı (500 düşman, 1920x1080): ekran kartının süresi Avlu'da %3, Kale'de %7 daha çok, Çöl ve Mahzen'de %14 daha az (son ikisi siluet ve su eklenmeden önce); kuralların hızı da aynı (tick 1,07 ms). Hafif görüntü ekran kartı yükünü üçte bir azaltıyor. **`measure_frames.gd` ekran açıkken yeniden çalıştırılmalı.**
 
 **Denenmedi:** gerçek insanlarla oynanış, iki ayrı bilgisayar, zayıf ekran kartı, yeni seslerin kulağa nasıl geldiği.
 
