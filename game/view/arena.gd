@@ -1,72 +1,9 @@
 class_name Arena
 extends Node3D
-## Ground, light, rocks and wall of a map, what lies behind it and its great structure.
+## Ground, light, rocks and the edge of a map, what lies behind it and its great structure. Or the place where its king is
+## fought (`throne`): the same land, smaller, with nothing on it. How each of them looks is written in Scenery.
 
-## How each map looks. `floor` goes to the ground shader; `beyond` is the mix of its three models behind the wall,
-## `strewn` how many of its six small things lie around and `grows` which of them need grown-over ground; `fields` are the
-## places (x, z, radius) where the last three of them gather. `roads` are kept clear ([width, points...]), `veins` are grown over.
-## `clouds` drift over the floor. What moves about there is in wildlife.gd.
-const NAMES: Array[String] = ["court", "desert", "vault", "keep"]
-const ART: Array[Dictionary] = [
-	{"slabs": "court_slabs", "over": "court_grass", "floor": {"cover": 0.5, "bumps": 0.5, "warm": Color(1.0, 0.97, 0.9), "cool": Color(0.9, 0.95, 1.0)},
-		"sun": Color(1.0, 0.87, 0.66), "sun_energy": 1.35, "shade": Color(0.52, 0.6, 0.85), "shade_energy": 0.6, "haze": Color(0.42, 0.5, 0.5),
-		"rocks": 3, "beyond": [0.42, 0.28], "strewn": [620, 150, 130, 46, 110, 170], "grows": [true, true, false, true, true, true],
-		"fields": [Vector3(-14, 34, 12), Vector3(-34, -12, 13), Vector3(34, 13, 14), Vector3(33, -13, 12), Vector3(14, 36, 10)], "clouds": 0.2,
-		"roads": [[3.2, Vector2(0, -5), Vector2(-1, -16), Vector2(0, -28)], [3.2, Vector2(5, 0), Vector2(17, 1), Vector2(28, 0)], [3.2, Vector2(0, 5), Vector2(2, 16), Vector2(1, 28)], [3.2, Vector2(-5, 0), Vector2(-17, -1), Vector2(-28, 0)],
-			[1.7, Vector2(-6, -5), Vector2(-15, -16), Vector2(-27, -25)], [1.7, Vector2(6, -5), Vector2(17, -13), Vector2(28, -23)], [1.7, Vector2(-6, 5), Vector2(-13, 17), Vector2(-24, 27)], [1.7, Vector2(6, 5), Vector2(16, 15), Vector2(26, 26)]],
-		"plazas": [Vector3(0, 0, 9), Vector3(0, -34, 9), Vector3(-27, -25, 4), Vector3(28, -23, 4), Vector3(-24, 27, 4), Vector3(26, 26, 4)],
-		"veins": [Vector3(35, 0, 8), Vector3(-37, -4, 9), Vector3(1, 35, 8), Vector3(14, -28, 8), Vector3(-15, 22, 8)]},
-	{"slabs": "desert_slabs", "over": "desert_sand", "floor": {"cover": 0.62, "bumps": 0.5, "slab_size": 9.5, "over_size": 11.0, "warm": Color(1.0, 0.97, 0.9), "cool": Color(1.0, 0.92, 0.88)},
-		"sun": Color(1.0, 0.86, 0.65), "sun_energy": 1.3, "shade": Color(0.68, 0.6, 0.72), "shade_energy": 0.55, "haze": Color(0.72, 0.56, 0.4),
-		"rocks": 4, "beyond": [0.5, 0.38], "strewn": [240, 160, 60, 70, 60, 60], "grows": [true, false, true, true, false, true],
-		"fields": [Vector3(36, 1, 12), Vector3(18, -35, 12), Vector3(0, 33, 12), Vector3(-18, 15, 12), Vector3(20, 14, 10)], "clouds": 0.1,
-		"roads": [[3.4, Vector2(0, 6), Vector2(-5, 14), Vector2(3, 22), Vector2(0, 30)], [3.0, Vector2(5, 0), Vector2(14, -5), Vector2(22, 3), Vector2(29, 1)], [3.0, Vector2(-1, -6), Vector2(5, -15), Vector2(-2, -24), Vector2(1, -31)],
-			[1.8, Vector2(-5, 2), Vector2(-14, -5), Vector2(-27, -25)]],
-		"plazas": [Vector3(0, 0, 8), Vector3(0, 35, 8), Vector3(-27, -25, 5), Vector3(28, -23, 5), Vector3(-24, 27, 5), Vector3(26, 26, 5)],
-		"veins": [Vector3(-37, 0, 13), Vector3(36, 1, 9), Vector3(14, 14, 7), Vector3(-14, -34, 9)]},
-	{"slabs": "vault_slabs", "over": "vault_snow", "floor": {"cover": 0.47, "bumps": 0.6, "over_size": 12.0, "warm": Color(1.0, 0.98, 0.95), "cool": Color(0.84, 0.92, 1.0)},
-		"sun": Color(1.0, 0.95, 0.88), "sun_energy": 0.95, "shade": Color(0.5, 0.61, 0.88), "shade_energy": 0.62, "haze": Color(0.38, 0.5, 0.62),
-		"rocks": 4, "beyond": [0.4, 0.25], "strewn": [260, 110, 110, 120, 80, 34], "grows": [true, false, false, true, true, false],
-		"fields": [Vector3(0, 34, 12), Vector3(-34, 14, 11), Vector3(35, -15, 11), Vector3(0, -32, 12), Vector3(-36, -34, 10)], "clouds": 0.0,
-		"roads": [[3.6, Vector2(0, -9), Vector2(0, -30)], [3.6, Vector2(0, 8), Vector2(0, 28)], [2.6, Vector2(-9, 0), Vector2(-25, 3)], [2.6, Vector2(9, 0), Vector2(25, -3)], [2.2, Vector2(-25, 3), Vector2(-27, -25)], [2.2, Vector2(25, -3), Vector2(28, -23)], [2.2, Vector2(-25, 3), Vector2(-24, 27)], [2.2, Vector2(25, -3), Vector2(26, 26)]],
-		"plazas": [Vector3(0, 34, 7), Vector3(-25, 3, 6), Vector3(25, -3, 6)],
-		"veins": [Vector3(0, 0, 8), Vector3(-13, -15, 8), Vector3(14, 15, 8), Vector3(38, 8, 8), Vector3(-39, -10, 8), Vector3(0, -42, 9)]},
-	{"slabs": "keep_slabs", "over": "keep_lava", "floor": {"cover": 0.36, "bumps": 0.6, "over_size": 7.0, "heat": 0.8, "heat_outside": 3.0, "warm": Color(1.0, 0.93, 0.88), "cool": Color(0.95, 0.9, 0.95)},
-		"sun": Color(1.0, 0.76, 0.6), "sun_energy": 1.35, "shade": Color(0.62, 0.45, 0.52), "shade_energy": 0.75, "haze": Color(0.26, 0.1, 0.07),
-		"rocks": 4, "beyond": [0.45, 0.35], "strewn": [170, 90, 60, 34, 60, 34], "grows": [false, true, false, false, true, false],
-		"fields": [Vector3(-35, 0, 12), Vector3(35, 0, 12), Vector3(0, 33, 12), Vector3(-15, -33, 11), Vector3(20, 18, 10)], "clouds": 0.0,
-		"roads": [[3.4, Vector2(0, -28), Vector2(0, 0), Vector2(0, 40)], [2.6, Vector2(-28, 0), Vector2(0, 0), Vector2(28, 0)]],
-		"plazas": [Vector3(0, 0, 9), Vector3(0, -33, 8), Vector3(35, 0, 7), Vector3(-35, 0, 6)],
-		"veins": [Vector3(-17, -14, 5), Vector3(-23, -20, 4), Vector3(17, 14, 5), Vector3(22, 20, 4), Vector3(-16, 18, 5), Vector3(18, -17, 5), Vector3(-11, -8, 3), Vector3(12, 9, 3), Vector3(36, 40, 8), Vector3(-38, -38, 8), Vector3(40, -38, 8), Vector3(-40, 38, 8)]}]
-
-## Other hours of the day, so the same place is not always the same: what differs from ART, how the light falls, how much
-## brighter fires burn. Which one it is comes from the run's seed, so a whole party sees the same sky.
-const HOURS: Array[Array] = [
-	[{}, {"sun": Color(1.0, 0.66, 0.4), "sun_energy": 1.5, "shade": Color(0.56, 0.5, 0.78), "shade_energy": 0.58, "haze": Color(0.55, 0.4, 0.36), "light": Vector3(-34, 62, 0), "fires": 1.3},
-		{"sun": Color(0.6, 0.74, 1.0), "sun_energy": 0.85, "shade": Color(0.36, 0.46, 0.86), "shade_energy": 0.72, "haze": Color(0.13, 0.19, 0.32), "light": Vector3(-52, -30, 0), "fires": 2.2}],
-	[{}, {"sun": Color(1.0, 0.72, 0.52), "sun_energy": 1.25, "shade": Color(0.6, 0.53, 0.8), "shade_energy": 0.62, "haze": Color(0.66, 0.44, 0.36), "light": Vector3(-32, 66, 0), "fires": 1.4},
-		{"sun": Color(0.62, 0.74, 1.0), "sun_energy": 0.85, "shade": Color(0.44, 0.44, 0.8), "shade_energy": 0.72, "haze": Color(0.2, 0.2, 0.34), "light": Vector3(-50, -36, 0), "fires": 2.4}],
-	[{}, {"sun": Color(0.62, 1.0, 0.84), "sun_energy": 0.8, "shade": Color(0.42, 0.54, 0.86), "shade_energy": 0.66, "haze": Color(0.2, 0.44, 0.46), "light": Vector3(-46, -28, 0), "fires": 1.4},
-		{"sun": Color(0.82, 0.74, 1.0), "sun_energy": 0.78, "shade": Color(0.46, 0.46, 0.9), "shade_energy": 0.68, "haze": Color(0.3, 0.28, 0.5), "light": Vector3(-54, 20, 0), "fires": 1.5}],
-	[{}, {"sun": Color(1.0, 0.72, 0.56), "sun_energy": 1.15, "shade": Color(0.54, 0.44, 0.66), "shade_energy": 0.74, "haze": Color(0.24, 0.1, 0.12), "light": Vector3(-36, 60, 0), "fires": 1.5},
-		{"sun": Color(0.74, 0.7, 0.95), "sun_energy": 0.85, "shade": Color(0.46, 0.4, 0.66), "shade_energy": 0.78, "haze": Color(0.12, 0.07, 0.12), "light": Vector3(-50, -32, 0), "fires": 2.0}]]
-
-const HOUR_NAMES: Array[Array] = [["Gündüz", "Gün batımı", "Ay ışığı"], ["Öğle sıcağı", "Gün batımı", "Çöl gecesi"], ["Donuk gün", "Kutup ışığı", "Mor gece"], ["Kızıl gün", "Kor akşamı", "Kül gecesi"]]
-
-## The weather when the king comes: light, its strength, shade, haze; and how it clears up once he has fallen.
-const STORM: Array[Array] = [
-	[Color(0.86, 0.8, 0.96), 0.95, Color(0.47, 0.5, 0.82), Color(0.24, 0.25, 0.38)],
-	[Color(1.0, 0.77, 0.56), 0.98, Color(0.6, 0.53, 0.68), Color(0.58, 0.4, 0.27)],
-	[Color(0.8, 0.9, 1.0), 0.7, Color(0.42, 0.53, 0.88), Color(0.28, 0.38, 0.54)],
-	[Color(0.95, 0.68, 0.68), 1.05, Color(0.5, 0.4, 0.6), Color(0.22, 0.06, 0.1)]]
-## Fires and lanterns at the places of each map: where, how high, colour, reach. They flicker.
-const FIRES: Array[Array] = [
-	[[Vector3(0, 2.6, -39.2), Color(0.55, 0.9, 1.0), 6.0], [Vector3(-35, 1.4, -1.2), Color(0.25, 1.0, 0.6), 6.5], [Vector3(-29.8, 1.0, -2.0), Color(1.0, 0.65, 0.25), 3.5], [Vector3(-34.4, 1.0, 4.6), Color(1.0, 0.65, 0.25), 3.5]],
-	[[Vector3(-4.0, 2.2, 32.2), Color(1.0, 0.7, 0.35), 5.5], [Vector3(3.6, 2.2, 32.0), Color(1.0, 0.7, 0.35), 5.5], [Vector3(0.2, 1.8, 41.0), Color(1.0, 0.6, 0.3), 5.0]],
-	[[Vector3(0, 2.8, 34), Color(0.4, 0.8, 1.0), 8.0], [Vector3(0, 3.4, -39.6), Color(0.45, 0.85, 1.0), 7.0], [Vector3(0, 1.2, 0), Color(0.2, 0.6, 1.0), 8.0]],
-	[[Vector3(-5.2, 2.5, -36.4), Color(1.0, 0.5, 0.15), 6.0], [Vector3(5.2, 2.5, -36.4), Color(1.0, 0.5, 0.15), 6.0], [Vector3(-5.2, 2.5, -30.4), Color(1.0, 0.5, 0.15), 6.0], [Vector3(5.2, 2.5, -30.4), Color(1.0, 0.5, 0.15), 6.0],
-		[Vector3(35, 1.4, -1.4), Color(1.0, 0.42, 0.1), 8.0], [Vector3(-8.6, 2.2, 36.2), Color(1.0, 0.5, 0.15), 6.0], [Vector3(8.6, 2.2, 36.2), Color(1.0, 0.5, 0.15), 6.0]]]
-const DAWN: Array = [Color(1.0, 0.85, 0.6), 1.55, Color(0.7, 0.66, 0.78)]
+const NAMES := Scenery.NAMES
 
 static var forced_hour := -1                ## for pictures: hour=0-2
 
@@ -74,6 +11,9 @@ var map := 0
 var look: Dictionary
 var art: Dictionary                         ## ART of this map at this hour
 var hour := 0
+var throne := false
+var outline: Outline
+var plan: Dictionary                        ## how the ground ends here, Scenery.EDGE
 var env := Environment.new()
 var sun := DirectionalLight3D.new()
 var life: Wildlife
@@ -88,14 +28,23 @@ var rings: Array[MeshInstance3D] = []       ## around the great structure's spot
 var hearts: Array[StandardMaterial3D] = []  ## what glows on it while it is ready
 var lamps: Array[OmniLight3D] = []
 var arm: Node3D                             ## the trebuchet's beam
+var wheels: Array[MeshInstance3D] = []      ## what turns or swings at the great structures of the newer maps
+var braziers: Array[OmniLight3D] = []
 var air := GPUParticles3D.new()
 
 
-func _init(where := 0, which := 0) -> void:
+func _init(where := 0, which := 0, at_throne := false) -> void:
 	map = where
+	throne = at_throne
 	look = Maps.LIST[where]
-	hour = which % HOURS[where].size()
-	art = ART[where].merged(HOURS[where][hour], true)
+	hour = which % Scenery.HOURS[where].size()
+	art = Scenery.ART[where].merged(Scenery.HOURS[where][hour], true)
+	if throne:
+		art = art.merged({"roads": [], "plazas": [Vector3(0, 0, 13)], "veins": [Vector3(17, 9, 6), Vector3(-16, 12, 6), Vector3(-13, -17, 6), Vector3(15, -15, 5)],
+			"fields": [Vector3(0, 19, 9), Vector3(18, 2, 8), Vector3(-18, 4, 8), Vector3(0, -19, 8)], "strewn": (art["strewn"] as Array).map(func(n: int) -> int: return n / 5)}, true)
+		storm = 1.0
+	plan = Scenery.edge(where, throne)
+	outline = Outline.new(Terrain.new(where, [], throne), plan["brim"])
 
 
 ## The hour of this run: the same on every computer of the party.
@@ -139,11 +88,15 @@ func _ready() -> void:
 	gm.set_shader_parameter("slabs", load("res://assets/ground/%s.png" % art["slabs"]))
 	gm.set_shader_parameter("over", load("res://assets/ground/%s.png" % art["over"]))
 	gm.set_shader_parameter("patches", ImageTexture.create_from_image(patches))
-	gm.set_shader_parameter("edge", RunSim.ARENA)
+	gm.set_shader_parameter("shape", outline.shape)
+	gm.set_shader_parameter("brim", plan["brim"])
+	gm.set_shader_parameter("cut", 0.0 if not plan.has("drop") else 2.0 if plan.get("holes", false) else 1.0)
 	gm.set_shader_parameter("clouds", art["clouds"])
 	for k: String in art["floor"]:
 		gm.set_shader_parameter(k, art["floor"][k])
 	Models.place(self, Models.flat(260.0), gm, Vector3.ZERO, false)
+	if plan.has("drop"):
+		_below()
 	_wall()
 	_beyond()
 	_air()
@@ -184,13 +137,16 @@ func _patches() -> void:
 	patches = Image.create_from_data(256, 256, false, Image.FORMAT_RG8, both)
 	var wide := int(RunSim.ARENA * 2.0 / 140.0 * 256.0)
 	var skip := (256 - wide) / 2
-	var paper := Image.create_empty(wide, wide, false, Image.FORMAT_RGB8)
+	var paper := Image.create_empty(wide, wide, false, Image.FORMAT_RGBA8)
+	var void_ := Color(plan.get("abyss", (look["growth"] as Color).darkened(0.45)), 0.55)
 	var bare: Color = (look["low"] as Color).lightened(0.1)
 	var grown_over: Color = (look["growth"] as Color).lerp(look["low"], 0.35)
 	var cover := float(art["floor"]["cover"]) - 0.5
 	for z in wide:
 		for x in wide:
-			paper.set_pixel(x, z, bare.lerp(grown_over, smoothstep(0.42, 0.62, both[((z + skip) * 256 + x + skip) * 2] / 255.0 + cover)))
+			var far := outline.out((Vector2(x + skip, z + skip) / 255.0 - Vector2(0.5, 0.5)) * 140.0)
+			var floor_ := bare.lerp(grown_over, smoothstep(0.42, 0.62, both[((z + skip) * 256 + x + skip) * 2] / 255.0 + cover))
+			paper.set_pixel(x, z, floor_.lightened(0.3 * smoothstep(-1.6, -0.6, far)) if far < 0.0 else void_)
 	chart = ImageTexture.create_from_image(paper)
 
 
@@ -211,7 +167,7 @@ func _lay(both: PackedByteArray, from: Vector2, to: Vector2, wide: float, goal: 
 ## How far the ground at this place is grown over, 0..1, as the ground shader sees it.
 func growth(at: Vector2) -> float:
 	var p := (at / 140.0 + Vector2(0.5, 0.5)) * 255.0
-	return patches.get_pixel(clampi(int(p.x), 0, 255), clampi(int(p.y), 0, 255)).r + float(ART[map]["floor"]["cover"]) - 0.5
+	return patches.get_pixel(clampi(int(p.x), 0, 255), clampi(int(p.y), 0, 255)).r + float(art["floor"]["cover"]) - 0.5
 
 
 ## Many copies of one sculpted model.
@@ -226,62 +182,102 @@ func _many(id: String, places: Array[Transform3D], material: Material, shadow :=
 	return mm
 
 
+## Where the ground is cut off: the cliff under it, and what lies at the bottom.
+func _below() -> void:
+	var rock := Models.shader("cliff")
+	rock.set_shader_parameter("slabs", load("res://assets/ground/%s.png" % art["slabs"]))
+	rock.set_shader_parameter("abyss", plan["abyss"])
+	rock.set_shader_parameter("gleam", plan["gleam"])
+	rock.set_shader_parameter("kind", plan["deep"])
+	rock.set_shader_parameter("low", float(plan["deep_y"]))
+	rock.set_shader_parameter("tone", Color.WHITE.lerp(look["stone"], 0.55))
+	var face := outline.cliff(plan["drop"], plan["taper"], plan["ragged"], plan.get("holes", false))
+	if face:
+		Models.place(self, face, rock, Vector3.ZERO, false)
+	var deep := Models.shader("deep")
+	deep.set_shader_parameter("noise", load("res://assets/vfx/noise.png"))
+	deep.set_shader_parameter("over", load("res://assets/ground/keep_lava.png"))
+	deep.set_shader_parameter("shape", outline.shape)
+	deep.set_shader_parameter("kind", plan["deep"])
+	deep.set_shader_parameter("abyss", plan["abyss"])
+	deep.set_shader_parameter("gleam", plan["gleam"])
+	deep.set_shader_parameter("light", art["sun"])
+	Models.place(self, Models.flat(260.0), deep, Vector3(0, plan["deep_y"], 0), false)
+
+
 func _wall() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 40 + map
 	var stone := Models.painted()
 	var rails: Array = [[] as Array[Transform3D], [] as Array[Transform3D]]
 	var posts: Array = [[] as Array[Transform3D], [] as Array[Transform3D]]
-	var edge := RunSim.ARENA + 1.6
-	for side in 4:
-		var turn := Basis(Vector3.UP, side * PI / 2.0)
-		var inward := turn * Basis(Vector3.UP, PI)
-		# The wall nearest to the camera is low, or it would hide whoever fights in front of it.
-		var rail := inward * Basis.from_scale(Vector3(1, 0.55 if side == 0 else 1.0, 1))
-		var post := inward * Basis.from_scale(Vector3(1, 0.6 if side == 0 else 1.0, 1))
-		for i in range(-6, 6):
-			var along := i * edge / 6.0
-			posts[0 if (i + 6) % 3 == 0 or rng.randf() < 0.35 else 1].append(Transform3D(post, turn * Vector3(along, 0, edge)))
-			rails[0 if rng.randf() < 0.55 else 1].append(Transform3D(rail, turn * Vector3(along + edge / 12.0, 0, edge)))
+	var on_rim: float = -0.5 if plan.has("drop") and not plan.get("holes", false) else 0.0
+	for piece: Array in outline.chords():
+		if piece[3] and plan.get("holes", false):
+			continue
+		var from: Vector2 = piece[0]
+		var to: Vector2 = piece[1]
+		var out: Vector2 = piece[2]
+		var long := from.distance_to(to)
+		# A wall between the camera and the ground is low, or it would hide whoever fights behind it.
+		var near := out.y > 0.3
+		var turned := Basis(Vector3(-out.y, 0, out.x), Vector3.UP, Vector3(-out.x, 0, -out.y))
+		var walled := rng.randf() < float(plan["wall"])
+		if walled and long > 2.6:
+			var middle := (from + to) * 0.5 + out * on_rim
+			rails[0 if rng.randf() < 0.55 else 1].append(Transform3D(turned * Basis.from_scale(Vector3((long + 0.35) / 8.6, 0.55 if near else 1.0, 1.0)), Vector3(middle.x, 0, middle.y)))
+		if walled or rng.randf() < 0.25:
+			var at := from + out * on_rim
+			posts[0 if rng.randf() < 0.45 else 1].append(Transform3D(turned * Basis.from_scale(Vector3(1, 0.6 if near else 1.0, 1) * (1.25 if throne else 1.0)), Vector3(at.x, 0, at.y)))
 	for k in 2:
 		_many("wall_%s_%d" % [NAMES[map], k], rails[k], stone)
 		_many("post_%s_%d" % [NAMES[map], k], posts[k], stone)
 
 
-## Trees, dunes, cliffs or spires on the other side of the wall.
+## Trees, dunes, cliffs or spires on the other side of the edge, and a few large things to steer by.
 func _beyond() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 90 + map
 	var sets: Array = [[] as Array[Transform3D], [] as Array[Transform3D], [] as Array[Transform3D]]
-	var share: Array = ART[map]["beyond"]
-	var edge := RunSim.ARENA + 1.6
-	# Something large to steer by on three sides; to the south it would stand in front of the camera.
-	var bigs: Array[Vector3] = []            # x, z, turned by
-	for side: int in [1, 2, 3]:
-		var turn := Basis(Vector3.UP, side * PI / 2.0)
-		for k in 2:
-			var at := turn * Vector3((-21.0 if k == 0 else 22.0) + rng.randf_range(-4, 4), 0, edge + 8.5)
-			bigs.append(at)
-			var big := Models.place(self, CharacterRig.model("big_%s_%d" % [NAMES[map], (k + side) % 2]), Models.painted(), at)
-			big.rotation.y = side * PI / 2.0 + PI
-	for row in 3:
-		var far := edge + 5.0 + row * 6.0
-		var count := int(far * 2.0 / 6.2)
-		for side in 4:
-			var turn := Basis(Vector3.UP, side * PI / 2.0)
-			for i in count:
-				var along := (float(i) / count * 2.0 - 1.0) * far + rng.randf_range(-1.6, 1.6)
-				var pick := rng.randf()
-				var kind := 0 if pick < share[0] else 1 if pick < share[0] + share[1] else 2
-				var size := rng.randf_range(0.8, 1.3) * (1.0 + 0.14 * row)
-				var where := turn * Vector3(along, 0, far + rng.randf_range(-1.5, 1.5))
-				var turned := rng.randf() * TAU
-				if bigs.all(func(big: Vector3) -> bool: return Vector2(big.x - where.x, big.z - where.z).length() > 9.5):
-					sets[kind].append(Transform3D(Basis(Vector3.UP, turned).scaled(Vector3.ONE * size), where))
+	var share: Array = art["beyond"]
+	var near: float = plan.get("near", 5.0)
+	var bigs: Array[Vector2] = []
+	var ways := [Vector2(-1, -0.1), Vector2(-0.8, -0.75), Vector2(-0.35, -1), Vector2(0.4, -1), Vector2(0.85, -0.7), Vector2(1, 0.05)]   # none to the south, before the camera
+	for i in ways.size():
+		var way: Vector2 = ways[i].normalized()
+		var at := way * 24.0
+		while outline.out(at) < 9.5 or outline.out(at + way * 8.0) < 9.5:
+			at += way
+		bigs.append(at)
+		var big := Models.place(self, CharacterRig.model("big_%s_%d" % [NAMES[map], i % 2]), Models.painted(), Vector3(at.x, _sunk(rng, 1.0), at.y))
+		big.rotation.y = atan2(-at.x, -at.y)
+	for iz in range(-13, 14):
+		for ix in range(-13, 14):
+			var at := Vector2(ix, iz) * 6.0 + Vector2(rng.randf_range(-2.2, 2.2), rng.randf_range(-2.2, 2.2))
+			var far := outline.out(at)
+			var pick := rng.randf()
+			var size := rng.randf_range(0.8, 1.3) * (1.0 + 0.02 * far)
+			var turned := rng.randf() * TAU
+			var high := _sunk(rng, 0.0)
+			if far < near or far > 27.0 or bigs.any(func(big: Vector2) -> bool: return big.distance_to(at) < 9.5):
+				continue
+			var kind := 0 if pick < share[0] else 1 if pick < share[0] + share[1] else 2
+			sets[kind].append(Transform3D(Basis(Vector3.UP, turned).scaled(Vector3.ONE * size), Vector3(at.x, high, at.y)))
 	var paint := Models.painted()
 	paint.set_shader_parameter("rim", 0.05)
 	for k in 3:
 		_many("far_%s_%d" % [NAMES[map], k], sets[k], paint)
+
+
+## How high the things beyond the edge stand: on the ground, in the water or the lava, or anywhere in the sky.
+func _sunk(rng: RandomNumberGenerator, big: float) -> float:
+	if not plan.has("drop") or plan.get("holes", false):
+		return 0.0
+	match int(plan["deep"]):
+		Scenery.SKY: return rng.randf_range(-9.0, -3.0) - big * 2.0
+		Scenery.SEA: return float(plan["deep_y"]) - 0.1
+		Scenery.LAVA: return float(plan["deep_y"]) - 0.3
+	return rng.randf_range(-12.0, -7.0) if big == 0.0 else -9.0
 
 
 ## Grass, bones, ice and embers underfoot. Low, so nobody takes them for something in the way.
@@ -289,9 +285,9 @@ func _strew(sim: RunSim) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 140 + map
 	var sets: Array = []
-	var fields: Array = ART[map]["fields"]
-	var wanted: Array = ART[map]["strewn"]
-	var grows: Array = ART[map]["grows"]
+	var fields: Array = art["fields"]
+	var wanted: Array = art["strewn"]
+	var grows: Array = art["grows"]
 	for kind in wanted.size():
 		sets.append([] as Array[Transform3D])
 		for attempt in int(wanted[kind]) * 6:
@@ -301,8 +297,8 @@ func _strew(sim: RunSim) -> void:
 			if kind >= 3 and rng.randf() < 0.8:
 				var field: Vector3 = fields[(attempt + kind) % fields.size()]
 				at = Vector2(field.x, field.y) + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * field.z
-				if maxf(absf(at.x), absf(at.y)) > 49.0:
-					continue
+			if outline.out(at) > -0.7 or throne and at.length() < 10.0:
+				continue
 			var dense := growth(at)
 			if grows[kind] and dense < rng.randf_range(0.5, 0.72) or not grows[kind] and dense > rng.randf_range(0.35, 0.7):
 				continue
@@ -311,13 +307,14 @@ func _strew(sim: RunSim) -> void:
 				free = free and at.distance_to(spot) > 3.0
 			for rock in sim.horde.terrain.rocks:
 				free = free and at.distance_to(Vector2(rock.x, rock.y)) > rock.z * 1.02
-			for site: Dictionary in Maps.SITES[map]:
-				free = free and at.distance_to(site["at"]) > 4.2
+			if not throne:
+				for site: Dictionary in Maps.SITES[map]:
+					free = free and at.distance_to(site["at"]) > 4.2
 			if free:
 				var size := rng.randf_range(0.8, 1.45)
 				sets[kind].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(at.x, 0, at.y)))
 	for k in sets.size():
-		var plant := map == Maps.COURT and k != 2 or map != Maps.KEEP and k == 0 and map != Maps.VAULT
+		var plant: bool = map in [Maps.COURT, Maps.ISLES, Maps.WOOD] and k != 2 or map in [Maps.DESERT, Maps.HARBOUR, Maps.CATHEDRAL] and k == 0
 		var paint := Models.painted(0.0, 0.35 if plant else 0.0)
 		paint.set_shader_parameter("rim", 0.0)
 		var made := _many("decor_%s_%d" % [NAMES[map], k], sets[k], paint, false)
@@ -330,19 +327,20 @@ func _air() -> void:
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	pm.emission_box_extents = Vector3(22, 6, 16)
-	pm.direction = [Vector3(1, 0, 0.2), Vector3(1, 0.05, 0.1), Vector3(0.2, -1, 0.1), Vector3(0.1, 1, 0)][map]
+	var drift: Array = art["air"]
+	pm.direction = drift[0]
 	pm.spread = 20.0
-	pm.initial_velocity_min = [0.2, 2.5, 1.2, 0.8][map]
-	pm.initial_velocity_max = [0.6, 5.0, 2.2, 2.0][map]
+	pm.initial_velocity_min = drift[1]
+	pm.initial_velocity_max = drift[2]
 	pm.gravity = Vector3.ZERO
 	pm.scale_min = 0.08
-	pm.scale_max = [0.14, 0.18, 0.2, 0.16][map]
-	pm.color = [Color(1, 1, 0.9, 0.12), Color(1, 0.8, 0.5, 0.2), Color(0.85, 0.95, 1, 0.55), Color(1, 0.45, 0.1, 0.8)][map]
+	pm.scale_max = drift[3]
+	pm.color = drift[4]
 	air.process_material = pm
 	var mote := spark_quad()
 	(mote.surface_get_material(0) as BaseMaterial3D).billboard_keep_scale = true
 	air.draw_pass_1 = mote
-	air.amount = [125, 325, 550, 325][map]       # all of them only in a storm
+	air.amount = drift[5]       # all of them only in a storm
 	air.amount_ratio = 0.4
 	air.lifetime = 5.0
 	air.preprocess = 5.0
@@ -357,7 +355,12 @@ func furnish(sim: RunSim) -> void:
 	rng.seed = 5
 	var paint := Models.painted()
 	var stone := Models.painted()
-	var kinds: int = ART[map]["rocks"]
+	if throne:
+		_throne()
+		_strew(sim)
+		Quality.arena(self)
+		return
+	var kinds: int = art["rocks"]
 	var last := rng.randi() % kinds
 	for rock: Vector3 in sim.horde.terrain.rocks.slice(0, sim.horde.terrain.loose):
 		last = (last + 1 + rng.randi() % (kinds - 1)) % kinds
@@ -366,7 +369,7 @@ func furnish(sim: RunSim) -> void:
 		m.rotation.y = rng.randf() * TAU
 	for site: Dictionary in Maps.SITES[map]:
 		Models.place(self, CharacterRig.model(site["model"]), stone, Vector3(site["at"].x, 0, site["at"].y))
-	for fire: Array in FIRES[map]:
+	for fire: Array in Scenery.FIRES[map]:
 		var glow := OmniLight3D.new()
 		glow.position = fire[0]
 		glow.light_color = fire[1]
@@ -386,7 +389,7 @@ func furnish(sim: RunSim) -> void:
 		ring.scale = Vector3(Structure.RADIUS, 1, Structure.RADIUS)
 		rings.append(ring)
 		var lamp := OmniLight3D.new()
-		lamp.light_color = [Color(0.4, 1.0, 0.75), Color(1.0, 0.7, 0.3), Color(0.45, 0.85, 1.0), Color.WHITE][map]
+		lamp.light_color = art["lamp"]
 		lamp.omni_range = 12.0
 		lamp.position = at + Vector3(0, 3.5, 0)
 		add_child(lamp)
@@ -417,7 +420,27 @@ func furnish(sim: RunSim) -> void:
 				var gem := PrismMesh.new()
 				gem.size = Vector3(0.9, 1.9, 0.9)
 				Models.place(self, gem, glow, at + Vector3(0, 3.2, 0), false)
+			Maps.ISLES, Maps.WOOD, Maps.GEARS, Maps.CATHEDRAL:
+				var built := Models.place(self, CharacterRig.model(["wind_gate", "", "fairy_ring", "clock_crank", "great_bell"][map - Maps.ISLES]), paint, at)
+				wheels.append(built)
 	Quality.arena(self)
+
+
+## The place of the king: his sign in the middle of the floor, and fires around the edge.
+func _throne() -> void:
+	Models.place(self, CharacterRig.model("throne_%s" % NAMES[map]), Models.painted(), Vector3.ZERO, false)
+	var bowl := CharacterRig.model("brazier")
+	var paint := Models.painted()
+	for i in 6:
+		var way := Vector2.from_angle(TAU * (i + 0.5) / 6.0 + PI / 2.0)
+		var at := outline.terrain.keep(way * 27.0, 0.15)
+		Models.place(self, bowl, paint, Vector3(at.x, 0, at.y))
+		var glow := OmniLight3D.new()
+		glow.position = Vector3(at.x, 1.8, at.y)
+		glow.light_color = look["glow"]
+		glow.omni_range = 8.5
+		add_child(glow)
+		fires.append(glow)
 
 
 ## Eases towards the weather that fits what happens. Called every frame.
@@ -429,10 +452,10 @@ func _weather(sim: RunSim, dt: float) -> void:
 	storm = move_toward(storm, bad, dt / (4.0 if bad > 0.0 else 2.0))
 	dawn = move_toward(dawn, good, dt / 2.5)
 	var k := smoothstep(0.0, 1.0, storm)
-	sun.light_color = (art["sun"] as Color).lerp(STORM[map][0], k).lerp(DAWN[0], dawn)
-	sun.light_energy = lerpf(lerpf(art["sun_energy"], STORM[map][1], k), DAWN[1], dawn)
-	env.ambient_light_color = (art["shade"] as Color).lerp(STORM[map][2], k).lerp(DAWN[2], dawn * 0.6)
-	env.background_color = (art["haze"] as Color).lerp(STORM[map][3], k)
+	sun.light_color = (art["sun"] as Color).lerp(Scenery.STORM[map][0], k).lerp(Scenery.DAWN[0], dawn)
+	sun.light_energy = lerpf(lerpf(art["sun_energy"], Scenery.STORM[map][1], k), Scenery.DAWN[1], dawn)
+	env.ambient_light_color = (art["shade"] as Color).lerp(Scenery.STORM[map][2], k).lerp(Scenery.DAWN[2], dawn * 0.6)
+	env.background_color = (art["haze"] as Color).lerp(Scenery.STORM[map][3], k)
 	env.fog_light_color = env.background_color
 	env.fog_depth_begin = lerpf(27.0, 23.0, k)
 	air.speed_scale = 1.0 + 1.5 * k

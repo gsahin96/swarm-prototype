@@ -8,7 +8,9 @@ uniform sampler2D patches : filter_linear, repeat_disable;     // r = growth, g 
 uniform float slab_size = 9.0;
 uniform float over_size = 8.0;
 uniform float cover = 0.5;             // how much of the floor is grown over
-uniform float edge = 50.0;             // the wall; beyond it nothing but `over`
+uniform sampler2D shape : filter_linear, repeat_disable;       // Outline.shape: r = metres beyond the edge, g = in a hole
+uniform float brim = 1.0;              // the ground reaches this far beyond the edge
+uniform float cut = 0.0;               // 0 it goes on, grown over; 1 it ends there; 2 it only ends at holes
 uniform float bumps = 1.0;
 uniform float heat = 0.0;              // glowing cracks in `over`
 uniform float heat_outside = 0.0;
@@ -20,13 +22,17 @@ void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 void fragment() {
+	vec2 near = clamp(at, vec2(-57.6), vec2(57.5));
+	vec2 rim = texture(shape, ((near + 57.6) / 0.9 + 0.5) / 129.0).rg;
+	float far = rim.r + distance(at, near);
+	if (far > brim && (cut > 1.5 ? rim.g > 0.5 : cut > 0.5)) discard;
 	vec2 a = at / slab_size;
 	vec2 b = at / over_size;
 	vec4 stone = texture(slabs, a);
 	vec4 grown = texture(over, b);
 	vec2 map = texture(patches, at / 140.0 + 0.5).rg;
-	float out_ = smoothstep(edge - 0.5, edge + 2.5, max(abs(at.x), abs(at.y)));
-	float drift = smoothstep(edge - 9.0, edge + 1.0, max(abs(at.x), abs(at.y))) * 0.35;
+	float out_ = smoothstep(brim - 1.4, brim + 1.6, far) * (cut > 0.5 && cut < 1.5 ? 0.0 : 1.0);
+	float drift = smoothstep(-5.0, 1.0, far) * 0.3;
 	float want = map.r + (cover - 0.5) + drift + out_ * 2.0;
 	float k = smoothstep(0.42, 0.62, want + (grown.a - stone.a) * 0.16);
 	vec3 c = mix(stone.rgb, grown.rgb, k);

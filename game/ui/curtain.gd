@@ -112,7 +112,7 @@ func _start(a: float, t: float, mid: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.015, 0.03, 0.45 * a))
 	draw_texture_rect(Look.icon("map%d" % sim.map), Rect2(mid.x - 45, 96, 90, 90), false, Color(info["glow"], a))
 	Look.words(self, Vector2(mid.x, 262), info["name"], 64, Color(Look.GOLD, a), HORIZONTAL_ALIGNMENT_CENTER, Look.title(), 10)
-	Look.words(self, Vector2(mid.x, 306), "%s   ·   %s   ·   10:00'da %s" % [Difficulty.NAMES[sim.level], Arena.HOUR_NAMES[sim.map][Arena.hour_of(sim)], info["boss"]], 26, Color(Look.TEXT, a), HORIZONTAL_ALIGNMENT_CENTER, Look.plain())
+	Look.words(self, Vector2(mid.x, 306), "%s   ·   %s   ·   10:00'da %s" % [Difficulty.NAMES[sim.level], Scenery.HOUR_NAMES[sim.map][Arena.hour_of(sim)], info["boss"]], 26, Color(Look.TEXT, a), HORIZONTAL_ALIGNMENT_CENTER, Look.plain())
 	var n := sim.players.size()
 	for i in n:
 		var born := clampf(t * 4.0 - i * 0.35, 0.0, 1.0)

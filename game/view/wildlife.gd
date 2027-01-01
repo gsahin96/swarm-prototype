@@ -58,7 +58,7 @@ func blow(storm: float) -> void:
 ## Places where flowers grow.
 func _near(count: int, wide: float) -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	var fields: Array = Arena.ART[arena.map]["fields"]
+	var fields: Array = arena.art["fields"]
 	for i in count:
 		var field: Vector3 = fields[i % fields.size()]
 		out.append(Vector3(clampf(field.x + rng.randf_range(-wide, wide), -45, 45), 0, clampf(field.y + rng.randf_range(-wide, wide), -45, 45)))
