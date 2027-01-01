@@ -46,6 +46,9 @@ func _ready() -> void:
 	material = Models.painted(0.16)
 	material.set_shader_parameter("rim", 0.75)
 	material.set_shader_parameter("rim_tint", calm.lerp(Color.WHITE, 0.35))
+	var shape := Models.shader("behind")
+	shape.set_shader_parameter("tint", calm.lerp(Color.WHITE, 0.15))
+	material.next_pass = shape
 	body.mesh = CharacterRig.hero_mesh(hero)
 	body.material_override = material
 	sk.add_child(body)
