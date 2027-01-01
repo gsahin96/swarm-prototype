@@ -53,8 +53,8 @@ void fragment() {
 			best = max(best, smoothstep(wide + beads, (wide + beads) * 0.7, d));
 			core = max(core, smoothstep((wide + beads) * 0.5, (wide + beads) * 0.25, d));
 		}
-		vec3 low = mix(vec3(0.34, 0.02, 0.62), vec3(0.62, 0.04, 0.8), feast);
-		vec3 high = mix(vec3(0.86, 0.5, 1.0), vec3(1.0, 0.8, 1.0), feast);
+		vec3 low = mix(vec3(0.18, 0.02, 0.62), vec3(0.3, 0.05, 0.85), feast);
+		vec3 high = mix(vec3(0.6, 0.36, 1.0), vec3(0.85, 0.75, 1.0), feast);
 		c = mix(low, high, core) * 1.35;
 		a = best * ends * 0.95;
 	}

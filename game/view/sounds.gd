@@ -7,11 +7,12 @@ const VOICES := 24
 const HEARD := 24.0                 ## metres; further away is silent
 
 ## Shortest time between two of the same, in seconds. The rest wait 0.05.
-const GAP := {&"hit": 0.07, &"kill": 0.06, &"gem": 0.045, &"coin": 0.07, &"hurt": 0.3, &"boom": 0.09, &"thud": 0.08, &"zap": 0.09, &"heart": 0.95, &"shoot_priest": 0.09, &"shoot_druid": 0.09, &"shoot_bard": 0.09}
+const GAP := {&"hit": 0.07, &"kill": 0.06, &"gem": 0.045, &"coin": 0.07, &"hurt": 0.3, &"boom": 0.09, &"thud": 0.08, &"zap": 0.09, &"heart": 0.95, &"shoot_priest": 0.09, &"shoot_druid": 0.09, &"shoot_bard": 0.09,
+		&"shoot_rocketeer": 0.065, &"gulp": 0.16, &"chime": 0.1, &"splash": 0.12}
 
 ## Decibels, where 0 would be too loud or too soft.
 const LOUD := {&"hit": -20.0, &"kill": -15.0, &"gem": -21.0, &"coin": -14.0, &"boom": -9.0, &"thud": -9.0, &"zap": -17.0, &"slice": -14.0, &"heart": -5.0, &"hurt": -5.0,
-		&"shoot_mage": -18.0, &"shoot_archer": -15.0, &"shoot_warrior": -15.0, &"shoot_priest": -18.0, &"shoot_rogue": -17.0, &"shoot_barbarian": -15.0, &"shoot_necromancer": -17.0, &"shoot_shaman": -16.0, &"shoot_druid": -14.0, &"shoot_paladin": -13.0, &"shoot_monk": -17.0, &"shoot_bard": -16.0, &"cast": -10.0, &"leap": -9.0, &"ult": -4.0,
+		&"shoot_mage": -18.0, &"shoot_archer": -15.0, &"shoot_warrior": -15.0, &"shoot_priest": -18.0, &"shoot_rogue": -17.0, &"shoot_barbarian": -15.0, &"shoot_necromancer": -17.0, &"shoot_shaman": -16.0, &"shoot_druid": -14.0, &"shoot_paladin": -13.0, &"shoot_monk": -17.0, &"shoot_bard": -16.0, &"shoot_bloodlord": -14.0, &"shoot_exile": -14.0, &"shoot_rocketeer": -19.0, &"shoot_warden": -14.0, &"shoot_chronist": -16.0, &"shoot_seer": -13.0, &"gulp": -13.0, &"chime": -13.0, &"splash": -11.0, &"croak": -7.0, &"chains": -9.0, &"cast": -10.0, &"leap": -9.0, &"ult": -4.0,
 		&"click": -12.0, &"pick": -8.0, &"dice": -6.0, &"level": -7.0, &"bell": -8.0, &"quake": -5.0, &"roar": -3.0, &"glass": -10.0, &"storm": -6.0, &"crate": -9.0}
 
 const NEWS := {&"wave": &"surge", &"breath": &"relief", &"warlord_here": &"roar", &"boss_coming": &"quake", &"boss_here": &"roar", &"boss_furious": &"roar", &"boss_enraged": &"roar", &"boss_dead": &"success", &"doom": &"doom", &"flood": &"fire",
@@ -19,6 +20,9 @@ const NEWS := {&"wave": &"surge", &"breath": &"relief", &"warlord_here": &"roar"
 		&"quest_new": &"warn", &"quest_done": &"success", &"trial_done": &"success", &"quest_failed": &"failure", &"quest_cut": &"thud", &"tower_gone": &"thud", &"fountain": &"water", &"runes": &"freeze",
 		&"powder": &"crate", &"trebuchet": &"warn", &"friend_down": &"down", &"back_up": &"rise", &"reborn": &"rise", &"ult_unlocked": &"level", &"warlord_dead": &"success",
 		&"rite": &"gong", &"rite_done": &"success", &"rite_failed": &"failure", &"boss_angry": &"roar", &"windgate": &"gust", &"lighthouse": &"foghorn", &"clockhand": &"clockwork", &"fairyring": &"fairies", &"greatbell": &"bell"}
+
+## Not everything that bursts is an explosion.
+const BURSTS := {&"clock": &"chime", &"splash": &"splash", &"blood": &"gulp", &"gust": &"leap", &"rune": &"slice"}
 
 const TAKEN: Array[StringName] = [&"coin", &"coin", &"heal", &"magnet", &"fire", &"chest", &"crate", &"soul", &"crate", &"heal"]
 
@@ -111,11 +115,17 @@ func after_tick(sim: RunSim, slot: int, ear := -1) -> void:
 		play(&"hit", 1.0, at.distance_to(Vector2(h.hits[0], h.hits[1])), 0.18)
 	_heroes(sim, at)
 	for made: Array in [[sim.impacts, &"boom"], [sim.landed, &"thud"], [sim.novas, &"freeze"], [sim.leaps, &"leap"], [sim.zaps, &"zap"], [sim.cuts, &"slice"], [sim.miracles, &"holy"],
-			[sim.bursts, &"boom"], [sim.roars, &"roar"], [sim.cracked, &"glass"]]:
+			[sim.bursts, BURSTS.get(sim.bursts[0]["kind"], &"boom") if not sim.bursts.is_empty() else &"boom"], [sim.roars, &"roar"], [sim.cracked, &"glass"]]:
 		var list: Array = made[0]
 		if not list.is_empty():
 			var spot: Vector2 = list[0]["at"]
 			play(made[1], 1.0, at.distance_to(spot), 0.1)
+	for t in sim.threads:
+		if t["kind"] == &"hook":
+			play(&"chains", 1.0, at.distance_to(t["at"]))
+	for w in sim.warnings:
+		if not w.get("rock", true):
+			play(&"croak", 1.0, at.distance_to(w["at"]))
 	if not sim.warnings_bell.is_empty():
 		play(&"bell")
 	for got in sim.taken:

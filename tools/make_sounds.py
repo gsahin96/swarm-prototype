@@ -102,6 +102,30 @@ def shoot_monk(): return over((band(noise(.1), 900, 6000) * np.sin(np.linspace(0
 @fx
 def shoot_bard(): return over((pluck(hz("A4"), .4, .8, 6), 0, .7), (pluck(hz("E5"), .35, .8, 7), .03, .5), (pluck(hz("C#5"), .3, .7, 8), .06, .4))
 @fx
+def shoot_bloodlord(): return room(over((sweep(95, 260, .3, .6) * np.sin(np.linspace(0, np.pi, int(SR * .3))) * (1 + .5 * np.sin(2 * np.pi * 23 * t(.3))), 0, .7), (band(noise(.3), 300, 1700) * np.linspace(0, 1, int(SR * .3)) ** 2 * decay(.3, 3), 0, .6), (sweep(300, 120, .09) * decay(.09, 30), .24, .5)), .3, .25)
+@fx
+def shoot_exile(): return over((band(noise(.3), 350, 3800) * np.sin(np.linspace(0, np.pi, int(SR * .3))) ** 2.2, 0, 1), (ring([1245, 1865, 2490], .32, 10) * .6, .1, .35), (sweep(150, 70, .2) * decay(.2, 16), .08, .5))
+@fx
+def shoot_rocketeer(): return over((clap(.07, 700, 7000, 70), 0, 1), (sweep(420, 130, .07) * decay(.07, 50), 0, .8), (ring([1900, 2750], .06, 70), .012, .18))
+@fx
+def shoot_warden(): return over((band(noise(.3), 400, 3200) * np.sin(np.linspace(0, np.pi, int(SR * .3))) ** 2, .02, .9), *[(ring([2050 + 330 * (i % 3), 3300 + 210 * (i % 2)], .08, 45), .035 * i, .2) for i in range(6)])
+@fx
+def shoot_chronist(): return over((sweep(210, 640, .09, .5) * decay(.09, 30), 0, .8), (clap(.05, 500, 3000, 80), 0, .5), (ring([1760, 2640], .05, 70), .09, .35), (ring([1320, 1980], .05, 70), .2, .3))
+@fx
+def shoot_seer(): return room(over((sweep(190, 52, .3, .5) * decay(.3, 11), .03, 1), (band(noise(.3), 250, 2600) * decay(.3, 15), .03, .8), (band(noise(.12), 900, 5200) * np.linspace(0, 1, int(SR * .12)) ** 2, 0, .3)), .35, .25)
+@fx
+def chime(): return room(over((ring([1568, 2352, 3136], .35, 12), 0, .5), (ring([1175, 1762], .3, 14), .05, .4), (sweep(150, 60, .2) * decay(.2, 16), 0, .7)), .4, .3)
+@fx
+def splash(): return room(over((band(noise(.5), 250, 3600) * decay(.5, 9), 0, 1), (sweep(160, 55, .3) * decay(.3, 11), 0, .8), *[(sweep(500 + 170 * i, 900 + 210 * i, .07) * decay(.07, 30), .1 + .06 * i, .22) for i in range(5)]), .5, .3)
+@fx
+def gulp(): return room(over((sweep(130, 330, .13, .7) * np.sin(np.linspace(0, np.pi, int(SR * .13))), 0, .9), (sweep(120, 420, .14, .7) * np.sin(np.linspace(0, np.pi, int(SR * .14))), .11, .7), (band(noise(.3), 200, 1500) * decay(.3, 13), 0, .6)), .3, .25)
+@fx
+def croak():
+    x = np.sign(np.sin(2 * np.pi * np.cumsum(np.linspace(62, 84, int(SR * .5))) / SR)) * np.sin(np.linspace(0, np.pi, int(SR * .5))) ** .5
+    return room(over((band(x, 180, 1500), 0, 1), (band(x[:int(SR * .22)], 300, 2200), .5, .8), (sweep(200, 900, .9) * np.linspace(0, 1, int(SR * .9)) ** 2, .1, .25)), .5, .25)
+@fx
+def chains(): return room(over(*[(ring([1500 + 410 * (i % 3), 2700 + 260 * (i % 4)], .09, 38), .028 * i, .35) for i in range(13)], (band(noise(.35), 500, 4500) * np.sin(np.linspace(0, np.pi, int(SR * .35))) ** 2, 0, .6), (clap(.08, 1500, 7000, 50), .33, .6)), .4, .25)
+@fx
 def cast(): return room(sweep(180, 720, .4, .7) * decay(.4, 7) * .6 + band(noise(.4), 700, 5000) * np.linspace(0, 1, int(SR * .4)) * decay(.4, 6) * .8, .5, .3)
 @fx
 def leap(): return band(noise(.32), 400, 3600) * np.sin(np.linspace(0, np.pi, int(SR * .32))) ** 1.5 + sweep(160, 420, .32) * decay(.32, 10) * .3

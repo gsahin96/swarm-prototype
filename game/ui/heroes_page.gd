@@ -1,6 +1,6 @@
 class_name HeroesPage
 extends RefCounted
-## Twelve portraits, and beside them the one under the cursor: fighting (see Demo), and what he can do.
+## Eighteen portraits, and beside them the one under the cursor: fighting (see Demo), and what he can do.
 
 
 static func draw(s: RoomScreen, main: Rect2) -> void:
@@ -10,7 +10,7 @@ static func draw(s: RoomScreen, main: Rect2) -> void:
 	var mine: int = s.seats[s.me]["hero"]
 	var look := mine
 	for i in Hero.COUNT:
-		var box := Rect2(r.position + Vector2(34 + (i % 4) * 194.0, 100 + (i / 4) * 282.0), Vector2(180, 238))
+		var box := Rect2(r.position + Vector2(34 + (i % 6) * 144.0, 100 + (i / 6) * 282.0), Vector2(134, 238))
 		var id := StringName("hero%d" % i)
 		var open := Progress.hero_open(i)
 		var lit := s.area(id, Rect2(box.position, box.size + Vector2(0, 30)), s._choose.bind(i))
@@ -27,7 +27,7 @@ static func draw(s: RoomScreen, main: Rect2) -> void:
 			s.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -20), at + Vector2(20, 0), at + Vector2(0, 20), at + Vector2(-20, 0)]), Color(0.03, 0.04, 0.05))
 			s.draw_texture_rect(Look.icon("locked"), Rect2(at - Vector2(11, 11), Vector2(22, 22)), false, Look.GOLD)
 		s.say(Vector2(box.get_center().x, box.end.y + 25), who["name"], 20, who["tone"] if open else Look.DIM, HORIZONTAL_ALIGNMENT_CENTER, Look.bold())
-	_about(s, Rect2(r.position + Vector2(844, 92), Vector2(r.size.x - 878, r.size.y - 118)), look)
+	_about(s, Rect2(r.position + Vector2(926, 92), Vector2(r.size.x - 952, r.size.y - 118)), look)
 
 
 static func _about(s: RoomScreen, r: Rect2, i: int) -> void:

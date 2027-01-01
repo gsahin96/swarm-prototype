@@ -4,7 +4,7 @@ extends RefCounted
 
 ## Where each place lies on the painted map, 0 to 1.
 const SPOTS: Array[Vector2] = [Vector2(0.223, 0.745), Vector2(0.798, 0.75), Vector2(0.235, 0.2), Vector2(0.79, 0.19), Vector2(0.512, 0.17),
-		Vector2(0.5, 0.83), Vector2(0.195, 0.47), Vector2(0.5, 0.49), Vector2(0.803, 0.46)]
+		Vector2(0.5, 0.83), Vector2(0.212, 0.47), Vector2(0.5, 0.49), Vector2(0.803, 0.46)]
 const KNOWN: Array[String] = ["Burası bir zamanlar kralların bahçesiydi. Şimdi Kemik Kral'ın askerleri dolaşıyor. Çeşmeye yakın dur, seni ayakta tutar.",
 		"Kumun altında koca bir şehir yatıyor, bir de onu yutan dev. Barut fıçısını görürsen Mancınık'a taşı, gerisini o halleder.",
 		"Güneş görmeyen bir mezar. Soğuk seni yavaşlatmaz ama onları durdurur: Buz Rünlerini uyandırmayı unutma.",

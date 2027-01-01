@@ -86,8 +86,8 @@ func red_is_for_enemies() -> void:
 	var list := RegEx.create_from_string("vec3\\(([0-9.]+), ([0-9.]+), ([0-9.]+)\\)")
 	var tones := FileAccess.get_file_as_string("res://view/shaders/tones.gdshaderinc")
 	for called: String in ["HOT", "MID"]:
-		var all := list.search_all(tones.get_slice("vec3 %s[11]" % called, 1).get_slice(";", 0))
-		check(all.size() == 11, "%s has a colour for every tone" % called)
+		var all := list.search_all(tones.get_slice("vec3 %s[12]" % called, 1).get_slice(";", 0))
+		check(all.size() == 12, "%s has a colour for every tone" % called)
 		for n in all.size():
 			_side(_shown(all[n]), n == Blasts.FOE, "%s %d" % [called, n])
 	for n in Effects.TONES.size():
@@ -102,7 +102,7 @@ func red_is_for_enemies() -> void:
 	_side(Sides.FOE, true, "the enemies' circles")
 	for stuff in BossView.STUFF:
 		_side(stuff[2], true, "what glows at the foot of a king's spikes")
-	for file: String in ["zone", "wave", "arrow", "rain_arrow", "held_arrow", "flame_cone", "zap", "echo", "jingle", "dome", "slash", "guard", "pillar", "frost", "missile", "wings", "foot_ring"]:
+	for file: String in ["zone", "wave", "arrow", "rain_arrow", "held_arrow", "flame_cone", "zap", "echo", "jingle", "dome", "slash", "guard", "pillar", "frost", "missile", "wings", "foot_ring", "strand", "tentacle", "lightwall"]:
 		for found in list.search_all(FileAccess.get_file_as_string("res://view/shaders/%s.gdshader" % file)):
 			if float(found.get_string(1)) <= 3.0:
 				_side(_shown(found), false, "%s: %s" % [file, found.get_string()])
@@ -111,7 +111,7 @@ func red_is_for_enemies() -> void:
 ## Whatever the rules hand over to be drawn says whose doing it was: without it an enemy's blow would not be red, and a friend's
 ## could not be hidden.
 func everything_has_an_owner() -> void:
-	var event := RegEx.create_from_string("(bursts|zaps|impacts|warnings|novas|leaps|roars|miracles|warnings_bell|cracked|thorns)\\.append\\(")
+	var event := RegEx.create_from_string("(bursts|zaps|impacts|warnings|novas|leaps|roars|miracles|warnings_bell|cracked|thorns|threads|slams)\\.append\\(")
 	var found := 0
 	for file in DirAccess.get_files_at("res://sim"):
 		if file.get_extension() != "gd":

@@ -12,7 +12,7 @@ const KEYS: Array[String] = ["mage", "archer", "warrior", "priest", "rogue", "ba
 const GLOWS := {Hero.WARRIOR: [Color(1.0, 0.84, 0.4), Color(1.0, 0.94, 0.28)], Hero.ROGUE: [Color(0.62, 0.5, 1.0), Color(0.35, 0.9, 1.0)],
 		Hero.BARBARIAN: [Color(1.0, 0.76, 0.16), Color(1.0, 0.9, 0.1)], Hero.DRUID: [Color(0.72, 0.86, 0.26), Color(0.95, 0.95, 0.35)],
 		Hero.MONK: [Color(0.8, 1.0, 0.5), Color(0.3, 1.0, 0.85)], Hero.BARD: [Color(0.72, 0.7, 1.0), Color(1.0, 0.85, 0.35)], Hero.ROCKETEER: [Color(1.0, 0.86, 0.3), Color(0.45, 0.95, 0.5)],
-		Hero.BLOODLORD: [Color(0.72, 0.4, 1.0), Color(0.9, 0.6, 1.0)]}
+		Hero.BLOODLORD: [Color(0.72, 0.4, 1.0), Color(0.8, 0.6, 1.0)]}
 
 
 static func glow(hero: int, strong := false) -> Color:
@@ -123,7 +123,7 @@ static var LIST: Array[Dictionary] = [
 		"ultimate": "Kan Vebası: farenin olduğu yerdekilere bulaşır, sonra patlar ve canlarını sana getirir",
 		"keys": "E Kan Gölü   ·   R fareye Kan Vebası",
 		"unlocked": "Kan Vebası açıldı: R ile kalabalığa bulaştır",
-		"tone": Color(0.78, 0.32, 1.0), "special": Color(1.0, 0.5, 0.95)},
+		"tone": Color(0.72, 0.38, 1.0), "special": Color(0.84, 0.66, 1.0)},
 	{"name": "Sürgün", "role": "Kırık kılıçla üç adımlık ölüm dansı", "shot": "Kılıç",
 		"weapon": "Rünlerle bir arada duran dev kılıç",
 		"passive": "Rün Gücü: her atılış kılıcı yükler. Sonraki vuruşların %%%d daha sert iner ve ileriye ışık savurur" % roundi((ExileHero.RUNE_POWER - 1.0) * 100.0),

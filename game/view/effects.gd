@@ -12,7 +12,7 @@ const METEOR_POOL := 12
 const SPARKLING := 12               ## hits per tick that throw sparks
 ## Same order as in tones.gdshaderinc.
 const TONES: Array[Color] = [Color(0.3, 0.75, 1.0), Color(1.0, 0.74, 0.15), Color(0.3, 1.0, 0.25), Color(1.0, 0.85, 0.5), Color(0.45, 0.8, 1.0),
-		Color(1.0, 0.85, 0.42), Color(0.5, 0.3, 1.0), Color(0.4, 0.9, 0.1), Color(0.3, 1.0, 0.9), Color(1.0, 0.08, 0.1), Color(0.75, 0.68, 1.0), Color(0.74, 0.3, 1.0)]
+		Color(1.0, 0.85, 0.42), Color(0.5, 0.3, 1.0), Color(0.4, 0.9, 0.1), Color(0.3, 1.0, 0.9), Color(1.0, 0.08, 0.1), Color(0.75, 0.68, 1.0), Color(0.68, 0.3, 1.0)]
 ## Colour of a hit by missile kind, plain and evolved. Order = Bolts kinds.
 const POPS := [[0.0, 10.0], [3.0, 1.0], [3.0, 8.0], [3.0, 1.0], [5.0, 5.0], [6.0, 8.0], [1.0, 1.0], [3.0, 7.0], [1.0, 1.0], [5.0, 5.0], [4.0, 6.0], [1.0, 1.0], [2.0, 7.0], [3.0, 8.0], [5.0, 5.0], [8.0, 1.0], [10.0, 5.0], [8.0, 2.0], [1.0, 1.0], [1.0, 1.0]]
 

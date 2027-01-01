@@ -101,7 +101,7 @@ func _ready() -> void:
 	_missile(Bolts.PALM, CharacterRig.model("palm"), {"glow": 0.35, "size": 1.5, "size_evolved": 1.7, "tail": 1.8, "tail_evolved": 2.4, "dark": Color(0.05, 0.7, 0.55), "light": Color(0.8, 1.0, 0.85), "dark_evolved": Color(0.05, 0.75, 0.6), "light_evolved": Color(1.0, 0.97, 0.7)})
 	_missile(Bolts.NOTE, CharacterRig.model("note"), {"upright": 1.0, "size": 1.05, "size_evolved": 1.3, "dark": Color(0.55, 0.42, 1.0), "dark_evolved": Color(1.0, 0.72, 0.12)})
 	_missile(Bolts.SPLINTER, Models.crescent(), {"size": 1.5, "size_evolved": 2.3, "dark": Color(0.1, 0.75, 0.4), "light": Color(0.75, 1.0, 0.85), "dark_evolved": Color(0.05, 0.8, 0.62), "light_evolved": Color(0.9, 1.0, 0.8)})
-	_missile(Bolts.BULLET, comet, {"comet": 0.0, "size": 0.72, "tail": 2.6, "size_evolved": 0.9, "tail_evolved": 3.2, "dark": Color(1.0, 0.66, 0.1), "light": Color(1.0, 0.97, 0.75), "dark_evolved": Color(1.0, 0.72, 0.05), "light_evolved": Color(0.85, 1.0, 1.0)})
+	_missile(Bolts.BULLET, comet, {"comet": 0.0, "size": 0.72, "tail": 2.6, "size_evolved": 0.9, "tail_evolved": 3.2, "dark": Color(1.0, 0.74, 0.1), "light": Color(1.0, 0.97, 0.75), "dark_evolved": Color(1.0, 0.72, 0.05), "light_evolved": Color(0.85, 1.0, 1.0)})
 	_missile(Bolts.ROCKET, CharacterRig.model("toad_rocket"), {"glow": 0.0, "size": 1.0, "size_evolved": 1.25, "dark_evolved": Color(1.0, 0.72, 0.12), "light_evolved": Color(1.0, 0.97, 0.7)})
 	for n in 3:
 		var stones := Multi.make(self, CharacterRig.model("gem_%d" % n), Gems.CAP, true, false, "gem")

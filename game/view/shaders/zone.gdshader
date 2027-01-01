@@ -56,15 +56,15 @@ void fragment() {
 		float vein = smoothstep(0.07, 0.015, abs(noise(q) - 0.5)) + 0.6 * smoothstep(0.05, 0.01, abs(noise(q * 2.1 + 3.0) - 0.5));
 		float tooth = abs(fract(a / 6.2832 * 28.0 + t * 0.1) - 0.5) * 2.0;
 		float rim = smoothstep(0.03, 0.012, abs(r - 0.96)) + step(r, 0.95) * smoothstep(0.02, 0.0, tooth * 0.13 - (r - 0.84)) * 0.8;
-		c = mix(vec3(0.16, 0.01, 0.26), vec3(0.75, 0.2, 1.0), clamp(vein * (0.5 + 0.5 * beat) + rim, 0.0, 1.0));
+		c = mix(vec3(0.085, 0.01, 0.26), vec3(0.4, 0.12, 1.0), clamp(vein * (0.5 + 0.5 * beat) + rim, 0.0, 1.0));
 		alpha = clamp(0.3 + vein * 0.5 + rim, 0.0, 0.88) * step(r, 0.985);
 	} else if (kind > 8.5) {
 		// Thick and dark, a bright skin where it folds, ripples running outwards, an edge that is never a circle.
 		float edge = 1.0 - wobble - (texture(clouds, at * 0.14 + t * 0.02).r - 0.5) * 0.4;
 		float fold = texture(clouds, at * 0.11 + vec2(texture(clouds, at * 0.06 - t * 0.03).r * 0.4, t * 0.05)).r;
 		float ripple = smoothstep(0.86, 0.98, sin(r * 19.0 - t * 6.0)) * (1.0 - r);
-		c = mix(vec3(0.11, 0.004, 0.2), vec3(0.34, 0.02, 0.55), smoothstep(0.46, 0.54, fold));
-		c += vec3(0.75, 0.36, 1.0) * (smoothstep(0.66, 0.7, fold) * 0.55 + ripple * 0.5 + smoothstep(0.09, 0.03, edge) * 0.55);
+		c = mix(vec3(0.05, 0.005, 0.2), vec3(0.17, 0.018, 0.55), smoothstep(0.46, 0.54, fold));
+		c += vec3(0.55, 0.33, 1.0) * (smoothstep(0.66, 0.7, fold) * 0.55 + ripple * 0.5 + smoothstep(0.09, 0.03, edge) * 0.55);
 		alpha = smoothstep(0.0, 0.035, edge) * mix(0.88, 0.7, step(0.5, evolved) * 0.4);
 	} else if (kind > 7.5) {
 		// Torn arms of wind running inwards.
