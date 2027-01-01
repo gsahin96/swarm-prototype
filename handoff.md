@@ -30,6 +30,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 - **Hava:** kral gelirken kararır ve fırtına çıkar, kral devrilince güneş açar (`Arena._weather`).
 - **Animasyon:** Rahip'in hareketini paylaşan Nekromant, Şaman ve Druid kendi hareketine kavuştu; her canavar türü kendince ölür (iskelet dağılır, dev ağaç gibi devrilir, büyücünün cübbesi boşalır) ve korlanarak erir; vurulan sarsılır; kral devrilince kahramanlar sevinir; çömelen dizini büker.
 - **Efekt ve eşya:** Buz Çağı buz plakaları ve kristallerle; ışık sütunları; her kral kendi toprağından diken çıkarır (kemik, kumtaşı, buz, kor) ve arenayı kendi çitiyle kapatır; her birinin ayrı bir gelişi var (gökten, kumun içinden, buzdan belirerek, dalarak); uyarı çemberleri son anda parlar; mermiler kuyruklu yıldız gibi; deneyim taşları kesme taş; basit şekilden kurulan 18 eşya yeniden modellendi.
+- **Gizlenen kahraman** bir çadırın ya da kulenin arkasında kalınca kendi renginde silueti görünür (`behind.gdshader`, 1,3 m'den derindeyse).
 - **Su:** vahada ışık oynar, içinden geçenin ayağında halkalar açılır (`pool.gdshader`).
 - **Görüntü anahtarı:** lobide "Zengin / Hafif" (`Progress.rich`, `view/quality.gd`). Hafif: %75 çözünürlük, tek gölge haritası, yarı ot, kımıldayan süsler yok. Komut satırında `light`.
 - **Yazılar ve ses:** akın duyurusu haritanın yaratığını söyler (`Maps.LIST` `pack`), Komutan'ın her harita için açılış sözleri var (`Talk.PLACE`), kral gelirken rüzgâr ve gök gürültüsü.
@@ -37,7 +38,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 
 **Ölçüldü:** `test_sim` 445, `test_layout` 480, `test_net` 53, `test_motion` 47 denetim, `test_input`; hepsi geçti. Yeni sınıflarla beş kişilik gerçek oda (60 ms gecikme, %3 kayıp) dört dakika oynadı: `repairs 0`, `somebody idle 0`. Aynı odada iki tur da denendi. Yeni sınıflarla üç kralla pencerede 100'er saniye dövüşüldü, biri (Keşiş, Mahzen) zafere ve sonuç ekranına kadar gitti; günlükte betik ya da shader hatası yok.
 
-**Denge:** botlarla ölçüldü, bölüm 10 "0.13.0 sonuçları". Kısaca: eski dokuz sınıf yeni haritalarda eskisiyle aynı aralıkta (belki çok az daha zor); Paladin ve Keşiş ilk halleriyle fazla güçlüydü, kısıldı, hâlâ öteki yakın dövüşçülerden biraz önde.
+**Denge:** botlarla ölçüldü, bölüm 10 "0.13.0 sonuçları". Kısaca: yeni haritalar zorluğu değiştirmedi (207'şer turda %26 ve %25 zafer); Paladin ve Keşiş ilk halleriyle fazla güçlüydü, öteki yakın dövüşçülerin düzeyine indirildi; Ozan menzilliler gibi.
 
 **Hız:** ekran kilitli olduğu için kare süresi her zamanki yolla ölçülemedi. Ekran dışında bir resme çizip eski sürümle karşılaştırıldı (500 düşman, 1920x1080): ekran kartının süresi Avlu ve Kale'de aynı (%2 içinde), Çöl ve Mahzen'de %14 daha az; kuralların hızı da aynı (tick 1,07 ms). Hafif görüntü ekran kartı yükünü üçte bir azaltıyor. **`measure_frames.gd` ekran açıkken yeniden çalıştırılmalı.**
 
@@ -141,7 +142,7 @@ Yararlı seçenekler (`--` sonrasına yazılır): `boss=36` doğrudan boss'a gö
 | Nekromant (95) | Ruh Oku, hedefini kendi arar | Ölüleri Çağır: 16 öldürmede bir iskelet kalkar (en çok 4), vurduğu düşman yerinde kalır | Kemik Mızrağı: herkesi deler | Ölüler Ordusu: 6 iskelet, 12 sn |
 | Şaman (100) | Zincir Şimşek, 2 düşmana atlar | Ataların Öfkesi: 45 çarpmada şaman ve totemleri yeri sarsar | Ata Totemi: 10 sn çevresini döver | Fırtına Ruhu: 5 sn çevreye yıldırım |
 | Druid (105) | Diken Kökü, önünde yerden çıkar | Şifa Çiçekleri: 22 öldürmede bir çiçek, basan %8 iyileşir | Sarmaşık: 3 sn yere bağlar | Ayı Biçimi: 8 sn, kalın post, pençe |
-| Paladin (110) | Işık Gürzü, önünde yeri döver | Kutsal Yemin: her zırh puanı hasarı %4 artırır; 100 isabette kendine ve 9 m içindeki dostlara %13 kalkan | Dönen Kalkan: düşmandan düşmana seker, koluna döner, her isabeti kalkan verir | Işık Kalesi: içindekiler yarım hasar alır, mermiler kenarında söner |
+| Paladin (110) | Işık Gürzü, önünde yeri döver | Kutsal Yemin: her zırh puanı hasarı %4 artırır; 60 isabette (bir vuruştan en çok 5 sayılır) kendine ve 9 m içindeki dostlara %12 kalkan | Dönen Kalkan: düşmandan düşmana seker, koluna döner, her isabeti kalkan verir | Işık Kalesi: içindekiler yarım hasar alır, mermiler kenarında söner |
 | Keşiş (105) | Demir Yumruk, her dördüncüsü tam daire tekme | İç Güç: her uçan tekmeden sonra 2,2 sn %32 hızlı, %20 sert | Uçan Tekme: içlerinden uçar, 2-3 hakkı birikir | Ruh Ejderi: çevresinde dönen ejder değdiğini yakar |
 | Ozan (95) | Neşeli Notalar, herkesi delip geçer | Nakarat: her dördüncü ezgi patlar, 10 m içindekilere %15 tempo, %8 hız | Yankı: ses halkası gider, geri dönerken bir daha vurur | Büyük Final: çevredekiler dans eder, dostlar her vuruşta %2 iyileşir |
 
@@ -286,12 +287,17 @@ Aynı tohumlarla 0.12.0 ve 0.13.0 yan yana oynatıldı. "Zafer" yüzdesi, parant
 |---|---|---|
 | Eski dokuz sınıf, Avlu, 0.65 | %44, ortanca 9:58 (45) | %42, 8:53 (45) |
 | Eski dokuz sınıf, Avlu, 0.35 | %23, 6:09 (90) | %18, 5:55 (90) |
-| Paladin / Keşiş / Ozan, 0.35 | - | %62 / %50 / %12 (8'er) |
-| Paladin / Keşiş, iadesiz | Savaşçı ve Barbar %0 (6'şar) | %33 / %33 (6'şar) |
+| Eski dokuz sınıf, Avlu, 0.5 | %17, 6:20 (72) | %22, 6:15 (72) |
+| Paladin, 0.35 | - | %44 (16) |
+| Keşiş, 0.35 | - | %28 (18) |
+| Ozan, 0.35 | - | %12 (8) |
+| Savaşçı / Barbar, 0.35, kıyas için | %30 / %40 (10'ar) | %30 / %35 (20'şer) |
 | Haritalar, on iki sınıf, 0.65 | - | Avlu %58, Çöl %25, Mahzen %42, Kale %33 (12'şer) |
 | Takım 2 / 3 / 4 / 5 kişi, 0.65 | %29 / %43 / %43 / %43 (7'şer) | %29 / %57 / %71 / %57 (7'şer) |
 
-Paladin'in kalkanı ve Keşiş'in yumruğu bu ölçülerden önce kısıldı (ilk halleri 0.35'te %88 ve %75 idi); Paladin en son bir kez daha hafifçe kısıldı (can 115 -> 110, atılan kalkanın biriktirdiği en çok %28 -> %24), o hali ölçülmedi.
+Üç ölçü birlikte: eski dokuz sınıf 207'şer turda %26 (0.12.0) ve %25 (0.13.0) kazandı, haritaların yeni düzeni zorluğu değiştirmedi. Harita ve takım satırları Paladin son kez kısılmadan önce ölçüldü.
+
+Yeni sınıfların ilk hali 0.35'te Paladin %88, Keşiş %75 idi. Keşiş'in yumruk hasarı ve hızı düştü. Paladin'i kalkanlarını kısmak indirmedi; **asıl sebep gürzün itmesiydi** (her vuruş kalabalığı 4 birim itiyordu, öteki dövüşçüler 1-1,5). İtme 1'e inince %81'den %44'e düştü.
 
 ### 0.9.1 sonuçları
 
@@ -342,7 +348,7 @@ Aynı anda en çok 950 düşman.
 - **Oyundan film almak:** `--write-movie <dosya>.avi --fixed-fps 30` ekran dışındaki pencereyle de çalışır, sonra ffmpeg ile kesilir.
 - Blender betiğinde yaprak gibi çok küçük parçalar için `blade` pahalıdır; `places.leaves` köşeleri doğrudan yazar.
 - **Kalabalık çöküyor:** düşmanlar yalnızca birbirini iterse hepsi tek noktaya yığılır. Önü dolu olan ilerlemeyi bırakıp sıraya girmeli.
-- **Geri itme gizli bir zırhtır:** savaşçının her vuruşu düşmanı itince kimse ona vuramıyordu. Can yenileme de küçük sayılarla bile çok güçlü.
+- **Geri itme gizli bir zırhtır:** savaşçının her vuruşu düşmanı itince kimse ona vuramıyordu (0.13.0'da Paladin'de yine oldu; yeni yakın dövüşçünün itmesi 1-1,5'i geçmesin). Can yenileme de küçük sayılarla bile çok güçlü.
 - **Olaylar bir tick yaşar:** `hits`, `deaths`, `news` gibi listeler her tick başında temizlenir. Testte hasarı tick dışında verirsen ölüm olayı kaybolur.
 - `StandardMaterial3D.vertex_color_is_srgb` bu makinede yüzeyde siyah çizgiler yaptı (4.7.2, RX 6700). Renk mesh üretilirken `srgb_to_linear()` ile çevriliyor.
 - Kontrol düğümlerini kodla oluştururken `set_anchors_and_offsets_preset` kullan; `set_anchors_preset` boyutu sıfır bırakıyor.

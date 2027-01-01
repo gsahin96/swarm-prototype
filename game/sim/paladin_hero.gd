@@ -4,7 +4,7 @@ extends Hero
 ## Passive "Kutsal Yemin": his armour gives weight to the mace, and enough hits put a shield around him and his friends.
 
 const OATH_RADIUS := 9.0
-const OATH_SHIELD := 0.13       ## share of full health
+const OATH_SHIELD := 0.12       ## share of full health
 const OATH_HITS := 5            ## of one blow count at most, or a crowd would keep him whole for ever
 const OATH_SECONDS := 6.0
 const ARMOR_POWER := 0.04       ## damage for every point of armour
@@ -42,7 +42,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 		if other.alive and other.pos.distance_to(p.pos) < OATH_RADIUS:
 			other.shield_to(maxf(other.shield, minf(other.shield + other.max_hp * OATH_SHIELD, other.max_hp * 0.6)), Care.PASSIVE, slot)
 			other.shield_until = maxf(other.shield_until, sim.time + OATH_SECONDS)
-	sim.blast(slot, &"mace", p.pos, 4.0 * p.area, p.bolt_damage * 1.2 * weight(p), 6.0)
+	sim.blast(slot, &"mace", p.pos, 4.0 * p.area, p.bolt_damage * 1.2 * weight(p), 4.0)
 	sim.bursts.append({"at": p.pos, "radius": 4.0 * p.area, "kind": &"holy"})
 
 
@@ -64,7 +64,7 @@ static func smash(sim: RunSim, slot: int, n: int, yaw: float, from := Vector2.IN
 	var at := (p.pos if from == Vector2.INF else from) + Exact.facing(yaw) * (p.smash_reach + r * 1.35 * n)
 	var power := sim.blow(slot) * weight(p) * (1.0 if n == 0 else AFTERSHOCK)
 	sim.horde.source = Arsenal.index(&"mace")
-	p.oath += mini(sim.horde.damage_area(at, r, p.bolt_damage * power, 4.0, slot, -1, GIANT_SLAYER), OATH_HITS)
+	p.oath += mini(sim.horde.damage_area(at, r, p.bolt_damage * power, 1.0, slot, -1, GIANT_SLAYER), OATH_HITS)
 	sim.horde.loud = false
 	sim.bursts.append({"at": at, "radius": r, "kind": &"smite"})
 
