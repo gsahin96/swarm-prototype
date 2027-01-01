@@ -62,7 +62,7 @@ static func _learnt(out: Dictionary, p: PlayerState, id: StringName, rank: int) 
 	var kind := Arsenal.kind(id)
 	var at := maxi(rank, 1)
 	var evolved := rank >= Arsenal.EVOLVED
-	out.merge({"title": Arsenal.title(id, at), "kind": "Haritadan" if id in [&"powder", &"dragonfire"] else KINDS[kind], "text": Arsenal.words(id, at), "tone": Look.tone(id, at)}, true)
+	out.merge({"title": Arsenal.title(id, at), "kind": "Haritadan" if Look.BORROWED.has(id) else KINDS[kind], "text": Arsenal.words(id, at), "tone": Look.tone(id, at)}, true)
 	if rank > 0 and Arsenal.top(id) > 1:
 		out["kind"] += "   ·   " + ("evrimleşti" if evolved else "%d. kademe" % rank)
 	if rank > 0 and info.has("ranks"):

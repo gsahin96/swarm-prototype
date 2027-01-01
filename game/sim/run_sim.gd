@@ -81,6 +81,8 @@ var level := 0                      ## Difficulty
 var perks: Array = []               ## per player, see Perks
 var cage_at := Vector2.INF          ## during the boss fight nobody leaves this circle
 var warlord_health := 1.0           ## full health of the black knight, for his bar
+var slayer := 0                     ## uid of the executioner while he lives: he looks like the knight but is not him
+var slayer_health := 1.0
 var last_id := 0
 # What happened this tick, for the view.
 var impacts: Array[Dictionary] = []     ## at, radius
@@ -321,14 +323,15 @@ func enemy_blow(base: float) -> float:
 	return base * Waves.damage_scale(_wave_time()) * Party.pick(Party.DAMAGE, party())
 
 
-func add_strike(at: Vector2, radius: float, delay: float, damage: float, by_boss := false, friendly := 0.0) -> void:
+## `cause` is who strikes (see Perils), `by` the player in whose name it hurts the horde.
+func add_strike(at: Vector2, radius: float, delay: float, damage: float, by_boss := false, friendly := 0.0, cause := &"", by := 0) -> void:
 	_announce({"id": next_id(), "line": false, "at": at, "dir": Vector2.ZERO, "length": 0.0, "radius": radius,
-			"born": time, "lands": time + delay, "damage": damage, "boss": by_boss, "friendly": friendly})
+			"born": time, "lands": time + delay, "damage": damage, "boss": by_boss, "friendly": friendly, "cause": &"boss" if by_boss else cause, "by": by})
 
 
-func add_line(at: Vector2, dir: Vector2, length: float, half_width: float, delay: float, damage: float, by_boss := false) -> void:
+func add_line(at: Vector2, dir: Vector2, length: float, half_width: float, delay: float, damage: float, by_boss := false, cause := &"") -> void:
 	_announce({"id": next_id(), "line": true, "at": at, "dir": dir, "length": length, "radius": half_width,
-			"born": time, "lands": time + delay, "damage": damage, "boss": by_boss, "friendly": 0.0})
+			"born": time, "lands": time + delay, "damage": damage, "boss": by_boss, "friendly": 0.0, "cause": &"boss" if by_boss else cause, "by": 0})
 
 
 func _announce(strike: Dictionary) -> void:
@@ -341,6 +344,8 @@ func _announce(strike: Dictionary) -> void:
 func _land_strikes() -> void:
 	var worst := PackedFloat32Array()
 	worst.resize(players.size())
+	var whose: Array[StringName] = []
+	whose.resize(players.size())
 	for i in range(strikes.size() - 1, -1, -1):
 		var s := strikes[i]
 		if time < float(s["lands"]):
@@ -348,14 +353,15 @@ func _land_strikes() -> void:
 		strikes.remove_at(i)
 		landed.append(s)
 		for slot in players.size():
-			if Boss.covers(s, players[slot].pos, PlayerState.RADIUS * 0.5):
-				worst[slot] = maxf(worst[slot], float(s["damage"]))
+			if float(s["damage"]) > worst[slot] and Boss.covers(s, players[slot].pos, PlayerState.RADIUS * 0.5):
+				worst[slot] = s["damage"]
+				whose[slot] = s["cause"]
 		if float(s["friendly"]) > 0.0:
 			horde.source = Arsenal.index(&"powder")
-			horde.damage_area(s["at"], s["radius"], s["friendly"], 9.0, 0)
+			horde.damage_area(s["at"], s["radius"], s["friendly"], 9.0, s["by"])
 	for slot in players.size():
 		if worst[slot] > 0.0:
-			hurt_player(slot, worst[slot])
+			hurt_player(slot, worst[slot], false, whose[slot])
 
 
 # --- quests and gold ----------------------------------------------------------------------------
@@ -383,7 +389,7 @@ func _tick_quest() -> void:
 	var over := quest
 	quest = null
 	if state < 0:
-		news.append(&"quest_failed" if over.taken else &"tower_gone")
+		news.append(&"tower_gone" if not over.taken else (&"quest_cut" if time >= Waves.RUN_SECONDS else &"quest_failed"))
 		return
 	match over.family:
 		Quest.Family.BOON:
@@ -458,10 +464,10 @@ func _tick_guide() -> void:
 	if near < 0:
 		return
 	var storm := int(time) % 24 < 3
-	var slot := maxi(players.find_custom(func(p: PlayerState) -> bool: return p.alive), 0)
+	var slot := nearest_slot(guide)
 	for n in 5 if storm else 1:
 		var at := Vector2(horde.px[near], horde.pz[near]) + (Exact.from_angle(fight_rng.randf() * TAU) * 2.5 if n > 0 else Vector2.ZERO)
-		horde.source = Arsenal.index(&"powder")
+		horde.source = Arsenal.index(&"guide")
 		horde.damage_area(at, 1.3, 13.0 * Waves.hp_scale(_wave_time()), 3.0, slot)
 		zaps.append({"from": guide, "at": at, "evolved": false})
 
@@ -473,7 +479,7 @@ func _tick_flood() -> void:
 	for slot in players.size():
 		var p := players[slot]
 		if p.alive and p.pos.x > flood:
-			hurt_player(slot, p.max_hp * 0.35 * TICK + p.armor, true)
+			hurt_player(slot, p.max_hp * 0.35 * TICK, true, &"lava")       # armour does not help
 
 
 # --- the party ----------------------------------------------------------------------------------
@@ -701,6 +707,7 @@ func _spawn() -> void:
 		var health := giant_health(type)
 		horde.spawn(type, _spawn_point(), health)
 		if type == EnemyTypes.WARLORD:
+			warlord_health = health
 			news.append(&"warlord_here")
 	if next_formation < Waves.FORMATIONS.size() and boss == null and time >= float(Waves.FORMATIONS[next_formation][0]):
 		var kind: StringName = Waves.FORMATIONS[next_formation][1]
@@ -713,10 +720,7 @@ func _spawn() -> void:
 
 
 func giant_health(type: int) -> float:
-	var health := EnemyTypes.HP[type] * Waves.hp_scale(_wave_time()) * Party.pick(Party.BOSS_HEALTH, party()) * Difficulty.HEALTH[level] * Maps.TOUGH[map]
-	if type == EnemyTypes.WARLORD:
-		warlord_health = health
-	return health
+	return EnemyTypes.HP[type] * Waves.hp_scale(_wave_time()) * Party.pick(Party.BOSS_HEALTH, party()) * Difficulty.HEALTH[level] * Maps.TOUGH[map]
 
 
 ## Everyone at once from all sides.
@@ -775,6 +779,17 @@ func nearest_player(from: Vector2) -> Vector2:
 	return best
 
 
+## The living player closest to a place, the first one if nobody stands.
+func nearest_slot(from: Vector2) -> int:
+	var best := 0
+	var best_d := INF
+	for slot in players.size():
+		if players[slot].alive and players[slot].pos.distance_squared_to(from) < best_d:
+			best_d = players[slot].pos.distance_squared_to(from)
+			best = slot
+	return best
+
+
 ## Just outside the camera around a random living player, but inside the arena.
 func _spawn_point() -> Vector2:
 	var living := players.filter(func(p: PlayerState) -> bool: return p.alive)
@@ -809,29 +824,30 @@ func _tick_horde() -> void:
 	horde.haste = Waves.haste(_wave_time()) * Difficulty.SPEED[level]
 	horde.tick(TICK * 2.0, targets, slots)
 	for i in range(0, horde.attacks.size(), 2):
-		hurt_player(horde.attacks[i], enemy_blow(EnemyTypes.DAMAGE[horde.attacks[i + 1]]))
+		hurt_player(horde.attacks[i], enemy_blow(EnemyTypes.DAMAGE[horde.attacks[i + 1]]), false, Perils.of_type(self, horde.attacks[i + 1]))
 	for i in range(0, horde.throws.size(), 3):
 		var from := Vector2(horde.throws[i], horde.throws[i + 1])
 		var way := (players[int(horde.throws[i + 2])].pos - from).normalized()
 		shots.throw(from + way, way * 7.0, enemy_blow(EnemyTypes.CASTER_DAMAGE), 1)
 	for i in range(0, horde.kegs.size(), 2):
-		_drop_keg(Vector2(horde.kegs[i], horde.kegs[i + 1]))
+		var at := Vector2(horde.kegs[i], horde.kegs[i + 1])
+		_drop_keg(at, nearest_slot(at))         # he who lured the bomber here
 	Giants.tick(self)
 
 
-func _drop_keg(at: Vector2) -> void:
+func _drop_keg(at: Vector2, by: int) -> void:
 	if victory_at == INF:
-		add_strike(at, EnemyTypes.KEG_RADIUS, EnemyTypes.KEG_SECONDS, enemy_blow(EnemyTypes.KEG_DAMAGE), false, EnemyTypes.KEG_FRIENDLY * Waves.hp_scale(_wave_time()))
+		add_strike(at, EnemyTypes.KEG_RADIUS, EnemyTypes.KEG_SECONDS, enemy_blow(EnemyTypes.KEG_DAMAGE), false, EnemyTypes.KEG_FRIENDLY * Waves.hp_scale(_wave_time()), &"keg", by)
 
 
-## The only place players lose health. `bare`: armour does not help, whoever calls has added it to the amount.
+## The only place players lose health. `bare`: armour does not help. `cause`: what it was, see Perils.
 ## What is spared is noted for the table after the run, at most a whole life for one blow: the king's last word is endless.
-func hurt_player(slot: int, amount: float, bare := false) -> void:
+func hurt_player(slot: int, amount: float, bare := false, cause := &"") -> void:
 	var p := players[slot]
 	if not p.alive or victory_at < INF:
 		return
 	amount *= Difficulty.DAMAGE[level]
-	var lost := maxf(amount - p.armor, amount * 0.25)
+	var lost := amount if bare else maxf(amount - p.armor, amount * 0.25)
 	if p.dash_left > 0.0 or p.safe_left > 0.0:
 		if p.dash_left > 0.0:
 			p.ward(minf(lost, p.max_hp), Arsenal.HERO_SKILL[p.hero])
@@ -890,6 +906,7 @@ func hurt_player(slot: int, amount: float, bare := false) -> void:
 	if p.hp <= 0.0:
 		p.hp = 0.0
 		p.alive = false
+		p.felled_by = cause
 		p.downs += 1
 		p.revive = 0.0
 		p.returns_in = minf(Party.RETURN_FIRST + Party.RETURN_STEP * (p.downs - 1), Party.RETURN_MAX)
@@ -960,14 +977,25 @@ func _collect_deaths() -> void:
 		var at := Vector2(d[i], d[i + 1])
 		gems.drop(at, EnemyTypes.XP[type])
 		if type == EnemyTypes.BOMBER:
-			_drop_keg(at)
+			_drop_keg(at, int(d[i + 3]))
 		elif type >= EnemyTypes.ELITE:
 			giants.clear()                  # those still alive simply wait a moment longer
 			elites_done += 1
-			if type == EnemyTypes.WARLORD:
+			if type == EnemyTypes.WARLORD and slayer != 0 and not lives(slayer):
+				slayer = 0                      # his trial says the rest
+			elif type == EnemyTypes.WARLORD:
 				knights_done += 1
 				news.append(&"warlord_dead")
 		loot.from_enemy(self, type, at, killer)
+
+
+## Is the knight or executioner with this uid still standing?
+func lives(foe: int) -> bool:
+	var from := EnemyTypes.WARLORD * Horde.SEG
+	for i in range(from, from + horde.count[EnemyTypes.WARLORD]):
+		if horde.uid[i] == foe:
+			return horde.state[i] == Horde.ALIVE
+	return false
 
 
 ## The party levels as one: everybody always has the same XP and level, so all choose their cards at the same moment

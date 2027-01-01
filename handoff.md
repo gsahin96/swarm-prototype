@@ -1,6 +1,6 @@
 # Handoff: Swarm prototipi
 
-Son güncelleme: 1 Ocak 2027. Yayında olan **0.13.0**, kendini güncelleyen ilk sürüm. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
+Son güncelleme: 1 Ocak 2027. Yayında olan **0.13.1**; kendini güncelleyen ilk sürüm 0.13.0'dı. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
 
 ## 1. Proje nedir
 
@@ -15,8 +15,10 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 
 ### Yeni sohbet buradan başlasın (1 Ocak 2027)
 
-**0.13.0 yayında (1 Ocak 2027).** Kullanıcı uyurken yapılan gece çalışması (görsel, animasyon, harita, üç yeni sınıf), yetenek bilgi kutusu ve kendini güncelleme. Kullanıcı geceyi denedi: "denedim ve beğendim, mainle birleştir"; sonra "Yayınla" dedi. Arkadaşlarıyla henüz oynanmadı.
+**0.13.1 yayında (1 Ocak 2027): yedi hata düzeltmesi.** Aynı gün önce 0.13.0 çıktı: kullanıcı uyurken yapılan gece çalışması (görsel, animasyon, harita, üç yeni sınıf), yetenek bilgi kutusu ve kendini güncelleme. Kullanıcı geceyi denedi: "denedim ve beğendim, mainle birleştir"; sonra "Yayınla" dedi. Arkadaşlarıyla henüz oynanmadı.
 
+- **Elle oynanan deneme (1 Ocak 2027):** beş alt ajan oyunu 1-5 kişiyle oynadı, bulunan yedi hata 0.13.1'de düzeltildi; liste ve duran konular bölüm 12'de. Araç: `tests/play.sh`.
+- **0.13.1** (1 Ocak 2027, kullanıcı "Yayınla" dedi). Yedi hata düzeltildi (bölüm 12). Kurallar değişti, 0.13.0 ile aynı odaya giremez; arkadaşların oyunu kendini günceller. Denendi: `test_sim` 482, `test_layout` 2454, `test_net` 53, `test_motion` 47, `test_update` 59 denetim ve `test_input` geçti; dört ve üç kişilik gerçek odalar altışar dakika (sınamalar ve şövalye dahil) ve lavlı haritada beş kişilik kral dövüşü `repairs 0`, `somebody idle 0`; yayındaki exe kendini 0.13.1'e güncelledi (0,8 MB). Değişen ekranlara resimde bakıldı. Gerçek kişilerle denenmedi.
 - **Bilgi kutusu** (`ui/tip.gd`). Kullanıcı sonuç ekranında yeteneklerin üstüne gelince ne yaptıklarını okumak istedi. Artık sonuç tablosundaki silah ve pasif simgelerinde, hasar ve savunma dökümünün her satırında ("Diğerleri" dahil), kart seçerken alttaki kendi silahlarında, E, R, pasif, kadim güç ve komutan desteğinde, kahraman sayfasında çıkıyor. Kademesini, sayılarını, o turda ne yaptığını ve neye evrimleşeceğini yazar. Aynı işte sonuç tablosunda altı pasif simgesinin hasar yazısına binmesi düzeldi.
 - **Kendini güncelleyen oyun.** Kullanıcı: "arkadaşlarım her seferinde oyunu yeniden indirmesin; client'i açsın, güncellensin, oyna'ya bassın, kullanıcı adı ve şifresiyle hesabına girsin, önceki oyunları ve bilgileri kayıtlı olsun." Önce güncellemeyi seçti. Yapıldı, nasıl çalıştığı ve denenenler bölüm 13 "Güncelleme ve hesap" içinde. Arkadaşlar bunu içeren ilk sürümü (0.13.0) son kez elle indirir. **Sıradaki: hesap.** Yeni sürüm çıkarırken üç dosya gerekir (CLAUDE.md "Yayın").
 - Denemek için `game/build/SwarmPrototype.exe`, bütün kahramanlar açık başlasın diye `-- open`. Gece çalışmasının klasörü (`.claude/worktrees/gece-calismasi`) duruyor; içinde 83 saniyelik film var (`game/build/gece_ozeti.mp4`). Resimler `art/shots/` içinde. Kayıt 0.12.0 ile ortak.
@@ -111,6 +113,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 | 0.12.0 | sonuç ekranında can yenileme ve soğurma, can barında beyaz kalkan | savunma dökümü sekmesi, kaynağa göre sayaçlar, `Look.life` |
 | 0.12.0 | videodaki gibi patlama efektleri | bütün patlamalar, kılıç izi, ejder nefesi, yıldırım, yanan yer, zehir |
 | 0.13.0 | gece boyunca görsel, animasyon, harita, yeni karakter; yetenek açıklaması; kendini güncelleyen oyun | üç sınıf, bilgi kutusu, güncelleyici, anıtlı haritalar, haritaya özel canavarlar, hava, kanatlar, canlı kahraman sayfası |
+| 0.13.1 | alt ajanlarla 1-5 kişilik deneme, sonra "bütün hataları düzelt" | yedi hata: Ölüm Dalgası, zırh, uzaktaki arkadaş, Cellat, hasar tablosu, yenilgi sebebi, oklar ve sayaçlar |
 
 0.11.0'ın son hali: bütün testler geçti (`test_sim` 368 denetim, `test_net` 53, `test_layout` 432, `test_motion` 34, `test_input`), exe derlendi (131 MB). Derlenen oyunla dört ayrı program aynı odada iki tur oynadı: arkadaşlar odayı kodsuz buldu, arada demirciden alınanlar herkeste işledi, `repairs 0`, `somebody idle 0`. Takım dengesi 0.9.1'den beri ölçülmedi. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
 
@@ -284,6 +287,18 @@ Araç: `python tools/measure.py <küme>`. Kümeler: `classes`, `maps`, `levels`,
 
 **Çapa:** kullanıcının onayladığı 0.6.0, bot ile 0.65'te büyücüde ortanca 6:13 (12 turda 1 zafer), okçuda 6:48 (0 zafer), savaşçıda 9:18 (11'de 2).
 
+### 0.13.1 sonuçları (1 Ocak 2027)
+
+Aynı tohumlarla 0.13.0 ve 0.13.1 yan yana, yardım 0,65, demirci boş, Avlu, Macera:
+
+| Ne | 0.13.0 | 0.13.1 |
+|---|---|---|
+| Tek kişi, 12 sınıf, 60 tur | 27 zafer, medyan 9:19 | 28 zafer, medyan 9:59; 52 tur aynı uzunlukta |
+| 2 kişi, 7 tur | 2 zafer | 3 zafer |
+| 3 kişi, 7 tur | 3 zafer | 5 zafer |
+
+Düzeltmeler tek kişilik zorluğu değiştirmedi. Takım biraz kolaylaşmış görünüyor (14 turda 5 zaferden 8'e): beklenen yön, çünkü haksız ölümler kalktı; ama 14 tur kesin konuşmaya yetmez. 4 ve 5 kişi ölçülmedi. Bu makinede 10 program yan yana 120 tek kişilik turu 7 dakikada oynar; beş kişilik tur 3 dakikayı geçer, `party` kümesine `limit=600` ver.
+
 ### 0.13.0 sonuçları (1 Ocak 2027)
 
 Aynı tohumlarla 0.12.0 ve 0.13.0 yan yana oynatıldı. "Zafer" yüzdesi, parantezde tur sayısı.
@@ -381,6 +396,28 @@ Aynı anda en çok 950 düşman.
 - Testte düşman oyuncuya yaklaşsın istiyorsan `bolt_wait = 1e6` ver: hasarı sıfır olan füze bile iter.
 
 ## 12. Bilinen sorunlar ve riskler
+
+### 0.13.0 denemesinde bulunanlar, 0.13.1'de düzeltilenler (1 Ocak 2027)
+
+Beş alt ajan, `tests/play.sh` ile: kartları ve kararları kendileri verdi, küçük kaçınmaları bot yaptı (hasarın yarısı geri, demirci yarı dolu). 1-5 kişiyle 12 tam turda 10 zafer; yenilgiler Ozan tek başına (kral %6 canla) ve Savaşçı-Şaman-Suikastçı (sınama, 5:39). Zafer oranı `measure.py` sayılarıyla kıyaslanmaz. Kralın önünden başlayan üç ek dövüş: Çöl, Macera kazanıldı; Zor, 45. seviye iki kişi 13 ve 20 saniyede yenildi. Ayrıca 2, 3, 4 ve 5 kişilik gerçek odalar yedişer dakika: `repairs 0`, `somebody idle 0`.
+
+**Doğrulanan hatalar, hepsi 0.13.1'de düzeltildi** (kullanıcı: "Bütün hataları düzelt"). Her birinin testi `tests/test_sim.gd` içinde, adı parantezde:
+
+1. **Ölüm Dalgası takımda iki karede öldürüyordu** (0.10.0'dan beri): vurulanı yazıyor ama vurmadan önce bakmıyordu. Artık herkesten bir kez canının yarısını alır (`test_trials_in_a_party`).
+2. **Zırh çember dışında ve lavda öldürüyordu** (0.10.0'dan beri; 120 canla 0 zırhta 8,3 sn, 6 zırhta 1,3 sn). `hurt_player(..., bare)` artık zırhı hiç hesaba katmaz, çağıran da eklemez (`test_armour_never_kills`).
+3. **Kuşatma ve Zincirli Çember uzaktaki arkadaşı da yakıyordu.** Artık yalnızca başlarken çembere 10 m'den yakın olanı ve sonradan içine gireni bağlar (`Quest.bound`, `Quest.outside`); düşen serbest kalır. Ekranda "Çemberin dışındasın, canın eriyor" ya da "Uzaktasın, bu çember seni bağlamıyor" yazar; lav için de bir uyarı var (`Hud._burning`).
+4. **Cellat "Kara Şövalye" diye görünüyordu.** `RunSim.slayer` ve `slayer_health`: kendi adı, kendi barı, tam candan başlar; şövalyeyle aynı andaysa iki bar alt alta (`Hud.knights`). Ölümü "knight" hedefine sayılmaz, seçkin sayısına sayılır (`test_executioner_is_not_the_knight`).
+5. **Hasar dökümü yanlış kişiye yazıyordu.** Mühür içinde duranlara bölünür, fıçı barutçuyu vurana (kendisi patladıysa en yakındakine), Mancınık barutu getirene, Komutan en yakınındakine. Üçünün kendi adı var: `&"seal"`, `&"trebuchet"`, `&"guide"` (`test_damage_goes_to_who_did_it`).
+6. **Yenilgi sebebi yazmıyordu.** `p.felled_by` ve `data/perils.gd`: perdede, sonuç sayfasında ve "Düştün" yazısının altında "Seni düşüren: ..."; kralın kalan canı da yazar (`test_what_brought_me_down`).
+7. **Küçükler:** Karanlık'ta tek sayaç; son kule 9:35'te yıkılır, son görevin saati 10:00'da biter ve "Görev yarım kaldı" der (`test_last_tower`); ikinci barut fıçısı 30 sn ekler; erzak ve barut okları yalnızca kendi yüküme bakar; periler ve çuvallar haritada nokta, perilere ok var; arkadaş okları hiçbir yazının üstüne binmez (`TeamView.free_place`, yerler `Hud.busy`, denetim `test_layout.gd`).
+
+**Duruyor: kullanıcı şimdilik dokunma dedi** ("kart ve görünürlük kalır"); beş kişinin kolaylığına da arkadaşlarıyla oynamadan dokunulmayacak:
+
+- **Kart duruşları:** turda 70-76 kez. Mıknatıs 4-10 ekranı art arda açar; kurulum 8:20-9:20 arası dolunca yalnızca "Şifa / +25 altın" için bile herkes durur.
+- **Kalabalıkta kahraman kaybolur:** evrimli Kutsal Çekiç, Hilal Dalgaları ve füzeler kahramanı ve kırmızı uyarıları örter. Gerçek oda resimlerinde de var.
+- **Beş kişi kolay:** 950 düşman sınırına 5:28'de gelinir, sonra kişi başına düşman azalır (10:00'da 190; tek kişide 660).
+
+### Öteden beri bilinenler
 
 - Arada tek karelik takılma (en kötüsü 70-80 ms) görülebiliyor. Ekran eşitlemesi kapalıyken görülmedi, kesin nedeni bilinmiyor.
 - Kamera açısı tahminle seçildi; Swarm'ın gerçek değerleri bulunamadı. Kullanıcı kamerayı beğendi.

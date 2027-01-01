@@ -283,7 +283,7 @@ static func tick_world(sim: RunSim) -> void:
 			&"flask":
 				sim.add_zone(&"poison", &"flask", slot, at, f["radius"], f["damage"], 0.4, f["seconds"], f["evolved"])
 			&"stone":
-				sim.blast(slot, &"powder", at, f["radius"], f["damage"], 14.0)
+				sim.blast(slot, &"trebuchet", at, f["radius"], f["damage"], 14.0)
 				sim.bursts.append({"at": at, "radius": f["radius"], "kind": &"quake"})
 			&"raven":
 				var j: int = f["enemy"]

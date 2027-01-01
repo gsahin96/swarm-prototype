@@ -33,6 +33,7 @@ const NEWS := {
 	&"quest_done": ["Görev tamamlandı", "Kadim bir güç kazandın"],
 	&"trial_done": ["Sınama geçildi", "Ruh küresi, sandıklar ve altın seni bekliyor"],
 	&"quest_failed": ["Başaramadın", "Bir sonrakine hazır ol"],
+	&"quest_cut": ["Görev yarım kaldı", "Kral geliyor"],
 	&"fountain": ["Ulu Çeşme taştı", "Herkes iyileşti"],
 	&"runes": ["Buz Rünü uyandı", "Sürü dondu"],
 	&"powder": ["Barut fıçısı belirdi", "Al ve ortadaki Mancınık'a taşı"],
@@ -45,7 +46,7 @@ var details := false            ## Tab is held
 var names: Array = []
 var shown_hp := 100.0
 var hurt := 0.0
-var shown_boss := 1.0
+var shown_boss: Dictionary[int, float] = {}     ## uid (0 = the king) -> where the pale part of his bar is
 var shown_xp := 0.0
 var toast := ["", ""]
 var toast_left := 0.0
@@ -151,6 +152,7 @@ func _draw() -> void:
 	_top(w, p)
 	_bosses(w)
 	_quest(w)
+	_burning(w, h, p)
 	_hero_panel(Vector2(w * 0.5, h), p)
 	_map(Rect2(w - 236, h - 236, 216, 216))
 	_banner(w)
@@ -162,6 +164,32 @@ func _draw() -> void:
 		_hints(w, h, HeroInfo.LIST[p.hero])
 	if details:
 		BuildPanel.draw(self, sim, slot, names)
+
+
+## Why my health runs out although nobody strikes me, and that a ring far away does not hold me.
+func _burning(w: float, h: float, p: PlayerState) -> void:
+	var q := sim.quest
+	var line := ""
+	if sim.flood < INF and p.alive and p.pos.x > sim.flood:
+		line = "Lavın içindesin, batıya koş!"
+	elif q and q.outside(sim, slot):
+		line = "Çemberin dışındasın, canın eriyor. Geri dön!"
+	if line != "":
+		Look.words(self, Vector2(w * 0.5, h * 0.5 + 150), line, 28, Look.RED.lightened(0.15 + 0.2 * sin(age * 9.0)), HORIZONTAL_ALIGNMENT_CENTER, Look.bold(), 10)
+	elif q and q.taken and q.kind in [Quest.SIEGE, Quest.CHAIN] and p.alive and not q.bound & (1 << slot):
+		Look.words(self, Vector2(w * 0.5, h * 0.5 + 150), "Uzaktasın, bu çember seni bağlamıyor", 22, DIM, HORIZONTAL_ALIGNMENT_CENTER, Look.plain(), 7)
+
+
+## Where something already stands, for whatever else wants to write on the screen.
+static func busy(run: RunSim, size: Vector2) -> Array[Rect2]:
+	var w := size.x
+	var out: Array[Rect2] = [Rect2(w * 0.5 - 210, 0, 420, 100), Rect2(w - 330, 0, 330, 70), Rect2(w - 244, size.y - 244, 244, 244), Rect2(w * 0.5 - 374, size.y - 176, 748, 176)]
+	if run.quest:
+		out.append(Rect2(w * 0.5 - 250, 76, 500, 76) if run.quest.taken else Rect2(w * 0.5 - 170, 76, 340, 58))
+	var bars := 1 if run.boss else knights(run).size()
+	if bars > 0:
+		out.append(Rect2(w * 0.5 - 482, 163.0 if run.quest else 91.0, 964, 50.0 * bars + (22.0 if run.boss else 0.0)))
+	return out
 
 
 func _hints(w: float, h: float, who: Dictionary) -> void:
@@ -288,36 +316,45 @@ func _quest(w: float) -> void:
 	Look.words(self, box.position + Vector2(76, 30), Quest.NAMES[q.kind], 21, tone, HORIZONTAL_ALIGNMENT_LEFT, Look.title())
 	Look.bar(self, Rect2(box.position + Vector2(76, 42), Vector2(300, 16)), q.progress / q.goal, tone.darkened(0.1))
 	_text(box.position + Vector2(386, 57), count, 19, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	_text(box.position + Vector2(484, 31), Look.clock(left), 21, Look.RED if left < 8.0 else DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	if q.kind != Quest.DARK:              # there the seconds to last are all that matters
+		_text(box.position + Vector2(484, 31), Look.clock(left), 21, Look.RED if left < 8.0 else DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
-## Health of the king, or of the black knight, across the top.
+## Health of the king, or of the black knight and the executioner, across the top.
 func _bosses(w: float) -> void:
-	var share := -1.0
-	var called := ""
-	var note := ""
+	var y := 172.0 if sim.quest else 100.0
 	if sim.boss and sim.victory_at == INF:
-		share = sim.horde.hp[Boss.INDEX] / sim.boss.max_hp
-		called = Maps.LIST[sim.map]["boss"]
 		var left := Boss.ENRAGE_AFTER - (sim.time - sim.boss.rage_from)
-		note = "Çıldırmasına %s" % Look.clock(left) if left > 0.0 else "Kıyamete %s" % Look.clock(sim.boss.doom_in(sim.time))
+		var note := "Çıldırmasına %s" % Look.clock(left) if left > 0.0 else "Kıyamete %s" % Look.clock(sim.boss.doom_in(sim.time))
 		if sim.time < sim.boss.stunned_until:
 			note = "Sersemledi!"
-	elif sim.horde.count[EnemyTypes.WARLORD] > 0 and sim.horde.state[EnemyTypes.WARLORD * Horde.SEG] == Horde.ALIVE:
-		share = sim.horde.hp[EnemyTypes.WARLORD * Horde.SEG] / sim.warlord_health
-		called = "Kara Şövalye"
-	if share < 0.0:
-		shown_boss = 1.0
+		_boss_bar(w, y, 0, Maps.LIST[sim.map]["boss"], sim.horde.hp[Boss.INDEX] / sim.boss.max_hp, KING_TONES[sim.map], note)
 		return
-	shown_boss = lerpf(shown_boss, share, 0.12)
-	var y := 172.0 if sim.quest else 100.0
+	shown_boss.erase(0)
+	for g in knights(sim):
+		_boss_bar(w, y, g["uid"], g["name"], g["share"], Color(0.42, 0.1, 0.42) if g["uid"] == sim.slayer else Color(0.55, 0.08, 0.12), "")
+		y += 50.0
+
+
+## The black knight and the executioner, whoever of them stands: uid, name, share of health.
+static func knights(run: RunSim) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var from := EnemyTypes.WARLORD * Horde.SEG
+	for i in range(from, from + run.horde.count[EnemyTypes.WARLORD]):
+		if run.horde.state[i] == Horde.ALIVE:
+			var slayer := run.horde.uid[i] == run.slayer
+			out.append({"uid": run.horde.uid[i], "name": Perils.LIST[&"slayer" if slayer else &"warlord"], "share": run.horde.hp[i] / (run.slayer_health if slayer else run.warlord_health)})
+	return out
+
+
+func _boss_bar(w: float, y: float, id: int, called: String, share: float, tone: Color, note: String) -> void:
+	shown_boss[id] = lerpf(shown_boss.get(id, 1.0), share, 0.12)
 	var bar := Rect2(w * 0.5 - 400, y, 800, 26)
-	var tone: Color = KING_TONES[sim.map] if sim.boss else Color(0.55, 0.08, 0.12)
 	var angry := sim.boss != null and sim.boss.furious
 	if angry:                            # his blood boils
 		tone = tone.lerp(Color(1.0, 0.16, 0.1), 0.45 + 0.25 * sin(age * (11.0 if sim.boss.enraged else 6.0)))
 	Look.panel(self, bar.grow(9), 12.0)
-	Look.bar(self, bar, share, tone, shown_boss)
+	Look.bar(self, bar, share, tone, shown_boss[id])
 	var end := bar.position.x + bar.size.x * clampf(share, 0.0, 1.0)
 	draw_polygon(PackedVector2Array([Vector2(maxf(end - 60.0, bar.position.x), y), Vector2(end, y), Vector2(end, y + 26), Vector2(maxf(end - 60.0, bar.position.x), y + 26)]), PackedColorArray([Color(1, 1, 1, 0), Color(1, 0.95, 0.85, 0.4), Color(1, 0.95, 0.85, 0.4), Color(1, 1, 1, 0)]))
 	for side: float in [-1.0, 1.0]:
@@ -325,8 +362,9 @@ func _bosses(w: float) -> void:
 	if sim.boss:                         # below this mark he loses his temper
 		_diamond(Vector2(bar.position.x + bar.size.x * Boss.FURY_BELOW, y + 29), 7.0, Look.RED if angry else Color(0.1, 0.08, 0.05), GOLD)
 	var crest := Vector2(bar.position.x - 44, y + 13)
-	_diamond(crest, 37.0, Color(0.05, 0.045, 0.07, 0.96), GOLD)
-	draw_texture_rect(Look.icon("boss"), Rect2(crest - Vector2(20, 21), Vector2(40, 40)), false, GOLD if not angry else Look.RED.lightened(0.2))
+	var wide := 20.0 if sim.boss else 13.0           # two of the others may stand one below the other
+	_diamond(crest, wide * 1.85, Color(0.05, 0.045, 0.07, 0.96), GOLD)
+	draw_texture_rect(Look.icon("quest%d" % Quest.SLAYER if id == sim.slayer and id != 0 else "boss"), Rect2(crest - Vector2(wide, wide * 1.05), Vector2(wide, wide) * 2.0), false, GOLD if not angry else Look.RED.lightened(0.2))
 	Look.words(self, Vector2(w * 0.5, y + 21), called, 21, TEXT, HORIZONTAL_ALIGNMENT_CENTER, Look.title())
 	if note != "":
 		Look.words(self, Vector2(w * 0.5, y + 60), note, 21, Look.RED if sim.boss and sim.boss.enraged else TEXT.darkened(0.1), HORIZONTAL_ALIGNMENT_CENTER, Look.plain(), 7)
@@ -496,6 +534,9 @@ func _map(r: Rect2) -> void:
 		draw_circle(at, 9, Color(0, 0, 0, 0.7))
 		draw_circle(at, 7, QuestView.TINTS[sim.quest.family])
 	draw_rect(Rect2((put.call(sim.guide) as Vector2) - Vector2(3, 3), Vector2(6, 6)), Color(0.5, 0.75, 1.0))
+	for at in QuestView.marks(sim.quest):
+		draw_circle(put.call(at), 4.5, Color(0, 0, 0, 0.8))
+		draw_circle(put.call(at), 3.5, Color(1.0, 0.55, 0.9) if sim.quest.kind == Quest.FAIRIES else GOLD)
 	if goal != Vector2.INF:
 		var beat := 6.0 + 2.5 * sin(age * 5.0)
 		draw_arc(put.call(goal), beat, 0, TAU, 20, GOLD, 2.5, true)

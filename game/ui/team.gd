@@ -7,7 +7,7 @@ var sim: RunSim
 var view: RunView
 var slot := 0
 var names: Array = []
-var taken: Array[Vector2] = []
+var taken: Array[Rect2] = []    ## where nothing may be written any more
 var details := false            ## the Tab panel covers the list
 
 
@@ -25,8 +25,10 @@ func _process(_dt: float) -> void:
 func _draw() -> void:
 	if sim == null or view == null or not is_instance_valid(view) or view.heroes.size() != sim.players.size():
 		return
-	taken.clear()
+	taken = Hud.busy(sim, size)
 	var y := 300.0 - minf(sim.players.size() - 2, 2) * 40.0
+	if not details:
+		taken.append(Rect2(size.x - 200, y - 46, 200, 108.0 * (sim.players.size() - 1)))
 	for i in sim.players.size():
 		var p := sim.players[i]
 		var tone: Color = HeroInfo.LIST[p.hero]["tone"]
@@ -49,7 +51,10 @@ func _down(p: PlayerState) -> void:
 		if sim.players[i].alive and sim.players[i].pos.distance_to(p.pos) < Party.REVIVE_RADIUS:
 			helper = names[i]
 	var helped := helper != ""
-	_text(mid - Vector2(0, 74), "Kaldırılıyorsun!" if helped else "Düştün", 34, Look.GOLD if helped else Color(1.0, 0.45, 0.4))
+	var why := Perils.line(sim, slot)
+	_text(mid - Vector2(0, 74 if why == "" else 96), "Kaldırılıyorsun!" if helped else "Düştün", 34, Look.GOLD if helped else Color(1.0, 0.45, 0.4))
+	if why != "":
+		_text(mid - Vector2(0, 69), why, 20, Look.TEXT)
 	draw_circle(mid, 56, Color(0.01, 0.015, 0.03, 0.82))
 	draw_arc(mid, 56, 0, TAU, 64, Color(1, 1, 1, 0.16), 9.0, true)
 	if helped:
@@ -105,14 +110,44 @@ func _marker(i: int, p: PlayerState, tone: Color) -> void:
 		return
 	var reach := minf(absf(area.size.x * 0.5 / way.x) if way.x != 0.0 else INF, absf(area.size.y * 0.5 / way.y) if way.y != 0.0 else INF)
 	var tip := area.get_center() + way * reach
-	# Friends in the same direction would write over each other.
-	for other in taken:
-		if tip.distance_to(other) < 46.0:
-			tip += Vector2(0, 46) if absf(way.x) > absf(way.y) else Vector2(110, 0)
-	taken.append(tip)
 	var dir := way.normalized()
+	var line := "%s %d m" % [names[i], int(sim.players[slot].pos.distance_to(p.pos))]
+	var wide := Look.bold().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	tip = free_place(tip, dir, wide, area, taken)
+	taken.append(_covered(tip, dir, wide))
 	draw_colored_polygon(PackedVector2Array([tip, tip - dir * 26 + dir.orthogonal() * 13, tip - dir * 26 - dir.orthogonal() * 13]), tone)
-	_text(tip - dir * 48 + Vector2(0, 6), "%s %d m" % [names[i], int(sim.players[slot].pos.distance_to(p.pos))], 16, tone)
+	_text(_written(tip, dir, wide), line, 16, tone)
+
+
+## The middle of the words behind an arrow: clear of it, whatever their length.
+static func _written(tip: Vector2, dir: Vector2, wide: float) -> Vector2:
+	return tip - dir * (34.0 + absf(dir.x) * wide * 0.5 + absf(dir.y) * 10.0) + Vector2(0, 6)
+
+
+## What an arrow and its words cover.
+static func _covered(tip: Vector2, dir: Vector2, wide: float) -> Rect2:
+	var words := Rect2(_written(tip, dir, wide) - Vector2(wide * 0.5, 15), Vector2(wide, 20))
+	return words.expand(tip).grow(5.0)
+
+
+## The nearest place to `tip` where the arrow covers nothing else: friends in the same direction would write over
+## each other, and over the quest and the map.
+static func free_place(tip: Vector2, dir: Vector2, wide: float, area: Rect2, full: Array[Rect2]) -> Vector2:
+	if _shifts.is_empty():
+		for x in range(-18, 19):
+			for y in range(-12, 13):
+				_shifts.append(Vector2(x, y) * 24.0)
+		_shifts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length_squared() < b.length_squared())
+	for shift in _shifts:                   # the nearest first
+		if not area.grow(1.0).has_point(tip + shift):
+			continue
+		var box := _covered(tip + shift, dir, wide)
+		if not full.any(func(r: Rect2) -> bool: return r.intersects(box)):
+			return tip + shift
+	return tip
+
+
+static var _shifts: Array[Vector2] = []
 
 
 func _text(at: Vector2, words: String, px: int, tint: Color, centred := true) -> void:

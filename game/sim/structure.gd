@@ -18,6 +18,7 @@ var kind := 0
 var charge := PackedFloat32Array()      ## seconds of standing so far, per spot
 var ready_at := PackedFloat32Array()    ## sim time when it can be used again
 var firing_until := 0.0
+var gunner := 0                         ## who brought the powder: the stones fly in his name
 var next_stone := 0.0
 var next_powder := 40.0
 
@@ -72,10 +73,12 @@ func _trebuchet(sim: RunSim) -> void:
 		if sim.loot.items.filter(func(d: Dictionary) -> bool: return d["kind"] == Loot.POWDER).size() < 2:
 			sim.loot.drop(sim, Loot.POWDER, sim.free_spot(Vector2.ZERO, 14.0, 30.0))
 			sim.news.append(&"powder")
-	for p in sim.players:
+	for slot in sim.players.size():
+		var p := sim.players[slot]
 		if p.alive and p.carrying == &"powder" and p.pos.distance_to(Vector2.ZERO) < RADIUS:
 			p.carrying = &""
-			firing_until = sim.time + FIRE_SECONDS
+			firing_until = maxf(firing_until, sim.time) + FIRE_SECONDS        # a second keg adds to the first
+			gunner = slot
 			sim.news.append(&"trebuchet")
 	if sim.time > firing_until or sim.time < next_stone:
 		return
@@ -89,4 +92,4 @@ func _trebuchet(sim: RunSim) -> void:
 		return
 	var j := near[sim.fight_rng.randi() % near.size()]
 	sim.fuses.append({"id": sim.next_id(), "what": &"stone", "at": Vector2(sim.horde.px[j], sim.horde.pz[j]), "from": Vector2.ZERO, "radius": 3.2,
-			"damage": 75.0 * Waves.hp_scale(minf(sim.time, Waves.RUN_SECONDS)), "born": sim.time, "lands": sim.time + 0.9, "by": slot, "evolved": false, "seconds": 0.0, "enemy": -1, "uid": 0})
+			"damage": 75.0 * Waves.hp_scale(minf(sim.time, Waves.RUN_SECONDS)), "born": sim.time, "lands": sim.time + 0.9, "by": gunner, "evolved": false, "seconds": 0.0, "enemy": -1, "uid": 0})

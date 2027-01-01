@@ -27,18 +27,18 @@ static func tick(sim: RunSim) -> void:
 			h.swing(i)
 			if t == EnemyTypes.ELITE:
 				sim.giants[h.uid[i]] = sim.time + ELITE_EVERY
-				sim.add_strike(aim, ELITE_RADIUS, 0.95, sim.enemy_blow(ELITE_DAMAGE))
+				sim.add_strike(aim, ELITE_RADIUS, 0.95, sim.enemy_blow(ELITE_DAMAGE), false, 0.0, &"elite")
 			else:
 				sim.giants[h.uid[i]] = sim.time + KNIGHT_EVERY
-				_knight(sim, here, aim)
+				_knight(sim, here, aim, &"slayer" if h.uid[i] == sim.slayer else &"warlord")
 
 
-static func _knight(sim: RunSim, here: Vector2, aim: Vector2) -> void:
+static func _knight(sim: RunSim, here: Vector2, aim: Vector2, who: StringName) -> void:
 	var harm := sim.enemy_blow(ELITE_DAMAGE)
 	if sim.fight_rng.randf() < 0.5:
 		for turn: float in [-0.35, 0.0, 0.35]:
-			sim.add_line(here, Exact.turned((aim - here).normalized(), turn), 15.0, 1.1, 0.95, harm)
+			sim.add_line(here, Exact.turned((aim - here).normalized(), turn), 15.0, 1.1, 0.95, harm, false, who)
 	else:
-		sim.add_strike(aim, 3.0, 0.95, harm)
+		sim.add_strike(aim, 3.0, 0.95, harm, false, 0.0, who)
 		for n in 3:
-			sim.add_strike(aim + Exact.from_angle(sim.fight_rng.randf() * TAU) * 4.6, 2.6, 1.15 + 0.2 * n, harm)
+			sim.add_strike(aim + Exact.from_angle(sim.fight_rng.randf() * TAU) * 4.6, 2.6, 1.15 + 0.2 * n, harm, false, 0.0, who)

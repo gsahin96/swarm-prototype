@@ -13,6 +13,7 @@ var mode := ""
 var left := 0.0
 var total := 1.0
 var sim: RunSim
+var slot := 0
 var names: Array = []
 var tip := ""
 var queue: Array[Dictionary] = []
@@ -31,8 +32,9 @@ func start(run: RunSim, called: Array) -> void:
 	_open("start", 2.6)
 
 
-func finish(run: RunSim) -> void:
+func finish(run: RunSim, seat := 0) -> void:
 	sim = run
+	slot = seat
 	_open("won" if run.phase == RunSim.Phase.WON else "lost", 2.2)
 
 
@@ -96,7 +98,9 @@ func _draw() -> void:
 				draw_colored_polygon(PackedVector2Array([mid, mid + way.rotated(-0.05) * 900.0, mid + way.rotated(0.05) * 900.0]), Color(tone, 0.07 * a))
 			draw_texture_rect(Look.icon("trophy" if won else "kills"), Rect2(mid - Vector2(90, 220) * grow, Vector2(180, 180) * grow), false, Color(tone, a))
 			Look.words(self, mid + Vector2(0, 60), "Zafer" if won else "Yenilgi", int(110 * grow), Color(tone, a), HORIZONTAL_ALIGNMENT_CENTER, Look.title(), 14)
-			Look.words(self, mid + Vector2(0, 120), "%s devrildi" % Maps.LIST[sim.map]["boss"] if won else "Sürü bu kez galip geldi", 30, Color(Look.TEXT, a), HORIZONTAL_ALIGNMENT_CENTER, Look.plain())
+			Look.words(self, mid + Vector2(0, 120), "%s devrildi" % Maps.LIST[sim.map]["boss"] if won else Perils.verdict(sim), 30, Color(Look.TEXT, a), HORIZONTAL_ALIGNMENT_CENTER, Look.plain())
+			if not won:
+				Look.words(self, mid + Vector2(0, 166), Perils.line(sim, slot), 26, Color(tone.lightened(0.35), a), HORIZONTAL_ALIGNMENT_CENTER, Look.plain())
 
 
 ## The map's name, everybody's portrait card, and a piece of advice.

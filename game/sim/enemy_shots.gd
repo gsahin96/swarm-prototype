@@ -11,6 +11,7 @@ var pos := PackedVector2Array()
 var vel := PackedVector2Array()
 var left := PackedFloat32Array()
 var harm := PackedFloat32Array()
+var royal := PackedByteArray()          ## thrown by the king
 var buffer := PackedFloat32Array()
 
 
@@ -19,17 +20,19 @@ func _init() -> void:
 	vel.resize(CAP)
 	left.resize(CAP)
 	harm.resize(CAP)
+	royal.resize(CAP)
 	buffer.resize(CAP * 16)
 
 
 ## kind: 0 bone, 1 dark magic
-func throw(from: Vector2, velocity: Vector2, damage: float, kind: int) -> void:
+func throw(from: Vector2, velocity: Vector2, damage: float, kind: int, by_king := false) -> void:
 	if count >= CAP:
 		return
 	pos[count] = from
 	vel[count] = velocity
 	left[count] = LIFE
 	harm[count] = damage
+	royal[count] = 1 if by_king else 0
 	buffer[count * 16 + 14] = float(kind)
 	buffer[count * 16 + 15] = 1.0
 	_write(count, from)
@@ -49,7 +52,7 @@ func tick(sim: RunSim) -> void:
 		for slot in sim.players.size():
 			var p := sim.players[slot]
 			if p.alive and not gone and p.pos.distance_to(pos[i]) < RADIUS + PlayerState.RADIUS:
-				sim.hurt_player(slot, harm[i])
+				sim.hurt_player(slot, harm[i], false, &"boss" if royal[i] == 1 else &"caster")
 				gone = true
 		if gone:
 			count -= 1
@@ -57,6 +60,7 @@ func tick(sim: RunSim) -> void:
 			vel[i] = vel[count]
 			left[i] = left[count]
 			harm[i] = harm[count]
+			royal[i] = royal[count]
 			for o in 16:
 				buffer[i * 16 + o] = buffer[count * 16 + o]
 		else:

@@ -38,6 +38,8 @@ const WAVE_SPEED := 4.5
 const WAVE_REACH := 33.0
 const DARK_NEED := 24.0
 const DARK_SIGHT := 7.0
+const BOUND_NEAR := 10.0          ## whoever stands this far outside the siege or the chained ring still makes it in before it burns
+const LAST_CALL := 25.0           ## the last tower falls this long before the king comes, or nobody could finish what it starts
 
 var family := Family.TASK
 var kind := HOLD
@@ -54,6 +56,7 @@ var points: Array[Vector2] = []     ## beacons, sacks; or the one place that cou
 var movers: Array[Dictionary] = []  ## balls and fairies: at, was, vel, done
 var drift := Vector2.RIGHT          ## the chained ring's way
 var caught := 0                     ## hit by the death wave, one bit per player
+var bound := 0                      ## held by the siege or the chained ring, one bit per player: who was near when it began or stepped in later
 var foe := 0                        ## uid of the executioner
 var kills_before := 0
 
@@ -63,7 +66,7 @@ func _init(which_family := Family.TASK, which := HOLD, at := Vector2.ZERO, time 
 	kind = which
 	tower = at
 	born = time
-	until = time + TOWER_LASTS
+	until = minf(time + TOWER_LASTS, Waves.RUN_SECONDS - LAST_CALL)
 	points = [at]
 
 
@@ -82,6 +85,8 @@ func target() -> Vector2:
 func tick(sim: RunSim) -> int:
 	if not taken:
 		return _tower(sim)
+	if kind == SIEGE or kind == CHAIN:
+		_bind(sim, radius)
 	if sim.time < born + SHOW_SECONDS:
 		if kind == HUNT:
 			kills_before = sim.kills
@@ -107,11 +112,7 @@ func tick(sim: RunSim) -> int:
 		WAVE: return _wave(sim)
 		DARK: progress += RunSim.TICK
 		SLAYER:
-			var alive := false
-			var from := EnemyTypes.WARLORD * Horde.SEG
-			for i in range(from, from + sim.horde.count[EnemyTypes.WARLORD]):
-				alive = alive or (sim.horde.uid[i] == foe and sim.horde.state[i] == Horde.ALIVE)
-			progress = 0.0 if alive else 1.0
+			progress = 0.0 if sim.lives(foe) else 1.0
 	if progress >= goal:
 		return 1
 	return -1 if sim.time >= until else 0
@@ -135,7 +136,7 @@ func _tower(sim: RunSim) -> int:
 		return 1
 	taken = true
 	born = sim.time
-	until = born + SHOW_SECONDS + LIMIT[kind]
+	until = minf(born + SHOW_SECONDS + LIMIT[kind], Waves.RUN_SECONDS)      # the king waits for nobody
 	_start(sim)
 	sim.news.append(&"quest_new")
 	return 0
@@ -181,30 +182,49 @@ func _start(sim: RunSim) -> void:
 		SIEGE:
 			goal = SIEGE_NEED
 			radius = SIEGE_RADIUS
+			_bind(sim, radius + BOUND_NEAR)
 			sim.ring(tower)
 		CHAIN:
 			goal = CHAIN_NEED
 			radius = CHAIN_RADIUS
+			_bind(sim, radius + BOUND_NEAR)
 			drift = Exact.from_angle(rng.randf() * TAU)
 		WAVE: goal = WAVE_REACH
 		DARK:
 			goal = DARK_NEED
 			sim.ring(sim.nearest_player(tower))
 		SLAYER:
-			var i := sim.horde.spawn(EnemyTypes.WARLORD, tower + Vector2(0, -2.5), sim.giant_health(EnemyTypes.WARLORD) * 0.45)
+			sim.slayer_health = sim.giant_health(EnemyTypes.WARLORD) * 0.45
+			var i := sim.horde.spawn(EnemyTypes.WARLORD, tower + Vector2(0, -2.5), sim.slayer_health)
 			foe = sim.horde.uid[i] if i >= 0 else 0
+			sim.slayer = foe
 
 
 static func _spot(from: Vector2, angle: float, far: float) -> Vector2:
 	return (from + Exact.from_angle(angle) * far).clampf(-RunSim.ARENA + 7.0, RunSim.ARENA - 7.0)
 
 
-## Outside the circle health runs out.
-func _punish(sim: RunSim) -> void:
+## Friends far away go on with what they are doing: nobody can run across the map before he burns. Falling sets free.
+func _bind(sim: RunSim, near: float) -> void:
 	for slot in sim.players.size():
 		var p := sim.players[slot]
-		if p.alive and p.pos.distance_to(points[0]) > radius:
-			sim.hurt_player(slot, p.max_hp * 0.12 * RunSim.TICK + p.armor, true)       # armour does not help out there
+		if not p.alive:
+			bound &= ~(1 << slot)
+		elif p.pos.distance_to(points[0]) < near:
+			bound |= 1 << slot
+
+
+## Outside the circle the health of those it holds runs out.
+func _punish(sim: RunSim) -> void:
+	for slot in sim.players.size():
+		if outside(sim, slot):
+			sim.hurt_player(slot, sim.players[slot].max_hp * 0.12 * RunSim.TICK, true, &"siege" if kind == SIEGE else &"chain")       # armour does not help out there
+
+
+## This player burns because the ring holds him and he is not in it.
+func outside(sim: RunSim, slot: int) -> bool:
+	var p := sim.players[slot]
+	return taken and (kind == SIEGE or kind == CHAIN) and sim.time >= born + SHOW_SECONDS and p.alive and bound & (1 << slot) and p.pos.distance_to(points[0]) > radius
 
 
 func _roll(sim: RunSim) -> void:
@@ -269,7 +289,7 @@ func _fairies(sim: RunSim) -> void:
 		m["at"] = at + (m["vel"] as Vector2) * RunSim.TICK
 
 
-## A ring grows from the tower. Whoever it reaches loses half of his health; one untouched player is enough.
+## A ring grows from the tower. Whoever it reaches loses half of his health, once; one untouched player is enough.
 func _wave(sim: RunSim) -> int:
 	if sim.time < born + SHOW_SECONDS * 0.6:
 		return 0
@@ -279,9 +299,9 @@ func _wave(sim: RunSim) -> int:
 	for slot in sim.players.size():
 		var p := sim.players[slot]
 		var far := p.pos.distance_to(tower)
-		if p.alive and far < progress and far >= before - 0.6 and p.dash_left <= 0.0:
-			sim.hurt_player(slot, p.max_hp * 0.5 + p.armor, true)
+		if p.alive and not caught & (1 << slot) and far < progress and far >= before - 0.6 and p.dash_left <= 0.0:
 			caught |= 1 << slot
+			sim.hurt_player(slot, p.max_hp * 0.5, true, &"wave")
 		untouched = untouched or (p.alive and not caught & (1 << slot))
 	if not untouched:
 		return -1

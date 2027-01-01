@@ -15,6 +15,7 @@ var moving := false
 var alive := true               ## false = down; in a party friends can help
 var gone := false               ## not connected: takes no part until back
 var auto_aim := true            ## what the player last asked for, so everyone can draw it
+var felled_by := &""            ## what brought him down the last time, see Perils
 var downs := 0
 var returns_in := 0.0           ## seconds until getting up without help
 var revive := 0.0               ## 0..1, help so far

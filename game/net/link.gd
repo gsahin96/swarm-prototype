@@ -17,6 +17,7 @@ var peer: ENetMultiplayerPeer
 var hosting := false
 var outside := ""                   ## our address on the internet
 var door := Door.ASKING
+var first := PORT                   ## tests with several rooms on one computer begin elsewhere
 var port := PORT
 var _thread: Thread
 var _jobs: Array[Callable] = []
@@ -34,7 +35,7 @@ func open_room(ask_router: bool) -> bool:
 	peer = ENetMultiplayerPeer.new()
 	# The next ports are for a second game on the same computer.
 	for try in 5:
-		port = PORT + try
+		port = first + try
 		if peer.create_server(port, Party.MAX_PLAYERS + 2) == OK:
 			hosting = true
 			peer.peer_connected.connect(func(id: int) -> void: joined.emit(id))

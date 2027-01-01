@@ -828,7 +828,7 @@ func test_arsenal() -> void:
 	var pictures := true
 	for id: StringName in Arsenal.LIST:
 		var info: Dictionary = Arsenal.LIST[id]
-		pictures = pictures and ResourceLoader.exists("res://assets/icons/%s.svg" % id) or id in [&"dragonfire", &"powder"]
+		pictures = pictures and ResourceLoader.exists("res://assets/icons/%s.svg" % id) or Look.BORROWED.has(id)
 		if info.has("evo"):
 			pictures = pictures and ResourceLoader.exists("res://assets/icons/%s_evo.svg" % id)
 			fine = fine and info["ranks"].size() == Arsenal.TOP - 1
@@ -1724,7 +1724,7 @@ func test_care_damage() -> void:
 	s.hurt_player(0, 16.0)
 	check(absf(p.hp - 192.0) < 0.001 and absf(p.warded[&"armor"] - 3.0) < 0.001 and absf(p.warded[&"bulwark"] - 5.0) < 0.001, "armour is split between what gave it %s" % p.warded)
 	p.warded.clear()
-	s.hurt_player(0, 10.0 + p.armor, true)
+	s.hurt_player(0, 10.0, true)
 	check(absf(p.hp - 182.0) < 0.001 and p.warded.is_empty(), "where armour does not help it gets no credit")
 	p.armor = 0.0
 	p.ranks.clear()
@@ -1885,6 +1885,220 @@ func test_structures() -> void:
 	for k in 60 * 5:
 		s.tick(idle())
 	check(s.horde.hp[foe] < 1e6, "which throws rocks at them")
+
+
+## A trial just begun at (0, -20) with this party and no horde, everybody at the tower with 1000 health, but one may be `away`.
+func trial(kind: int, people: int, armor := 0.0, away := -1) -> RunSim:
+	var s := quiet_sim(people)
+	s.spawn_budget = -1e9
+	s.time = 100.0
+	s.quest = Quest.new(Quest.Family.TRIAL, kind, Vector2(0, -20), s.time)
+	for p in s.players:
+		p.max_hp = 1000.0
+		p.hp = 1000.0
+		p.regen = 0.0
+		p.armor = armor
+		p.bolt_damage = 0.0
+		p.pos = s.quest.tower
+	if away >= 0:
+		s.players[away].pos = Vector2(0, 30)
+	for k in 60 * 3:
+		if s.quest.taken:
+			break
+		s.tick(idle(people))
+	if kind != Quest.SLAYER:
+		s.horde.scatter()
+	return s
+
+
+## Everybody is kept where he is.
+func wait_at(s: RunSim, places: Array[Vector2], seconds: float) -> void:
+	for k in int(60 * seconds):
+		for i in places.size():
+			s.players[i].pos = places[i]
+		s.tick(idle(s.players.size()))
+
+
+func test_trials_in_a_party() -> void:
+	var s := trial(Quest.WAVE, 3, 12.0)
+	var far := Vector2(0, 30)
+	wait_at(s, [Vector2(0, -12), Vector2(6, -20), far], 9.0)
+	check(s.trials_done == 1 and s.players[2].hp == 1000.0, "one who got away wins the wave for all")
+	check(s.players[0].hp == 500.0 and s.players[1].hp == 500.0, "and it took half of the others' health, once (%.0f, %.0f)" % [s.players[0].hp, s.players[1].hp])
+	s = trial(Quest.WAVE, 2)
+	wait_at(s, [Vector2(0, -12), Vector2(6, -20)], 4.0)
+	check(s.trials_done == 0 and s.quest == null and s.players.all(func(p: PlayerState) -> bool: return p.alive), "when it catches everybody the trial is lost, not their lives")
+	for kind: int in [Quest.SIEGE, Quest.CHAIN]:
+		var name: String = Quest.NAMES[kind]
+		s = trial(kind, 3, 0.0, 2)
+		wait_at(s, [s.quest.tower, s.quest.tower + Vector2(0, 14), Vector2(0, 30)], 6.0)
+		check(s.players[1].hp < 700.0 and s.players[2].hp == 1000.0, "%s: who stood near burns outside, a friend across the map does not (%.0f, %.0f)" % [name, s.players[1].hp, s.players[2].hp])
+		s.players[0].pos = s.quest.points[0]
+		s.players[2].pos = s.quest.points[0]
+		s.tick(idle(3))
+		check(s.quest.bound == 7 and not s.quest.outside(s, 2), "%s: whoever steps in is held from then on" % name)
+		s.players[2].pos = Vector2(0, 30)
+		check(s.quest.outside(s, 2), "%s: and burns if he leaves" % name)
+		s.players[1].hp = 0.5
+		wait_at(s, [s.quest.points[0], Vector2(0, 30), s.quest.points[0]], 0.2)
+		check(not s.players[1].alive and s.quest.bound == 5 and s.players[1].felled_by == (&"siege" if kind == Quest.SIEGE else &"chain"), "%s: falling sets free, and he knows what it was" % name)
+
+
+func test_armour_never_kills() -> void:
+	var left := {}
+	for armor: float in [0.0, 3.0, 12.0, 60.0]:
+		for level in 3:
+			var s := trial(Quest.SIEGE, 2, armor)
+			s.level = level
+			wait_at(s, [s.quest.tower, s.quest.tower + Vector2(0, 14)], 5.0)
+			left[[&"siege", level]] = left.get([&"siege", level], []) + [s.players[1].hp]
+			s = quiet_sim()
+			s.level = level
+			s.players[0].max_hp = 1000.0
+			s.players[0].hp = 1000.0
+			s.players[0].regen = 0.0
+			s.players[0].armor = armor
+			s.flood = 0.0
+			wait_at(s, [Vector2(20, 0)], 1.0)
+			left[[&"lava", level]] = left.get([&"lava", level], []) + [s.players[0].hp]
+	check(left.values().all(func(l: Array) -> bool: return l.max() - l.min() < 0.01 and l[0] > 0.0 and l[0] < 1000.0), "outside a ring and in lava armour changes nothing: %s" % left)
+
+
+func test_executioner_is_not_the_knight() -> void:
+	var s := trial(Quest.SLAYER, 2)
+	var shown := Hud.knights(s)
+	check(shown.size() == 1 and shown[0]["name"] == "Cellat" and absf(shown[0]["share"] - 1.0) < 0.001, "the executioner comes under his own name, at full health %s" % [shown])
+	s.next_elite = Waves.WARLORD_AT
+	s.time = Waves.WARLORD_AT
+	s.quest.until = INF
+	for k in 3:
+		s.tick(idle(2))
+	shown = Hud.knights(s)
+	check(shown.size() == 2 and shown[1]["name"] == "Kara Şövalye" and absf(shown[1]["share"] - 1.0) < 0.001, "the knight has a bar of his own %s" % [shown])
+	var other := quiet_sim(2)
+	check(Snapshot.load_into(other, Snapshot.save(s)) and Hud.knights(other) == shown, "a friend who comes back sees the same two")
+	var from := EnemyTypes.WARLORD * Horde.SEG
+	s.horde.damage(from, 1e7, Vector2.ZERO, 0)
+	s._collect_deaths()
+	check(s.knights_done == 0 and s.slayer == 0 and not s.news.has(&"warlord_dead"), "his death is not the knight's")
+	s.time = s.quest.born + Quest.SHOW_SECONDS
+	s.tick(idle(2))
+	check(s.trials_done == 1, "and wins the trial")
+	shown = Hud.knights(s)
+	check(shown.size() == 1 and shown[0]["name"] == "Kara Şövalye", "who still stands")
+	for i in range(from, from + s.horde.count[EnemyTypes.WARLORD]):
+		s.horde.damage(i, 1e7, Vector2.ZERO, 0)
+	s._collect_deaths()
+	check(s.knights_done == 1 and s.news.has(&"warlord_dead"), "until he falls too")
+	s = trial(Quest.SLAYER, 1)
+	s.quest.until = s.time
+	wait_at(s, [Vector2(0, 30)], 3.0)
+	check(s.quest == null and Hud.knights(s)[0]["name"] == "Cellat", "after a lost trial he is still the executioner")
+	s.horde.damage(from, 1e7, Vector2.ZERO, 0)
+	s._collect_deaths()
+	check(s.knights_done == 0, "and counts for nobody")
+
+
+func tallied(s: RunSim, slot: int, id: StringName) -> float:
+	return s.horde.tally[slot * Horde.SOURCES + Arsenal.index(id)]
+
+
+func test_damage_goes_to_who_did_it() -> void:
+	var s := boss_sim(3)
+	for k in 60 * 4:
+		s.tick(idle(3))
+	for k in 60 * 30:
+		if s.boss.seal != Vector2.INF:
+			break
+		s.tick(idle(3))
+	for k in 60 * 5:
+		if s.boss.seal == Vector2.INF:
+			break
+		for i in 3:
+			s.players[i].pos = s.boss.seal if i > 0 else s.cage_at
+		s.tick(idle(3))
+	var share := s.boss.max_hp * Boss.SEAL_SHARE
+	check(s.seals_done == 1 and tallied(s, 0, &"seal") == 0.0 and absf(tallied(s, 1, &"seal") - share * 0.5) < 1.0 and absf(tallied(s, 2, &"seal") - share * 0.5) < 1.0, "the seal counts for those who stood in it, half each")
+	s = quiet_sim(3)
+	for p in s.players:
+		p.bolt_damage = 0.0
+	s.players[2].pos = Vector2(20, 0)
+	s.horde.spawn(EnemyTypes.BRUTE, Vector2(10, 1), 1e5)
+	var bomber := s.horde.spawn(EnemyTypes.BOMBER, Vector2(10, 0), 1.0)
+	s.horde.damage(bomber, 5.0, Vector2.ZERO, 1)
+	s._collect_deaths()
+	for k in 60 * 2:
+		s.tick(idle(3))
+	check(tallied(s, 1, &"powder") > 0.0 and tallied(s, 0, &"powder") == 0.0, "a bomber's keg counts for who shot him")
+	s.guide = Vector2(18, 0)
+	s.guide_was = s.guide
+	s.guide_next = 0.0
+	s.tick(idle(3))
+	check(tallied(s, 2, &"guide") > 0.0 and tallied(s, 0, &"guide") == 0.0, "the commander helps whoever he stands by, in his own name")
+	s = RunSim.new(7, [Hero.MAGE, Hero.MAGE], [], 0, Maps.DESERT)
+	hush(s)
+	for p in s.players:
+		p.max_hp = 1e6
+		p.hp = 1e6
+		p.bolt_damage = 0.0
+	s.players[1].carrying = &"powder"
+	s.players[1].pos = Vector2(1, 0)
+	s.tick(idle(2))
+	s.players[1].carrying = &"powder"
+	s.tick(idle(2))
+	check(s.structure.firing_until > s.time + Structure.FIRE_SECONDS * 1.9, "a second keg of powder adds to the first")
+	s.horde.spawn(EnemyTypes.BRUTE, Vector2(8, 0), 1e6)
+	for k in 60 * 5:
+		s.tick(idle(2))
+	check(tallied(s, 1, &"trebuchet") > 0.0 and tallied(s, 0, &"trebuchet") == 0.0 and tallied(s, 1, &"powder") == 0.0, "the trebuchet throws in the name of who fed it")
+
+
+func test_what_brought_me_down() -> void:
+	var s := boss_sim()
+	s.spawn_budget = -1e9
+	s.tick(idle())
+	check(Perils.verdict(s) == "Sürü bu kez galip geldi", "without a king the horde has won")
+	s.players[0].max_hp = 50.0
+	s.players[0].hp = 50.0
+	for k in 60 * 60:
+		s.tick(idle())
+		if s.phase == RunSim.Phase.LOST:
+			break
+	check(s.phase == RunSim.Phase.LOST and Perils.line(s, 0) == "Seni düşüren: Kemik Kral", "the king's blows are his: %s" % Perils.line(s, 0))
+	s.horde.hp[Boss.INDEX] = s.boss.max_hp * 0.0551
+	check(Perils.verdict(s) == "Kemik Kral %6 canla ayakta kaldı", "the end says how near it was: %s" % Perils.verdict(s))
+	for one: Array in [[EnemyTypes.GRUNT, "Sürü"], [EnemyTypes.BOMBER, "Barut fıçısı"], [EnemyTypes.CASTER, "Büyücü"], [EnemyTypes.ELITE, "Seçkin dev"], [EnemyTypes.WARLORD, "Kara Şövalye"]]:
+		s = quiet_sim()
+		s.players[0].bolt_damage = 0.0
+		s.players[0].max_hp = 4.0
+		s.players[0].hp = 4.0
+		s.horde.spawn(one[0], Vector2(6, 0), 1e6)
+		for k in 60 * 15:
+			s.tick(idle())
+			if s.phase == RunSim.Phase.LOST:
+				break
+		check(Perils.line(s, 0) == "Seni düşüren: %s" % one[1], "brought down by %s: %s" % [one[1], Perils.line(s, 0)])
+
+
+func test_last_tower() -> void:
+	var s := quiet_sim()
+	s.next_quest = Waves.TOWERS.size() - 1
+	s.time = float(Waves.TOWERS[-1][0])
+	s.tick(idle())
+	check(s.quest.until == Waves.RUN_SECONDS - Quest.LAST_CALL, "the last tower falls in time for its task")
+	s.quest = Quest.new(Quest.Family.TASK, Quest.SUPPLY, Vector2(0, -20), 560.0)
+	s.time = 573.0
+	s.quest.hold = Quest.TOWER_NEED
+	s.players[0].pos = Vector2(0, -20)
+	s.spawn_budget = -1e9
+	s.tick(idle())
+	check(s.quest.taken and s.quest.until == Waves.RUN_SECONDS, "a task's clock ends when the king comes")
+	var said := []
+	for k in 60 * 28:
+		s.players[0].pos = Vector2(0, 30)
+		s.tick(idle())
+		said.append_array(s.news)
+	check(&"quest_cut" in said and not &"quest_failed" in said and s.quest == null, "then it is left unfinished, not failed")
 
 
 func _win_trial(s: RunSim, kind: int) -> void:

@@ -93,7 +93,8 @@ func _circle(shader: String, tint: Color) -> MeshInstance3D:
 	return m
 
 
-func render(sim: RunSim, me: Vector3, fraction: float, time: float, dt: float) -> void:
+func render(sim: RunSim, slot: int, me: Vector3, fraction: float, time: float, dt: float) -> void:
+	var mine := sim.players[slot]
 	var q := sim.quest
 	var on := q != null and q.taken
 	for f in towers.size():
@@ -136,7 +137,13 @@ func render(sim: RunSim, me: Vector3, fraction: float, time: float, dt: float) -
 			f.visible = reached or i == int(q.progress)
 			f.scale = Vector3.ONE * ((1.25 if reached else 0.55) + 0.12 * sin(time * 13.0 + i))
 	if on and q.kind == Quest.SUPPLY:
-		goal = q.tower if sim.players.any(func(p: PlayerState) -> bool: return p.sacks >= Quest.SACKS_CARRIED) or q.points.is_empty() else _closest(me, q.points)
+		# My own load decides: a friend with full hands must not send me home empty.
+		if mine.sacks >= Quest.SACKS_CARRIED or (q.points.is_empty() and mine.sacks > 0):
+			goal = q.tower
+		elif not q.points.is_empty():
+			goal = _closest(me, q.points)
+	if on and q.kind == Quest.FAIRIES and not marks(q).is_empty():
+		goal = _closest(me, marks(q))
 	if on and q.kind == Quest.ROLL and not q.movers.is_empty():
 		goal = q.points[0]
 	if sim.boss and sim.boss.seal != Vector2.INF and sim.victory_at == INF:
@@ -145,7 +152,7 @@ func render(sim: RunSim, me: Vector3, fraction: float, time: float, dt: float) -
 		goal = sim.boss.seal
 	else:
 		seal.visible = false
-	if goal == Vector2.INF and sim.players.any(func(p: PlayerState) -> bool: return p.carrying != &""):
+	if goal == Vector2.INF and mine.carrying != &"":
 		goal = Vector2.ZERO
 	_lead(me, goal, time)
 	_cage(sim, dt)
@@ -165,10 +172,10 @@ func _edges(sim: RunSim, q: Quest, me: Vector3) -> void:
 	_lay(edge, q.points[0], q.radius, 0.0)
 	edge.set_instance_shader_parameter("wide", 0.06)
 	edge.set_instance_shader_parameter("fill", 0.1)
-	# A chain from the middle of the ring to every player.
+	# A chain from the middle of the ring to everybody it holds.
 	var n := 0
 	for i in sim.players.size():
-		if not sim.players[i].alive:
+		if not sim.players[i].alive or not q.bound & (1 << i):
 			continue
 		var from := Vector3(q.points[0].x, 0.5, q.points[0].y)
 		var to := Vector3(sim.players[i].pos.x, 0.9, sim.players[i].pos.y)
@@ -212,6 +219,18 @@ func _things(q: Quest, sim: RunSim, fraction: float, time: float) -> void:
 				sacks.set_instance_transform(n, Transform3D(Basis(Vector3.UP, p.facing).scaled(Vector3.ONE * 0.9), Vector3(here.x - sin(p.facing) * 0.55, 1.2 + 0.55 * k, here.y - cos(p.facing) * 0.55)))
 				n += 1
 	sacks.visible_instance_count = n
+
+
+## Several things to find at once: the fairies still free, the sacks still lying about.
+static func marks(q: Quest) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	if q and q.taken and q.kind == Quest.SUPPLY:
+		out.assign(q.points)
+	elif q and q.taken and q.kind == Quest.FAIRIES:
+		for m in q.movers:
+			if not m["done"]:
+				out.append(m["at"])
+	return out
 
 
 static func _closest(me: Vector3, list: Array[Vector2]) -> Vector2:

@@ -62,7 +62,7 @@ static func icon(called: String) -> Texture2D:
 
 
 ## Things without a card of their own that still turn up in the damage table.
-const BORROWED := {&"powder": "keg", &"dragonfire": "breath"}
+const BORROWED := {&"powder": "keg", &"dragonfire": "breath", &"trebuchet": "site1", &"seal": "site2", &"guide": "hero2"}
 
 static var _art := {}
 ## Where the face is in each hero's painting, 0 to 1, and how wide a portrait around it is.

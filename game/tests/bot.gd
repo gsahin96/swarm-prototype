@@ -11,6 +11,9 @@ var rng := RandomNumberGenerator.new()
 var heading := Vector2.RIGHT
 ## 0 = stands still, 1 = moves well but picks upgrades at random, 2 = also picks well
 var skill := 1.0
+## How much it minds danger. tests/play.gd lets somebody else decide that.
+var nerve := 1.0
+var errand_pull := 1.5
 
 
 func _init(seed_value: int, skill_value := 1.0) -> void:
@@ -120,7 +123,7 @@ func _steer(sim: RunSim, p: PlayerState) -> void:
 			gem = (sim.gems.pos[i] - p.pos).normalized()
 	var errand := _errand(sim, p)
 	if errand != Vector2.INF:
-		gem = gem * 0.4 + (errand - p.pos).normalized() * 1.5
+		gem = gem * 0.4 + (errand - p.pos).normalized() * errand_pull
 	var near := _threats(sim.horde, p.pos, 7.5)
 	# A fallen friend is worth a detour, unless one is about to fall oneself.
 	var friend := Vector2.ZERO
@@ -130,11 +133,11 @@ func _steer(sim: RunSim, p: PlayerState) -> void:
 				var to := other.pos - p.pos
 				if to.length() < 30.0:
 					friend = to.normalized() * 3.0 if to.length() > Party.REVIVE_RADIUS * 0.6 else -heading * 0.8
-	var fear := 1.0
+	var fear := nerve
 	var lure := Vector2.ZERO
 	if (p.hero in [Hero.WARRIOR, Hero.BARBARIAN, Hero.PALADIN, Hero.MONK] or p.bear_left > 0.0) and (not _weak(p) or p.wrath_left > 0.0):
 		# He has to stand in reach of them: ignore small risks and close the distance.
-		fear = 0.22
+		fear = 0.22 * nerve
 		var j := sim.horde.nearest(p.pos, 14.0)
 		if j >= 0:
 			var to := Vector2(sim.horde.px[j], sim.horde.pz[j]) - p.pos

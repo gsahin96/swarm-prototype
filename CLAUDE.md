@@ -35,6 +35,9 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - Sesler `tools/make_sounds.py` ile üretilir, elle ses dosyası koyma. Hangi olayın hangi sesi çaldığı `view/sounds.gd`.
 - Hasar veren yeni bir şey `RunSim.tick` içinde `_collect_deaths`'ten önce çalışmalı, yoksa öldürdükleri sayılmaz. Kartların değiştirmediği başlangıç değerleri `sim/player_state.gd` ve `sim/*_hero.gd` içinde.
 - Oyuncunun verdiği hasar `RunSim.blast()` ya da `blow()` üzerinden geçer (kudret, kritik, hasar dökümü). Oyunculara vuran alan saldırısı `add_strike()` ya da `add_line()` ile önce yerde gösterilir.
+- Oyuncuya vuran her şey `hurt_player(oyuncu, miktar, bare, sebep)` üzerinden geçer ve sebebini söyler; sebebin adı `data/perils.gd` içinde olmalı ("Seni düşüren: ..."). Zırhın işe yaramadığı hasarda `bare` verilir, zırh elle eklenmez.
+- Haritadan gelen hasarın (mühür, fıçı, Mancınık, Komutan) da bir sahibi ve adı vardır: `horde.source` vurmadan hemen önce yazılır, `0. oyuncu` kimsenin yerine geçmez.
+- Yeni sınama ya da görev tek kişiyle değil takımla da denenir (`trial()`, `tests/test_sim.gd`): uzaktaki arkadaş ve aynı anda birden çok kişinin vurulması 0.10.0-0.13.0 arasında böyle gözden kaçtı.
 - Can veren her şey `p.heal(miktar, kaynak, veren)`, kalkan `p.shield_to()`, dokunulmazlık `p.shelter()` üzerinden geçer; yoksa sonuç ekranındaki savunma dökümünde görünmez. Kaynak adı `Arsenal.LIST`, `Boons.LIST` ya da `Care.LIST` içinde olmalı (sınıf pasifi `Care.PASSIVE`). Oyuncunun can barı `Look.life` ile çizilir.
 - Oyuncular her zaman bir listedir. Düşmanların kalıcı `uid`'si vardır.
 - Deneyim ve seviye takımındır: deneyim veren her şey bütün oyunculara (kopmuş olana da) aynı miktarı verir, yoksa seviyeler kayar ve herkes birbirinin kart seçmesini bekler. Tek oyuncuya fazladan kart seçtiren bir şey takım oyununa koyma. `RunSim.together()` bunu denetler.
@@ -77,9 +80,10 @@ Godot PATH'te değil:
 | Lobi sayfalarında yazılar taşıyor mu (penceresiz) | `--script res://tests/test_layout.gd` |
 | Oda dağılmadan iki tur, kodsuz giriş (`repairs 0`, herkeste aynı `might of all`) | `sh tests/rounds.sh [kişi] [saniye]` |
 | Shader'lar (`SHADER ERROR` ara) | `--script res://tests/compile_shaders.gd` |
-| Gerçek oda, ayrı programlar (`repairs 0` ve `somebody idle 0` olmalı) | `sh tests/room.sh [saniye] [kişi] [gecikme] [kayıp]` |
+| Gerçek oda, ayrı programlar (`repairs 0` ve `somebody idle 0` olmalı; sınamalar 2:35 ve 5:10'da gelir, 375 saniye ikisini de görür) | `[HEROES="mage priest" MAP=0 SEED=4 PORT=24700] sh tests/room.sh [saniye] [kişi] [gecikme] [kayıp]` |
 | Güncelleyici, kendi küçük sunucusuyla (17 sn) | `--script res://tests/test_update.gd` |
 | Gerçek bir exe'nin kendini güncellemesi (`same file: yes`, `left over: 0`, `asked again: yes`) | `sh tests/update.sh <eski exe> <yeni exe'nin klasörü>` |
+| Elle oynanan tur: emir ver, gör, yine emir ver (1-5 kişi, alt ajanlar için de) | `sh tests/play.sh <klasör> start heroes=mage+priest seed=5 map=0 [nowindow]`, sonra `sh tests/play.sh <klasör> "1 3; 2 follow 1; run 20"`, `look 1`, `quit` |
 | Kral dövüşü gerçek odada, herkes kralın başında başlar (`repairs 0`) | `sh tests/kings.sh [harita 0-3] [saniye] [kişi] [seviye]` |
 | Denge taraması (kökten) | `python tools/measure.py classes seeds=8` (ayrıca `maps`, `levels`, `kings`, `smith`, `party`) |
 | Tek tur ya da boss | `--script res://tests/balance.gd -- seed=2 skill=2 assist=0.65 hero=1 map=0 level=0 boss_level=40` |
@@ -105,4 +109,5 @@ Resim çekmek için `--headless` olmadan: `-- bot seed=2 skip=150 gear=axes6,fro
 - Bağımsız testleri aynı anda çalıştır. Hız ölçümlerini tek başına yap, yoksa sonuç yanıltır.
 - Bu bilgisayarda kullanıcının başka Godot süreçleri olabilir ("beylikler" projesi). Yalnızca kendi başlattığını kapat.
 - Oyun açıkken derleme exe'nin üstüne yazamaz; önce açık mı diye bak.
+- Ana sahneyi (`main.tscn`) bir betikle açarken önce `Progress.path`'i değiştir ve `beacon`'ı durdur. Yoksa kullanıcının adıyla gerçek bir oda açılır ve arkadaşları görür (1 Ocak 2027'de oldu).
 - Oyun tam ekran açılır. Kullanıcı bilgisayarda bir şey izliyor ya da "ekran açma" dediyse pencere açan hiçbir şey çalıştırma; testlerin hepsi `--headless` çalışır.

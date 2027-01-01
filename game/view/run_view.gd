@@ -226,7 +226,7 @@ func render(fraction: float, dt: float) -> void:
 	gear.render(sim, heroes, fraction, time, dt)
 	classes.render(sim, heroes, time)
 	loot.render(sim, fraction, time)
-	quests.render(sim, heroes[local_slot].position, fraction, time, dt)
+	quests.render(sim, local_slot, heroes[local_slot].position, fraction, time, dt)
 	guide.render(sim, fraction, dt)
 	arena.render(sim, heroes[local_slot].position, time, dt)
 	var focus := heroes[local_slot].position

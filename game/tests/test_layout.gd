@@ -75,6 +75,7 @@ func _initialize() -> void:
 						room.level = 0
 	await _tips(room)
 	_texts(room)
+	_arrows()
 	u.need = 137628992
 	u.got = 101234567
 	for size in SCREENS:
@@ -112,6 +113,33 @@ func _point(room: RoomScreen, page: int, called: String, least: int) -> void:
 	room.pointed = Vector2(-1, -1)
 
 
+## Friends out of sight all around, four of them at a time: their arrows keep off each other, the quest, the kings and the map.
+func _arrows() -> void:
+	for size in SCREENS:
+		for stage in 4:
+			var sim := RunSim.new(1, [0, 1, 2, 3, 4])
+			if stage > 0:
+				sim.quest = Quest.new(Quest.Family.TRIAL, Quest.SLAYER, Vector2.ZERO, 300.0)
+				sim.quest.taken = stage > 1
+			if stage > 2:
+				for uid in 2:
+					sim.horde.spawn(EnemyTypes.WARLORD, Vector2(uid * 5, 0), 100.0)
+			var area := Rect2(Vector2(60, 110), size - Vector2(120, 230))
+			var over := []
+			for turn in 72:
+				var full := Hud.busy(sim, size)
+				full.append(Rect2(size.x - 200, 174, 200, 432))
+				for friend in 4:
+					var way := Vector2.from_angle(turn * TAU / 72.0 + friend * [0.0, 0.05, 0.3][turn % 3]) * 3000.0
+					var tip := area.get_center() + way * minf(area.size.x * 0.5 / maxf(absf(way.x), 0.001), area.size.y * 0.5 / maxf(absf(way.y), 0.001))
+					var at := TeamView.free_place(tip, way.normalized(), 150.0, area, full)
+					var box := TeamView._covered(at, way.normalized(), 150.0)
+					if full.any(func(r: Rect2) -> bool: return r.intersects(box)) or not Rect2(Vector2.ZERO, size).encloses(box):
+						over.append("%d/%d" % [turn * 5, friend])
+					full.append(box)
+			check(over.is_empty(), "friends' arrows, %dx%d, stage %d: %s" % [size.x, size.y, stage, over])
+
+
 ## Nothing anybody can carry or be helped by is without words, at any rank.
 func _texts(room: RoomScreen) -> void:
 	var sim: RunSim = room.report["sim"]
@@ -145,9 +173,12 @@ func _fill(room: RoomScreen, people: int, friend: bool) -> void:
 	room.beacon.visitors.assign([{"ip": "1", "name": "WWWWWWWWWWWWWq"}])
 	var sim := RunSim.new(3, heroes, [], 2, 1)
 	sim.time = 754.0
-	sim.phase = RunSim.Phase.WON
+	sim.phase = RunSim.Phase.WON if friend else RunSim.Phase.LOST
+	sim.boss = Boss.new(1, 600.0, people, 2, 1)
+	sim.horde.hp[Boss.INDEX] = sim.boss.max_hp
 	for i in people:
 		var p := sim.players[i]
+		p.felled_by = &"chain"
 		p.level = 57
 		p.kills = 17513
 		p.gold = 12345.0

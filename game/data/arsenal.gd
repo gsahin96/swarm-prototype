@@ -333,6 +333,9 @@ const LIST := {
 	&"timeless": {"kind": Kind.RUNE, "name": "Zamansız", "text": "Bütün etkiler %55 uzun sürer"},
 	&"dragonfire": {"kind": Kind.GIFT, "name": "Ejder Nefesi", "text": "Ekrandaki düşmanları yakar"},
 	&"powder": {"kind": Kind.GIFT, "name": "Barutçu fıçıları", "text": "Barutçuların bıraktığı fıçılar sürüyü de yaralar"},
+	&"trebuchet": {"kind": Kind.GIFT, "name": "Mancınık", "text": "Barutu son getirenin adına sürünün üstüne kaya yağdırır"},
+	&"seal": {"kind": Kind.GIFT, "name": "Kadim Mühür", "text": "Uyanınca kralın canından %5 koparır. İçinde duranlar arasında bölüşülür"},
+	&"guide": {"kind": Kind.GIFT, "name": "Komutan Aybars", "text": "Haritada dolaşır, yanına gelen düşmana ateş eder. Vurdukları en yakınındaki oyuncuya yazılır"},
 
 	# --- when nothing is left to learn ---------------------------------------------------------
 	&"heal": {"kind": Kind.GIFT, "name": "Şifa", "text": "Canının dörtte birini yeniler"},

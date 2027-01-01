@@ -101,7 +101,7 @@ func tick(sim: RunSim) -> void:
 	if doom_in(sim.time) <= 0.0:
 		for slot in sim.players.size():
 			sim.players[slot].safe_left = 0.0
-			sim.hurt_player(slot, 1e6)
+			sim.hurt_player(slot, 1e6, false, &"doom")
 		return
 	_tick_seal(sim, here)
 	var stunned := sim.time < stunned_until
@@ -132,11 +132,11 @@ func _tick_seal(sim: RunSim, here: Vector2) -> void:
 		seal_charge = 0.0
 		sim.news.append(&"seal_here")
 		return
-	var inside := 0
-	for p in sim.players:
-		if p.alive and p.pos.distance_to(seal) < SEAL_RADIUS:
-			inside += 1
-	seal_charge = maxf(seal_charge + (inside * RunSim.TICK if inside > 0 else -RunSim.TICK * 0.3), 0.0)
+	var inside: Array[int] = []
+	for slot in sim.players.size():
+		if sim.players[slot].alive and sim.players[slot].pos.distance_to(seal) < SEAL_RADIUS:
+			inside.append(slot)
+	seal_charge = maxf(seal_charge + (inside.size() * RunSim.TICK if inside else -RunSim.TICK * 0.3), 0.0)
 	if seal_charge >= SEAL_NEED:
 		sim.zaps.append({"from": seal, "at": here, "evolved": true})
 		sim.zaps.append({"from": Vector2.INF, "at": here, "evolved": true})
@@ -148,7 +148,9 @@ func _tick_seal(sim: RunSim, here: Vector2) -> void:
 		sim.horde.boss_shell = false
 		sim.news.append(&"seal_broken")
 		sim.seals_done += 1
-		sim.horde.damage(INDEX, max_hp * SEAL_SHARE, Vector2.ZERO, 0)
+		sim.horde.source = Arsenal.index(&"seal")
+		for slot in inside:                     # shared by those who stood in it
+			sim.horde.damage(INDEX, max_hp * SEAL_SHARE / inside.size(), Vector2.ZERO, slot)
 	elif sim.time > seal_until:
 		seal = Vector2.INF
 
@@ -241,7 +243,7 @@ func _start_move(sim: RunSim, here: Vector2) -> void:
 func _shards(sim: RunSim, here: Vector2, amount: int, spread: float, start: float) -> void:
 	for n in amount:
 		var way := Exact.from_angle(start + n * spread / amount)
-		sim.shots.throw(here + way * 2.0, way * SHARD_SPEED, SHARD_DAMAGE * anger(sim.time), 1 if kind == Maps.VAULT else (2 if kind == Maps.KEEP else 0))
+		sim.shots.throw(here + way * 2.0, way * SHARD_SPEED, SHARD_DAMAGE * anger(sim.time), 1 if kind == Maps.VAULT else (2 if kind == Maps.KEEP else 0), true)
 
 
 func _do(sim: RunSim, plan: Dictionary, here: Vector2) -> void:

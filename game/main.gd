@@ -27,7 +27,7 @@ extends Node3D
 ##                              share          the room can be found, but only from this computer
 ##                              rounds=<n>     play this many runs in the same room, with some shopping in between
 ##                              idle           stands still, to lose soon
-##                              name=<text>  secret=<n>  norouter
+##                              name=<text>  secret=<n>  norouter  port=<n>
 ##                              lag=<ms> jitter=<ms> loss=<percent>   make the line worse, for tests
 ##                              wise=<0-5>     this bot bought so much experience at the blacksmith
 ##                              think=<secs>   and takes this long over its cards (default 0.7)
@@ -106,6 +106,7 @@ func _ready() -> void:
 	link.lag = float(args.get("lag", "0")) / 1000.0
 	link.jitter = float(args.get("jitter", "0")) / 1000.0
 	link.loss = float(args.get("loss", "0")) / 100.0
+	link.first = int(args.get("port", str(Link.PORT)))
 	link.joined.connect(_on_link_joined)
 	link.left.connect(_on_link_left)
 	link.failed.connect(_on_link_failed)
@@ -353,7 +354,7 @@ func _show_run(names: Array) -> void:
 	hud.sim = sim
 	hud.slot = seat
 	hud.shown_hp = me().hp
-	hud.shown_boss = 1.0
+	hud.shown_boss = {}
 	hud.toast_left = 0.0
 	hud.names = names
 	hud.view = view
@@ -884,7 +885,7 @@ func _after_tick() -> void:
 			if bot == null:
 				fresh = Progress.finish(sim, seat)
 			_send_perks()                    # objectives may have opened something for the next run
-			curtain.finish(sim)
+			curtain.finish(sim, seat)
 			sounds.wanted = &""
 			sounds.play(&"victory" if sim.phase == RunSim.Phase.WON else &"defeat", 1.0, 0.0, 0.0)
 			_show_results(sim, fresh)
