@@ -42,7 +42,9 @@ Kullanıcı uyudu: "En az 5 saat çalış, her şeye onay veriyorum, bana bir ş
 
 - Videolar ve kod okundu, plan kuruldu.
 - **Kurallar yazıldı ve bütün kural testleri geçti (01:20):** her haritanın bir dış çizgisi var (`Maps.SHAPES`, `Terrain.edge/keep/gates`), canavarlar çizginin dışındaki `gates` noktalarından doğar ve uzaktayken koşar (`Horde.HURRY`). 600. saniyede `RunSim._cross()` takımı kralın yerine (`Maps.THRONES`, `sim.throne`) geçirir; orada yaratık yok. `Boss` üç fazlı, `Kings.LIST` dokuz kralın hamleleri ve şartları, `Rite` (11 şart: kareler, renkler, paylaş, dağıl, siper, ruhlar, göz, taşlar, kalkan, kıpırdama, zincir), `Hazards` (halka, ışın, gölet, testere, kapanan alev). Eski kafes ve yükselen lav kalktı. Yeni yapılar: rüzgâr kapısı, fener, peri halkası, kurma kolu, çan.
-- **Sırada:** görünüş (zemin sınırı, duvarlar, kralın yeri, şartların çizimi), modeller, dokular.
+- **Görünüş (commit c3e42f7, f0a45ef, 3c23e5c):** zemin kendi çizgisinde biter (`view/outline.gd`), beş yeni haritanın modelleri, zeminleri, boyalı resimleri ve kral meydanları; 35 canavar kılığı (`tools/models/kin.py`), beş kral modeli (`rulers.py`), kralın yerine geçiş perdesi, şartların ve tehlikelerin çizimi (`view/rite_view.gd`, `hazard_view.gd`), altı yeni ses. Bakma aracı: `tools/preview_throne.gd`. Harita sayfası dokuz haritalı; beş yenisi herkese açık (`Maps.open`).
+- **Can çalma ve altı kahraman, kurallar (commit b17a7ab, 02:20):** pasif `drain`, silahlar `bats` ve `chalice`, güçler `thirst`, `brim`, `glutton` (`RunSim._drink`). Kahramanlar 12-17: Kan Lordu, Sürgün, Fişekçi, Fener Bekçisi, Zaman Ustası, Deniz Kâhini (`sim/blood|exile|rocket|lantern|time|sea_hero.gd`), bot, hedefler (`Progress.FREE` üçünü baştan açık verir), 8 yeni kural testi. Eski bir hata bulundu: ölen canavarın boşalan yeri eski numarasını taşıyordu, evcil yaratık hayalete saldırıyor ve odaya dönenle ayrı düşülüyordu (`_remove_dead`).
+- **Sırada:** altı kahramanın modeli, hareketi, simgeleri, sesleri, çizimi; harita süsleri; denge; testler; ajanlarla oyun; yayın.
 
 ## 3. Açık konular
 
