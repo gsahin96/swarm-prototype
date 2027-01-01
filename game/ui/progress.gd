@@ -85,7 +85,8 @@ static func load_all() -> void:
 	best_time = float(f.get_value("run", "best_time", 0.0))
 	volume = clampf(float(f.get_value("sound", "volume", 0.7)), 0.0, 1.0)
 	music = clampf(float(f.get_value("sound", "music", 0.5)), 0.0, 1.0)
-	rich = bool(f.get_value("picture", "rich", true))
+	# Whoever has not chosen yet: light where the graphics are part of the processor, rich everywhere else.
+	rich = bool(f.get_value("picture", "rich", RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU))
 
 
 ## Ranks by name. Up to 0.10.1 there was only a plain list in the order of that time; it is still written for those versions.

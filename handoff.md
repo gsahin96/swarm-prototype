@@ -34,7 +34,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 - **Gizlenen kahraman** bir çadırın ya da kulenin arkasında kalınca kendi renginde silueti görünür (`behind.gdshader`, 1,3 m'den derindeyse).
 - **Kral çubuğu** ülkenin renginde, yarısında öfke işareti; öfkelenen kralın çevresinde kendi elementi döner.
 - **Su:** vahada ışık oynar, içinden geçenin ayağında halkalar açılır (`pool.gdshader`); can çeşmelerinin ve Ulu Çeşme'nin suyu akar (`basin.gdshader`).
-- **Görüntü anahtarı:** lobide "Zengin / Hafif" (`Progress.rich`, `view/quality.gd`). Hafif: %75 çözünürlük, tek gölge haritası, yarı ot, kımıldayan süsler yok. Komut satırında `light`.
+- **Görüntü anahtarı:** lobide "Zengin / Hafif" (`Progress.rich`, `view/quality.gd`). Hafif: %75 çözünürlük, tek gölge haritası, yarı ot, kımıldayan süsler yok. Hiç seçmemiş olan, tümleşik ekran kartında hafif, ötekilerde zengin başlar. Komut satırında `light`.
 - **Yazılar ve ses:** akın duyurusu haritanın yaratığını söyler (`Maps.LIST` `pack`), Komutan'ın her harita için açılış sözleri var (`Talk.PLACE`), kral gelirken rüzgâr ve gök gürültüsü.
 - **Kahraman sayfası:** üstüne gelinen kahraman küçük bir sahnede gerçekten dövüşür, sırayla silahını, E'sini, R'sini, sonra evrimli hallerini gösterir (`ui/demo.gd`).
 
