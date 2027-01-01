@@ -211,7 +211,7 @@ def frost_caster():
 
 def burnt():
     m = Model("grunt_keep", rig(**GRUNT))
-    ash, iron, ember = col("d2c6ba"), col("3c343c"), col("ff6a1a")
+    ash, iron, ember = col("efe4d6"), col("9a5a36"), col("ff6a1a")
     bones_body(m, ash, cavity=ember)                          # something still glows between his ribs
     skull(m, light(ash, 0.18), 1.16, eye=col("ffb02a"), socket=col("3a0c04"))
     c, h, hd = m.at[CHEST], m.at[HIPS], m.at[HEAD]
@@ -226,8 +226,8 @@ def burnt():
     m.solid(move(lathe([(0.17, -0.06), (0.165, 0.0), (0.12, 0.08), (0, 0.12)], 9), j + (0.03, 0.03, 0), turn(0, 0, -22)), iron, L_ARM, angle=50)
     for i in (-1, 1):
         m.solid(move(horn([(0, 0, 0), (0, 0.09, 0), (0, 0.17, 0)], 0.032, 5), j + (0.07, 0.12, 0.06 * i), turn(12 * i, 0, -25)), RUST, L_ARM)
-    flap(m, col("4a1a18"), 0, 0.12, 0.26, h[1] + 0.04, 0.42, 0.14, 2)
-    flap(m, col("3a1616"), 0, -0.1, 0.3, h[1] + 0.04, 0.34, 0.16, 5)
+    flap(m, col("b03a22"), 0, 0.12, 0.26, h[1] + 0.04, 0.42, 0.14, 2)
+    flap(m, col("8a2a1c"), 0, -0.1, 0.3, h[1] + 0.04, 0.34, 0.16, 5)
     band(m, h + (0, 0.05, 0), 0.18, iron, HIPS, 0, (1, 0.72), 0.035)
     sword(m, R_HAND, 0.84, 0.08, col("d8401a"), col("ffd060"), LEATHER, iron, 0.022, curve=0.1, notch=True, glow=0.45)
     return m.finish()
