@@ -20,6 +20,7 @@ var rings: Array[MeshInstance3D] = []
 var notes: MultiMesh
 var jingles: Array[Dictionary] = []     ## at, speed, born, size, tone: notes that fly up and vanish
 var jingle_at := 0
+var dance := {}                         ## the fairy ring has called: at, radius, born, seconds
 var time := 0.0
 
 
@@ -73,6 +74,15 @@ func after_tick(sim: RunSim) -> void:
 				for n in 3:
 					blasts.sparks(Vector3(at.x, 0.8 + n * 0.5, at.y), r, [Blasts.STAR, Blasts.HOLY, Blasts.SPIRIT][n], 5)
 				jingle(Vector3(at.x, 0.8, at.y), Vector3(0, 3.0, 0), 1.3, 1.0)
+	for n in sim.novas:
+		if n.get("kind") == &"fairies":
+			dance = {"at": n["at"], "radius": n["radius"], "born": time, "seconds": n["seconds"]}
+			for k in 5:
+				blasts.ring(n["at"], 1.0 + k * 2.0, float(n["radius"]) * (0.3 + 0.17 * k), [Blasts.SPIRIT, Blasts.ARCANE, Blasts.LEAF][k % 3], 18)
+	if not dance.is_empty() and time < dance["born"] + dance["seconds"] and sim.step % 4 == 0:
+		for n in 2:
+			var way := Vector2.from_angle(randf() * TAU) * float(dance["radius"]) * sqrt(randf())
+			jingle(Vector3(dance["at"].x + way.x, 0.6, dance["at"].y + way.y), Vector3(0, randf_range(1.8, 3.0), 0), randf_range(0.8, 1.2), float(randi() % 3))
 	for slot in sim.players.size():
 		var p := sim.players[slot]
 		if p.alive and p.wyrm_left > 0.0 and sim.step % 3 == 0 and not sides.hides(slot):
@@ -142,6 +152,18 @@ func render(sim: RunSim, heroes: Array[HeroView], now: float) -> void:
 		m.set_instance_shader_parameter("evolved", 1.0 if sim.players[e["by"]].evolved(&"resound") else 0.0)
 		m.set_instance_shader_parameter("metres", r)
 		m.set_instance_shader_parameter("fade", clampf(r * 0.8, 0.0, 1.0) * lerpf(1.0, 0.62, clampf((r - 6.0) / 8.0, 0.0, 1.0)))
+	if not dance.is_empty() and now - float(dance["born"]) < 3.6 and used < RINGS:          # three waves of the fairies' song
+		var beat := fposmod(now - float(dance["born"]), 1.2) / 1.2
+		var far := lerpf(2.6, dance["radius"], 1.0 - (1.0 - beat) * (1.0 - beat))
+		var m := rings[used]
+		used += 1
+		m.visible = true
+		m.position = Vector3(dance["at"].x, 0.4, dance["at"].y)
+		m.scale = Vector3(far, 1, far) * 1.15
+		m.set_instance_shader_parameter("back", 0.0)
+		m.set_instance_shader_parameter("evolved", 0.0)
+		m.set_instance_shader_parameter("metres", far)
+		m.set_instance_shader_parameter("fade", 1.0 - beat * beat)
 	for i in range(used, RINGS):
 		rings[i].visible = false
 	for i in JINGLES:

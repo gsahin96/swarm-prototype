@@ -38,6 +38,8 @@ func _initialize() -> void:
 	Progress.total_kills = 1234567
 	Progress.best_time = 754.0
 	Progress.deeds = ["rank2", "rank4", "rank5", "minutes5", "win0"]
+	for id: StringName in Arsenal.LIST:
+		check(ResourceLoader.exists("res://assets/icons/%s.svg" % Look.BORROWED.get(id, str(id))), "%s has an icon" % id)
 	Progress.best = {"kills": 7999, "total_kills": 49999, "hard_elites": 24}
 	Progress.maps = 2
 	for size in SCREENS:

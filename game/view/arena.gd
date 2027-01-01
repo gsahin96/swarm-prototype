@@ -28,7 +28,10 @@ var rings: Array[MeshInstance3D] = []       ## around the great structure's spot
 var hearts: Array[StandardMaterial3D] = []  ## what glows on it while it is ready
 var lamps: Array[OmniLight3D] = []
 var arm: Node3D                             ## the trebuchet's beam
-var wheels: Array[MeshInstance3D] = []      ## what turns or swings at the great structures of the newer maps
+var wheels: Array[Node3D] = []              ## what turns or swings at the great structures of the newer maps
+var columns: Array[MeshInstance3D] = []     ## wind and fairy light standing over them
+var ray: MeshInstance3D                     ## the light of the harbour, going round
+var _swing := 0.0                           ## of the bell
 var braziers: Array[OmniLight3D] = []
 var air := GPUParticles3D.new()
 
@@ -422,7 +425,27 @@ func furnish(sim: RunSim) -> void:
 				Models.place(self, gem, glow, at + Vector3(0, 3.2, 0), false)
 			Maps.ISLES, Maps.WOOD, Maps.GEARS, Maps.CATHEDRAL:
 				var built := Models.place(self, CharacterRig.model(["wind_gate", "", "fairy_ring", "clock_crank", "great_bell"][map - Maps.ISLES]), paint, at)
+				if map == Maps.CATHEDRAL:
+					built = Models.place(self, CharacterRig.model("great_bell_bell"), paint, at + Vector3(0, 3.95, 0))
 				wheels.append(built)
+				if map == Maps.ISLES or map == Maps.WOOD:
+					var wide := 1.7 if map == Maps.ISLES else 2.5
+					var tube := CylinderMesh.new()
+					tube.top_radius = wide * 1.25
+					tube.bottom_radius = wide
+					tube.height = 4.2
+					tube.radial_segments = 24
+					tube.cap_top = false
+					tube.cap_bottom = false
+					var column := Models.place(self, tube, Models.shader("pillar"), at + Vector3(0, 2.1, 0), false)
+					column.set_instance_shader_parameter("tint", Color(0.5, 0.85, 1.0) if map == Maps.ISLES else Color(0.7, 0.55, 1.0))
+					columns.append(column)
+	if map == Maps.GEARS:                    # the hand of the clock; it sleeps in the floor
+		var hand := Models.place(self, CharacterRig.model("clock_hand"), paint)
+		wheels.append(hand)
+	if map == Maps.HARBOUR:
+		ray = Models.place(self, Models.flat(), Models.shader("lightray"), Vector3.ZERO, false)
+		ray.visible = false
 	Quality.arena(self)
 
 
@@ -483,14 +506,60 @@ func render(sim: RunSim, me: Vector3, time: float, dt := 0.0) -> void:
 		else:
 			open = time >= sim.structure.ready_at[i]
 			share = sim.structure.charge[i] / Structure.NEED[map]
+			_stir(sim, i, open, share, dt)
 		rings[i].set_instance_shader_parameter("tint", lamps[i].light_color if open else Color(0.25, 0.25, 0.28))
 		rings[i].set_instance_shader_parameter("progress", share)
 		var lit := open or share > 0.0
 		lamps[i].light_energy = (2.0 + 0.4 * sin(time * 3.0)) if lit else 0.15
 		hearts[i].emission_energy_multiplier = (1.3 + 0.4 * sin(time * 3.0)) if lit else 0.05
+	if ray or map == Maps.GEARS and not wheels.is_empty():
+		_sweep(sim, dt)
 	if arm:
 		var beat := fposmod(time, Structure.FIRE_EVERY) / Structure.FIRE_EVERY
 		arm.rotation.x = lerpf(0.9, -0.9, smoothstep(0.0, 0.25, beat)) * (1.0 - smoothstep(0.3, 1.0, beat) * 0.0) if time < sim.structure.firing_until else 0.9
+
+
+
+## What moves at a great structure: faster while somebody stands there, and it rests while it has to.
+func _stir(sim: RunSim, i: int, open: bool, share: float, dt: float) -> void:
+	match map:
+		Maps.ISLES, Maps.WOOD:
+			wheels[i].rotation.y += dt * ((0.35 + 5.0 * share) if open else 0.0) * (1.0 if map == Maps.ISLES else 0.25)
+			var wanted := (0.22 + 0.6 * share) if open else 0.0
+			if map == Maps.WOOD and sim.time < sim.structure.ready_at[i] - Structure.REST[map] + Structure.DANCE_SECONDS:
+				wanted = 0.9
+			columns[i].set_meta("s", lerpf(columns[i].get_meta("s", 0.0), wanted, 1.0 - exp(-5.0 * dt)))
+			columns[i].set_instance_shader_parameter("strength", columns[i].get_meta("s"))
+			columns[i].visible = columns[i].get_meta("s") > 0.01
+		Maps.GEARS:
+			wheels[i].rotation.y += dt * (3.0 * share + (2.2 if sim.structure.sweeping(sim.time) else 0.0))
+		Maps.CATHEDRAL:
+			var ringing := sim.structure.strokes > 0 or sim.time < sim.structure.next_stroke
+			_swing = move_toward(_swing, 0.62 if ringing else 0.1 * share, dt * (1.2 if ringing else 0.25))
+			wheels[i].rotation.x = _swing * sin((sim.structure.next_stroke - sim.time) / 1.1 * PI)
+
+
+## The hand of the clock rises out of the floor to go round; the light of the harbour burns as long as it turns.
+func _sweep(sim: RunSim, dt: float) -> void:
+	var on := sim.structure.sweeping(sim.time)
+	var ahead := sim.structure.sweep + ((Structure.LIGHT_SPIN if map == Maps.HARBOUR else Structure.HAND_SPIN) * clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0) * RunSim.TICK if on else 0.0)
+	if ray:
+		ray.visible = on
+		var way := Vector2.from_angle(ahead)
+		ray.transform = Transform3D(Basis(Vector3(way.y, 0, -way.x) * 2.7, Vector3.UP, Vector3(way.x, 0, way.y) * 46.0), Vector3(Structure.LIGHT_AT.x + way.x * 46.0, 0.3, Structure.LIGHT_AT.y + way.y * 46.0))
+		return
+	var hand: Node3D = wheels[-1]
+	hand.rotation.y = PI * 0.5 - ahead
+	hand.position.y = move_toward(hand.position.y, 0.0 if on else -0.74, dt * 2.6) if dt > 0.0 else (0.0 if on else -0.74)
+
+
+## How the horde gets over the edge here: a leap over the wall, up from below, out of the water. See horde.gdshader.
+func let_in(paint: ShaderMaterial) -> void:
+	var deep := 0.0
+	if plan.has("drop"):
+		deep = 1.25 if plan["deep"] == Scenery.SEA else minf(-float(plan["deep_y"]) - 0.5, 5.0)
+	paint.set_shader_parameter("shape", outline.shape)
+	paint.set_shader_parameter("crossing", Vector4(1.5 if float(plan["wall"]) > 0.55 else 0.9, deep, plan["brim"], 1.0 if plan.get("holes", false) else 0.0))
 
 
 ## A soft glowing dot that always faces the camera.

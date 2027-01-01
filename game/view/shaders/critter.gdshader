@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode diffuse_lambert_wrap, cull_disabled;
 // Small things that live on a map. The graphics card moves them all: nothing here ever touches the rules.
 // UV.x = how far out on a wing a corner is (left is negative). INSTANCE_CUSTOM = where in its round it starts, speed, size, shade.
-uniform int mode = 0;            // 0 butterfly, 1 bird, 2 tumbleweed, 3 bubble of lava
+uniform int mode = 0;            // 0 butterfly, 1 bird, 2 tumbleweed, 3 bubble of lava, 4 puff of steam
 uniform float glow = 0.0;
 uniform vec3 one : source_color = vec3(1.0);
 uniform vec3 other : source_color = vec3(1.0);
@@ -41,6 +41,10 @@ void vertex() {
 		v.xy = vec2(v.x * cos(roll) + v.y * sin(roll), -v.x * sin(roll) + v.y * cos(roll));
 		NORMAL.xy = vec2(NORMAL.x * cos(roll) + NORMAL.y * sin(roll), -NORMAL.x * sin(roll) + NORMAL.y * cos(roll));
 		VERTEX = v + vec3(mod(run + p * lap, lap) - lap * 0.5, 0.42 * size + abs(sin(t * 2.6 + p * 7.0)) * 0.35, sin(t * 0.35 + p * 30.0) * 3.0);
+	} else if (mode == 4) {
+		float c = fract(t * 0.22);
+		float s = size * smoothstep(0.0, 0.3, c) * smoothstep(1.0, 0.45, c) * 1.2;
+		VERTEX = VERTEX * s + vec3(sin(t * 1.3 + p * 20.0) * 0.3 * c, 0.1 + c * 2.1, c * 0.5);
 	} else {
 		float c = fract(t * 0.35);
 		float s = size * smoothstep(0.0, 0.75, c) * (1.0 - step(0.86, c)) * (1.0 + 0.08 * sin(TIME * 9.0 + p * 30.0));

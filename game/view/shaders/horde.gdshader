@@ -18,6 +18,8 @@ uniform vec3 map_tint = vec3(1.0);     // everyone looks a little like the place
 uniform vec3 rim_tint = vec3(0.8, 0.4, 1.0);
 uniform float arrived = -100.0;        // when the king came, and how: 0 out of the sky, 1 out of the sand, 2 out of thin air, 3 swooping in
 uniform int manner = -1;
+uniform sampler2D shape : filter_linear, repeat_disable;       // Outline.shape: r = metres beyond the edge, g = in a hole
+uniform vec4 crossing = vec4(0.0);     // how they come in: a leap over the wall this high, out of a depth this deep, past this brim; w = 1 only out of holes
 varying float ice;
 varying float flash;
 varying float shine;
@@ -104,6 +106,12 @@ void vertex() {
 			VERTEX.z -= (1.0 - in_) * 6.0;
 			VERTEX.y *= 1.0 - 0.16 * land;
 		}
+	}
+	if (crossing.x + crossing.y > 0.0) {
+		vec2 rim_ = textureLod(shape, ((MODEL_MATRIX[3].xz + back.xz + 57.6) / 0.9 + 0.5) / 129.0, 0.0).rg;
+		float off = (rim_.r - crossing.z + 0.3) / 1.7;
+		float lift = crossing.x * max(1.0 - off * off, 0.0) - crossing.y * smoothstep(crossing.z + 0.2, crossing.z + 3.0, rim_.r) * mix(1.0, rim_.g, crossing.w);
+		VERTEX.y += lift / length(m[1]);
 	}
 	flash = clamp(1.0 - (horde_time - INSTANCE_CUSTOM.w) * 7.0, 0.0, 1.0) * hit_flash;
 	// A blow bends them back and squeezes them a little.

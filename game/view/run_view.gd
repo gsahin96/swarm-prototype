@@ -72,6 +72,7 @@ func _ready() -> void:
 		if t == EnemyTypes.BOSS:
 			mat.set_shader_parameter("rim", 0.12)
 			mat.set_shader_parameter("rim_tint", Vector3(1.0, 0.06, 0.1))
+		arena.let_in(mat)
 		horde.append(mm)
 	var ball := SphereMesh.new()
 	ball.radius = 0.17
@@ -163,6 +164,8 @@ func _lay_out() -> void:
 	arena = Arena.new(sim.map, Arena.hour_of(sim), sim.throne)
 	add_child(arena)
 	arena.furnish(sim)
+	for mm in horde:
+		arena.let_in(mm.get_meta("material"))
 
 
 ## How dark the picture is, 0 to 1, on the way from the map to the king's place.

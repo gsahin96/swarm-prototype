@@ -777,10 +777,13 @@ def cathedral():
         beam(m, (2.1 * s, 0, 0.9), (1.5 * s, 3.9, 0), 0.34, 0.34, SHIP, 151)
         beam(m, (1.95 * s, 1.1, -0.7), (1.95 * s, 1.1, 0.7), 0.2, 0.2, dark(SHIP, 0.1), 152)
     beam(m, (-2.3, 3.95, 0), (2.3, 3.95, 0), 0.4, 0.4, SHIP, 153)
-    m.solid(move(lathe([(1.25, 0), (1.3, 0.1), (1.05, 0.45), (0.85, 1.1), (0.7, 1.45), (0.35, 1.62), (0, 1.65)], 18), (0, 2.1, 0)), lambda v: np.where((np.abs(v[:, 1] - 2.75) < 0.1)[:, None], light(GOLD, 0.25), GOLD), 0, angle=45, glow=0.08)
-    m.solid(move(lathe([(1.2, 0), (0.9, 0.5), (0.5, 1.2)], 18), (0, 2.12, 0)), dark(GOLD, 0.55), 0, flip=True, angle=60)
-    m.solid(tube([(0, 2.7, 0), (0, 1.95, 0), (0, 1.75, 0)], [0.06, 0.17, 0.1], 8), IRON, 0)
     out.append(m.finish(**DUSKY))
+    m = Model("great_bell_bell")                   # the bell itself, swinging from y = 0 downwards
+    down = -3.95
+    m.solid(move(lathe([(1.25, 0), (1.3, 0.1), (1.05, 0.45), (0.85, 1.1), (0.7, 1.45), (0.35, 1.62), (0, 1.65)], 18), (0, 2.1 + down, 0)), lambda v: np.where((np.abs(v[:, 1] - 2.75 - down) < 0.1)[:, None], light(GOLD, 0.25), GOLD), 0, angle=45, glow=0.08)
+    m.solid(move(lathe([(1.2, 0), (0.9, 0.5), (0.5, 1.2)], 18), (0, 2.12 + down, 0)), dark(GOLD, 0.55), 0, flip=True, angle=60)
+    m.solid(tube([(0, 2.7 + down, 0), (0, 1.95 + down, 0), (0, 1.75 + down, 0)], [0.06, 0.17, 0.1], 8), IRON, 0)
+    out.append(m.finish(noise=0.0, reach=0.6, floor=False, tint=(0.62, 0.52, 0.82)))
     return out
 
 

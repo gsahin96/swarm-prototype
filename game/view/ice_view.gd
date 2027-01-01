@@ -79,7 +79,7 @@ func _ready() -> void:
 func after_tick(sim: RunSim) -> float:
 	var shake := 0.0
 	for n in sim.novas:
-		if sides.hides(n["by"]):
+		if sides.hides(n["by"]) or n.get("kind") == &"fairies":          # those sing (ClassView)
 			continue
 		shake = 0.8
 		var at: Vector2 = n["at"]

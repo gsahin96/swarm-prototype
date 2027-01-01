@@ -2336,6 +2336,49 @@ func test_structures() -> void:
 	check(s.horde.hp[foe] < 1e6, "which throws rocks at them")
 
 
+## Every great structure wakes up after a while of standing on it, does what it is for, in the name of who woke it, and rests.
+func test_new_structures() -> void:
+	for map: int in [Maps.ISLES, Maps.HARBOUR, Maps.WOOD, Maps.GEARS, Maps.CATHEDRAL]:
+		var s := RunSim.new(7, [Hero.MAGE, Hero.PRIEST], [], 0, map)
+		hush(s)
+		s.structure.ready_at.fill(0.0)
+		var name: String = Maps.LIST[map]["name"]
+		var spot: Vector2 = s.structure.spots()[0]
+		var p := s.players[1]
+		for q in s.players:
+			q.bolt_damage = 0.0
+			q.max_hp = 1e6
+			q.hp = 1e6
+		s.players[0].pos = spot + Vector2(9, 4)
+		p.pos = spot
+		var foes: Array[int] = []
+		for n in 12:
+			foes.append(s.horde.spawn(EnemyTypes.BRUTE, spot + Vector2.from_angle(n * TAU / 12.0) * 14.0, 1e6))
+		var woke := -1.0
+		var hurt := 0
+		var held := 0
+		var flew := 0.0
+		for k in 60 * 16:
+			if s.time >= s.structure.ready_at[0] and woke < 0.0:
+				p.pos = spot
+			s.tick(idle(2))
+			if s.structure.ready_at[0] > 0.0 and woke < 0.0:
+				woke = s.time
+			if woke >= 0.0:
+				flew = maxf(flew, p.pos.distance_to(spot))
+				held = maxi(held, foes.filter(func(j: int) -> bool: return s.horde.now < s.horde.hold[j] - 0.5).size())
+		hurt = foes.filter(func(j: int) -> bool: return s.horde.hp[j] < 1e6).size()
+		check(woke > 0.0 and woke < Structure.NEED[map] + 0.3, "%s: it wakes after %.1f s (%.1f)" % [name, Structure.NEED[map], woke])
+		check(s.structure.ready_at[0] > woke + Structure.REST[map] - 0.2, "%s: and rests" % name)
+		match map:
+			Maps.ISLES: check(flew > 12.0 and s.horde.terrain.edge(p.pos) < 0.0, "the gate throws people over the clouds (%.0f m)" % flew)
+			Maps.WOOD: check(held > 9, "the fairies make them dance (%d)" % held)
+			Maps.CATHEDRAL: check(hurt > 9 and held > 9, "the bell hurts them and holds them (%d, %d)" % [hurt, held])
+			_: check(hurt > 3, "%s: what goes round hurts them (%d)" % [name, hurt])
+		if map == Maps.HARBOUR or map == Maps.GEARS or map == Maps.CATHEDRAL:
+			check(s.horde.tally[Horde.SOURCES + Arsenal.index({Maps.HARBOUR: &"lighthouse", Maps.GEARS: &"clockhand", Maps.CATHEDRAL: &"greatbell"}[map])] > 0.0, "%s: in the name of who woke it" % name)
+
+
 ## A trial just begun at (0, -20) with this party and no horde, everybody at the tower with 1000 health, but one may be `away`.
 func trial(kind: int, people: int, armor := 0.0, away := -1) -> RunSim:
 	var s := quiet_sim(people)

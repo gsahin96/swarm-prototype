@@ -43,6 +43,7 @@ var next_stroke := 0.0
 
 func _init(map := 0) -> void:
 	kind = map
+	sweep = -PI * 0.5 if map == Maps.GEARS else PI * 0.5
 	charge.resize(spots().size())
 	ready_at.resize(spots().size())
 
@@ -79,7 +80,7 @@ func tick(sim: RunSim) -> void:
 				who = slot if standing == 0 else who
 				standing += 1
 		charge[i] = clampf(charge[i] + (RunSim.TICK * (1.0 + 0.5 * (standing - 1)) if standing > 0 else -RunSim.TICK * 0.5), 0.0, NEED[kind])
-		if charge[i] >= NEED[kind]:
+		if charge[i] >= NEED[kind] - 0.001:          # kept in half precision: 2.8 is a little less there
 			charge[i] = 0.0
 			ready_at[i] = sim.time + REST[kind]
 			gunner = who
@@ -108,11 +109,9 @@ func _wake(sim: RunSim, i: int) -> void:
 		Maps.ISLES: _throw(sim, i)
 		Maps.HARBOUR:
 			firing_until = sim.time + LIGHT_SECONDS
-			sweep = PI * 0.5
 			sim.news.append(&"lighthouse")
 		Maps.GEARS:
 			firing_until = sim.time + HAND_SECONDS
-			sweep = -PI * 0.5
 			sim.news.append(&"clockhand")
 		Maps.WOOD:
 			sim.horde.dance_area(at, DANCE_RADIUS, DANCE_SECONDS)

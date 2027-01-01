@@ -3,7 +3,7 @@ extends Node3D
 ## What moves about on a map without being part of the game: butterflies, birds, tumbleweeds, bubbles in the lava, drifting snow.
 ## Placed once; the graphics card does the rest (critter.gdshader, gust.gdshader).
 
-enum { BUTTERFLY, BIRD, WEED, BUBBLE }
+enum { BUTTERFLY, BIRD, WEED, BUBBLE, PUFF }
 
 var arena: Arena
 var gusts: ShaderMaterial
@@ -49,10 +49,43 @@ func _ready() -> void:
 			_many(BUBBLE, ball, pools, Vector2(0.7, 1.6), Vector2(0.09, 0.24), Color(1.0, 0.3, 0.05), Color(1.0, 0.55, 0.1), 2.2, false)
 
 
+		Maps.ISLES:
+			_many(BUTTERFLY, _butterfly(), _near(30, 10.0), Vector2(0.8, 1.3), Vector2(0.17, 0.26), Color(1.0, 0.95, 0.75), Color(0.5, 0.8, 1.0), 0.35)
+			_many(BIRD, _bird(), [Vector3(-20, 3.6, 8), Vector3(-20, 4.1, 8), Vector3(-20, 3.2, 8), Vector3(18, 3.9, -14), Vector3(18, 4.4, -14), Vector3(4, 4.2, 30)], Vector2(1.4, 1.8), Vector2(0.34, 0.46), Color(1.0, 1.0, 1.0), Color(0.85, 0.92, 1.0))
+			_gusts(30, Color(0.95, 0.98, 1.0), 0.4)
+		Maps.HARBOUR:
+			_many(BIRD, _bird(), [Vector3(0, 4.6, -36), Vector3(0, 5.1, -36), Vector3(0, 4.2, -36), Vector3(-28, 4.3, 12), Vector3(-28, 4.8, 12), Vector3(26, 4.4, 20), Vector3(26, 4.9, 20)], Vector2(1.5, 2.0), Vector2(0.36, 0.48), Color(1.0, 1.0, 1.0), Color(0.8, 0.84, 0.88))
+			_gusts(22, Color(0.85, 0.96, 0.95), 0.32)
+		Maps.WOOD:
+			_many(BUTTERFLY, _butterfly(), _near(46, 12.0), Vector2(0.35, 0.65), Vector2(0.08, 0.13), Color(0.75, 1.0, 0.45), Color(0.72, 0.6, 1.0), 3.0)
+			_many(BUTTERFLY, _butterfly(), _near(16, 10.0), Vector2(0.6, 1.0), Vector2(0.2, 0.3), Color(0.4, 0.7, 1.0), Color(0.75, 0.5, 1.0), 0.8)
+		Maps.GEARS:
+			var vents: Array[Vector3] = []
+			for k in 24:
+				var field: Vector3 = arena.art["veins"][k % arena.art["veins"].size()]
+				vents.append(Vector3(field.x + rng.randf_range(-field.z, field.z), 0.0, field.y + rng.randf_range(-field.z, field.z)))
+			_many(PUFF, _puff(), vents, Vector2(0.7, 1.3), Vector2(0.24, 0.5), Color(0.8, 0.78, 0.76), Color(0.62, 0.6, 0.62), 0.12, false)
+			_many(BIRD, _bird(), [Vector3(-14, 5.0, -18), Vector3(16, 5.4, 16)], Vector2(1.6, 1.9), Vector2(0.3, 0.36), Color(0.78, 0.58, 0.28), Color(0.6, 0.45, 0.25))
+		Maps.CATHEDRAL:
+			_many(BIRD, _bird(), [Vector3(-16, 5.0, -14), Vector3(-16, 5.5, -14), Vector3(-16, 4.6, -14), Vector3(18, 5.0, 14), Vector3(18, 5.6, 14), Vector3(0, 5.4, -36)], Vector2(1.8, 2.4), Vector2(0.3, 0.4), Color(0.14, 0.12, 0.2), Color(0.22, 0.18, 0.3))
+			_many(BUTTERFLY, _butterfly(), _near(22, 10.0), Vector2(0.35, 0.6), Vector2(0.1, 0.15), Color(1.0, 0.85, 0.5), Color(0.85, 0.75, 1.0), 2.4)
+			_gusts(20, Color(0.82, 0.76, 0.95), 0.34)
+
+
 ## A storm drives more snow and sand over the floor.
 func blow(storm: float) -> void:
 	if gusts:
 		gusts.set_shader_parameter("strength", calm * (1.0 + 0.9 * storm))
+
+
+## A puff of steam, round and soft enough.
+func _puff() -> SphereMesh:
+	var ball := SphereMesh.new()
+	ball.radius = 1.0
+	ball.height = 2.0
+	ball.radial_segments = 8
+	ball.rings = 4
+	return ball
 
 
 ## Places where flowers grow.
