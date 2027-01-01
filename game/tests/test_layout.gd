@@ -78,6 +78,7 @@ func _initialize() -> void:
 	await _tab()
 	room.hide()                     # its texts must not be counted among those of the run
 	await _fallen()
+	await _sure()
 	room.show()
 	_texts(room)
 	_arrows()
@@ -230,6 +231,33 @@ func _tab() -> void:
 				for a in mine.size():
 					for b in a:
 						check(not (mine[a][0] as Rect2).intersects(mine[b][0]), "%s: %s and %s of friend %d side by side" % [called, mine[a][1], mine[b][1], i])
+	layer.queue_free()
+
+
+## The question before leaving fits into its window, whatever it adds.
+func _sure() -> void:
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	var ask := Ask.new()
+	layer.add_child(ask)
+	ask.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	for more: String in ["", "Bu tur yarıda kalır. Bulduğun altın senindir.", "Odayı sen kurdun: arkadaşların için de kapanır."]:
+		for size in SCREENS:
+			ask.ask("Oyundan çıkmak istediğine emin misin?", more, "Oyundan çık", func() -> void: pass)
+			ask.size = size
+			Look.written = []
+			ask.queue_redraw()
+			await process_frame
+			await process_frame
+			var window := Rect2(size * 0.5 - Vector2(330, 118), Vector2(660, 236))
+			var out := (Look.written as Array).filter(func(w: Array) -> bool: return not window.grow(-20).encloses(w[0]))
+			var over := []
+			for i in Look.written.size():
+				for j in i:
+					if Look.written[i][1] != Look.written[j][1] and (Look.written[i][0] as Rect2).intersects(Look.written[j][0]):
+						over.append(Look.written[i][1])
+			check(Look.written.size() >= 3 and out.is_empty() and over.is_empty(), "the question before leaving, %dx%d: %s %s" % [size.x, size.y, out, over])
+			Look.written = null
 	layer.queue_free()
 
 

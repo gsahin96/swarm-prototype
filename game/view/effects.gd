@@ -155,7 +155,7 @@ func after_tick(sim: RunSim) -> void:
 		flash_dirty = false
 
 
-## style: 0 damage, 1 critical, 2 healing, 3 gold
+## style: 0 damage, 1 critical, 2 healing, 3 gold. What players get back stands over their heads, see Hud.
 func number(x: float, z: float, amount: float, now: float, style := 0.0) -> void:
 	var k := num_at * 16
 	num_at = (num_at + 1) % NUMBERS

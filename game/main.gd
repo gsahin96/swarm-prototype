@@ -49,6 +49,7 @@ var overlay: Overlay
 var tip: Tip
 var updater: Updater
 var curtain: Curtain
+var ask: Ask
 var sounds: Sounds
 var room: RoomScreen
 var layer := CanvasLayer.new()
@@ -130,6 +131,9 @@ func _ready() -> void:
 	add_child(sounds)
 	curtain = Curtain.new()
 	layer.add_child(curtain)
+	ask = Ask.new()
+	layer.add_child(ask)
+	get_tree().auto_accept_quit = false       # the cross of the window asks as well, see _notification
 	overlay.picked.connect(_on_picked)
 	overlay.resumed.connect(_set_paused.bind(false))
 	overlay.restarted.connect(_start)
@@ -147,7 +151,7 @@ func _ready() -> void:
 	room.ready_asked.connect(func() -> void: friend.set_hero(hero, Wire.Seat.CHOOSING if friend.state == Wire.Seat.READY else Wire.Seat.READY))
 	room.again_asked.connect(_to_lobby)
 	room.leave_asked.connect(_if_sure.bind(_leave_party))
-	room.quit_asked.connect(_if_sure.bind(_quit))
+	room.quit_asked.connect(_ask_quit)
 	room.hero_asked.connect(_on_hero)
 	room.level_asked.connect(func(n: int) -> void: _on_place(Progress.map, n))
 	room.map_asked.connect(func(n: int) -> void: _on_place(n, Progress.level))
@@ -246,6 +250,19 @@ func _bank() -> void:
 	booked = true
 
 
+## One careless click must not end the evening.
+func _ask_quit() -> void:
+	var more := ""
+	if not in_lobby and not ended:
+		more = "Bu tur yarıda kalır. Bulduğun altın senindir."
+		if _alone() and sim.phase == RunSim.Phase.PLAYING and not user_paused:
+			_set_paused(true)
+	elif mode == Mode.HOST and host.slots.size() > 1:
+		more = "Odayı sen kurdun: arkadaşların için de kapanır."
+	room.name_box.release_focus()
+	ask.ask("Oyundan çıkmak istediğine emin misin?", more, "Oyundan çık", _quit)
+
+
 func _quit() -> void:
 	_bank()
 	_leave_room()
@@ -254,8 +271,10 @@ func _quit() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		_bank()
-		_leave_room()
+		if bot or ask == null or ask.visible:       # whoever closes it twice means it
+			_quit()
+		else:
+			_ask_quit()
 
 
 func _leave_room() -> void:
@@ -744,6 +763,12 @@ func _break_off() -> void:
 # --- input ------------------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if ask.visible:
+		if event.is_action_pressed("pause"):
+			ask.hide()
+		elif event.is_action_pressed("confirm"):
+			ask.agree()
+		return
 	if event.is_action_pressed("pause") and room.visible:
 		room.back()
 	elif event.is_action_pressed("pause") and not ended and sim.phase == RunSim.Phase.PLAYING:

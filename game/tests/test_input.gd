@@ -226,6 +226,8 @@ func _initialize() -> void:
 	check(main.sounds.wanted == &"menu", "the lobby has its own")
 	await old_runs(main)
 	await watching_friends(main)
+	await green_numbers(main)
+	await sure_to_leave(main)
 	await shopping_in_a_room(main)
 	for file: String in [Progress.path, Progress.path + ".bak", Progress.past_path(), Progress.past_path() + ".bak"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
@@ -259,6 +261,78 @@ func old_runs(main: Node) -> void:
 	check(room.page == RoomScreen.Page.HISTORY, "Esc goes back to the list")
 	await tap(KEY_ESCAPE)
 	check(room.page == RoomScreen.Page.LOBBY and main.in_lobby, "and then to the lobby")
+
+
+## Leaving the game is asked about first, by the cross in the lobby and by the one of the window.
+func sure_to_leave(main: Node) -> void:
+	var ask: Ask = main.ask
+	check(not ask.visible and await click(main, &"quit"), "the cross in the lobby")
+	check(ask.visible and "emin misin" in ask.words and ask.more == "", "asks first")
+	await tap(KEY_ESCAPE)
+	check(not ask.visible and main.room.page == RoomScreen.Page.LOBBY, "Esc means no")
+	await click(main, &"quit")
+	await create_timer(0.3).timeout
+	check(ask.press(&"no") and not ask.visible, "so does the button")
+	main._start()
+	main.sim.time = 90.0
+	await ticks(3)
+	var before := Progress.past.size()
+	main.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await ticks(3)
+	var at: float = main.sim.time
+	check(ask.visible and ask.more != "" and main.user_paused, "the cross of the window asks as well, and a run alone waits meanwhile")
+	await ticks(20)
+	check(main.sim.time == at and Progress.past.size() == before, "nothing is given up before the answer")
+	await tap(KEY_ESCAPE)
+	check(not ask.visible and main.user_paused, "no leads back to the pause")
+	await tap(KEY_ESCAPE)
+	check(not main.user_paused, "and on with the run")
+	var left := [0]
+	ask.ask("?", "", "Evet", func() -> void: left[0] += 1)
+	await create_timer(0.3).timeout
+	await tap(KEY_ENTER)
+	check(left[0] == 1 and not ask.visible, "yes does it, once")
+	main._to_lobby()
+
+
+## Health that comes back stands over the head as a green number.
+func green_numbers(main: Node) -> void:
+	main._start()
+	var sim: RunSim = main.sim
+	var hud: Hud = main.hud
+	var p := sim.players[0]
+	sim.spawn_budget = -1e9
+	p.max_hp = 200.0
+	p.hp = 20.0
+	await ticks(70)
+	check(hud.mends.is_empty(), "the usual slow recovery shows nothing")
+	p.heal(34.0, &"potion")
+	await ticks(3)
+	check(hud.mends.size() == 1 and roundi(hud.mends[0]["amount"]) == 34, "a big gift shows at once: +34 (%s)" % [hud.mends])
+	await ticks(100)
+	check(hud.mends.is_empty(), "and is gone after a while")
+	var shown := 0.0
+	var times := 0
+	var seen := {}
+	for k in 180:
+		if k % 30 == 0:
+			p.heal(3.0, &"ward")
+		await ticks(1)
+		for m in hud.mends:
+			if not seen.has(m["born"]):
+				seen[m["born"]] = true
+				times += 1
+				shown += m["amount"]
+	check(times >= 2 and times <= 3 and shown >= 10.0 and shown < 21.0, "holy ground is added up to one number a second (%d, %.1f)" % [times, shown])
+	p.hp = p.max_hp
+	p.heal(50.0, &"potion")
+	await ticks(80)
+	check(hud.mends.all(func(m: Dictionary) -> bool: return m["amount"] < 21.0), "nothing came back to whoever was whole")
+	sim.time += 60.0
+	p.mended += 500.0
+	await ticks(3)
+	check(hud.mends.is_empty(), "whoever returns into a run does not see all that was healed meanwhile")
+	main._to_lobby()
 
 
 func mouse(button: MouseButton) -> void:

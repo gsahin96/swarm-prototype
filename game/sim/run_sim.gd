@@ -527,7 +527,8 @@ func _tick_downed(slot: int) -> void:
 	if p.revive >= 1.0:
 		get_up(slot)
 	elif p.returns_in <= 0.0:
-		p.pos = players[friend].pos
+		if p.pos.x > flood:                     # nobody gets up in the lava
+			p.pos = players[friend].pos
 		get_up(slot)
 
 
@@ -779,6 +780,17 @@ func nearest_player(from: Vector2) -> Vector2:
 	return best
 
 
+## Whom a giant or a king goes for: the nearest, unless somebody challenges him.
+func prey(from: Vector2) -> Vector2:
+	var at := nearest_player(from)
+	var best := from.distance_to(at)
+	for p in players:
+		if p.alive and p.guard_left > 0.0 and p.pos.distance_to(from) - WarriorHero.TAUNT < best:
+			best = p.pos.distance_to(from) - WarriorHero.TAUNT
+			at = p.pos
+	return at
+
+
 ## The living player closest to a place, the first one if nobody stands.
 func nearest_slot(from: Vector2) -> int:
 	var best := 0
@@ -817,12 +829,16 @@ func _recycle_stragglers() -> void:
 func _tick_horde() -> void:
 	var targets := PackedVector2Array()
 	var slots := PackedInt32Array()
+	var lures := PackedFloat32Array()           # stays empty unless somebody challenges them
 	for i in players.size():
 		if players[i].alive:
 			targets.append(players[i].pos)
 			slots.append(i)
+	if players.any(func(p: PlayerState) -> bool: return p.guard_left > 0.0):
+		for i in slots:
+			lures.append(WarriorHero.TAUNT if players[i].guard_left > 0.0 else 0.0)
 	horde.haste = Waves.haste(_wave_time()) * Difficulty.SPEED[level]
-	horde.tick(TICK * 2.0, targets, slots)
+	horde.tick(TICK * 2.0, targets, slots, lures)
 	for i in range(0, horde.attacks.size(), 2):
 		hurt_player(horde.attacks[i], enemy_blow(EnemyTypes.DAMAGE[horde.attacks[i + 1]]), false, Perils.of_type(self, horde.attacks[i + 1]))
 	for i in range(0, horde.throws.size(), 3):
@@ -846,7 +862,7 @@ func hurt_player(slot: int, amount: float, bare := false, cause := &"") -> void:
 	var p := players[slot]
 	if not p.alive or victory_at < INF:
 		return
-	amount *= Difficulty.DAMAGE[level]
+	amount *= Difficulty.DAMAGE[level] * (1.0 if bare else Difficulty.BLOWS)
 	var lost := amount if bare else maxf(amount - p.armor, amount * 0.25)
 	if p.dash_left > 0.0 or p.safe_left > 0.0:
 		if p.dash_left > 0.0:

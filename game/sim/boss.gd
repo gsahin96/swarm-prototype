@@ -231,7 +231,7 @@ func _start_move(sim: RunSim, here: Vector2) -> void:
 			rest += 1.8
 		Move.METEORS:
 			for n in 14 if furious else 9:
-				_circle(now + n * 0.12, sim.nearest_player(here) + Exact.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 8.5), 2.7, 1.05, SPIKE_DAMAGE)
+				_circle(now + n * 0.12, sim.prey(here) + Exact.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 8.5), 2.7, 1.05, SPIKE_DAMAGE)
 			rest += 1.6
 		Move.CHARGE:
 			for n in 3 if furious else 1:
@@ -247,7 +247,7 @@ func _shards(sim: RunSim, here: Vector2, amount: int, spread: float, start: floa
 
 
 func _do(sim: RunSim, plan: Dictionary, here: Vector2) -> void:
-	var aim := sim.nearest_player(here)
+	var aim := sim.prey(here)
 	var to := (aim - here).normalized()
 	match plan["what"]:
 		&"circle":

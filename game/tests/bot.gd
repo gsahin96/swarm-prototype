@@ -47,9 +47,8 @@ func decide(sim: RunSim, slot: int) -> PlayerCommand:
 			c.ultimate = _threats(sim.horde, p.pos, 5.0).size() / 4 >= 8
 		Hero.PRIEST:
 			if p.skill_wait <= 0.0 and sim.step % 6 == 0:
-				var best := _thickest(sim.horde, p.pos)
-				c.aim = p.pos if p.hp < p.max_hp * 0.6 else best["at"]
-				c.cast = best["weight"] >= 3.0
+				var ward := p.ward_radius * p.area
+				c.cast = _threats(sim.horde, p.pos, ward).size() / 4 >= 5 or sim.players.any(func(o: PlayerState) -> bool: return o.alive and o.hp < o.max_hp * 0.7 and o.pos.distance_to(p.pos) < ward)
 			var hurt := sim.players.any(func(o: PlayerState) -> bool: return not o.gone and o.pos.distance_to(p.pos) < p.miracle_radius and (not o.alive or o.hp < o.max_hp * 0.4))
 			c.ultimate = hurt or _threats(sim.horde, p.pos, 5.0).size() / 4 >= 14
 		Hero.ROGUE:

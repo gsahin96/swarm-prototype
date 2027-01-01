@@ -104,6 +104,7 @@ var kills := 0
 # What kept him and his friends alive, by source, for the table after the run. No rule looks at it.
 var healed: Dictionary[StringName, float] = {}      ## health really given back
 var warded: Dictionary[StringName, float] = {}      ## damage that never reached anybody's health
+var mended := 0.0               ## everything that came back to him, whoever gave it; the screen shows it as green numbers
 var healed_friends := 0.0       ## the part of it that went to others
 var warded_friends := 0.0
 var thorns_wait := 0.0
@@ -160,6 +161,7 @@ var rage_left := 0.0            ## seconds
 var rage_seconds := 5.0
 var charge_damage := 50.0
 var charge_width := 1.7
+var charge_shield := 14.0       ## percent of full health
 var charge_hit := PackedInt32Array()    ## uids already struck by this charge
 var roar_radius := 10.0
 var roar_damage := 60.0
@@ -270,6 +272,7 @@ func heal(amount: float, from: StringName, giver: PlayerState = null) -> void:
 	var before := hp
 	hp = minf(hp + amount, max_hp)
 	if hp > before and alive:
+		mended += hp - before
 		var to := self if giver == null else giver
 		note(to.healed, from, hp - before)
 		if to != self:
@@ -281,6 +284,7 @@ func heal_mixed(amount: float, parts: Array[Array]) -> void:
 	var before := hp
 	hp = minf(hp + amount, max_hp)
 	if hp > before and alive:
+		mended += hp - before
 		_split(healed, hp - before, parts)
 
 

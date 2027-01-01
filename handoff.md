@@ -1,6 +1,6 @@
 # Handoff: Swarm prototipi
 
-Son güncelleme: 1 Ocak 2027. Yayında olan **0.14.0** (geçmiş, arkadaşı izleme, Tab'da E ve R); kendini güncelleyen ilk sürüm 0.13.0'dı. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
+Son güncelleme: 1 Ocak 2027. Yayında olan **0.15.0** (üç kişilik oyunlardan sonra gelen altı istek, yaratıklar %10 zayıf); kendini güncelleyen ilk sürüm 0.13.0'dı. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
 
 ## 1. Proje nedir
 
@@ -15,8 +15,17 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 
 ### Yeni sohbet buradan başlasın (1 Ocak 2027)
 
-**0.14.0 yayında (1 Ocak 2027).** Aynı gün önce 0.13.1 (yedi hata düzeltmesi), ondan önce 0.13.0 çıktı: kullanıcı uyurken yapılan gece çalışması (görsel, animasyon, harita, üç yeni sınıf), yetenek bilgi kutusu ve kendini güncelleme. Kullanıcı geceyi denedi: "denedim ve beğendim, mainle birleştir"; sonra "Yayınla" dedi. 0.13.1'i aynı akşam arkadaşlarıyla oynadı; 0.14.0 henüz birlikte oynanmadı.
+**0.15.0 yayında (1 Ocak 2027).** Aynı gün önce 0.14.0 ve 0.13.1 (yedi hata düzeltmesi), ondan önce 0.13.0 çıktı: kullanıcı uyurken yapılan gece çalışması (görsel, animasyon, harita, üç yeni sınıf), yetenek bilgi kutusu ve kendini güncelleme. Kullanıcı geceyi denedi: "denedim ve beğendim, mainle birleştir"; sonra "Yayınla" dedi. 0.13.1'i aynı akşam arkadaşlarıyla oynadı; Arkadaşlarıyla oynamayı sürdürdü (bilgisayarındaki oyun 0.14.0'a güncellenmişti), altı istek çıktı; 0.15.0 onlar.
 
+- **0.15.0** (1 Ocak 2027, kullanıcı "Yayınla" dedi). Kurallar değişti, 0.14.0 ile aynı odaya giremez.
+  - **Düşen, düştüğü yerde kalkar** (`RunSim._tick_downed`). Tek istisna: lavın içindeyse bir arkadaşının yanında.
+  - **Rahip'in E'si** kendi çevresinde açılır; bot da ona göre kullanır.
+  - **Yeşil "+34"** (`ui/hud.gd`, `_gather_mends`, `_mend_numbers`; kaynağı `p.mended`): her oyuncunun can barının sağında yükselir. Canın %10'u ve üstü hemen, azı saniyede bir toplanıp yazılır; 3'ten azı (sıradan yenilenme) yazılmaz. İksir ve çiçeğin eski yeşil yazısı bunun yerine kalktı.
+  - **Savaşçı:** Kalkan Hücumu 4 saniyelik kalkan verir (canın %14-25'i + zırh başına 4), Meydan Okuma darbelerin %60'ını keser (%40'tı) ve 5 saniye boyunca canavarlara 12 m daha yakınmış gibi görünür; krallar ve devler de ona nişan alır (`RunSim.prey`, `Horde.tick` `lures`).
+  - **Bütün yaratıklar %10 zayıf**, üç zorlukta da, krallar dahil: can `Difficulty.HEALTH`, vuruş `Difficulty.BLOWS`. Lav ve sınama çemberleri canın payı olduğu için aynı.
+  - **Çıkarken soru** (`ui/ask.gd`, `main.gd::_ask_quit`): lobideki çarpı, pencerenin çarpısı ve Alt+F4. Oda sahibine odanın kapanacağını, tur sürerken turun yarıda kalacağını da söyler. Pencereyi ikinci kez kapatan gerçekten çıkar.
+  - Denendi: `test_sim` 497, `test_layout` 3084, `test_net` 53, `test_motion` 47, `test_update` 59 denetim ve `test_input`; üç programlı gerçek oda iki kez `repairs 0`, `somebody idle 0`; 0.14.0 kopyası kendini 0.15.0'a güncelledi (0,8 MB). Resimlere bakıldı. **Denenmedi:** gerçek kişilerle oynamak.
+  - Dosyalar `game/build/0.15.0/` içinde (exe, `version.json`, `pieces.bin`); `game/build/SwarmPrototype.exe` 0.14.0 kaldı, açılınca kendini günceller.
 - **0.14.0** (1 Ocak 2027, kullanıcı "Bak ve yayınla" dedi). Kullanıcı ve arkadaşları 0.13.1'i oynarken üç şey istedi, üçü de yapıldı. Kurallar (`sim/`, `data/`) değişmedi, denge aynı.
   - **Geçmiş** (`ui/past.gd`, `ui/past_page.gd`): lobide Hedefler ve Demirci'nin altında. Son 100 tur: sonuç, harita, zorluk, kimler, süre, hasar, öldürme, tarih; Hepsi / Zaferler / Birlikte. Tıklayınca o turun sonuç ekranı hasar ve savunma dökümüyle açılır. 1 dakikadan uzun süren ve yarıda bırakılan tur "Yarıda kaldı" diye yazılır, sonradan biterse o satırın yerine biten geçer. Her bilgisayar kendi turlarını `progress_runs.cfg` içinde saklar (100 tur, 5 kişi: yaklaşık 330 KB); 0.14.0'dan önceki turlar yok.
   - **Düşünce arkadaşını izleme** (`RunView.eye()`, `watch_next()`): sol tık sıradaki ayakta arkadaşa geçer, sağ tık kendine döner. Kalkmaya 1 saniye kala kamera kendiliğinden döner; izlenen de düşerse sıradakine geçer. İzlerken renkler geri gelir, sesler oradan duyulur, geri sayım aşağıda küçük durur.
@@ -121,6 +130,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 | 0.13.0 | gece boyunca görsel, animasyon, harita, yeni karakter; yetenek açıklaması; kendini güncelleyen oyun | üç sınıf, bilgi kutusu, güncelleyici, anıtlı haritalar, haritaya özel canavarlar, hava, kanatlar, canlı kahraman sayfası |
 | 0.13.1 | alt ajanlarla 1-5 kişilik deneme, sonra "bütün hataları düzelt" | yedi hata: Ölüm Dalgası, zırh, uzaktaki arkadaş, Cellat, hasar tablosu, yenilgi sebebi, oklar ve sayaçlar |
 | 0.14.0 | arkadaşlarla oynarken: geçmiş sekmesi, düşünce arkadaşını izleme, Tab'da E ve R | geçmiş sayfası, izleme kamerası, Tab'da arkadaşların E ve R'si |
+| 0.15.0 | arkadaşlarla oynadıktan sonra altı istek | yerinde kalkma, Rahip'in E'si, yeşil can sayıları, tank Savaşçı, yaratıklar %10 zayıf, çıkarken soru |
 
 0.11.0'ın son hali: bütün testler geçti (`test_sim` 368 denetim, `test_net` 53, `test_layout` 432, `test_motion` 34, `test_input`), exe derlendi (131 MB). Derlenen oyunla dört ayrı program aynı odada iki tur oynadı: arkadaşlar odayı kodsuz buldu, arada demirciden alınanlar herkeste işledi, `repairs 0`, `somebody idle 0`. Takım dengesi 0.9.1'den beri ölçülmedi. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
 
@@ -149,8 +159,8 @@ Yararlı seçenekler (`--` sonrasına yazılır): `boss=36` doğrudan boss'a gö
 |---|---|---|---|---|
 | Büyücü (100 can) | Arkan Füzeler | Büyü Akışı: E veya R sonrası 3 sn %50 hızlı füze | Meteor | Buz Çağı |
 | Okçu (90) | Delici Oklar | Avcı Adımı: 12 m koşunca dev ok | Sıçrayan Atış | Ok Yağmuru |
-| Savaşçı (120) | Geniş Kılıç, seçkin ve boss'a 2,5 kat | Savaş Öfkesi: 90 vuruşta 5 sn tam daire savurma, can | Kalkan Hücumu | Meydan Okuma |
-| Rahip (100) | Kutsal Küreler, düşmandan düşmana sıçrar | İnanç: 45 vuruşta kendine ve 8 m içindeki dostlara %7 can, çevreye hasar | Kutsal Alan: iyileştirir ve yakar | Mucize: %40 can, düşenleri kaldırır, 2,5 sn korur |
+| Savaşçı (120) | Geniş Kılıç, seçkin ve boss'a 2,5 kat | Savaş Öfkesi: 90 vuruşta 5 sn tam daire savurma, can | Kalkan Hücumu: koşar, devirir, canı ve zırhı kadar kalkan (4 sn) | Meydan Okuma: çeker, darbelerin %60'ını keser, 12 m yakındaymış gibi canavarları üstüne alır |
+| Rahip (100) | Kutsal Küreler, düşmandan düşmana sıçrar | İnanç: 45 vuruşta kendine ve 8 m içindeki dostlara %7 can, çevreye hasar | Kutsal Alan: kendi çevresinde açılır, iyileştirir ve yakar | Mucize: %40 can, düşenleri kaldırır, 2,5 sn korur |
 | Suikastçı (95) | İkiz Hançerler, kısa menzil | Kan Dansı: art arda öldürme hız verir (30'a kadar), darbe yarısını götürür | Gölge Adımı: 8 m ışınlanma, iki uçta hasar | Hançer Dansı: 2,4 sn dokunulmaz |
 | Barbar (110) | Çifte Balta, her isabet can verir | Kan Öfkesi: canı azaldıkça %60'a kadar hızlı vurur | Yer Yaran: fareye sıçrar, yeri yarar | Ölümsüz Öfke: 4 sn ölemez, tam daire savurur |
 | Nekromant (95) | Ruh Oku, hedefini kendi arar | Ölüleri Çağır: 16 öldürmede bir iskelet kalkar (en çok 4), vurduğu düşman yerinde kalır | Kemik Mızrağı: herkesi deler | Ölüler Ordusu: 6 iskelet, 12 sn |
@@ -260,7 +270,7 @@ Yeni ortak silah eklemek: `arsenal.gd`'ye kayıt, `gear.gd`'de `_use` dalı, `ge
 
 Oda kodu 13 karakter: adres, kapı (UDP 24680) ve odanın gizli sayısı. Farklı sürümler birbirini reddeder; sürüm `project.godot` içindeki `config/version`. Zorluğu oda sahibi seçer; haritayı da o seçer; herkesin demirci güçlendirmeleri ve açtıkları odaya girerken gönderilir (`Perks.pack`) ve sınırları denetlenir (`Perks.clean`).
 
-Takım kuralları: düşenin yanında 3 sn durunca kalkar (yarım can, 2 sn dokunulmaz). Yardım gelmezse 20 sn, her düşüşte 10 sn fazlası, en çok 60 sn. Deneyim ve seviye takımındır, herkes aynı anda kart seçer; seçim 20 sn, sonra rastgele. Sandık ve görev ödülü de herkese aynı anda gelir. `RunSim.together()` bunu denetler.
+Takım kuralları: düşenin yanında 3 sn durunca kalkar (yarım can, 2 sn dokunulmaz). Yardım gelmezse 20 sn, her düşüşte 10 sn fazlası, en çok 60 sn; 0.15.0'dan beri düştüğü yerde kalkar (yalnızca lavın içindeyse bir arkadaşının yanında). Deneyim ve seviye takımındır, herkes aynı anda kart seçer; seçim 20 sn, sonra rastgele. Sandık ve görev ödülü de herkese aynı anda gelir. `RunSim.together()` bunu denetler.
 
 ## 8. Animasyonlar
 
@@ -285,6 +295,7 @@ Takım kuralları: düşenin yanında 3 sn durunca kalkar (yarım can, 2 sn doku
 11. Ekranda bir şey izlerken oyun penceresi açılmasına itiraz etti ("bir şey izliyoruz ekran açma"). Sonra izin verdi. Pencere açan işleri kısa tut ve sona topla.
 12. Yeni efektler için: "efektleri beğendim." Denerken sonuç ekranında can yenileme ve hasar soğurma dökümü, can barında LoL'deki gibi beyaz kalkan istedi; ikisi de 0.12.0'da.
 13. 0.13.0 için: "denedim ve beğendim, mainle birleştir." Yanında sonuç ekranında yetenek açıklaması, kendini güncelleyen oyun ve hesap istedi. Gece çalışmasını arkadaşlarıyla mı yoksa yalnız mı denediğini söylemedi; denge üzerine bir şey demedi.
+14. 0.14.0 çıktıktan sonra (üç kişi oynarken): ölen olduğu yerde doğsun; Rahip E'yi üstüne açsın; yenilenen can yeşil "+34" diye görünsün; Savaşçı "tank kassa da tank olamıyor"; **"en basitte bile 3 kişi asla kazanamıyoruz"**, bütün yaratıklar %10 düşsün; çarpı ile çıkarken sorsun. Hepsi 0.15.0'da. Botların üç kişilik turları o sırada 0,65 yardımla 8'de 6 kazanıyordu: demek ki bu grup 0,65'ten zayıf oynuyor, 0,35 (8'de 1) daha yakın duruyor. Takım dengesine bakarken ikisini de ölç.
 
 ## 10. Denge ölçümü
 
@@ -293,6 +304,19 @@ Araç: `python tools/measure.py <küme>`. Kümeler: `classes`, `maps`, `levels`,
 `assist`, alınan hasarın ne kadarının geri verildiği. 0.65, kullanıcının "çok kolay" dediği sürümü 4'te 4 kazandığı için "iyi oyuncu" sayılıyor; ama **sürünün içinde duranları kayırır**. Sınıf karşılaştırırken 0, 0.35 ve 0.65'e birlikte bak. `assist=1` ile kimse ölmez ve saniyede alınan/verilen hasar tablosu çıkar: en az oynayan ölçü odur.
 
 **Çapa:** kullanıcının onayladığı 0.6.0, bot ile 0.65'te büyücüde ortanca 6:13 (12 turda 1 zafer), okçuda 6:48 (0 zafer), savaşçıda 9:18 (11'de 2).
+
+### 0.15.0 sonuçları (1 Ocak 2027)
+
+Aynı tohumlarla 0.14.0 ve 0.15.0 yan yana, demirci boş, Avlu, Macera:
+
+| Ne | 0.14.0 | 0.15.0 |
+|---|---|---|
+| 3 kişi, 0,35, 8 tur | 1 zafer, ortanca 5:41 | 3 zafer, ortanca 8:49; bir tur da kral %7 candayken kıyamet sayacıyla bitti |
+| 3 kişi, 0,65, 8 tur | 6 zafer | 7 zafer |
+| Savaşçı tek, 0,35, 12 tur | 7 zafer, saniyede 3,4 hasar aldı | 9 zafer, 1,6 |
+| Paladin tek, 0,35, 12 tur | 4 zafer, saniyede 1,6 hasar | 8 zafer, 0,9 |
+
+Paladin'e dokunulmadı: ondaki fark yalnızca yaratıkların %10 zayıflamasından, yani **tek kişilik oyun da belirgin kolaylaştı**. Savaşçı'nın kalkanının payı tek başına ayrılmadı; Meydan Okuma'nın arkadaşları kurtarması yalnızca testte denendi, turlarda ölçülmedi. 2, 4 ve 5 kişi, öteki haritalar ve zorluklar ölçülmedi. Saniyelik hasara bakarken kıyamet vuruşunu (900.000) ayıkla.
 
 ### 0.13.1 sonuçları (1 Ocak 2027)
 

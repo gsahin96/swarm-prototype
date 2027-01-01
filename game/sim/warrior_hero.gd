@@ -9,7 +9,10 @@ const MAX_HEALED_HITS := 5      ## per swing, so a crowd is not endless health
 const GIANT_SLAYER := 1.8       ## sword damage against elites and the boss, whom he fights toe to toe
 const CHARGE_SECONDS := 0.34
 const CHARGE_SPEED := 25.0      ## about 8.5 m, untouchable on the way
-const GUARD_SHARE := 0.4        ## damage ignored after the challenge
+const GUARD_SHARE := 0.6        ## damage ignored after the challenge
+const TAUNT := 12.0             ## metres by which he seems nearer to every enemy while it lasts
+const SHIELD_ARMOR := 4.0       ## health of the charge's shield for every point of armour
+const SHIELD_SECONDS := 4.0
 const EXTRA_ARC := 35.0         ## degrees for every extra missile others would get
 const WAVE_DAMAGE := 0.7        ## the evolved sword's wave, share of a swing
 
@@ -75,7 +78,8 @@ func shoot(sim: RunSim, slot: int) -> void:
 			p.rage_left = p.rage_seconds
 
 
-## Runs at the cursor behind the shield and knocks everyone aside once.
+## Runs at the cursor behind the shield and knocks everyone aside once. The shield stays up for a while and is as good as
+## his health and armour are.
 func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	var p := sim.players[slot]
 	var dir := (target(p, c) - p.pos).normalized()
@@ -86,6 +90,8 @@ func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	p.dash_speed = CHARGE_SPEED
 	p.dash_dir = dir
 	p.charge_hit.clear()
+	p.shield_to(maxf(p.shield, p.max_hp * p.charge_shield * 0.01 + p.armor * SHIELD_ARMOR), &"charge")
+	p.shield_until = maxf(p.shield_until, sim.time + SHIELD_SECONDS * p.lasting)
 	sim.leaps.append({"at": p.pos, "dir": dir, "hero": WARRIOR})
 
 

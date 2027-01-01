@@ -28,6 +28,11 @@ func quiet_sim(players := 1) -> RunSim:
 	return s
 
 
+## A creature's blow that arrives with exactly this strength.
+func struck(amount: float) -> float:
+	return amount / Difficulty.BLOWS
+
+
 ## Nothing on the map but what the test puts there.
 func hush(s: RunSim, rocks := false) -> void:
 	s.next_elite = INF
@@ -580,11 +585,78 @@ func test_warrior_challenge() -> void:
 	check(s.horde.px[near] < 3.2 and s.horde.px[far] < -13.0, "the challenge drags in those nearby only (%.1f m)" % s.horde.px[near])
 	var before := p.hp
 	s.hurt_player(0, 100.0)
-	check(absf(before - p.hp - 100.0 * (1.0 - WarriorHero.GUARD_SHARE)) < 0.1, "he ignores most damage afterwards")
+	check(absf(before - p.hp - 100.0 * Difficulty.BLOWS * (1.0 - WarriorHero.GUARD_SHARE)) < 0.1, "he ignores most damage afterwards")
 	p.guard_left = 0.0
 	before = p.hp
 	s.hurt_player(0, 100.0)
-	check(absf(before - p.hp - 100.0) < 0.1, "until it wears off")
+	check(absf(before - p.hp - 100.0 * Difficulty.BLOWS) < 0.1, "until it wears off")
+
+
+## Why one wants him in a party: a shield that grows with what he carries, and a challenge that frees his friends.
+func test_warrior_tank() -> void:
+	var s := RunSim.new(7, [Hero.WARRIOR, Hero.MAGE, Hero.ARCHER])
+	hush(s)
+	var p := s.players[0]
+	var c := idle(3)
+	c[0].cast = true
+	c[0].aim = Vector2(8, 0)
+	s.tick(c)
+	var plain := p.shield
+	check(absf(plain - p.max_hp * 0.14 - p.armor * WarriorHero.SHIELD_ARMOR) < 0.01 and plain > 15.0, "the charge raises a shield (%.1f)" % plain)
+	p.dash_left = 0.0
+	var before := p.hp
+	s.hurt_player(0, 10.0)
+	check(p.hp == before and p.shield < plain and p.warded[&"charge"] > 0.0, "it takes the blow, and the table knows")
+	for k in 60 * 6:
+		s.tick(idle(3))
+	check(p.shield == 0.0, "after some seconds it is gone")
+	for k in 5:
+		Upgrades.apply(p, &"max_hp")
+		Upgrades.apply(p, &"armor")
+	p.skill_wait = 0.0
+	s.tick(c)
+	check(p.shield > plain * 2.5, "a warrior with health and armour gets far more of it (%.1f)" % p.shield)
+	s = RunSim.new(7, [Hero.MAGE, Hero.WARRIOR, Hero.ARCHER])
+	hush(s)
+	p = s.players[1]
+	s.players[0].pos = Vector2(0, 0)
+	p.pos = Vector2(9, 0)
+	s.players[2].pos = Vector2(-30, 0)
+	for one in s.players:
+		one.bolt_wait = 1e6
+		one.max_hp = 1e6
+		one.hp = 1e6
+	var near := s.horde.spawn(EnemyTypes.GRUNT, Vector2(-1.0, 0), 1e9)
+	var far := s.horde.spawn(EnemyTypes.GRUNT, Vector2(-26, 0), 1e9)
+	var knight := s.horde.spawn(EnemyTypes.WARLORD, Vector2(0, 7), 1e9)
+	check(s.prey(Vector2(0, 7)) == Vector2(0, 0), "giants go for the nearest")
+	var hurt := PackedFloat32Array([0, 0, 0])
+	for k in 60 * 5:
+		p.guard_left = 1.0
+		for one in s.players:
+			one.bolt_wait = 1e6
+			one.gear_wait.clear()
+		s.tick(idle(3))
+		if k > 100:
+			for i in 3:
+				hurt[i] += s.hurt[i]
+	check(s.prey(Vector2(0, 7)) == p.pos, "giants too while he challenges them")
+	check(s.horde.px[near] > 5.0 and hurt[0] == 0.0 and hurt[1] > 0.0, "a monster at the mage's throat leaves him for the warrior (%.1f m, %.0f and %.0f)" % [s.horde.px[near], hurt[0], hurt[1]])
+	check(s.horde.px[far] < -27.0 and hurt[2] > 0.0, "one far away does not care")
+	check(Vector2(s.horde.px[knight], s.horde.pz[knight]).distance_to(p.pos) < 6.0, "the knight comes as well")
+
+
+func test_milder() -> void:
+	var s := quiet_sim()
+	var p := s.players[0]
+	p.armor = 0.0
+	p.hp = 100.0
+	p.max_hp = 100.0
+	s.hurt_player(0, 10.0, false, &"grunt")
+	check(absf(p.hp - 91.0) < 0.001, "creatures strike a tenth weaker (%.2f)" % p.hp)
+	s.hurt_player(0, 10.0, true, &"lava")
+	check(absf(p.hp - 81.0) < 0.001, "lava and the rings do not")
+	check(absf(Boss.new(1, 600.0, 1, 0, 0).max_hp - Boss.HEALTH * Boss.TOUGHER[0] * 0.9) < 1.0, "and have a tenth less health, the king too")
 
 
 func test_mixed_party() -> void:
@@ -719,7 +791,16 @@ func test_party_rules() -> void:
 		s.tick(c)
 		waited += 1
 	check(absf(waited / 60.0 - Party.RETURN_FIRST) < 1.0, "without help it takes %d s" % int(Party.RETURN_FIRST))
-	check(s.players[0].pos.distance_to(s.players[1].pos) < 3.0, "and brings you to a friend")
+	check(s.players[0].pos == Vector2.ZERO, "and you get up where you fell")
+	s.players[0].safe_left = 0.0
+	s.flood = -5.0
+	s.players[1].pos = Vector2(-30, 0)
+	s.hurt_player(0, 1e6)
+	s.players[0].returns_in = 0.05
+	for k in 6:
+		s.players[1].hp = 100.0
+		s.tick(idle(2))
+	check(s.players[0].alive and s.players[0].pos.x < s.flood, "only out of the lava a friend pulls you")
 	s = quiet_sim(3)
 	s._add_xp(ceili(s.players[0].xp_needed() * Party.pick(Party.XP_SHARE, 3)))
 	var c := idle(3)
@@ -944,7 +1025,7 @@ func test_runes() -> void:
 	Upgrades.apply(p, &"thorns")
 	var near := s.horde.spawn(EnemyTypes.BRUTE, Vector2(2, 0), 1e5)
 	s.horde._build_grid()
-	s.hurt_player(0, 10.0)
+	s.hurt_player(0, struck(10.0))
 	check(s.horde.hp[near] < 1e5, "thorns answer a blow")
 	p.might = 1.0
 	Upgrades.apply(p, &"wind")
@@ -1108,7 +1189,7 @@ func test_new_enemies() -> void:
 	for turn: float in [-0.35, 0.0, 0.35]:
 		s.add_line(p.pos, Exact.turned(Vector2.RIGHT, turn), 15.0, 1.1, 0.0, 40.0)
 	s._land_strikes()
-	check(absf(p.hp - 60.0) < 0.01, "where the arms of his fan overlap they hurt once, not three times (%.0f left)" % p.hp)
+	check(absf(p.hp - 100.0 + 40.0 * Difficulty.BLOWS) < 0.01, "where the arms of his fan overlap they hurt once, not three times (%.0f left)" % p.hp)
 	p.max_hp = 1e6
 	p.hp = 1e6
 	s.players[0].pos = Vector2(30, 0)
@@ -1168,12 +1249,16 @@ func test_priest() -> void:
 	friend.hp = 40.0
 	var c := idle(2)
 	c[0].cast = true
-	c[0].aim = friend.pos
+	c[0].aim = p.pos + Vector2(9, 0)
+	s.tick(c)
+	check(s.zones.size() == 1 and s.zones[0]["at"] == p.pos, "holy ground opens around him, wherever he points")
+	var mended := friend.mended
 	for k in 60 * 3:
 		friend.pos = p.pos + Vector2(2, 0)
 		friend.safe_left = 1.0
 		s.tick(c)
 	check(friend.hp > 48.0, "holy ground heals whoever stands on it")
+	check(absf(friend.mended - mended - (friend.hp - 40.0)) < 1.0, "and all of it is counted for the green numbers (%.1f)" % (friend.mended - mended))
 	p.level = PlayerState.ULT_LEVEL
 	friend.safe_left = 0.0
 	s.hurt_player(1, 1e6)
@@ -1204,7 +1289,7 @@ func test_rogue() -> void:
 		Hero.of(Hero.ROGUE).on_kill(p)
 	check(Hero.of(Hero.ROGUE).pace(p) > slow * 1.3 and Hero.of(Hero.ROGUE).passive_on(p), "kills in a row speed him up")
 	p.safe_left = 0.0
-	s.hurt_player(0, 10.0)
+	s.hurt_player(0, struck(10.0))
 	check(p.combo == 10.0, "a blow costs him half of it")
 	p.level = PlayerState.ULT_LEVEL
 	c[0].ultimate = true
@@ -1251,7 +1336,7 @@ func test_paladin() -> void:
 	check(p.shield > 10.0 and friend.shield > 10.0 and p.oath < 5.0, "a kept oath shields him and his friends")
 	p.armor = 0.0
 	friend.hp = 50.0
-	s.hurt_player(1, 8.0)
+	s.hurt_player(1, struck(8.0))
 	check(friend.hp == 50.0 and p.warded_friends == 8.0 and friend.warded.is_empty(), "and what that shield stops counts for him")
 	friend.shield_to(0.0, &"")
 	p.shield_to(0.0, &"")
@@ -1273,7 +1358,7 @@ func test_paladin() -> void:
 	friend.pos = p.pos + Vector2(1, 0)
 	friend.shield_to(0.0, &"")
 	friend.hp = 60.0
-	s.hurt_player(1, 20.0)
+	s.hurt_player(1, struck(20.0))
 	check(absf(friend.hp - 50.0) < 0.001 and p.warded[&"fort"] == 10.0, "inside the fortress blows are half as hard")
 	s.horde.scatter()
 	friend.hp = 50.0
@@ -1426,7 +1511,7 @@ func test_perks_and_levels() -> void:
 	var hard := RunSim.new(1, [Hero.MAGE], [], 2)
 	hush(hard)
 	hard.hurt_player(0, 10.0)
-	check(absf(hard.players[0].max_hp - hard.players[0].hp - 10.0 * Difficulty.DAMAGE[2]) < 0.01, "nightmare hits harder")
+	check(absf(hard.players[0].max_hp - hard.players[0].hp - 10.0 * Difficulty.DAMAGE[2] * Difficulty.BLOWS) < 0.01, "nightmare hits harder")
 
 
 func clear_progress() -> void:
@@ -1721,7 +1806,7 @@ func test_care_damage() -> void:
 	Upgrades.apply(p, &"armor")
 	Upgrades.apply(p, &"armor")
 	Upgrades.apply(p, &"bulwark")
-	s.hurt_player(0, 16.0)
+	s.hurt_player(0, struck(16.0))
 	check(absf(p.hp - 192.0) < 0.001 and absf(p.warded[&"armor"] - 3.0) < 0.001 and absf(p.warded[&"bulwark"] - 5.0) < 0.001, "armour is split between what gave it %s" % p.warded)
 	p.warded.clear()
 	s.hurt_player(0, 10.0, true)
@@ -1731,27 +1816,27 @@ func test_care_damage() -> void:
 	p.shield_to(10.0, &"trail")
 	p.shield_to(maxf(p.shield, 50.0), &"bear")
 	p.shield_until = INF
-	s.hurt_player(0, 30.0)
-	check(p.hp == 182.0 and p.shield == 20.0 and p.warded[&"trail"] == 10.0 and p.warded[&"bear"] == 20.0, "a shield made of two is used up in turn %s" % p.warded)
+	s.hurt_player(0, struck(30.0))
+	check(p.hp == 182.0 and absf(p.shield - 20.0) < 0.001 and p.warded[&"trail"] == 10.0 and absf(p.warded[&"bear"] - 20.0) < 0.001, "a shield made of two is used up in turn %s" % p.warded)
 	var other := quiet_sim(2)
 	check(Snapshot.load_into(other, Snapshot.save(s)) and other.players[0].warded == p.warded and other.players[0].shield_parts == p.shield_parts, "a friend who comes back knows all of it")
-	s.hurt_player(0, 50.0)
-	check(p.hp == 152.0 and p.shield == 0.0 and p.shield_parts.is_empty() and p.warded[&"bear"] == 40.0, "and breaks")
+	s.hurt_player(0, struck(50.0))
+	check(absf(p.hp - 152.0) < 0.001 and p.shield == 0.0 and p.shield_parts.is_empty() and p.warded[&"bear"] == 40.0, "and breaks")
 	p.guard_left = 5.0
-	s.hurt_player(0, 10.0)
-	check(absf(p.warded[&"roar"] - 4.0) < 0.001, "the challenge takes its share")
+	s.hurt_player(0, struck(10.0))
+	check(absf(p.warded[&"roar"] - 10.0 * WarriorHero.GUARD_SHARE) < 0.001, "the challenge takes its share")
 	p.guard_left = 0.0
 	p.ice_ready = true
-	s.hurt_player(0, 30.0)
-	check(p.warded[&"icearmor"] == 30.0, "the ice armour swallows a whole blow")
+	s.hurt_player(0, struck(30.0))
+	check(absf(p.warded[&"icearmor"] - 30.0) < 0.001, "the ice armour swallows a whole blow")
 	p.safe_left = 0.0
 	p.shelter(2.0, &"miracle", 1)
 	p.shelter(0.1, &"dance", 0)
-	s.hurt_player(0, 12.0)
+	s.hurt_player(0, struck(12.0))
 	check(s.players[1].warded[&"miracle"] == 12.0 and s.players[1].warded_friends == 12.0 and not p.warded.has(&"dance"), "a friend's protection counts for him")
 	p.safe_left = 0.0
 	p.dash_left = 0.1
-	s.hurt_player(0, 12.0)
+	s.hurt_player(0, struck(12.0))
 	check(p.warded[Arsenal.HERO_SKILL[p.hero]] == 12.0, "a dash dodges")
 	p.dash_left = 0.0
 	p.wrath_left = 1.0
@@ -1760,7 +1845,7 @@ func test_care_damage() -> void:
 	p.wrath_left = 0.0
 	s.get_up(0)
 	var before := Report.care_total(p.warded)
-	s.hurt_player(0, 12.0)
+	s.hurt_player(0, struck(12.0))
 	check(Report.care_total(p.warded) == before, "the pause after getting up is nobody's merit")
 
 

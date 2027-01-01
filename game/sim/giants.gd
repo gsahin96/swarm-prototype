@@ -21,7 +21,7 @@ static func tick(sim: RunSim) -> void:
 				sim.giants[h.uid[i]] = sim.time + 2.5
 				continue
 			var here := Vector2(h.px[i], h.pz[i])
-			var aim := sim.nearest_player(here)
+			var aim := sim.prey(here)
 			if sim.time < next or here.distance_to(aim) > RANGE:
 				continue
 			h.swing(i)

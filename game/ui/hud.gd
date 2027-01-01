@@ -218,6 +218,7 @@ func _hints(w: float, h: float, who: Dictionary) -> void:
 ## Name, level and health over every player, and health over the giants, one notch per tenth.
 func _heads() -> void:
 	var cam := view.camera
+	_gather_mends()
 	for i in sim.players.size():
 		var p := sim.players[i]
 		if p.gone or not p.alive:
@@ -230,6 +231,7 @@ func _heads() -> void:
 		_text(Vector2(at.x - 55.5, at.y + 11), str(p.level), 15, GOLD)
 		var full := p.hp / p.max_hp
 		Look.life(self, bar, p, Look.RED if full < 0.3 else (Color(0.3, 0.8, 0.35) if i == slot else Color(0.35, 0.65, 1.0)))
+		_mend_numbers(i, bar.position + Vector2(bar.size.x + 8, 12))
 	var h := sim.horde
 	for t: int in [EnemyTypes.ELITE, EnemyTypes.WARLORD]:
 		for i in range(t * Horde.SEG, t * Horde.SEG + h.count[t]):
@@ -250,6 +252,50 @@ func _heads() -> void:
 
 
 var giant_top: Dictionary[int, float] = {}
+
+const MEND_SECONDS := 1.0           ## health is added up for so long, then it rises as one number
+const MEND_LEAST := 3.0             ## less than this in that time is the usual slow recovery: nothing to show
+const MEND_RISES := 1.15
+var mends: Array[Dictionary] = []   ## slot, amount, born
+var _mend_of: RunSim
+var _mend_seen := PackedFloat32Array()      ## how much of PlayerState.mended has been dealt with
+var _mend_since := PackedFloat32Array()
+var _mend_at := 0.0
+
+
+## Green numbers for health that comes back: holy ground reads "+8", not four times "+2". A big gift shows at once.
+func _gather_mends() -> void:
+	if _mend_of != sim or absf(sim.time - _mend_at) > 1.0:       # a new run, or somebody came back into one
+		_mend_of = sim
+		mends.clear()
+		_mend_seen = PackedFloat32Array(sim.players.map(func(p: PlayerState) -> float: return p.mended))
+		_mend_since.resize(sim.players.size())
+		_mend_since.fill(sim.time)
+	_mend_at = sim.time
+	mends = mends.filter(func(m: Dictionary) -> bool: return sim.time - float(m["born"]) < MEND_RISES)
+	for i in sim.players.size():
+		var p := sim.players[i]
+		var sum := p.mended - _mend_seen[i]
+		if sum <= 0.0:
+			_mend_seen[i] = p.mended             # the host's state may have corrected mine
+			_mend_since[i] = sim.time
+		elif sum >= p.max_hp * 0.1 or sim.time - _mend_since[i] >= MEND_SECONDS:
+			_mend_seen[i] = p.mended
+			_mend_since[i] = sim.time
+			if sum >= MEND_LEAST:
+				var last := mends.filter(func(m: Dictionary) -> bool: return m["slot"] == i and sim.time - float(m["born"]) < 0.4)
+				if last.is_empty():
+					mends.append({"slot": i, "amount": sum, "born": sim.time})
+				else:
+					last[0]["amount"] += sum
+
+
+func _mend_numbers(slot_of: int, at: Vector2) -> void:
+	for m in mends:
+		if m["slot"] == slot_of:
+			var age := clampf((sim.time - float(m["born"])) / MEND_RISES, 0.0, 1.0)
+			var px := int(clampf(24.0 + float(m["amount"]) * 0.2, 24.0, 38.0) * (1.0 + 0.35 * maxf(1.0 - age * 7.0, 0.0)))
+			Look.words(self, at + Vector2(0, -52.0 * age), "+%d" % roundi(m["amount"]), px, Color(0.4, 1.0, 0.42, minf((1.0 - age) * 3.5, 1.0)), HORIZONTAL_ALIGNMENT_LEFT, Look.bold(), 7)
 
 
 ## Somebody has something to say.

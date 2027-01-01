@@ -277,7 +277,7 @@ func room_outlives_the_run() -> void:
 	host.start(33)
 	wait(0.3)
 	play(15.0)
-	_all_fall(20.0)
+	_all_fall(45.0)
 	var a: ClientSession = line.clients[10]
 	var b: ClientSession = line.clients[11]
 	check(host.sim.phase == RunSim.Phase.LOST and a.sim.phase == RunSim.Phase.LOST and b.sim.phase == RunSim.Phase.LOST, "everybody sees the end of the run")
@@ -304,7 +304,7 @@ func room_outlives_the_run() -> void:
 	# somebody who hears nothing of the end still gets it
 	var deaf: ClientSession = b
 	line.clients.erase(11)
-	_all_fall(20.0)
+	_all_fall(45.0)
 	line.clients[11] = deaf
 	wait(1.0)
 	check(not host.running and host.slots.size() == 4, "one slow friend does not hold the room back")

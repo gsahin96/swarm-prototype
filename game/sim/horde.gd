@@ -388,7 +388,8 @@ func nearest(at: Vector2, max_range: float, ignore := PackedInt32Array()) -> int
 	return best
 
 
-func tick(dt: float, targets: PackedVector2Array, slots: PackedInt32Array) -> void:
+## `lures`, one per target: how many metres nearer than he is he seems to be.
+func tick(dt: float, targets: PackedVector2Array, slots: PackedInt32Array, lures := PackedFloat32Array()) -> void:
 	prev_now = now
 	now += dt
 	if dying > 0:
@@ -397,7 +398,7 @@ func tick(dt: float, targets: PackedVector2Array, slots: PackedInt32Array) -> vo
 	if targets.is_empty():
 		return
 	for t in TYPES:
-		_move_type(t, dt, targets, slots)
+		_move_type(t, dt, targets, slots, lures)
 
 
 func _remove_dead() -> void:
@@ -447,7 +448,7 @@ func _build_grid() -> void:
 			h[c] = i
 
 
-func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt32Array) -> void:
+func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt32Array, lures: PackedFloat32Array) -> void:
 	var s := t * SEG
 	var b := buffers[t]
 	var lx := px
@@ -473,6 +474,7 @@ func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt
 		reach += 0.9
 	var reach2 := reach * reach
 	var pcount := targets.size()
+	var lured := pcount > 1 and lures.size() == pcount
 	var cells := terrain.cells
 	var rocks := terrain.rocks
 	var k := -STRIDE
@@ -494,11 +496,14 @@ func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt
 		var dx := targets[0].x - x
 		var dz := targets[0].y - z
 		var d2 := dx * dx + dz * dz + 0.0001
+		var feels := sqrt(d2) - lures[0] if lured else d2
 		for p in range(1, pcount):
 			var ex := targets[p].x - x
 			var ez := targets[p].y - z
 			var e2 := ex * ex + ez * ez + 0.0001
-			if e2 < d2:
+			var as_if := sqrt(e2) - lures[p] if lured else e2
+			if as_if < feels:
+				feels = as_if
 				d2 = e2
 				dx = ex
 				dz = ez

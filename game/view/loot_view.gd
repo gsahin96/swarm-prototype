@@ -49,10 +49,8 @@ func after_tick(sim: RunSim, effects: Effects, gear: GearView) -> void:
 			Loot.COIN, Loot.PURSE:
 				effects.number(at.x, at.y, float(t["amount"]), now, 3.0)
 			Loot.POTION:
-				effects.number(at.x, at.y, float(t["amount"]), now, 2.0)
 				effects.flash(at.x, at.y, 1.6, 0.4, 2.0, 0.15, now)
 			Loot.FLOWER:
-				effects.number(at.x, at.y, float(t["amount"]), now, 2.0)
 				effects.flash(at.x, at.y, 1.8, 0.45, 10.0, 0.12, now)
 			Loot.MAGNET:
 				effects.flash(at.x, at.y, 9.0, 0.5, 4.0, 0.12, now)
