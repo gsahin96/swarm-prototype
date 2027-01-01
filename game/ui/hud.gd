@@ -53,6 +53,10 @@ var lost_line := false          ## nothing has come from the host for a while
 var vignette := ColorRect.new()
 var vignette_mat := ShaderMaterial.new()
 var age := 0.0
+var place := ""                 ## the name of the place I have just walked into for the first time
+var place_left := 0.0
+var places_seen: Array = []
+var places_of: RunSim
 var legend: RunSim              ## the run in which I have been told about my wings (see Glory)
 var view: RunView               ## for places on the screen
 var gray := ColorRect.new()
@@ -97,6 +101,7 @@ func _process(dt: float) -> void:
 	shown_xp = lerpf(shown_xp, xp, 1.0 - exp(-12.0 * dt)) if xp >= shown_xp else xp
 	hurt = move_toward(hurt, 0.0, dt * 1.6)
 	toast_left = maxf(toast_left - dt, 0.0)
+	_find_place(p, dt)
 	if toast_left <= 0.0 and legend != sim and Glory.evolved(p) == 3:
 		legend = sim
 		Sounds.ui(&"rise")
@@ -148,6 +153,7 @@ func _draw() -> void:
 	_hero_panel(Vector2(w * 0.5, h), p)
 	_map(Rect2(w - 236, h - 236, 216, 216))
 	_banner(w)
+	_place_name(w)
 	_speech(h)
 	if lost_line:
 		_text(Vector2(w * 0.5, 210), "Bağlantı bekleniyor...", 30, Color(1.0, 0.6, 0.4))
@@ -505,6 +511,38 @@ func _tell(head: String, line: String) -> void:
 
 func say(line: String) -> void:
 	_tell(line, "")
+
+
+const PLACE_SECONDS := 3.4
+
+
+## Once in every run the places of the map say what they are called.
+func _find_place(p: PlayerState, dt: float) -> void:
+	place_left = maxf(place_left - dt, 0.0)
+	if places_of != sim:
+		places_of = sim
+		places_seen.clear()
+		place_left = 0.0
+	if not p.alive or sim.boss or toast_left > 0.0 or place_left > 0.0 or sim.time < 1.5 or sim.phase != RunSim.Phase.PLAYING:
+		return
+	for site: Dictionary in Maps.SITES[sim.map]:
+		if not site["name"] in places_seen and p.pos.distance_to(site["at"]) < 7.5:
+			places_seen.append(site["name"])
+			place = site["name"]
+			place_left = PLACE_SECONDS
+			return
+
+
+func _place_name(w: float) -> void:
+	if place_left <= 0.0 or toast_left > 0.0 or sim.phase == RunSim.Phase.CHOOSING:
+		return
+	var a := clampf(place_left * 1.6, 0.0, 1.0) * clampf((PLACE_SECONDS - place_left) * 2.5, 0.0, 1.0)
+	var y := 268.0
+	var wide := Look.title().get_string_size(Look.caps(place), HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x * 0.5
+	Look.words(self, Vector2(w * 0.5, y), place, 32, Color(TEXT, a), HORIZONTAL_ALIGNMENT_CENTER, Look.title(), 9)
+	for side: float in [-1.0, 1.0]:
+		var from := Vector2(w * 0.5 + side * (wide + 22.0), y - 11.0)
+		draw_polygon(PackedVector2Array([from, from + Vector2(side * 120.0, -1.0), from + Vector2(side * 120.0, 1.0), from + Vector2(0, 2)]), PackedColorArray([Color(GOLD, a), Color(GOLD, 0), Color(GOLD, 0), Color(GOLD, a)]))
 
 
 func _banner(w: float) -> void:

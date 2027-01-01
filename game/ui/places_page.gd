@@ -46,13 +46,16 @@ static func _levels(s: RoomScreen) -> void:
 static func _commander(s: RoomScreen, r: Rect2) -> void:
 	var info := Maps.LIST[s.map]
 	var tall := s.tell(r.position + Vector2(118, 74), r.size.x - 140, KNOWN[s.map], 20, Color(1, 1, 1, 0.0))
-	var box := Rect2(r.position + Vector2(96, 0), Vector2(r.size.x - 96, tall + 112))
+	var sights := "Görülecek yerler: %s" % ", ".join(Maps.SITES[s.map].map(func(site: Dictionary) -> String: return site["name"]))
+	var more := s.tell(r.position + Vector2(118, 74), r.size.x - 140, sights, 18, Color(1, 1, 1, 0.0))
+	var box := Rect2(r.position + Vector2(96, 0), Vector2(r.size.x - 96, tall + more + 126))
 	s.draw_polygon(PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), Vector2(box.end.x, box.end.y - 20), Vector2(box.end.x - 20, box.end.y), Vector2(box.position.x + 24, box.end.y), Vector2(box.position.x, box.end.y + 22)]),
 			PackedColorArray([Color(0.05, 0.1, 0.2, 0.95), Color(0.04, 0.2, 0.24, 0.95), Color(0.04, 0.2, 0.24, 0.95), Color(0.04, 0.2, 0.24, 0.95), Color(0.05, 0.1, 0.2, 0.95), Color(0.05, 0.1, 0.2, 0.95)]))
 	Look.face(s, Hero.WARRIOR, Rect2(r.position, Vector2(92, 92)))
 	s.draw_rect(Rect2(r.position, Vector2(92, 92)), Color(0.45, 0.7, 1.0), false, 2.0)
 	s.say(box.position + Vector2(22, 36), "Komutan Aybars", 21, Color(0.6, 0.8, 1.0), HORIZONTAL_ALIGNMENT_LEFT, Look.bold())
 	s.tell(box.position + Vector2(22, 72), r.size.x - 140, KNOWN[s.map], 20, Look.TEXT)
+	s.tell(box.position + Vector2(22, 84 + tall), r.size.x - 140, sights, 18, Look.DIM)
 	s.say(Vector2(box.position.x + 22, box.end.y - 18), "10:00'da %s" % info["boss"], 19, Look.RED)
 
 

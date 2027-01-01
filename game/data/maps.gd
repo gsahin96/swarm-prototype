@@ -22,24 +22,24 @@ const LIST: Array[Dictionary] = [
 ## Health of common enemies and giants there: each place asks for a little more than the last.
 const TOUGH: Array[float] = [1.0, 1.07, 1.14, 1.22]
 
-## The places that give each map its corners: model, where it lies, and what of it stands in the way (x, z from its middle, radius).
+## The places that give each map its corners: model, name, where it lies, and what of it stands in the way (x, z from its middle, radius).
 ## The models are in tools/models/sites.py and always face the camera.
 const SITES: Array[Array] = [
-	[{"model": "site_court_0", "at": Vector2(0, -34), "stones": [Vector3(-6.2, -5, 0.85), Vector3(6.2, -5, 0.85), Vector3(-6.2, 0.4, 0.85), Vector3(6.2, 0.4, 0.85), Vector3(-6.2, 5.6, 0.85), Vector3(6.2, 5.6, 0.85), Vector3(0, -6.4, 1.5)]},
-		{"model": "site_court_1", "at": Vector2(-35, 0), "stones": [Vector3(0, -3.4, 2.4), Vector3(-2.7, 5.2, 0.5), Vector3(-5.2, -2.7, 0.55), Vector3(5.2, -3.1, 0.55), Vector3(-4.6, 2.1, 0.55), Vector3(0.4, 3.1, 0.55), Vector3(5, 1.9, 0.55)]},
-		{"model": "site_court_2", "at": Vector2(35, 0), "stones": [Vector3(0, 0, 0.9), Vector3(3, 5.2, 0.95), Vector3(6, 0, 0.95), Vector3(3, -5.2, 0.95), Vector3(-3, -5.2, 0.95), Vector3(-6, 0, 0.95), Vector3(-3, 5.2, 0.95)]},
-		{"model": "site_court_3", "at": Vector2(1, 34), "stones": [Vector3(-1.6, -2.2, 1.6), Vector3(4.2, 1.4, 0.8), Vector3(-4.6, 3, 1.55), Vector3(2.2, -4.4, 0.55)]}],
-	[{"model": "site_desert_0", "at": Vector2(-37, 2), "stones": [Vector3(0, 7.4, 1.6), Vector3(-3.7, 3.4, 0.5), Vector3(3.7, 3.4, 0.5), Vector3(-4.1, 0.1, 0.5), Vector3(4.1, 0.1, 0.5), Vector3(-4.05, -3.2, 0.5), Vector3(4.05, -3.2, 0.5), Vector3(-3.5, -6.5, 0.45), Vector3(3.5, -6.5, 0.45), Vector3(-2.8, -9.8, 0.4), Vector3(2.8, -9.8, 0.4)]},
-		{"model": "site_desert_1", "at": Vector2(36, 1), "stones": [Vector3(-5, -2.6, 0.45), Vector3(5.2, -1.6, 0.45), Vector3(2.4, 4.6, 0.45)]},
-		{"model": "site_desert_2", "at": Vector2(0, 35), "stones": [Vector3(-4.6, -2.4, 1.7), Vector3(4.4, -3, 1.7), Vector3(0.2, 4.6, 1.55), Vector3(-6.35, 2, 0.65), Vector3(6.4, 0.8, 1.0)]},
-		{"model": "site_desert_3", "at": Vector2(1, -35), "stones": [Vector3(-1.6, -2.2, 1.8), Vector3(4.2, 1.4, 0.8), Vector3(-4.6, 3, 1.55), Vector3(2.2, -4.4, 0.55)]}],
-	[{"model": "site_vault_0", "at": Vector2(0, -34), "stones": [Vector3(0, -6.8, 2.0), Vector3(-4.6, -3.4, 0.85), Vector3(4.6, -3.4, 0.85), Vector3(-4.6, 1.2, 0.85), Vector3(4.6, 1.2, 0.85), Vector3(-4.6, 5.8, 0.85), Vector3(4.6, 5.8, 0.85)]},
-		{"model": "site_vault_1", "at": Vector2(0, 34), "stones": [Vector3(0, 0, 0.75), Vector3(5.21, 2.54, 1.1), Vector3(4.92, -3.07, 1.1), Vector3(0, -5.8, 1.1), Vector3(-4.92, -3.07, 1.1), Vector3(-5.21, 2.54, 1.1)]},
-		{"model": "site_vault_2", "at": Vector2(0, 0), "stones": []}],
-	[{"model": "site_keep_0", "at": Vector2(0, -34), "stones": [Vector3(0, -5.6, 1.9), Vector3(-5.2, -2.4, 0.65), Vector3(5.2, -2.4, 0.65), Vector3(-5.2, 3.6, 0.65), Vector3(5.2, 3.6, 0.65)]},
-		{"model": "site_keep_1", "at": Vector2(35, 0), "stones": [Vector3(0, -4.2, 2.0), Vector3(-3.6, 1.4, 0.75), Vector3(4.6, -0.4, 0.75), Vector3(3.8, 4, 0.75), Vector3(-4.8, -1.6, 0.55)]},
-		{"model": "site_keep_2", "at": Vector2(-35, 0), "stones": [Vector3(0, 0, 1.9), Vector3(-4.8, -1.6, 0.65), Vector3(4.6, -2.4, 0.65), Vector3(0.2, 4.4, 0.65)]},
-		{"model": "site_keep_3", "at": Vector2(0, 34), "stones": [Vector3(-5, 0, 1.7), Vector3(5, 0, 1.5), Vector3(-8.6, 2.2, 0.5), Vector3(8.6, 2.2, 0.5)]}]]
+	[{"model": "site_court_0", "name": "Işık Tapınağı", "at": Vector2(0, -34), "stones": [Vector3(-6.2, -5, 0.85), Vector3(6.2, -5, 0.85), Vector3(-6.2, 0.4, 0.85), Vector3(6.2, 0.4, 0.85), Vector3(-6.2, 5.6, 0.85), Vector3(6.2, 5.6, 0.85), Vector3(0, -6.4, 1.5)]},
+		{"model": "site_court_1", "name": "Sessiz Mezarlık", "at": Vector2(-35, 0), "stones": [Vector3(0, -3.4, 2.4), Vector3(-2.7, 5.2, 0.5), Vector3(-5.2, -2.7, 0.55), Vector3(5.2, -3.1, 0.55), Vector3(-4.6, 2.1, 0.55), Vector3(0.4, 3.1, 0.55), Vector3(5, 1.9, 0.55)]},
+		{"model": "site_court_2", "name": "Gül Bahçesi", "at": Vector2(35, 0), "stones": [Vector3(0, 0, 0.9), Vector3(3, 5.2, 0.95), Vector3(6, 0, 0.95), Vector3(3, -5.2, 0.95), Vector3(-3, -5.2, 0.95), Vector3(-6, 0, 0.95), Vector3(-3, 5.2, 0.95)]},
+		{"model": "site_court_3", "name": "Devrilmiş Muhafız", "at": Vector2(1, 34), "stones": [Vector3(-1.6, -2.2, 1.6), Vector3(4.2, 1.4, 0.8), Vector3(-4.6, 3, 1.55), Vector3(2.2, -4.4, 0.55)]}],
+	[{"model": "site_desert_0", "name": "Kadim Kemikler", "at": Vector2(-37, 2), "stones": [Vector3(0, 7.4, 1.6), Vector3(-3.7, 3.4, 0.5), Vector3(3.7, 3.4, 0.5), Vector3(-4.1, 0.1, 0.5), Vector3(4.1, 0.1, 0.5), Vector3(-4.05, -3.2, 0.5), Vector3(4.05, -3.2, 0.5), Vector3(-3.5, -6.5, 0.45), Vector3(3.5, -6.5, 0.45), Vector3(-2.8, -9.8, 0.4), Vector3(2.8, -9.8, 0.4)]},
+		{"model": "site_desert_1", "name": "Vaha", "at": Vector2(36, 1), "stones": [Vector3(-5, -2.6, 0.45), Vector3(5.2, -1.6, 0.45), Vector3(2.4, 4.6, 0.45)]},
+		{"model": "site_desert_2", "name": "Bezirgân Pazarı", "at": Vector2(0, 35), "stones": [Vector3(-4.6, -2.4, 1.7), Vector3(4.4, -3, 1.7), Vector3(0.2, 4.6, 1.55), Vector3(-6.35, 2, 0.65), Vector3(6.4, 0.8, 1.0)]},
+		{"model": "site_desert_3", "name": "Unutulmuş Kral", "at": Vector2(1, -35), "stones": [Vector3(-1.6, -2.2, 1.8), Vector3(4.2, 1.4, 0.8), Vector3(-4.6, 3, 1.55), Vector3(2.2, -4.4, 0.55)]}],
+	[{"model": "site_vault_0", "name": "Donmuş Taht", "at": Vector2(0, -34), "stones": [Vector3(0, -6.8, 2.0), Vector3(-4.6, -3.4, 0.85), Vector3(4.6, -3.4, 0.85), Vector3(-4.6, 1.2, 0.85), Vector3(4.6, 1.2, 0.85), Vector3(-4.6, 5.8, 0.85), Vector3(4.6, 5.8, 0.85)]},
+		{"model": "site_vault_1", "name": "Beşler Mezarı", "at": Vector2(0, 34), "stones": [Vector3(0, 0, 0.75), Vector3(5.21, 2.54, 1.1), Vector3(4.92, -3.07, 1.1), Vector3(0, -5.8, 1.1), Vector3(-4.92, -3.07, 1.1), Vector3(-5.21, 2.54, 1.1)]},
+		{"model": "site_vault_2", "name": "Uyuyan Yılan", "at": Vector2(0, 0), "stones": []}],
+	[{"model": "site_keep_0", "name": "Ejder Sunağı", "at": Vector2(0, -34), "stones": [Vector3(0, -5.6, 1.9), Vector3(-5.2, -2.4, 0.65), Vector3(5.2, -2.4, 0.65), Vector3(-5.2, 3.6, 0.65), Vector3(5.2, 3.6, 0.65)]},
+		{"model": "site_keep_1", "name": "Kor Demirhane", "at": Vector2(35, 0), "stones": [Vector3(0, -4.2, 2.0), Vector3(-3.6, 1.4, 0.75), Vector3(4.6, -0.4, 0.75), Vector3(3.8, 4, 0.75), Vector3(-4.8, -1.6, 0.55)]},
+		{"model": "site_keep_2", "name": "Mahkûm Kafesleri", "at": Vector2(-35, 0), "stones": [Vector3(0, 0, 1.9), Vector3(-4.8, -1.6, 0.65), Vector3(4.6, -2.4, 0.65), Vector3(0.2, 4.4, 0.65)]},
+		{"model": "site_keep_3", "name": "Yıkık Kapı", "at": Vector2(0, 34), "stones": [Vector3(-5, 0, 1.7), Vector3(5, 0, 1.5), Vector3(-8.6, 2.2, 0.5), Vector3(8.6, 2.2, 0.5)]}]]
 const SITE_WIDE := 7.5          ## no other rock closer to its middle than this and a gap
 
 
