@@ -12,6 +12,7 @@ extends Node3D
 ##                              boss=<level>   start right before the boss, at this level
 ##                              open           every hero can be chosen, for trying them out
 ##                              light          light pictures, as with the switch in the lobby
+##                              hour=<0-2>     time of day: day, evening, night; otherwise it follows the seed
 ##                              level=<0-2>    difficulty
 ##                              map=<0-3>      see Maps
 ##                              gear=<id><rank>,...   learn these after skipping, e.g. gear=axes6,frost3
@@ -89,6 +90,8 @@ func _ready() -> void:
 	if "light" in args:
 		Progress.rich = false
 	Quality.apply(get_viewport())
+	if "hour" in args:
+		Arena.forced_hour = int(args["hour"])
 	if "level" in args:
 		Progress.level = clampi(int(args["level"]), 0, Difficulty.NAMES.size() - 1)
 	if "map" in args:

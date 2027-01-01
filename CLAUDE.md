@@ -88,7 +88,7 @@ Godot PATH'te değil:
 | Bir kahramanın bütün hareketleri (pencereyle) | `--script res://tools/preview_motion.gd -- <klasör> [back] monk bard` |
 | Yeni sınıfların E ve R'si, sade ve evrimli (pencereyle) | `--windowed --resolution 1280x900 --script res://tools/preview_class.gd -- <klasör> [map=0] paladin` |
 | Canavarların ölümü (pencereyle) | `--script res://tools/preview_deaths.gd -- <resim.png> grunt brute` |
-| Haritalar: tepeden, her anıt, duvar dipleri, fırtına (pencereyle) | `--windowed --resolution 1280x720 --script res://tools/preview_maps.gd -- <klasör> [0 1 2 3]` |
+| Haritalar: tepeden, her anıt, duvar dipleri, fırtına (pencereyle) | `--windowed --resolution 1280x720 --script res://tools/preview_maps.gd -- <klasör> [hour=0-2] [0 1 2 3]` |
 | Lobi sayfalarına bakma (pencereyle) | `--windowed --resolution 1920x1080 --script res://tools/preview_pages.gd -- <klasör> [lobby places report5 guard5 live mage bard ...]` |
 | Zemin dokuları (kökten) | `python tools/make_grounds.py`, sonra `--import` |
 | Kare süresi (pencereyle, tek başına) | `--script res://tools/measure_frames.gd -- bot god seed=2 skip=520 map=0` |

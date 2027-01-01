@@ -39,6 +39,18 @@ const ART: Array[Dictionary] = [
 		"plazas": [Vector3(0, 0, 9), Vector3(0, -33, 8), Vector3(35, 0, 7), Vector3(-35, 0, 6)],
 		"veins": [Vector3(-17, -14, 5), Vector3(-23, -20, 4), Vector3(17, 14, 5), Vector3(22, 20, 4), Vector3(-16, 18, 5), Vector3(18, -17, 5), Vector3(-11, -8, 3), Vector3(12, 9, 3), Vector3(36, 40, 8), Vector3(-38, -38, 8), Vector3(40, -38, 8), Vector3(-40, 38, 8)]}]
 
+## Other hours of the day, so the same place is not always the same: what differs from ART, how the light falls, how much
+## brighter fires burn. Which one it is comes from the run's seed, so a whole party sees the same sky.
+const HOURS: Array[Array] = [
+	[{}, {"sun": Color(1.0, 0.66, 0.4), "sun_energy": 1.5, "shade": Color(0.56, 0.5, 0.78), "shade_energy": 0.58, "haze": Color(0.55, 0.4, 0.36), "light": Vector3(-34, 62, 0), "fires": 1.3},
+		{"sun": Color(0.6, 0.74, 1.0), "sun_energy": 0.85, "shade": Color(0.36, 0.46, 0.86), "shade_energy": 0.72, "haze": Color(0.13, 0.19, 0.32), "light": Vector3(-52, -30, 0), "fires": 2.2}],
+	[{}, {"sun": Color(1.0, 0.72, 0.52), "sun_energy": 1.25, "shade": Color(0.6, 0.53, 0.8), "shade_energy": 0.62, "haze": Color(0.66, 0.44, 0.36), "light": Vector3(-32, 66, 0), "fires": 1.4},
+		{"sun": Color(0.62, 0.74, 1.0), "sun_energy": 0.85, "shade": Color(0.44, 0.44, 0.8), "shade_energy": 0.72, "haze": Color(0.2, 0.2, 0.34), "light": Vector3(-50, -36, 0), "fires": 2.4}],
+	[{}, {"sun": Color(0.62, 1.0, 0.84), "sun_energy": 0.8, "shade": Color(0.42, 0.54, 0.86), "shade_energy": 0.66, "haze": Color(0.2, 0.44, 0.46), "light": Vector3(-46, -28, 0), "fires": 1.4},
+		{"sun": Color(0.82, 0.74, 1.0), "sun_energy": 0.78, "shade": Color(0.46, 0.46, 0.9), "shade_energy": 0.68, "haze": Color(0.3, 0.28, 0.5), "light": Vector3(-54, 20, 0), "fires": 1.5}],
+	[{}, {"sun": Color(1.0, 0.72, 0.56), "sun_energy": 1.15, "shade": Color(0.54, 0.44, 0.66), "shade_energy": 0.74, "haze": Color(0.24, 0.1, 0.12), "light": Vector3(-36, 60, 0), "fires": 1.5},
+		{"sun": Color(0.74, 0.7, 0.95), "sun_energy": 0.85, "shade": Color(0.46, 0.4, 0.66), "shade_energy": 0.78, "haze": Color(0.12, 0.07, 0.12), "light": Vector3(-50, -32, 0), "fires": 2.0}]]
+
 ## The weather when the king comes: light, its strength, shade, haze; and how it clears up once he has fallen.
 const STORM: Array[Array] = [
 	[Color(0.86, 0.8, 0.96), 0.95, Color(0.47, 0.5, 0.82), Color(0.24, 0.25, 0.38)],
@@ -54,8 +66,12 @@ const FIRES: Array[Array] = [
 		[Vector3(35, 1.4, -1.4), Color(1.0, 0.42, 0.1), 8.0], [Vector3(-8.6, 2.2, 36.2), Color(1.0, 0.5, 0.15), 6.0], [Vector3(8.6, 2.2, 36.2), Color(1.0, 0.5, 0.15), 6.0]]]
 const DAWN: Array = [Color(1.0, 0.85, 0.6), 1.55, Color(0.7, 0.66, 0.78)]
 
+static var forced_hour := -1                ## for pictures: hour=0-2
+
 var map := 0
 var look: Dictionary
+var art: Dictionary                         ## ART of this map at this hour
+var hour := 0
 var env := Environment.new()
 var sun := DirectionalLight3D.new()
 var life: Wildlife
@@ -74,13 +90,19 @@ var lava: MeshInstance3D
 var air := GPUParticles3D.new()
 
 
-func _init(where := 0) -> void:
+func _init(where := 0, which := 0) -> void:
 	map = where
 	look = Maps.LIST[where]
+	hour = which % HOURS[where].size()
+	art = ART[where].merged(HOURS[where][hour], true)
+
+
+## The hour of this run: the same on every computer of the party.
+static func hour_of(sim: RunSim) -> int:
+	return forced_hour if forced_hour >= 0 else posmod(hash(sim.spawn_rng.seed), 3)
 
 
 func _ready() -> void:
-	var art: Dictionary = ART[map]
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = art["haze"]
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -103,7 +125,7 @@ func _ready() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	sun.rotation_degrees = Vector3(-50, 38, 0)
+	sun.rotation_degrees = art.get("light", Vector3(-50, 38, 0))
 	sun.light_color = art["sun"]
 	sun.light_energy = art["sun_energy"]
 	sun.shadow_enabled = true
@@ -150,7 +172,6 @@ func _patches() -> void:
 		both[i * 2] = a[i]
 		both[i * 2 + 1] = b[i]
 	# What somebody laid out here before it was left alone: `_lay` pulls the growth down on roads and places and up in the veins.
-	var art: Dictionary = ART[map]
 	var clear := 0.24 - (float(art["floor"]["cover"]) - 0.5)
 	for road: Array in art["roads"]:
 		for i in range(1, road.size() - 1):
@@ -410,7 +431,6 @@ func _weather(sim: RunSim, dt: float) -> void:
 		return
 	storm = move_toward(storm, bad, dt / (4.0 if bad > 0.0 else 2.0))
 	dawn = move_toward(dawn, good, dt / 2.5)
-	var art: Dictionary = ART[map]
 	var k := smoothstep(0.0, 1.0, storm)
 	sun.light_color = (art["sun"] as Color).lerp(STORM[map][0], k).lerp(DAWN[0], dawn)
 	sun.light_energy = lerpf(lerpf(art["sun_energy"], STORM[map][1], k), DAWN[1], dawn)
@@ -433,7 +453,7 @@ func render(sim: RunSim, me: Vector3, time: float, dt := 0.0) -> void:
 			feet.append(Vector4(p.pos.x, p.pos.y, 1.0 if p.moving else 0.0, 1.0) if p and p.alive else Vector4.ZERO)
 		pool.set_shader_parameter("feet", feet)
 	for i in fires.size():
-		fires[i].light_energy = (1.7 + 0.35 * sin(time * 9.0 + i * 2.1) + 0.2 * sin(time * 23.0 + i)) * (1.0 + 0.6 * storm)
+		fires[i].light_energy = (1.7 + 0.35 * sin(time * 9.0 + i * 2.1) + 0.2 * sin(time * 23.0 + i)) * (1.0 + 0.6 * storm) * float(art.get("fires", 1.0))
 	for i in rings.size():
 		var open := true
 		var share := 0.0

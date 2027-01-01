@@ -1,6 +1,6 @@
 extends SceneTree
 ## Every place of the maps as a player sees it, and each map from above.
-## Run with a window: --windowed --resolution 1280x720 --script res://tools/preview_maps.gd -- <folder> [map ...]
+## Run with a window: --windowed --resolution 1280x720 --script res://tools/preview_maps.gd -- <folder> [hour=0-2] [map ...]
 ## Pictures: m<map>_top.png, m<map>_<place>.png, m<map>_n.png / _w.png / _e.png at the walls, m<map>_mid.png, _storm.png and _dawn.png.
 
 var cam := Camera3D.new()
@@ -18,12 +18,17 @@ func _shoot(path: String) -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	var maps: Array = Array(args.slice(1)).map(func(a: String) -> int: return int(a)) if args.size() > 1 else [0, 1, 2, 3]
+	for a in args:
+		if a.begins_with("hour="):
+			Arena.forced_hour = int(a.trim_prefix("hour="))
+	var maps: Array = Array(args.slice(1)).filter(func(a: String) -> bool: return not "=" in a).map(func(a: String) -> int: return int(a))
+	if maps.is_empty():
+		maps = [0, 1, 2, 3]
 	for map: int in maps:
 		var stage := Node3D.new()
 		root.add_child(stage)
 		var sim := RunSim.new(3, [Hero.MAGE], [], 0, map)
-		var arena := Arena.new(map)
+		var arena := Arena.new(map, maxi(Arena.forced_hour, 0))
 		stage.add_child(arena)
 		arena.furnish(sim)
 		stage.add_child(cam)

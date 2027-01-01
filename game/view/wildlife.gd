@@ -86,7 +86,7 @@ func _place(mesh: Mesh, places: Array[Vector3], paint: Material, speed: Vector2,
 func _gusts(count: int, tint: Color, strength: float) -> void:
 	var paint := Models.shader("gust")
 	paint.set_shader_parameter("noise", load("res://assets/vfx/noise.png"))
-	paint.set_shader_parameter("tint", tint)
+	paint.set_shader_parameter("tint", tint if arena.hour == 0 else tint * (arena.art["sun"] as Color).lerp(Color.WHITE, 0.35) * 0.9)
 	paint.set_shader_parameter("strength", strength)
 	gusts = paint
 	calm = strength

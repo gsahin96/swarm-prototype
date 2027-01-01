@@ -35,7 +35,7 @@ func _init(run: RunSim) -> void:
 
 
 func _ready() -> void:
-	arena = Arena.new(sim.map)
+	arena = Arena.new(sim.map, Arena.hour_of(sim))
 	add_child(arena)
 	arena.furnish(sim)
 	for t in Horde.TYPES:

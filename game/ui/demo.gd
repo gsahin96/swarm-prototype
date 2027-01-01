@@ -45,7 +45,10 @@ func _build(who: int) -> void:
 	hero = who
 	sim = RunSim.new(9, [who])
 	view = RunView.new(sim)
+	var hour := Arena.forced_hour
+	Arena.forced_hour = 0               # heroes are best seen by day
 	add_child(view)
+	Arena.forced_hour = hour
 	view.zoom = 0.52
 	view.aim_mark.hide()
 	_begin(false)
