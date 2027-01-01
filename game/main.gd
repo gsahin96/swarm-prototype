@@ -283,6 +283,8 @@ func start_run() -> void:
 
 ## Puts `sim` on the screen, whoever runs it.
 func _show_run(names: Array) -> void:
+	if "boss" in args and mode != Mode.SOLO:          # a room of testers: everybody makes the same jump before the first tick
+		_jump_to_boss(int(args["boss"]))
 	if view:
 		view.queue_free()
 	seat = friend.slot if mode == Mode.FRIEND else 0
@@ -893,9 +895,12 @@ func _jump_to_boss(level: int) -> void:
 	while sim.players[0].level < level:
 		sim._add_xp(sim.players[0].xp_needed())
 		while sim.phase == RunSim.Phase.CHOOSING:
-			picker.choose(sim, 0)
+			for i in sim.players.size():
+				if not sim.players[i].offers.is_empty():
+					picker.choose(sim, i)
 	sim.news.clear()
-	sim.players[0].hp = sim.players[0].max_hp
+	for p in sim.players:
+		p.hp = p.max_hp
 
 
 func _protect() -> void:
