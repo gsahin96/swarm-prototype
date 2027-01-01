@@ -3,14 +3,16 @@ extends RefCounted
 ## What the player reads about each class. Order = Hero ids.
 
 ## Names for the command line, in the same order.
-const KEYS: Array[String] = ["mage", "archer", "warrior", "priest", "rogue", "barbarian", "necromancer", "shaman", "druid", "paladin", "monk", "bard"]
+const KEYS: Array[String] = ["mage", "archer", "warrior", "priest", "rogue", "barbarian", "necromancer", "shaman", "druid", "paladin", "monk", "bard",
+		"bloodlord", "exile", "rocketeer", "warden", "chronist", "seer"]
 
 
 ## What shines around these in the arena, calm and with their passive at work, where their own colours are too close to the red
 ## that belongs to the enemies (view/sides.gd).
 const GLOWS := {Hero.WARRIOR: [Color(1.0, 0.84, 0.4), Color(1.0, 0.94, 0.28)], Hero.ROGUE: [Color(0.62, 0.5, 1.0), Color(0.35, 0.9, 1.0)],
 		Hero.BARBARIAN: [Color(1.0, 0.76, 0.16), Color(1.0, 0.9, 0.1)], Hero.DRUID: [Color(0.72, 0.86, 0.26), Color(0.95, 0.95, 0.35)],
-		Hero.MONK: [Color(0.8, 1.0, 0.5), Color(0.3, 1.0, 0.85)], Hero.BARD: [Color(0.72, 0.7, 1.0), Color(1.0, 0.85, 0.35)]}
+		Hero.MONK: [Color(0.8, 1.0, 0.5), Color(0.3, 1.0, 0.85)], Hero.BARD: [Color(0.72, 0.7, 1.0), Color(1.0, 0.85, 0.35)], Hero.ROCKETEER: [Color(1.0, 0.86, 0.3), Color(0.45, 0.95, 0.5)],
+		Hero.BLOODLORD: [Color(0.72, 0.4, 1.0), Color(0.9, 0.6, 1.0)]}
 
 
 static func glow(hero: int, strong := false) -> Color:
@@ -113,4 +115,52 @@ static var LIST: Array[Dictionary] = [
 		"ultimate": "Büyük Final: çevrendeki sürü dans eder, dostların her vuruşta iyileşir",
 		"keys": "E Yankı   ·   R Büyük Final",
 		"unlocked": "Büyük Final açıldı: R ile sürüyü dans ettir",
-		"tone": Color(1.0, 0.42, 0.68), "special": Color(1.0, 0.85, 0.35)}]
+		"tone": Color(1.0, 0.42, 0.68), "special": Color(1.0, 0.85, 0.35)},
+	{"name": "Kan Lordu", "role": "Can çalar, kalabalıkta ölmez", "shot": "Kan",
+		"weapon": "Yakındakilerden çekilen kan, her biri can verir",
+		"passive": "Kan Kadehi: can çektikçe dolar, dolunca sıradaki çekiş çevrendeki herkese uzanır ve iki kat can verir. Canın doluyken çaldığın can kalkan olur",
+		"skill": "Kan Gölü: yere karışır, dokunulmaz olur, üstünden geçtiklerinin canını çalar",
+		"ultimate": "Kan Vebası: farenin olduğu yerdekilere bulaşır, sonra patlar ve canlarını sana getirir",
+		"keys": "E Kan Gölü   ·   R fareye Kan Vebası",
+		"unlocked": "Kan Vebası açıldı: R ile kalabalığa bulaştır",
+		"tone": Color(0.78, 0.32, 1.0), "special": Color(1.0, 0.5, 0.95)},
+	{"name": "Sürgün", "role": "Kırık kılıçla üç adımlık ölüm dansı", "shot": "Kılıç",
+		"weapon": "Rünlerle bir arada duran dev kılıç",
+		"passive": "Rün Gücü: her atılış kılıcı yükler. Sonraki vuruşların %%%d daha sert iner ve ileriye ışık savurur" % roundi((ExileHero.RUNE_POWER - 1.0) * 100.0),
+		"skill": "Kırık Kanatlar: fareye üç kez atılıp biçer, üçüncüsü yere serer ve kalkan verir",
+		"ultimate": "Yeminin Dönüşü: kılıç bütünlenir, daha uzun ve ağır vurur, sonunda rüzgâr olup sürüyü biçer",
+		"keys": "E Kırık Kanatlar (üç kez)   ·   R Yeminin Dönüşü",
+		"unlocked": "Yeminin Dönüşü açıldı: R ile kılıcını tamamla",
+		"tone": Color(0.3, 0.95, 0.62), "special": Color(0.7, 1.0, 0.75)},
+	{"name": "Fişekçi", "role": "Durmadan ateş eder, öldürdükçe coşar", "shot": "Mermi",
+		"weapon": "Çok hızlı tabanca, arada bir kurbağa roketi",
+		"passive": "Coşku: kısa sürede %d düşman öldürünce %%%d daha hızlı ateş eder ve hızlı koşar" % [int(RocketHero.THRILL_NEEDED), roundi((RocketHero.THRILL_RATE - 1.0) * 100.0)],
+		"skill": "Kapan Kurbağalar: sıra sıra kurbağa atar, basanı ısırır, tutar ve patlar",
+		"ultimate": "Koca Kurbağa: fareye dev bir roket uçurur, havai fişek gibi patlar",
+		"keys": "E fareye kapan   ·   R Koca Kurbağa",
+		"unlocked": "Koca Kurbağa açıldı: R ile fareye dev roket uçur",
+		"tone": Color(1.0, 0.72, 0.2), "special": Color(0.45, 0.95, 0.5)},
+	{"name": "Fener Bekçisi", "role": "Sürüyü ayağına çeker, ruhlarla güçlenir", "shot": "Orak",
+		"weapon": "Zincirin ucunda geniş savrulan orak",
+		"passive": "Ruh Feneri: her %d öldürmede fenere bir ruh girer, tur boyunca zırh ve hasar verir (en çok %d ruh)" % [LanternHero.SOUL_NEEDED, LanternHero.SOUL_TOP],
+		"skill": "Ruh Kancası: çizgideki herkesi ayağına çeker ve tutar, her çekilen kalkan verir",
+		"ultimate": "Beş Duvar: çevrene ışık duvarları diker, geçen yaralanır, içerideki dostlar kalkan alır",
+		"keys": "E fareye Ruh Kancası   ·   R Beş Duvar",
+		"unlocked": "Beş Duvar açıldı: R ile sürüyü kes",
+		"tone": Color(0.25, 0.95, 0.85), "special": Color(0.6, 1.0, 0.9)},
+	{"name": "Zaman Ustası", "role": "Zamanı büker, takımını geri sarar", "shot": "Bomba",
+		"weapon": "Sürünün ortasına düşen saatli bombalar",
+		"passive": "Biriken Zaman: bombalar vurdukça kum saati dolar, dönünce yakındaki herkesin E ve R'si %s saniye erken gelir" % str(TimeHero.SAND_GIFT).replace(".", ","),
+		"skill": "Zaman Yarığı: içindeki düşmanlar ağırlaşır, dostların koşma ve saldırı hızı artar",
+		"ultimate": "Geri Sar: 4 saniye önceki yerine döner, o arada kaybedilen can geri gelir, dostlarınki de",
+		"keys": "E fareye Zaman Yarığı   ·   R Geri Sar",
+		"unlocked": "Geri Sar açıldı: sıkışınca R ile zamanı geri al",
+		"tone": Color(0.95, 0.82, 0.42), "special": Color(0.4, 0.95, 0.95)},
+	{"name": "Deniz Kâhini", "role": "Dokunaçlarla alanı tutar, vurdukça iyileşir", "shot": "Dokunaç",
+		"weapon": "Düşmanın üstüne inen dokunaçlar",
+		"passive": "Derinlerin Çocukları: vurdukça dolar, dolunca yanında bir dokunaç büyür ve seninle birlikte vurur, en çok %d" % SeaHero.STANDING,
+		"skill": "Derinin Çağrısı: fareye bir dokunaç diker, bütün dokunaçların aynı anda vurur",
+		"ultimate": "Kraken Uyanıyor: çevrende kendi başına vuran dokunaçlar yükselir",
+		"keys": "E fareye dokunaç   ·   R Kraken Uyanıyor",
+		"unlocked": "Kraken Uyanıyor açıldı: R ile sürünün ortasında uyandır",
+		"tone": Color(0.2, 0.75, 0.85), "special": Color(0.5, 1.0, 0.8)}]

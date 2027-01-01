@@ -3,15 +3,17 @@ extends RefCounted
 ## Everything players shoot: missiles, arrows, knives, orbs, notes.
 
 ## What it looks like; the number is written into the draw buffer.
-enum { STAR, ARROW, KNIFE, LANCE, ORB, FANG, WAVE, BLADE, BALL, CRESCENT, SPHERE, FIREBALL, SKULL, SPEAR, SHIELD, PALM, NOTE }
-const KINDS := 17
-const HERO_KIND: Array[int] = [STAR, ARROW, WAVE, ORB, FANG, BLADE, SKULL, SPHERE, STAR, SHIELD, PALM, NOTE]
+enum { STAR, ARROW, KNIFE, LANCE, ORB, FANG, WAVE, BLADE, BALL, CRESCENT, SPHERE, FIREBALL, SKULL, SPEAR, SHIELD, PALM, NOTE, SPLINTER, BULLET, ROCKET }
+const KINDS := 20            ## pops add 20 to the kind of an evolved one
+const HERO_KIND: Array[int] = [STAR, ARROW, WAVE, ORB, FANG, BLADE, SKULL, SPHERE, STAR, SHIELD, PALM, NOTE,
+		STAR, SPLINTER, BULLET, SKULL, BALL, WAVE]
 
 const CAP := 700
 const RADIUS := 0.3
 const POWER_RADIUS := 1.0       ## giant arrows
 const POWER_DAMAGE := 3.0
 const SPLASH_SHARE := 0.4
+const HEAVY_SHARE := 0.85        ## a rocket is all about its splash
 const HOMING_RANGE := 9.0
 const BOUNCE_RANGE := 7.5
 
@@ -32,6 +34,7 @@ var from := PackedInt32Array()          ## Arsenal.index of the weapon
 var loud := PackedByteArray()           ## critical
 var homing := PackedByteArray()
 var split := PackedByteArray()          ## small blades let go at the turning point
+var heavy := PackedByteArray()          ## see HEAVY_SHARE
 var returning := PackedByteArray()      ## 1 = will fly back to its owner, 2 = on the way back
 var struck: Array[PackedInt32Array] = []
 var buffer := PackedFloat32Array()
@@ -45,7 +48,7 @@ func _init() -> void:
 		a.resize(CAP)
 	for a: PackedInt32Array in [pierce, bounce, by, from]:
 		a.resize(CAP)
-	for a: PackedByteArray in [loud, homing, returning, split]:
+	for a: PackedByteArray in [loud, homing, returning, split, heavy]:
 		a.resize(CAP)
 	struck.resize(CAP)
 	buffer.resize(CAP * 16)
@@ -89,6 +92,7 @@ func launch(at: Vector2, velocity: Vector2, seconds: float, damage: float, slot:
 	homing[i] = 0
 	returning[i] = 0
 	split[i] = 0
+	heavy[i] = 0
 	struck[i] = PackedInt32Array()
 	_write(i, at)
 	buffer[i * 16 + 14] = 2.0 if evolved else 0.0
@@ -146,7 +150,7 @@ func _hit(i: int, j: int, horde: Horde) -> bool:
 	horde.source = from[i]
 	horde.damage(j, amount[i], vel[i] * 0.12, by[i])
 	if splash[i] > 0.0:
-		horde.damage_area(pos[i], splash[i], amount[i] * SPLASH_SHARE, 1.5, by[i], id)
+		horde.damage_area(pos[i], splash[i], amount[i] * (HEAVY_SHARE if heavy[i] == 1 else SPLASH_SHARE), 5.0 if heavy[i] == 1 else 1.5, by[i], id)
 	horde.loud = false
 	if int(buffer[i * 16 + 15]) in [ORB, SHIELD]:
 		struck_by[by[i]] += 1
@@ -194,6 +198,7 @@ func _remove(i: int) -> void:
 	homing[i] = homing[count]
 	returning[i] = returning[count]
 	split[i] = split[count]
+	heavy[i] = heavy[count]
 	struck[i] = struck[count]
 	for o in 16:
 		buffer[i * 16 + o] = buffer[count * 16 + o]

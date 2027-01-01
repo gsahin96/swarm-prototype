@@ -852,6 +852,14 @@ func test_snapshot_of_paladin_monk_and_bard() -> void:
 	copies([Hero.PALADIN, Hero.MONK, Hero.BARD])
 
 
+func test_snapshot_of_blood_exile_and_rocketeer() -> void:
+	copies([Hero.BLOODLORD, Hero.EXILE, Hero.ROCKETEER])
+
+
+func test_snapshot_of_warden_chronist_and_seer() -> void:
+	copies([Hero.WARDEN, Hero.CHRONIST, Hero.SEER])
+
+
 func copies(heroes: Array[int]) -> void:
 	var a := RunSim.new(77, heroes)
 	var bots: Array[Bot] = [Bot.new(1), Bot.new(2), Bot.new(3)]
@@ -1601,7 +1609,7 @@ func test_objectives() -> void:
 func test_heroes_open_one_by_one() -> void:
 	clear_progress()
 	var closed := range(Hero.COUNT).filter(func(h: int) -> bool: return not Progress.hero_open(h))
-	check(closed.size() == Hero.COUNT - 2 and Progress.hero_open(Hero.MAGE) and Progress.hero_open(Hero.ARCHER), "mage and archer are there from the start")
+	check(closed.size() == Hero.COUNT - Progress.FREE.size() and Progress.FREE.all(func(h: int) -> bool: return Progress.hero_open(h)) and Hero.MAGE in Progress.FREE and Hero.BLOODLORD in Progress.FREE, "mage, archer and three of the new ones are there from the start")
 	check(closed.all(func(h: int) -> bool: return Progress.deed_of(h) >= 0), "every other hero has an objective that opens it")
 	var s := RunSim.new(1, [Hero.MAGE])
 	Upgrades.apply(s.players[0], &"missiles")
@@ -1626,6 +1634,329 @@ func test_heroes_open_one_by_one() -> void:
 	check(not Progress.unlocked().any(func(id: StringName) -> bool: return str(id).begins_with("hero")), "heroes do not travel as unlocked weapons")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path + ".bak"))
+
+
+## One hero, far more life than anybody can lose, no luck and no weapon of his own unless asked.
+func stage(hero: int) -> RunSim:
+	var s := RunSim.new(7, [hero])
+	hush(s)
+	s.spawn_budget = -1e9
+	var p := s.players[0]
+	p.crit = 0.0
+	p.regen = 0.0
+	p.facing = PI / 2
+	p.level = PlayerState.ULT_LEVEL
+	p.bolt_wait = 1e6
+	return s
+
+
+func press(s: RunSim, aim: Vector2, e: bool, r := false) -> void:
+	var c := idle()
+	c[0].aim = aim
+	c[0].cast = e
+	c[0].ultimate = r
+	s.tick(c)
+	s.players[0].bolt_wait = 1e6
+
+
+func wait(s: RunSim, seconds: float) -> void:
+	for k in int(seconds * 60.0):
+		s.players[0].bolt_wait = 1e6
+		s.tick(idle())
+
+
+func test_leech() -> void:
+	var s := stage(Hero.MAGE)
+	var p := s.players[0]
+	p.max_hp = 200.0
+	p.hp = 150.0
+	Upgrades.apply(p, &"drain")
+	check(is_equal_approx(p.leech, 0.01) and is_equal_approx(p.leech_top, 1.0), "the passive gives a share and a limit")
+	s.horde.spawn(EnemyTypes.BRUTE, Vector2(3, 0), 1e6)
+	s.horde.frozen.fill(1e9)
+	s.horde._build_grid()
+	s.blast(0, &"meteor", Vector2(3, 0), 1.0, 40.0)
+	s.tick(idle())
+	check(p.leech_left < 0.05 and p.hp > 150.0 and p.hp < 150.1, "at most what the limit has gathered (%.3f)" % p.hp)
+	wait(s, 1.1)
+	p.hp = 150.0
+	s.blast(0, &"meteor", Vector2(3, 0), 1.0, 40.0)
+	s.tick(idle())
+	check(absf(p.hp - 150.4) < 0.02 and p.healed.get(&"drain", 0.0) > 0.4, "one hundredth of 40 (%.2f)" % p.hp)
+	wait(s, 1.1)
+	p.hp = 150.0
+	s.blast(0, &"meteor", Vector2(3, 0), 1.0, 4000.0)
+	s.tick(idle())
+	check(absf(p.hp - 151.0) < 0.02, "and never more than one a second (%.2f)" % p.hp)
+	p.hp = 40.0
+	wait(s, 1.5)
+	var low := p.hp
+	s.blast(0, &"meteor", Vector2(3, 0), 1.0, 4000.0)
+	s.tick(idle())
+	check(absf(p.hp - low - 2.0) < 0.03, "twice as much when badly hurt (%.2f)" % (p.hp - low))
+	for id: StringName in [&"thirst", &"brim", &"glutton"]:
+		Upgrades.apply(p, id)
+	p.hp = p.max_hp
+	wait(s, 1.2)
+	s.blast(0, &"meteor", Vector2(3, 0), 1.0, 4000.0)
+	s.tick(idle())
+	check(p.shield > 5.0 and p.shield <= p.max_hp * Upgrades.BRIM, "what is too much becomes a shield (%.1f)" % p.shield)
+	var might := p.might
+	p.stolen = 400.0
+	s.tick(idle())
+	check(absf(p.might - might - 0.1) < 0.011, "the glutton grows stronger by what he has stolen")
+	p.stolen = 1e5
+	s.tick(idle())
+	check(p.might - might < 0.41, "up to a limit")
+	check(RunSim.new(1, [Hero.MAGE]).players[0].leech == 0.0, "nobody steals life without a card")
+
+
+func test_bloodlord() -> void:
+	var s := stage(Hero.BLOODLORD)
+	var p := s.players[0]
+	p.hp = 40.0
+	for k in 5:
+		s.horde.spawn(EnemyTypes.BRUTE, Exact.from_angle(k * TAU / 5.0) * 2.4, 1e6)
+	s.horde.frozen.fill(1e9)
+	s.horde._build_grid()
+	Hero.of(Hero.BLOODLORD).shoot(s, 0)
+	check(s.threads.size() == 2 and absf(p.hp - 40.0 - 2 * p.lifesteal) < 0.01, "he draws from two and heals by both")
+	p.cup = p.cup_needed
+	check(Hero.of(Hero.BLOODLORD).passive_on(p), "the full cup shows")
+	var before := p.hp
+	Hero.of(Hero.BLOODLORD).shoot(s, 0)
+	check(s.threads.size() == 7 and absf(p.hp - before - 10 * p.lifesteal) < 0.01 and p.cup == 0.0, "then from everybody, twice as much, and the cup is empty")
+	p.hp = p.max_hp
+	Hero.of(Hero.BLOODLORD).shoot(s, 0)
+	check(p.shield > 0.0 and p.hp == p.max_hp, "in full health it becomes a shield")
+	for k in 400:
+		Hero.of(Hero.BLOODLORD).shoot(s, 0)
+	check(p.shield <= p.max_hp * BloodHero.BRIM + 0.01, "of a quarter of his health at most (%.1f)" % p.shield)
+	p.shield = 0.0
+	p.hp = 50.0
+	p.skill_wait = 0.0
+	press(s, Vector2(5, 0), true)
+	s.hurt_player(0, 30.0, false, &"horde")
+	check(p.hp >= 50.0 and p.pool_left > 1.0, "nobody can touch him in the pool")
+	wait(s, 1.0)
+	check(p.pool_left > 0.0 and p.pos == Vector2.ZERO and s.horde.slowed[EnemyTypes.BRUTE * Horde.SEG] > s.horde.now, "whoever wades through it is slow")
+	wait(s, 1.0)
+	s.hurt_player(0, 30.0, false, &"horde")
+	check(p.pool_left == 0.0 and p.hp < 50.0 and s.zones.is_empty(), "then he has to come up (%.1f)" % p.hp)
+	p.hp = 20.0
+	p.ult_wait = 0.0
+	press(s, Vector2(3, 0), false, true)
+	check(s.zones.size() == 1, "the plague spreads")
+	wait(s, BloodHero.PLAGUE_SECONDS + 0.2)
+	check(p.hp > 20.0 + 2 * BloodHero.PLAGUE_HEAL and p.healed.has(&"plague"), "and brings their life to him (%.1f)" % p.hp)
+
+
+func test_exile() -> void:
+	var s := stage(Hero.EXILE)
+	var p := s.players[0]
+	check(p.charge_top == 3, "three strides")
+	p.charges = 3
+	p.skill_wait = 0.0
+	for k in 3:
+		s.horde.spawn(EnemyTypes.BRUTE, Vector2(13.5, k * 0.8 - 0.8), 1e6)
+	s.horde.hold.fill(1e9)
+	var wings: Array[int] = []
+	for k in 50:
+		press(s, Vector2(40, 0), true)
+		if p.wing > 0 and not p.wing in wings:
+			wings.append(p.wing)
+	check(p.casts == 3 and wings == [1, 2, 3], "one after the other %s" % [wings])
+	check(p.pos.x > 7.0 and p.pos.x < 14.0, "they carry %.1f m" % p.pos.x)
+	check(p.runes == 3 and p.shield > 0.0, "the blade is loaded, the third shields")
+	check(range(3).any(func(k: int) -> bool: return s.horde.frozen[EnemyTypes.BRUTE * Horde.SEG + k] > 0.0), "and stuns")
+	s.bolts.count = 0
+	Hero.of(Hero.EXILE).shoot(s, 0)
+	check(p.runes == 2 and s.bolts.count == 1, "a loaded blow throws a splinter and costs a rune")
+	p.runes = 0
+	p.hp = p.max_hp
+	s.horde.frozen.fill(1e9)
+	Hero.of(Hero.EXILE).shoot(s, 0)
+	check(s.bolts.count == 1, "an ordinary one does not")
+	p.ult_wait = 0.0
+	press(s, Vector2(40, 0), false, true)
+	check(p.whole_left > 8.0 and p.runes == 3, "the sword is whole")
+	wait(s, 8.9)
+	s.bolts.count = 0
+	wait(s, 0.3)
+	check(p.whole_left == 0.0 and s.bolts.count == ExileHero.WIND_ARMS, "when it breaks up it goes out as wind")
+
+
+func test_rocketeer() -> void:
+	var s := stage(Hero.ROCKETEER)
+	var p := s.players[0]
+	for k in RocketHero.ROCKET_EVERY - 1:
+		Hero.of(Hero.ROCKETEER).shoot(s, 0)
+	check(range(s.bolts.count).all(func(i: int) -> bool: return s.bolts.buffer[i * 16 + 15] == Bolts.BULLET), "bullets")
+	Hero.of(Hero.ROCKETEER).shoot(s, 0)
+	check(s.bolts.buffer[(s.bolts.count - 1) * 16 + 15] == Bolts.ROCKET and s.bolts.splash[s.bolts.count - 1] > 1.0, "then the toad spits a rocket")
+	s.bolts.count = 0
+	for k in int(RocketHero.THRILL_NEEDED):
+		Hero.of(Hero.ROCKETEER).on_kill(p)
+	check(p.thrill_left > 4.0 and Hero.of(Hero.ROCKETEER).fire_rate(p) > 1.3 and Hero.of(Hero.ROCKETEER).run_speed(p) > p.speed, "kills make him wild")
+	wait(s, 5.0)
+	check(p.thrill_left == 0.0 and Hero.of(Hero.ROCKETEER).fire_rate(p) == 1.0, "for a while")
+	p.skill_wait = 0.0
+	press(s, Vector2(6, 0), true)
+	check(s.pets.size() == 3 and s.pets.all(func(d: Dictionary) -> bool: return d["kind"] == &"trap"), "three toads")
+	wait(s, 2.0)
+	check(s.pets.size() == 3, "that wait")
+	p.max_hp = 1e6
+	p.hp = 1e6
+	var fool := s.horde.spawn(EnemyTypes.BRUTE, s.pets[1]["at"], 1e6)
+	wait(s, 0.3)
+	check(s.pets.size() == 2 and s.horde.hp[fool] < 1e6 and s.horde.frozen[fool] > s.horde.now, "until somebody steps on one")
+	wait(s, 10.0)
+	check(s.pets.is_empty(), "the others do not stay for ever")
+	p.ult_wait = 0.0
+	var life := s.horde.hp[fool]
+	press(s, Vector2(s.horde.px[fool], s.horde.pz[fool]), false, true)
+	check(s.fuses.size() == 1, "the king of toads is on his way")
+	s.horde.frozen[fool] = s.horde.now + 9.0
+	wait(s, 1.6)
+	check(s.fuses.is_empty() and s.horde.hp[fool] < life - p.king_damage, "and lands")
+
+
+func test_warden() -> void:
+	var s := stage(Hero.WARDEN)
+	var p := s.players[0]
+	var armor := p.armor
+	for k in LanternHero.SOUL_NEEDED * 2:
+		Hero.of(Hero.WARDEN).on_kill(p)
+	check(p.soul == 2 and is_equal_approx(p.armor, armor + 2 * LanternHero.SOUL_ARMOR) and p.might > 1.0, "every thirteenth dead gives a soul")
+	var sum := 0.0
+	for a: Array in Care.armor(p):
+		sum += a[1]
+	check(is_equal_approx(sum, p.armor), "the table of armour still adds up")
+	for k in LanternHero.SOUL_NEEDED * 100:
+		Hero.of(Hero.WARDEN).on_kill(p)
+	check(p.soul == LanternHero.SOUL_TOP, "sixty at most")
+	var far: Array[int] = []
+	for k in 4:
+		far.append(s.horde.spawn(EnemyTypes.GRUNT, Vector2(3.0 + k * 1.6, 0), 1e6))
+	var aside := s.horde.spawn(EnemyTypes.GRUNT, Vector2(4, 6), 1e6)
+	p.skill_wait = 0.0
+	press(s, Vector2(9, 0), true)
+	wait(s, 0.6)
+	check(far.all(func(j: int) -> bool: return Vector2(s.horde.px[j], s.horde.pz[j]).distance_to(p.pos) < 3.0 and s.horde.hp[j] < 1e6), "the hook brings the whole line %s" % [far.map(func(j: int) -> float: return snappedf(s.horde.px[j], 0.1))])
+	check(s.horde.hp[aside] == 1e6 and p.shield >= 4 * LanternHero.HOOK_SHIELD - 0.01, "nobody else, and shields him")
+	s.horde.clear()
+	s.horde._build_grid()
+	p.ult_wait = 0.0
+	press(s, Vector2(9, 0), false, true)
+	var inside := s.horde.spawn(EnemyTypes.GRUNT, Vector2(1.5, 0), 1e6)
+	var crossing := s.horde.spawn(EnemyTypes.GRUNT, Vector2(p.wall_radius, 0), 1e6)
+	wait(s, 0.3)
+	check(s.horde.hp[crossing] < 1e6 and s.horde.hp[inside] == 1e6 and s.horde.slowed[crossing] > s.horde.now, "who stands in a wall burns, who is inside does not")
+	var once := s.horde.hp[crossing]
+	wait(s, 0.3)
+	check(s.horde.hp[crossing] == once, "not all the time")
+
+
+func test_chronist() -> void:
+	var s := stage(Hero.CHRONIST)
+	var p := s.players[0]
+	var foe := s.horde.spawn(EnemyTypes.BRUTE, Vector2(5, 0), 1e6)
+	s.horde._build_grid()
+	Hero.of(Hero.CHRONIST).shoot(s, 0)
+	check(s.fuses.size() == 1 and s.horde.hp[foe] == 1e6, "a bomb ticks")
+	s.horde.hold[foe] = 1e6
+	wait(s, 1.0)
+	check(s.horde.hp[foe] < 1e6 and p.sand > 0.0 and s.fuses.is_empty(), "then it goes off and fills the hourglass")
+	p.sand = TimeHero.SAND_NEEDED
+	p.skill_wait = 5.0
+	p.ult_wait = 9.0
+	s.tick(idle())
+	check(p.skill_wait < 3.5 and p.ult_wait < 7.5 and p.sand == 0.0, "when it turns E and R come sooner")
+	p.skill_wait = 0.0
+	press(s, Vector2(1, 0), true)
+	wait(s, 0.4)
+	check(p.warp_left > 0.0 and p.haste > 1.2, "in the warp we are quick")
+	wait(s, 5.0)
+	check(p.warp_left <= 0.0 and p.haste < 1.01, "afterwards no longer")
+	wait(s, 4.2)
+	p.hp = 90.0
+	p.trace.clear()
+	wait(s, 4.2)
+	p.hp = 90.0
+	var was := p.pos
+	p.trace.fill(Vector3(was.x, 90.0, was.y))
+	p.pos = Vector2(8, 3)
+	p.hp = 20.0
+	p.ult_wait = 0.0
+	press(s, Vector2(1, 0), false, true)
+	check(p.pos.distance_to(was) < 0.3 and absf(p.hp - 90.0) < 0.5, "back where he was, with the health he had (%s, %.1f)" % [p.pos, p.hp])
+	s.hurt_player(0, 50.0, false, &"horde")
+	check(p.hp > 89.0, "and for a moment nobody can touch him")
+
+
+func test_rewind_in_a_party() -> void:
+	var s := RunSim.new(7, [Hero.CHRONIST, Hero.MAGE, Hero.ARCHER, Hero.WARRIOR])
+	hush(s)
+	s.spawn_budget = -1e9
+	for p in s.players:
+		p.level = PlayerState.ULT_LEVEL
+		p.regen = 0.0
+		p.hp = p.max_hp
+	s.players[2].pos = Vector2(30, 0)
+	for k in 260:
+		s.tick(idle(4))
+	s.players[1].hp = 20.0
+	s.players[2].hp = 20.0
+	s.players[3].hp = 0.0
+	s.players[3].alive = false
+	s.players[3].returns_in = 99.0
+	s.players[0].ult_wait = 0.0
+	var c := idle(4)
+	c[0].ultimate = true
+	var before := s.players[1].pos
+	s.tick(c)
+	check(absf(s.players[1].hp - lerpf(20.0, s.players[1].max_hp, 0.6)) < 0.5 and s.players[1].pos.distance_to(before) < 0.1, "a friend beside him gets his health back, but stays where he is")
+	check(s.players[2].hp < 21.0 and not s.players[3].alive, "one far away or down does not")
+	check(s.players[0].healed_friends > 30.0, "and the table says who did it")
+
+
+func test_seer() -> void:
+	var s := stage(Hero.SEER)
+	var p := s.players[0]
+	p.hp = 50.0
+	var line: Array[int] = []
+	for k in 3:
+		line.append(s.horde.spawn(EnemyTypes.BRUTE, Vector2(2.5 + k * 0.9, 0), 1e6))
+	s.horde._build_grid()
+	Hero.of(Hero.SEER).shoot(s, 0)
+	check(s.slams.size() == 1 and p.hp > 50.0 and p.tide_hits > 0.0, "an arm comes down, heals and counts")
+	p.tide_hits = SeaHero.TIDE_NEEDED
+	wait(s, 0.5)
+	check(s.pets.size() == 1 and s.pets[0]["kind"] == &"tentacle", "then one stays")
+	s.slams.clear()
+	Hero.of(Hero.SEER).shoot(s, 0)
+	check(s.slams.size() == 2, "and strikes along with her")
+	p.hp = p.max_hp
+	s.horde.frozen.fill(1e9)
+	for k in 6:
+		p.tide_hits = SeaHero.TIDE_NEEDED
+		s.tick(idle())
+	check(s.pets.size() == SeaHero.STANDING, "never more than three")
+	p.skill_wait = 0.0
+	press(s, Vector2(4, 0), true)
+	check(s.pets.size() == SeaHero.STANDING + 1 and s.slams.size() >= SeaHero.STANDING, "E plants another and calls them all")
+	p.tide_hits = 0.0
+	wait(s, 16.0)
+	check(s.pets.is_empty(), "they sink again")
+	s.horde.clear()
+	s.horde.spawn(EnemyTypes.BRUTE, Vector2(4, 0), 1e6)
+	s.horde.frozen.fill(1e9)
+	p.ult_wait = 0.0
+	press(s, Vector2(4, 0), false, true)
+	check(s.pets.size() == p.kraken_arms, "the kraken wakes")
+	var dealt: float = s.horde.tally[Arsenal.index(&"kraken")]
+	wait(s, 3.0)
+	check(s.horde.tally[Arsenal.index(&"kraken")] > dealt, "and strikes without being told")
 
 
 func test_barbarian() -> void:

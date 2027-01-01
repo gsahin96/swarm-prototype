@@ -80,6 +80,43 @@ func decide(sim: RunSim, slot: int) -> PlayerCommand:
 		Hero.BARD:
 			c.cast = p.skill_wait <= 0.0 and sim.step % 6 == 0 and _threats(sim.horde, p.pos, 5.5).size() / 4 >= 4
 			c.ultimate = _threats(sim.horde, p.pos, 5.0).size() / 4 >= (10 if p.hp > p.max_hp * 0.5 else 5)
+		Hero.BLOODLORD:
+			c.cast = p.skill_wait <= 0.0 and sim.step % 6 == 0 and _threats(sim.horde, p.pos, 2.6).size() / 4 >= (3 if _weak(p) else 7)
+			if p.ult_wait <= 0.0 and sim.step % 6 == 0:
+				var best := _thickest(sim.horde, p.pos)
+				c.aim = best["at"]
+				c.ultimate = best["weight"] >= (6.0 if p.hp > p.max_hp * 0.5 else 3.0)
+		Hero.EXILE:
+			if p.charges > 0 and sim.step % 6 == 0 and p.dash_left <= 0.0:
+				var best := _thickest(sim.horde, p.pos)
+				var weak := _weak(p)
+				c.aim = p.pos + heading * 7.0 if weak else best["at"]
+				c.cast = _threats(sim.horde, p.pos, 2.5).size() / 4 >= 3 if weak else best["weight"] >= 4.0 and p.runes <= 1
+			c.ultimate = _threats(sim.horde, p.pos, 5.0).size() / 4 >= 8
+		Hero.ROCKETEER:
+			if sim.step % 6 == 0 and (p.skill_wait <= 0.0 or p.ult_wait <= 0.0):
+				var best := _thickest(sim.horde, p.pos)
+				c.aim = best["at"]
+				c.cast = best["weight"] >= 3.0
+				c.ultimate = best["weight"] >= 8.0
+		Hero.WARDEN:
+			if p.skill_wait <= 0.0 and sim.step % 6 == 0:
+				var best := _thickest(sim.horde, p.pos)
+				c.aim = best["at"]
+				c.cast = best["weight"] >= 4.0 and not _weak(p)
+			c.ultimate = _threats(sim.horde, p.pos, 5.0).size() / 4 >= (9 if p.hp > p.max_hp * 0.5 else 4)
+		Hero.CHRONIST:
+			if p.skill_wait <= 0.0 and sim.step % 6 == 0:
+				var best := _thickest(sim.horde, p.pos)
+				c.aim = best["at"]
+				c.cast = best["weight"] >= 4.0
+			c.ultimate = p.hp < p.max_hp * 0.45 and p.trace.any(func(past: Vector3) -> bool: return past.y > p.hp + p.max_hp * 0.25) or _threats(sim.horde, p.pos, 4.0).size() / 4 >= 12
+		Hero.SEER:
+			if p.skill_wait <= 0.0 and sim.step % 6 == 0:
+				var best := _thickest(sim.horde, p.pos)
+				c.aim = best["at"]
+				c.cast = best["weight"] >= 3.0
+			c.ultimate = _threats(sim.horde, p.pos, 5.0).size() / 4 >= (8 if p.hp > p.max_hp * 0.5 else 4)
 		Hero.NECROMANCER, Hero.SHAMAN, Hero.DRUID:
 			if p.skill_wait <= 0.0 and sim.step % 6 == 0:
 				var best := _thickest(sim.horde, p.pos)
@@ -111,7 +148,12 @@ func _duel(sim: RunSim, p: PlayerState, c: PlayerCommand) -> void:
 	match p.hero:
 		Hero.PRIEST: c.ultimate = sim.players.any(func(o: PlayerState) -> bool: return not o.gone and o.pos.distance_to(p.pos) < p.miracle_radius and (not o.alive or o.hp < o.max_hp * 0.45))
 		Hero.BARBARIAN: c.ultimate = p.hp < p.max_hp * 0.35
-		Hero.ROGUE, Hero.MONK, Hero.DRUID, Hero.WARRIOR: c.ultimate = far < 6.0
+		Hero.BLOODLORD:
+			c.cast = far < 4.0 and (p.hp < p.max_hp * 0.6 or sim.step % 120 == 0)
+			c.ultimate = far < 20.0
+		Hero.ROCKETEER: c.ultimate = true
+		Hero.CHRONIST: c.ultimate = p.trace.any(func(past: Vector3) -> bool: return past.y > p.hp + p.max_hp * 0.3)
+		Hero.ROGUE, Hero.MONK, Hero.DRUID, Hero.WARRIOR, Hero.EXILE, Hero.SEER: c.ultimate = far < 6.0
 		_: c.ultimate = far < 9.0
 
 

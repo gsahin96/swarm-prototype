@@ -2,6 +2,13 @@ class_name Upgrades
 extends RefCounted
 ## Which cards are offered, and what taking one does.
 
+const THIRST := 0.03             ## share of the damage that comes back, see RunSim._drink
+const THIRST_TOP := 4.5          ## health a second
+const BRIM := 0.3                ## of full health
+const BRIM_LEECH := 0.015
+const BRIM_TOP := 2.0
+const GLUTTON_LEECH := 0.015
+const GLUTTON_TOP := 2.0
 const FORT_ARMOR := 5.0         ## "Yürüyen Kale"
 
 
@@ -138,6 +145,18 @@ static func _rune(p: PlayerState, id: StringName) -> void:
 			p.heal(40.0, id)
 			p.speed *= 0.94
 		&"sage": p.pending_levels += 2
+		&"thirst":
+			p.leech += THIRST
+			p.leech_top += THIRST_TOP
+			p.max_hp *= 0.85
+			p.hp = minf(p.hp, p.max_hp)
+		&"brim":
+			p.leech += BRIM_LEECH
+			p.leech_top += BRIM_TOP
+			p.brim = BRIM
+		&"glutton":
+			p.leech += GLUTTON_LEECH
+			p.leech_top += GLUTTON_TOP
 		&"small":
 			p.max_hp *= 0.8
 			p.hp = minf(p.hp, p.max_hp)

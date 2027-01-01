@@ -7,6 +7,7 @@ const PULSE := 6                    ## axes and hammers cut every this many tick
 const FUSE := 1.1
 const FLASK_FLIGHT := 0.5
 const DIVE := 0.28
+const BAT_FLIGHT := 0.42
 
 
 static func tick(sim: RunSim, slot: int) -> void:
@@ -128,6 +129,37 @@ static func _use(sim: RunSim, slot: int, id: StringName, s: Dictionary, evolved:
 						best = j
 				sim.fuses.append({"id": sim.next_id(), "what": &"raven", "at": Vector2(h.px[best], h.pz[best]), "from": p.pos, "radius": maxf(size, 0.7), "damage": s["damage"], "born": sim.time,
 						"lands": sim.time + DIVE + n * 0.07, "by": slot, "evolved": evolved, "seconds": 0.0, "enemy": best, "uid": h.uid[best]})
+		&"bats":
+			var near := h.within(p.pos, 11.0)
+			if near.is_empty():
+				return false
+			for n in amount:
+				var j := near[sim.fight_rng.randi() % near.size()]
+				if sim.boss and n % 2 == 0 and h.state[Boss.INDEX] == Horde.ALIVE and Vector2(h.px[Boss.INDEX], h.pz[Boss.INDEX]).distance_to(p.pos) < 11.0:
+					j = Boss.INDEX
+				sim.fuses.append({"id": sim.next_id(), "what": &"bats", "at": Vector2(h.px[j], h.pz[j]), "from": p.pos, "radius": maxf(size, 0.9), "damage": s["damage"], "born": sim.time,
+						"lands": sim.time + BAT_FLIGHT + n * 0.05, "by": slot, "evolved": evolved, "seconds": s["heal"], "enemy": j, "uid": h.uid[j]})
+		&"chalice":
+			var near := h.within(p.pos, size)
+			if near.is_empty():
+				return false
+			var drunk := 0
+			while drunk < amount and not near.is_empty():
+				var n := sim.fight_rng.randi() % near.size()
+				var j := near[n]
+				near.remove_at(n)
+				drunk += 1
+				var at := Vector2(h.px[j], h.pz[j])
+				var power := sim.blow(slot)
+				h.source = Arsenal.index(id)
+				h.damage(j, float(s["damage"]) * power, (p.pos - at).normalized() * 2.0, slot)
+				h.loud = false
+				sim.threads.append({"from": at, "at": p.pos, "by": slot, "kind": &"feast" if evolved else &"blood"})
+			p.steal(drunk * float(s["heal"]), id, sim.time)
+			if evolved:
+				for other in sim.players:
+					if other != p and other.alive and other.pos.distance_to(p.pos) < 9.0:
+						other.heal(drunk * float(s["heal"]) * 0.5, id, p)
 		&"boomerang":
 			var j := h.nearest(p.pos, 15.0)
 			if j < 0:
@@ -282,6 +314,21 @@ static func tick_world(sim: RunSim) -> void:
 					sim.add_zone(&"fire", &"keg", slot, at, float(f["radius"]) * 0.9, float(f["damage"]) * 0.13, 0.4, f["seconds"], true)
 			&"flask":
 				sim.add_zone(&"poison", &"flask", slot, at, f["radius"], f["damage"], 0.4, f["seconds"], f["evolved"])
+			&"clockbomb": TimeHero.boom(sim, f)
+			&"toadking": RocketHero.boom(sim, f)
+			&"toadling":
+				sim.blast(slot, &"toadking", at, f["radius"], f["damage"], 8.0)
+				sim.bursts.append({"at": at, "radius": f["radius"], "kind": &"firework", "by": slot})
+			&"bats":
+				var j: int = f["enemy"]
+				if sim.horde.uid[j] == int(f["uid"]) and sim.horde.state[j] == Horde.ALIVE:
+					at = Vector2(sim.horde.px[j], sim.horde.pz[j])
+				var bitten := sim.blast(slot, &"bats", at, f["radius"], float(f["damage"]) * pet(sim.players[slot]), 2.0)
+				if f["evolved"]:
+					sim.horde.slow_area(at, f["radius"], 1.0)
+				if bitten > 0:
+					sim.players[slot].steal(f["seconds"], &"bats", sim.time)
+					sim.threads.append({"from": at, "at": sim.players[slot].pos, "by": slot, "kind": &"bat"})
 			&"stone":
 				sim.blast(slot, &"trebuchet", at, f["radius"], f["damage"], 14.0)
 				sim.bursts.append({"at": at, "radius": f["radius"], "kind": &"quake", "by": RunSim.NOBODY})

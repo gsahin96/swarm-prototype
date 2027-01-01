@@ -126,5 +126,11 @@ const SITES: Array[Array] = [
 const SITE_WIDE := 7.5          ## no other rock closer to its middle than this and a gap
 
 
+## The first four open one after another, each with the fall of the king before it; the five added in 0.19.0 are open to everybody.
+## `furthest` is how far somebody has come (Progress.maps).
+static func open(map: int, furthest: int) -> bool:
+	return map <= furthest or map > KEEP
+
+
 static func clean(map: int) -> int:
 	return clampi(map, 0, LIST.size() - 1)

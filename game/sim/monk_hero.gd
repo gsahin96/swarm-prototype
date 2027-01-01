@@ -87,7 +87,7 @@ func shoot(sim: RunSim, slot: int) -> void:
 				sim.bolts.reach[i] = 1.1 * p.area
 				sim.bolts.from[i] = Arsenal.index(&"fists")
 	sim.horde.loud = false
-	p.heal(mini(hits, 4) * p.lifesteal, &"fists")
+	p.steal(mini(hits, 4) * p.lifesteal, &"fists", sim.time)
 	sim.swings.append({"slot": slot, "arc": arc, "reach": far, "raging": false, "evolved": p.evolved(&"fists")})
 
 

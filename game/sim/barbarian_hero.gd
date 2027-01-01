@@ -69,7 +69,7 @@ func shoot(sim: RunSim, slot: int) -> void:
 	sim.horde.source = Arsenal.index(&"wrath" if wild else &"cleave")
 	var hits := sim.horde.damage_arc(p.pos, p.facing, deg_to_rad(arc), far, (p.bolt_damage + p.wrath_damage if wild else p.bolt_damage) * power, GIANT_SLAYER, 1.5, slot)
 	sim.horde.loud = false
-	p.heal(mini(hits, MAX_HEALED_HITS) * p.lifesteal, &"wrath" if wild else &"cleave")
+	p.steal(mini(hits, MAX_HEALED_HITS) * p.lifesteal, &"wrath" if wild else &"cleave", sim.time)
 	sim.swings.append({"slot": slot, "arc": arc, "reach": far, "raging": wild, "evolved": p.evolved(&"cleave")})
 	p.strikes += 1
 	if p.evolved(&"cleave") and p.strikes % AXES_EVERY == 0:

@@ -18,6 +18,7 @@ const CAST_RANGE := 26.0          ## covers everything on screen
 const METEOR_DELAY := 0.55
 const OFFERS := 3
 const GUIDE_SPEED := 3.4
+const LEECH_LOW := 0.35             ## of full health: below it whoever steals life steals twice as much
 const REROLL := 4                   ## a pick of this number draws the cards again
 
 var phase := Phase.PLAYING
@@ -109,6 +110,8 @@ var miracles: Array[Dictionary] = []    ## at, radius, by
 var warnings_bell: Array[Dictionary] = []       ## at, by: the bell is about to ring here
 var cracked: Array[Dictionary] = []     ## ice armour or its shield bursting: at, radius, by
 var thorns: Array[Dictionary] = []     ## druid: at, radius, evolved, by
+var threads: Array[Dictionary] = []    ## from, at, by, kind: blood on its way to whoever draws it, the warden's hook, time turned back
+var slams: Array[Dictionary] = []      ## at, dir, length, by, evolved: an arm of the deep comes down
 var taken: Array[Dictionary] = []       ## loot picked up: kind, at, slot, amount
 var news: Array[StringName] = []        ## things to tell the player
 var hurt := PackedFloat32Array()        ## damage taken per player slot
@@ -178,6 +181,7 @@ func tick(commands: Array[PlayerCommand]) -> void:
 	Gear.tick_world(self)
 	_tick_zones()
 	_tick_later()
+	TimeHero.remember(self)
 	BardHero.tick_echoes(self)
 	bolts.tick(TICK, horde, players)
 	Pets.tick(self)
@@ -185,6 +189,7 @@ func tick(commands: Array[PlayerCommand]) -> void:
 	structure.tick(self)
 	_tick_guide()
 	_collect_deaths()                   # after everything that can kill, or a death would go unnoticed
+	_drink()
 	_tick_quest()
 	if victory_at == INF:
 		_offer_levels()
@@ -257,17 +262,29 @@ func _tick_zones() -> void:
 		var z := zones[i]
 		if time >= float(z["until"]):
 			zones.remove_at(i)
+			if z["kind"] == &"walls" and z["evolved"]:
+				LanternHero.fall(self, z)
+			elif z["kind"] == &"warp" and z["evolved"]:
+				horde.freeze_area(z["at"], z["radius"], 1.8)
+				blast(z["by"], z["source"], z["at"], z["radius"], float(z["damage"]) * 5.0, 2.0)
+				bursts.append({"at": z["at"], "radius": z["radius"], "kind": &"clock", "by": z["by"]})
 			if z["kind"] == &"fort" and z["evolved"]:
 				blast(z["by"], z["source"], z["at"], float(z["radius"]) * 1.25, float(z["damage"]) * 6.0, 18.0)
 				bursts.append({"at": z["at"], "radius": float(z["radius"]) * 1.25, "kind": &"holy", "by": z["by"]})
 			continue
-		if z["kind"] == &"ward" and players[z["by"]].alive:
+		if z["kind"] == &"pool" and players[z["by"]].pool_left <= 0.0:
+			z["until"] = time                       # he came up, or fell
+			continue
+		if z["kind"] in [&"ward", &"pool"] and players[z["by"]].alive:
 			z["at"] = players[z["by"]].pos        # it goes where the priest goes, and stays where he falls
 		if time < float(z["next"]):
 			continue
 		z["next"] = float(z["next"]) + float(z["every"])
 		var at: Vector2 = z["at"]
 		var r: float = z["radius"]
+		if z["kind"] == &"walls":
+			LanternHero.stand(self, z)
+			continue
 		var hits := blast(z["by"], z["source"], at, r, z["damage"])
 		match z["kind"]:
 			&"poison":
@@ -280,6 +297,15 @@ func _tick_zones() -> void:
 					runner.fleet = minf(runner.fleet + 0.01 * mini(hits, 4), 0.25)
 					runner.shield_to(minf(runner.shield + 0.5 * mini(hits, 4), maxf(runner.shield, 25.0)), &"trail")
 					runner.shield_until = maxf(runner.shield_until, time + 5.0)
+			&"pool", &"blood":
+				horde.slow_area(at, r, 0.5)
+				if players[z["by"]].pos.distance_to(at) < r + 0.5:
+					players[z["by"]].steal(mini(hits, BloodHero.POOL_MOUTHS) * BloodHero.POOL_HEAL, &"pool", time, BloodHero.BRIM)
+			&"warp":
+				horde.slow_area(at, r, 0.5)
+				for p in players:
+					if p.alive and p.pos.distance_to(at) < r + 0.4:
+						p.warp_left = 0.4
 			&"fort":
 				horde.slow_area(at, r, 0.6)
 			&"whirl":
@@ -295,6 +321,26 @@ func _tick_zones() -> void:
 						var j := near[fight_rng.randi() % near.size()]
 						Gear._zap(self, z["by"], z["source"], Vector2(horde.px[j], horde.pz[j]), 1.5, float(z["damage"]) * 1.6, 0)
 	area_dealt += horde.dealt - before
+
+
+## Those who steal life get their share of what they did this tick, twice as much while they are badly hurt.
+func _drink() -> void:
+	for slot in players.size():
+		var p := players[slot]
+		if p.leech <= 0.0:
+			continue
+		var greedy := 2.0 if p.hp < p.max_hp * LEECH_LOW else 1.0
+		p.leech_left = minf(p.leech_left + p.leech_top * greedy * TICK, p.leech_top * greedy)
+		var gain := minf(horde.drawn[slot] * p.leech * greedy, p.leech_left)
+		if gain <= 0.0 or not p.alive:
+			continue
+		p.leech_left -= gain
+		var free := p.max_hp - p.hp
+		p.stolen += minf(gain, free)
+		p.heal_mixed(gain, [[&"drain", Arsenal.LIST[&"drain"]["add"]["leech"] * p.rank(&"drain")], [&"thirst", Upgrades.THIRST if p.ranks.has(&"thirst") else 0.0],
+				[&"brim", Upgrades.BRIM_LEECH if p.ranks.has(&"brim") else 0.0], [&"glutton", Upgrades.GLUTTON_LEECH if p.ranks.has(&"glutton") else 0.0]])
+		p.over_brim(gain - free, &"brim", time)
+	horde.drawn.fill(0.0)
 
 
 func _tick_later() -> void:
@@ -313,6 +359,7 @@ func _tick_later() -> void:
 			&"quake": BarbarianHero.quake(self, l["by"], l["at"], l["size"])
 			&"thorn": DruidHero.thorn(self, l["by"], l["at"], l["damage"])
 			&"vines": DruidHero.grow(self, l["by"], l["at"], 0.85)
+			&"plague": BloodHero.burst(self, l["by"], l["at"], l["size"], l["again"])
 			&"smash": PaladinHero.smash(self, l["by"], l["n"], l["yaw"], l["at"])
 			&"windfall":
 				blast(l["by"], &"windgate", l["at"], Structure.WIND_RADIUS, 55.0 * Waves.hp_scale(_wave_time()), 20.0)
@@ -569,6 +616,8 @@ func _clear_events() -> void:
 	warnings_bell.clear()
 	cracked.clear()
 	thorns.clear()
+	threads.clear()
+	slams.clear()
 	zaps.clear()
 	cuts.clear()
 	miracles.clear()
@@ -817,9 +866,13 @@ func _cross() -> void:
 		p.prev_pos = p.pos
 		p.facing = PI
 		p.dash_left = 0.0
+		p.pool_left = 0.0
+		p.wing_due = false
+		p.trace.clear()
 		p.carrying = &""
 		p.sacks = 0
 		p.safe_left = maxf(p.safe_left, Boss.INTRO)
+	pets.assign(pets.filter(func(d: Dictionary) -> bool: return not d["kind"] in [&"trap", &"tentacle", &"totem"]))
 	for d in pets:
 		d["at"] = players[d["by"]].pos + Vector2(1.5, 1.0)
 		d["was"] = d["at"]

@@ -3,6 +3,8 @@ extends RefCounted
 ## Bonuses that come and go: ancient powers with a rhythm, and the commander's boons.
 ## Every tick they are worked out afresh; only the difference to the last tick is written into the player's numbers.
 
+const GLUTTON_MEAL := 40.0      ## health stolen for every percent of damage
+const GLUTTON_TOP := 0.4
 const HEART_REGEN := 0.06       ## of full health a second, "Çılgın Kalp"
 
 
@@ -72,6 +74,7 @@ static func tick(sim: RunSim, slot: int, ran: float) -> void:
 				if p.still > 0.5:
 					p.hp = maxf(p.hp - 3.0 * RunSim.TICK, 1.0)
 			&"sprinter": might += maxf(p.speed / maxf(p.mark_speed, 0.1) - 1.0, 0.0) * 0.8
+			&"glutton": might += minf(floorf(p.stolen / GLUTTON_MEAL) * 0.01, GLUTTON_TOP)
 			&"overdrive": regen += p.max_hp * HEART_REGEN
 			&"vacuum":
 				if int(sim.time / 45.0) != int((sim.time - RunSim.TICK) / 45.0):
@@ -82,6 +85,10 @@ static func tick(sim: RunSim, slot: int, ran: float) -> void:
 		p.tune_left -= RunSim.TICK
 		haste += BardHero.TUNE_HASTE
 		feet += BardHero.TUNE_FEET
+	if p.warp_left > 0.0:
+		p.warp_left -= RunSim.TICK
+		haste += TimeHero.WARP_HASTE
+		feet += TimeHero.WARP_FEET
 	match p.boon:
 		&"overload":
 			area += 0.6

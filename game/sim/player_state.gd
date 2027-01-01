@@ -40,6 +40,11 @@ var lasting := 1.0              ## duration of effects
 var extra := 0                  ## more missiles, axes, kegs...
 var crit := 0.0                 ## chance
 var crit_power := 2.0
+var leech := 0.0                ## share of the damage dealt that comes back as health
+var leech_top := 0.0            ## at most this much a second
+var leech_left := 0.0           ## how much of that is still free right now
+var brim := 0.0                 ## share of full health that stolen health may pile up as a shield
+var stolen := 0.0               ## health taken from enemies in this run
 var wisdom := 1.0               ## experience
 var greed := 1.0                ## gold
 var boon_time := 1.0            ## length of the commander's boons
@@ -258,6 +263,62 @@ var finale_seconds := 5.0
 var finale_left := 0.0
 var tune_left := 0.0            ## quickened by a bard, see Powers
 
+# --- lord of blood
+var cup := 0.0                  ## drained towards the next feast
+var cup_needed := 26.0
+var pool_damage := 14.0
+var pool_radius := 2.6
+var pool_seconds := 1.4
+var pool_left := 0.0
+var plague_damage := 130.0
+var plague_radius := 5.5
+
+# --- exile
+var wing := 0                   ## which of the three strides came last
+var wing_left := 0.0            ## seconds until the next one counts as the first again
+var wing_due := false           ## the cut at the end of it is still to come
+var wing_damage := 34.0
+var wing_radius := 2.3
+var runes := 0                  ## loaded blows
+var whole_damage := 120.0
+var whole_seconds := 9.0
+var whole_left := 0.0
+
+# --- rocketeer
+var thrill := 0.0               ## recent kills
+var thrill_left := 0.0
+var trap_damage := 60.0
+var trap_count := 3
+var king_damage := 260.0
+var king_radius := 5.5
+
+# --- warden of the lantern
+var soul := 0                   ## in the lantern
+var hook_damage := 48.0
+var hook_reach := 9.0
+var wall_damage := 70.0
+var wall_radius := 5.5
+var wall_seconds := 6.0
+
+# --- master of time
+var sand := 0.0                 ## hits towards the next turn of the hourglass
+var trace: Array[Vector3] = []  ## x, health, z: where he was during the last seconds, see TimeHero.remember
+var warp_damage := 9.0
+var warp_radius := 4.2
+var warp_seconds := 4.0
+var warp_left := 0.0            ## stands in a place where time runs quickly, see Powers
+var rewind_damage := 130.0
+var rewind_radius := 5.0
+var rewind_heal := 0.0          ## of full health, on top of what comes back
+
+# --- seer of the deep
+var tide_hits := 0.0            ## towards the next standing arm
+var tide_damage := 55.0
+var kraken_damage := 30.0
+var kraken_radius := 5.0
+var kraken_arms := 4
+var kraken_seconds := 7.0
+
 
 func rank(id: StringName) -> int:
 	return ranks.get(id, 0)
@@ -277,6 +338,23 @@ func heal(amount: float, from: StringName, giver: PlayerState = null) -> void:
 		note(to.healed, from, hp - before)
 		if to != self:
 			to.healed_friends += hp - before
+
+
+## Health taken from an enemy. With `brim` (or the share of full health given here) what is too much becomes a shield.
+func steal(amount: float, from: StringName, now: float, most := 0.0) -> void:
+	if not alive or amount <= 0.0:
+		return
+	var free := max_hp - hp
+	stolen += minf(amount, free)
+	heal(amount, from)
+	over_brim(amount - free, from, now, most)
+
+
+func over_brim(amount: float, from: StringName, now: float, most := 0.0) -> void:
+	var top := maxf(brim, most) * max_hp
+	if amount > 0.0 and top > shield:
+		shield_to(minf(shield + amount, top), from)
+		shield_until = maxf(shield_until, now + 6.0)
 
 
 ## Health that several things give at once: [[source, weight], ...].

@@ -183,6 +183,87 @@ const LIST := {
 		"ranks": [{"finale_damage": 48.0}, {"finale_seconds": 5.0}, {"ult_cooldown": 41.0}, {"finale_damage": 74.0, "finale_radius": 9.5}],
 		"evo": {"finale_damage": 94.0, "finale_seconds": 6.0}, "evo_name": "Alkış Tufanı", "evo_text": "Her vuruşta sürünün içinde havai fişekler patlar"},
 
+	&"siphon": {"kind": Kind.WEAPON, "hero": Hero.BLOODLORD, "name": "Kan Çekişi", "text": "En yakın düşmanların canını sana çeker", "pair": &"drain",
+		"base": {"bolt_damage": 20.0, "bolt_interval": 0.82, "bolt_count": 2, "lifesteal": 0.35},
+		"ranks": [{"bolt_damage": 27.0}, {"bolt_count": 3}, {"bolt_damage": 36.0, "bolt_interval": 0.72}, {"bolt_count": 4, "lifesteal": 0.45}],
+		"evo": {"bolt_damage": 45.0, "bolt_count": 5, "lifesteal": 0.5},
+		"evo_name": "Kızıl Ziyafet", "evo_text": "Çekilen her düşman patlar, çaldığın canın bir kısmı yakındaki dostlara da gider"},
+	&"pool": {"kind": Kind.SKILL, "hero": Hero.BLOODLORD, "name": "Kan Gölü", "text": "Yere karışırsın: dokunulmaz ve hızlı olur, üstünden geçtiklerinin canını çalarsın",
+		"base": {"pool_damage": 15.0, "pool_radius": 2.5, "pool_seconds": 1.4, "skill_cooldown": 10.0},
+		"ranks": [{"pool_damage": 24.0}, {"pool_radius": 3.0}, {"pool_damage": 33.0, "skill_cooldown": 8.5}, {"pool_damage": 46.0, "pool_seconds": 1.8}],
+		"evo": {"pool_damage": 56.0, "pool_radius": 3.4}, "evo_name": "Kan Denizi", "evo_text": "Çıktığın yerde sana can veren geniş bir göl kalır"},
+	&"plague": {"kind": Kind.ULT, "hero": Hero.BLOODLORD, "name": "Kan Vebası", "text": "Farenin olduğu yerdekilere bulaşır, sonra hepsinde patlar ve canlarını sana getirir",
+		"base": {"plague_damage": 130.0, "plague_radius": 5.5, "ult_cooldown": 45.0},
+		"ranks": [{"plague_damage": 210.0}, {"plague_radius": 6.5}, {"ult_cooldown": 37.0}, {"plague_damage": 350.0}],
+		"evo": {"plague_damage": 450.0, "plague_radius": 7.5}, "evo_name": "Kızıl Mahşer", "evo_text": "Veba patlayınca daha geniş bir alanda ikinci kez patlar"},
+
+	&"runeblade": {"kind": Kind.WEAPON, "hero": Hero.EXILE, "name": "Rün Kılıcı", "text": "Ağır, geniş kılıç darbeleri", "pair": &"lasting",
+		"base": {"bolt_damage": 20.0, "bolt_interval": 0.84, "blade_reach": 3.2, "blade_arc": 150.0},
+		"ranks": [{"bolt_damage": 27.0}, {"blade_reach": 3.6, "blade_arc": 180.0}, {"bolt_damage": 36.0, "bolt_interval": 0.74}, {"bolt_damage": 45.0, "blade_reach": 4.0}],
+		"evo": {"bolt_damage": 54.0, "blade_arc": 260.0, "blade_reach": 4.4},
+		"evo_name": "Kırık Andın Kılıcı", "evo_text": "Her ikinci darbe ileriye üç ışık parçası savurur"},
+	&"wings": {"kind": Kind.SKILL, "hero": Hero.EXILE, "name": "Kırık Kanatlar", "text": "Fareye atılıp biçer, üç kez art arda. Üçüncüsü düşmanları yere serer ve kalkan verir",
+		"base": {"wing_damage": 36.0, "wing_radius": 2.2, "charge_top": 3, "skill_cooldown": 3.6},
+		"ranks": [{"wing_damage": 56.0}, {"wing_radius": 2.6}, {"wing_damage": 78.0, "skill_cooldown": 3.0}, {"wing_damage": 108.0}],
+		"evo": {"wing_damage": 128.0, "wing_radius": 2.9}, "evo_name": "Fırtına Kanatları", "evo_text": "Üçüncü atılış düşmanları içine çeken bir hortum bırakır"},
+	&"reforge": {"kind": Kind.ULT, "hero": Hero.EXILE, "name": "Yeminin Dönüşü", "text": "Kılıç bütünlenir: daha uzun, daha ağır. Sonunda rüzgâr olup sürünün üstüne iner",
+		"base": {"whole_damage": 120.0, "whole_seconds": 9.0, "ult_cooldown": 46.0},
+		"ranks": [{"whole_damage": 190.0}, {"whole_seconds": 11.0}, {"ult_cooldown": 38.0}, {"whole_damage": 310.0}],
+		"evo": {"whole_damage": 380.0, "whole_seconds": 13.0}, "evo_name": "Sürgünün Fırtınası", "evo_text": "Son rüzgâr yalnız ileriye değil, her yana esip biçer"},
+
+	&"rattler": {"kind": Kind.WEAPON, "hero": Hero.ROCKETEER, "name": "Takırdak", "text": "Çok hızlı tabanca. Her yedinci atışta omzundaki kurbağa bir roket tükürür", "pair": &"haste",
+		"base": {"bolt_damage": 9.5, "bolt_interval": 0.3, "bolt_count": 1, "bolt_pierce": 0, "bolt_splash": 0.0},
+		"ranks": [{"bolt_damage": 13.0}, {"bolt_count": 2}, {"bolt_damage": 16.0, "bolt_interval": 0.27}, {"bolt_count": 3, "bolt_pierce": 1}],
+		"evo": {"bolt_damage": 20.0, "bolt_interval": 0.25, "bolt_count": 3, "bolt_pierce": 2}, "evo_name": "Kurbağa Yağmuru", "evo_text": "Kurbağa her dördüncü atışta, daha büyük roketler tükürür"},
+	&"chompers": {"kind": Kind.SKILL, "hero": Hero.ROCKETEER, "name": "Kapan Kurbağalar", "text": "Fareye sıra sıra kurbağa atar. Basanı ısırır, tutar ve patlar",
+		"base": {"trap_damage": 62.0, "trap_count": 3, "skill_cooldown": 8.0},
+		"ranks": [{"trap_damage": 96.0}, {"trap_count": 4}, {"trap_damage": 132.0, "skill_cooldown": 6.5}, {"trap_damage": 180.0, "trap_count": 5}],
+		"evo": {"trap_damage": 205.0}, "evo_name": "Zıplayan Kapanlar", "evo_text": "Isıran kurbağa en yakın düşmana zıplar ve bir kez daha ısırır"},
+	&"toadking": {"kind": Kind.ULT, "hero": Hero.ROCKETEER, "name": "Koca Kurbağa", "text": "Fareye dev bir roket uçurur, düştüğü yerde havai fişek gibi patlar",
+		"base": {"king_damage": 250.0, "king_radius": 5.5, "ult_cooldown": 44.0},
+		"ranks": [{"king_damage": 400.0}, {"king_radius": 6.5}, {"ult_cooldown": 36.0}, {"king_damage": 640.0}],
+		"evo": {"king_damage": 780.0, "king_radius": 7.5}, "evo_name": "Kurbağa Kral", "evo_text": "Patlayınca çevresine altı küçük roket daha saçılır"},
+
+	&"sickle": {"kind": Kind.WEAPON, "hero": Hero.WARDEN, "name": "Zincirli Orak", "text": "Zincirin ucunda geniş bir yay çizer, düşmanı sana doğru çeker", "pair": &"armor",
+		"base": {"bolt_damage": 25.0, "bolt_interval": 1.05, "blade_reach": 4.2, "blade_arc": 170.0},
+		"ranks": [{"bolt_damage": 34.0}, {"blade_reach": 4.8, "blade_arc": 200.0}, {"bolt_damage": 46.0, "bolt_interval": 0.92}, {"bolt_damage": 57.0, "blade_reach": 5.2}],
+		"evo": {"bolt_damage": 68.0, "blade_arc": 300.0, "blade_reach": 5.7},
+		"evo_name": "Ruh Biçen", "evo_text": "Her savuruştan düşmanı kendi arayan iki ruh kopar"},
+	&"hook": {"kind": Kind.SKILL, "hero": Hero.WARDEN, "name": "Ruh Kancası", "text": "Fareye doğru fırlar, çizgideki herkesi ayağına çeker ve tutar. Her çekilen kalkan verir",
+		"base": {"hook_damage": 48.0, "hook_reach": 9.0, "skill_cooldown": 8.0},
+		"ranks": [{"hook_damage": 78.0}, {"hook_reach": 11.0}, {"hook_damage": 108.0, "skill_cooldown": 6.5}, {"hook_damage": 150.0}],
+		"evo": {"hook_damage": 170.0, "hook_reach": 12.0}, "evo_name": "Üç Kanca", "evo_text": "Üç kanca birden yelpaze gibi açılır"},
+	&"walls": {"kind": Kind.ULT, "hero": Hero.WARDEN, "name": "Beş Duvar", "text": "Çevrene ışıktan beş duvar diker. Geçen ağır yaralanır ve yavaşlar, içerideki dostlar kalkan alır",
+		"base": {"wall_damage": 70.0, "wall_radius": 5.5, "wall_seconds": 6.0, "ult_cooldown": 46.0},
+		"ranks": [{"wall_damage": 110.0}, {"wall_seconds": 7.5}, {"ult_cooldown": 38.0}, {"wall_damage": 180.0, "wall_radius": 6.5}],
+		"evo": {"wall_damage": 220.0, "wall_seconds": 9.0}, "evo_name": "Ruhlar Zindanı", "evo_text": "Duvarlar yıkılırken içeri doğru patlar"},
+
+	&"clockbomb": {"kind": Kind.WEAPON, "hero": Hero.CHRONIST, "name": "Saatli Bomba", "text": "Sürünün ortasına düşer, bir an sonra patlar", "pair": &"area",
+		"base": {"bolt_damage": 27.0, "bolt_interval": 0.98, "bolt_count": 1, "bolt_splash": 2.0},
+		"ranks": [{"bolt_damage": 37.0}, {"bolt_count": 2}, {"bolt_damage": 47.0, "bolt_splash": 2.3}, {"bolt_count": 3, "bolt_interval": 0.86}],
+		"evo": {"bolt_damage": 46.0, "bolt_count": 4, "bolt_splash": 2.5}, "evo_name": "Kırık Saatler", "evo_text": "Her bomba iki kez patlar ve düşmanı yavaşlatır"},
+	&"warp": {"kind": Kind.SKILL, "hero": Hero.CHRONIST, "name": "Zaman Yarığı", "text": "Fareye açılır: içindeki düşmanlar ağırlaşır, dostların koşma ve saldırı hızı artar",
+		"base": {"warp_damage": 10.0, "warp_radius": 4.0, "warp_seconds": 4.0, "skill_cooldown": 9.0},
+		"ranks": [{"warp_damage": 16.0}, {"warp_radius": 4.8}, {"warp_seconds": 5.0, "skill_cooldown": 7.5}, {"warp_damage": 27.0, "warp_radius": 5.4}],
+		"evo": {"warp_damage": 34.0, "warp_seconds": 5.5}, "evo_name": "Duran Zaman", "evo_text": "Yarık kapanırken içindeki herkes donar ve ağır yaralanır"},
+	&"rewind": {"kind": Kind.ULT, "hero": Hero.CHRONIST, "name": "Geri Sar", "text": "4 saniye önceki yerine döner. O arada kaybettiğin can geri gelir, yakındaki dostlarınki de",
+		"base": {"rewind_damage": 130.0, "rewind_radius": 5.0, "rewind_heal": 0.0, "ult_cooldown": 42.0},
+		"ranks": [{"rewind_damage": 210.0}, {"rewind_heal": 0.15}, {"ult_cooldown": 34.0}, {"rewind_damage": 340.0, "rewind_radius": 6.0}],
+		"evo": {"rewind_damage": 430.0, "rewind_heal": 0.3}, "evo_name": "Sonsuz Döngü", "evo_text": "Döndüğün yerdeki herkes donar, E hemen dolar"},
+
+	&"tentacles": {"kind": Kind.WEAPON, "hero": Hero.SEER, "name": "Derinin Kolları", "text": "Düşmanın yanında bir dokunaç yükselir ve boylu boyunca iner, sana biraz can verir", "pair": &"might",
+		"base": {"bolt_damage": 21.0, "bolt_interval": 0.96, "bolt_count": 1, "lifesteal": 0.12},
+		"ranks": [{"bolt_damage": 28.0}, {"bolt_count": 2}, {"bolt_damage": 37.0, "bolt_interval": 0.86}, {"bolt_damage": 45.0, "lifesteal": 0.18}],
+		"evo": {"bolt_damage": 55.0, "bolt_count": 3}, "evo_name": "Kraken'in Elleri", "evo_text": "Dokunaçlar büyür, indiği yerdekileri yavaşlatır"},
+	&"depths": {"kind": Kind.SKILL, "hero": Hero.SEER, "name": "Derinin Çağrısı", "text": "Fareye bir dokunaç diker, çevresini içine çeker. Bütün dokunaçların aynı anda vurur",
+		"base": {"tide_damage": 52.0, "skill_cooldown": 7.5},
+		"ranks": [{"tide_damage": 84.0}, {"skill_cooldown": 6.5}, {"tide_damage": 122.0}, {"tide_damage": 168.0, "skill_cooldown": 5.5}],
+		"evo": {"tide_damage": 185.0}, "evo_name": "Kabaran Derinlik", "evo_text": "Üç dokunaç birden yükselir"},
+	&"kraken": {"kind": Kind.ULT, "hero": Hero.SEER, "name": "Kraken Uyanıyor", "text": "Putu yere indirir: çevrende kendi başına vuran dokunaçlar yükselir, her isabet can verir",
+		"base": {"kraken_damage": 30.0, "kraken_radius": 5.0, "kraken_arms": 4, "kraken_seconds": 7.0, "ult_cooldown": 48.0},
+		"ranks": [{"kraken_damage": 46.0}, {"kraken_arms": 5}, {"kraken_seconds": 8.5, "ult_cooldown": 40.0}, {"kraken_damage": 72.0}],
+		"evo": {"kraken_damage": 88.0, "kraken_arms": 7, "kraken_radius": 6.0}, "evo_name": "Dipsiz Öfke", "evo_text": "Yedi dev dokunaç yükselir, indikleri yerdekileri yavaşlatır"},
+
 	# --- weapons for everyone ------------------------------------------------------------------
 	&"axes": {"kind": Kind.WEAPON, "name": "Dönen Baltalar", "text": "Çevrende dönen baltalar", "pair": &"speed",
 		"base": {"damage": 16.0, "count": 2, "reach": 2.7, "size": 0.8, "spin": 3.2},
@@ -280,6 +361,15 @@ const LIST := {
 		"ranks": [{"damage": 42.0}, {"every": 0.65}, {"damage": 66.0}, {"size": 1.6}],
 		"evo": {"damage": 115.0, "every": 0.5, "size": 1.8}, "evo_name": "Peri Kraliçesi", "evo_text": "Yeterince hasar verince iksir düşürür"},
 
+	&"bats": {"kind": Kind.WEAPON, "name": "Kan Yarasaları", "text": "Düşmana dalan yarasalar. Her ısırık sana biraz can getirir", "pair": &"drain",
+		"base": {"damage": 22.0, "every": 1.7, "count": 2, "heal": 0.5},
+		"ranks": [{"count": 3}, {"damage": 32.0}, {"every": 1.4, "heal": 0.6}, {"damage": 44.0, "count": 4}],
+		"evo": {"damage": 60.0, "count": 6, "heal": 0.7, "size": 1.4}, "evo_name": "Gece Sürüsü", "evo_text": "Altı yarasa birden dalar, ısırdıkları yavaşlar"},
+	&"chalice": {"kind": Kind.WEAPON, "name": "Kan Kadehi", "text": "Çevrendeki düşmanların canını sana çeker", "pair": &"max_hp",
+		"base": {"damage": 24.0, "every": 3.4, "count": 5, "size": 5.5, "heal": 0.45},
+		"ranks": [{"count": 7}, {"damage": 36.0}, {"every": 2.8, "size": 6.3}, {"damage": 52.0, "count": 9}],
+		"evo": {"damage": 72.0, "count": 14, "size": 7.5, "heal": 0.5}, "evo_name": "Kanlı Kâse", "evo_text": "Çok daha fazla düşmandan içer, yakındaki dostlara da yarısını verir"},
+
 	# --- passives ------------------------------------------------------------------------------
 	&"might": {"kind": Kind.PASSIVE, "name": "Kudret", "text": "Bütün hasarın +%8", "add": {"might": 0.08}},
 	&"haste": {"kind": Kind.PASSIVE, "name": "Çabuk Eller", "text": "Silahlar ve yetenekler %6 hızlanır", "add": {"haste": 0.06}},
@@ -292,6 +382,7 @@ const LIST := {
 	&"regen": {"kind": Kind.PASSIVE, "name": "Yenilenme", "text": "Saniyede +0,6 can", "add": {"regen": 0.6}},
 	&"pickup": {"kind": Kind.PASSIVE, "name": "Mıknatıs Taşı", "text": "Toplama alanı +%30", "add": {"pickup": 0.8}},
 	&"speed": {"kind": Kind.PASSIVE, "name": "Rüzgâr Adımı", "text": "Hareket hızı +%6", "add": {"speed": 0.34}},
+	&"drain": {"kind": Kind.PASSIVE, "name": "Can Çalma", "text": "Verdiğin hasarın %1'i can olarak döner, saniyede en çok 1 can. Canın azken iki kat", "add": {"leech": 0.01, "leech_top": 1.0}},
 	&"wisdom": {"kind": Kind.PASSIVE, "name": "Bilgelik", "text": "Kazanılan deneyim +%8 (takımda bölüşülür)", "add": {"wisdom": 0.08}},
 
 	# --- ancient powers, the reward for a quest ------------------------------------------------
@@ -331,6 +422,9 @@ const LIST := {
 	&"tonic": {"kind": Kind.RUNE, "name": "Şifalı Kök", "text": "İçtiğin her iksir kalıcı olarak saniyede +0,5 can verir"},
 	&"sprinter": {"kind": Kind.RUNE, "name": "Koçbaşı", "text": "Hızın %8 artar. Kazandığın her %1 hız hasarına %0,8 ekler"},
 	&"timeless": {"kind": Kind.RUNE, "name": "Zamansız", "text": "Bütün etkiler %55 uzun sürer"},
+	&"thirst": {"kind": Kind.RUNE, "name": "Kana Susamış", "text": "Verdiğin hasarın %3'ü can olarak döner (saniyede en çok 4,5). Azami canın %15 azalır"},
+	&"brim": {"kind": Kind.RUNE, "name": "Taşan Kadeh", "text": "Verdiğin hasarın %1,5'i can olarak döner. Canın doluyken çaldığın can kalkan olur"},
+	&"glutton": {"kind": Kind.RUNE, "name": "Doymak Bilmez", "text": "Verdiğin hasarın %1,5'i can olarak döner. Çaldığın her 40 can hasarını kalıcı olarak %1 artırır, en çok %40"},
 	&"dragonfire": {"kind": Kind.GIFT, "name": "Ejder Nefesi", "text": "Ekrandaki düşmanları yakar"},
 	&"powder": {"kind": Kind.GIFT, "name": "Barutçu fıçıları", "text": "Barutçuların bıraktığı fıçılar sürüyü de yaralar"},
 	&"trebuchet": {"kind": Kind.GIFT, "name": "Mancınık", "text": "Barutu son getirenin adına sürünün üstüne kaya yağdırır"},
@@ -346,14 +440,17 @@ const LIST := {
 	&"gold": {"kind": Kind.GIFT, "name": "Altın Kesesi", "text": "+25 altın"}}
 
 ## Which E, R and weapon each class starts with. Order = Hero ids.
-const HERO_WEAPON: Array[StringName] = [&"missiles", &"arrows", &"blade", &"orbs", &"knives", &"cleave", &"souls", &"chain", &"brambles", &"mace", &"fists", &"notes"]
-const HERO_SKILL: Array[StringName] = [&"meteor", &"leap", &"charge", &"ward", &"step", &"slam", &"spear", &"totem", &"vines", &"discus", &"kick", &"resound"]
-const HERO_ULT: Array[StringName] = [&"ice", &"rain", &"roar", &"miracle", &"dance", &"wrath", &"army", &"storm", &"bear", &"fort", &"wyrm", &"finale"]
-const PASSIVES: Array[StringName] = [&"might", &"haste", &"count", &"area", &"lasting", &"crit", &"armor", &"max_hp", &"regen", &"pickup", &"speed", &"wisdom"]
+const HERO_WEAPON: Array[StringName] = [&"missiles", &"arrows", &"blade", &"orbs", &"knives", &"cleave", &"souls", &"chain", &"brambles", &"mace", &"fists", &"notes",
+		&"siphon", &"runeblade", &"rattler", &"sickle", &"clockbomb", &"tentacles"]
+const HERO_SKILL: Array[StringName] = [&"meteor", &"leap", &"charge", &"ward", &"step", &"slam", &"spear", &"totem", &"vines", &"discus", &"kick", &"resound",
+		&"pool", &"wings", &"chompers", &"hook", &"warp", &"depths"]
+const HERO_ULT: Array[StringName] = [&"ice", &"rain", &"roar", &"miracle", &"dance", &"wrath", &"army", &"storm", &"bear", &"fort", &"wyrm", &"finale",
+		&"plague", &"reforge", &"toadking", &"walls", &"rewind", &"kraken"]
+const PASSIVES: Array[StringName] = [&"might", &"haste", &"count", &"area", &"lasting", &"crit", &"armor", &"max_hp", &"regen", &"pickup", &"speed", &"drain", &"wisdom"]
 const COMMON: Array[StringName] = [&"axes", &"lightning", &"aura", &"daggers", &"hammer", &"keg", &"frost", &"crossbow", &"flask", &"raven",
-		&"boomerang", &"bouncer", &"cavalry", &"breath", &"icearmor", &"crescent", &"trail", &"golem", &"bell", &"vortex", &"fairy"]
+		&"boomerang", &"bouncer", &"cavalry", &"breath", &"icearmor", &"crescent", &"trail", &"golem", &"bell", &"vortex", &"fairy", &"bats", &"chalice"]
 ## Creatures that fight for you.
-const PETS: Array[StringName] = [&"golem", &"fairy", &"raven", &"cavalry"]
+const PETS: Array[StringName] = [&"golem", &"fairy", &"raven", &"cavalry", &"bats"]
 
 ## What the numbers are called on a card: label, unit.
 const LABELS := {
@@ -376,7 +473,13 @@ const LABELS := {
 	"smash_radius": ["Alan", " m"], "smash_reach": ["Menzil", " m"], "discus_damage": ["Hasar", ""], "discus_bounces": ["Sekme", ""], "discus_count": ["Kalkan", ""],
 	"fort_damage": ["Hasar", ""], "fort_radius": ["Alan", " m"], "fort_seconds": ["Süre", " sn"],
 	"kick_damage": ["Hasar", ""], "kick_width": ["Genişlik", " m"], "charge_top": ["Hak", ""], "wyrm_damage": ["Hasar", ""], "wyrm_seconds": ["Süre", " sn"],
-	"echo_damage": ["Hasar", ""], "echo_radius": ["Alan", " m"], "finale_damage": ["Hasar", ""], "finale_radius": ["Alan", " m"], "finale_seconds": ["Süre", " sn"]}
+	"echo_damage": ["Hasar", ""], "echo_radius": ["Alan", " m"], "finale_damage": ["Hasar", ""], "finale_radius": ["Alan", " m"], "finale_seconds": ["Süre", " sn"],
+	"heal": ["Çalınan can", ""], "pool_damage": ["Hasar", ""], "pool_radius": ["Alan", " m"], "pool_seconds": ["Süre", " sn"], "plague_damage": ["Hasar", ""], "plague_radius": ["Alan", " m"],
+	"wing_damage": ["Hasar", ""], "wing_radius": ["Alan", " m"], "whole_damage": ["Hasar", ""], "whole_seconds": ["Süre", " sn"],
+	"trap_damage": ["Hasar", ""], "trap_count": ["Kurbağa", ""], "king_damage": ["Hasar", ""], "king_radius": ["Alan", " m"],
+	"hook_damage": ["Hasar", ""], "hook_reach": ["Menzil", " m"], "wall_damage": ["Hasar", ""], "wall_radius": ["Alan", " m"], "wall_seconds": ["Süre", " sn"],
+	"warp_damage": ["Hasar", ""], "warp_radius": ["Alan", " m"], "warp_seconds": ["Süre", " sn"], "rewind_damage": ["Hasar", ""], "rewind_radius": ["Alan", " m"], "rewind_heal": ["Ek can", ""],
+	"tide_damage": ["Hasar", ""], "kraken_damage": ["Hasar", ""], "kraken_radius": ["Alan", " m"], "kraken_arms": ["Dokunaç", ""], "kraken_seconds": ["Süre", " sn"]}
 
 static var _stats := {}
 

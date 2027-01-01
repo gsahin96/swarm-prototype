@@ -51,6 +51,7 @@ var boss_shell := false             ## nothing hurts him right now
 var boss_guard := 0.0               ## his shield takes this much before he does, see Rite.SHELL
 var boss_weak := 1.0                ## what every blow against him is multiplied with
 var boss_tally := PackedFloat64Array([0, 0, 0, 0, 0])      ## health taken from him, per player
+var drawn := PackedFloat32Array()               ## damage done this tick per slot, for those who live on it
 var crits := PackedInt32Array()     ## critical hits per player since Powers last looked
 var boss_holds := false             ## he stands still while a special move is under way
 var haste := 1.0                    ## speed multiplier, grows during a run
@@ -78,6 +79,7 @@ func _init(seed_value := 0) -> void:
 	tally.resize(Party.MAX_PLAYERS * SOURCES)
 	stand.resize(Party.MAX_PLAYERS)
 	crits.resize(Party.MAX_PLAYERS)
+	drawn.resize(Party.MAX_PLAYERS)
 	keen.resize(Party.MAX_PLAYERS)
 	giant.resize(Party.MAX_PLAYERS)
 	for a: PackedFloat32Array in [px, pz, kx, kz, hp, until, frozen, slowed, hold, rad]:
@@ -167,6 +169,7 @@ func damage(i: int, amount: float, push: Vector2, by: int) -> void:
 		amount *= boss_weak
 		if boss_guard > 0.0:
 			tally[by * SOURCES + source] += minf(amount, boss_guard)
+			drawn[by] += minf(amount, boss_guard)
 			boss_guard = maxf(boss_guard - amount, 0.0)
 			buffers[t][(i - t * SEG) * STRIDE + 19] = now
 			hits.append_array([px[i], pz[i], amount, 1.0 if loud else 0.0, float(by)])
@@ -174,6 +177,7 @@ func damage(i: int, amount: float, push: Vector2, by: int) -> void:
 		boss_tally[by] += minf(amount, hp[i])
 	dealt += minf(amount, hp[i])
 	tally[by * SOURCES + source] += minf(amount, hp[i])
+	drawn[by] += minf(amount, hp[i])
 	hp[i] -= amount
 	kx[i] += push.x * EnemyTypes.PUSH[t]
 	kz[i] += push.y * EnemyTypes.PUSH[t]
@@ -333,6 +337,38 @@ func damage_ring(at: Vector2, inner: float, outer: float, amount: float, push: f
 		damage(j, amount, d.normalized() * push, by)
 
 
+## The hook: everyone on the line is hurt, dragged to just before whoever threw it, and held there. The king does not budge.
+func reel(at: Vector2, dir: Vector2, length: float, half: float, amount: float, seconds: float, by: int) -> int:
+	var struck := 0
+	for t in TYPES:
+		for i in range(t * SEG, t * SEG + count[t]):
+			if state[i] != ALIVE:
+				continue
+			var d := Vector2(px[i] - at.x, pz[i] - at.y)
+			var along := d.dot(dir)
+			if along < 0.0 or along > length + rad[i] or absf(d.dot(dir.orthogonal())) > half + rad[i]:
+				continue
+			damage(i, amount, Vector2.ZERO, by)
+			struck += 1
+			if t == EnemyTypes.BOSS:
+				continue
+			var far := d.length()
+			if far > 1.8:
+				var pull := -d / far * (far - 1.6) * 7.5 * minf(EnemyTypes.PUSH[t], 1.0)
+				kx[i] = pull.x
+				kz[i] = pull.y
+			hold[i] = maxf(hold[i], now + (seconds if t < EnemyTypes.ELITE else seconds * 0.5))
+	return struck
+
+
+## Slows whoever stands between two circles.
+func slow_ring(at: Vector2, inner: float, outer: float, seconds: float) -> void:
+	for j in _around(at, outer):
+		var far := Vector2(px[j] - at.x, pz[j] - at.y).length()
+		if far < outer + rad[j] and far > inner - rad[j]:
+			slowed[j] = maxf(slowed[j], now + seconds)
+
+
 ## They stop and dance. The king only taps his foot.
 func dance_area(at: Vector2, radius: float, seconds: float) -> void:
 	root_area(at, radius, seconds)
@@ -468,6 +504,8 @@ func _remove_dead() -> void:
 					var kb := (last - s) * STRIDE
 					for o in STRIDE:
 						b[ka + o] = b[kb + o]
+				uid[last] = 0               # or whoever remembers this place would go on chasing a ghost
+				state[last] = DYING
 				count[t] -= 1
 				dying -= 1
 			i -= 1

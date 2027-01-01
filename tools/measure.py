@@ -1,6 +1,6 @@
 """Plays many bot runs at once and prints tables. See main() for the ready-made sets.
 
-    python tools/measure.py classes            twelve classes, first map
+    python tools/measure.py classes            all classes, first map
     python tools/measure.py maps|levels|kings|party|smith
     python tools/measure.py classes seeds=6 assist=0 workers=10 out=file.txt
 
@@ -12,8 +12,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 GODOT = os.environ.get("GODOT", "C:/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe")
 GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game")
-HEROES = ["Büyücü", "Okçu", "Savaşçı", "Rahip", "Suikastçı", "Barbar", "Nekromant", "Şaman", "Druid", "Paladin", "Keşiş", "Ozan"]
-MAPS = ["Avlu", "Çöl", "Mahzen", "Kale"]
+HEROES = ["Büyücü", "Okçu", "Savaşçı", "Rahip", "Suikastçı", "Barbar", "Nekromant", "Şaman", "Druid", "Paladin", "Keşiş", "Ozan",
+          "Kan Lordu", "Sürgün", "Fişekçi", "Fener Bekçisi", "Zaman Ustası", "Deniz Kâhini"]
+MAPS = ["Avlu", "Çöl", "Mahzen", "Kale", "Adalar", "Liman", "Orman", "Çarklar", "Katedral"]
 LEVELS = ["Macera", "Zor", "Kâbus"]
 FIELDS = "job result time level kills tasks trials boons elites chests downs left boss_time hurt dealt parts".split()
 

@@ -734,7 +734,7 @@ func _on_hero(index: int) -> void:
 
 
 func _on_place(map: int, level: int) -> void:
-	Progress.map = clampi(map, 0, Progress.maps)
+	Progress.map = map if Maps.open(map, Progress.maps) else 0
 	Progress.level = clampi(level, 0, Progress.opened)
 	Progress.save_all()
 	if mode == Mode.HOST:

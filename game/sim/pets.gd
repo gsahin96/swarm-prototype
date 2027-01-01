@@ -30,6 +30,8 @@ static func tick(sim: RunSim) -> void:
 		match d["kind"]:
 			&"bones": _bones(sim, d)
 			&"totem": _totem(sim, d)
+			&"trap": RocketHero.trap(sim, d)
+			&"tentacle": SeaHero.stand(sim, d)
 			_: _move(sim, d)
 
 

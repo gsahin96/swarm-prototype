@@ -28,6 +28,11 @@ const DEEDS: Array[Dictionary] = [
 	{"id": "trials20", "name": "Ormanın Sınavı", "text": "Zor'da toplam 20 sınama geç", "stat": "hard_trials", "need": 20, "gold": 500, "open": &"hero8"},
 	{"id": "evolve4", "name": "Efsane Cephanelik", "text": "Bir turda 4 evrim yap", "stat": "evolutions", "need": 4, "gold": 200, "open": &"hero10"},
 	{"id": "towers7", "name": "Kule Bekçisi", "text": "Bir turda 5 görev ve sınama tamamla", "stat": "quests", "need": 5, "gold": 250, "open": &"hero11"},
+	{"id": "rite1", "name": "Söz Dinleyen", "text": "Kralın bir şartını takımca yerine getir", "stat": "rites", "need": 1, "gold": 150, "open": &"hero15"},
+	{"id": "far8", "name": "Uzak Diyarlar", "text": "Yeni beş haritadan birinde 8 dakika dayan", "stat": "far_minutes", "need": 8, "gold": 200, "open": &"hero16"},
+	{"id": "stolen", "name": "Can Hırsızı", "text": "Bir turda düşmanlardan 300 can çal", "stat": "stolen", "need": 300, "gold": 200, "open": &"hero17"},
+	{"id": "rites5", "name": "Kralın Sınavı", "text": "Bir dövüşte 5 şart yerine getir", "stat": "rites", "need": 5, "gold": 250},
+	{"id": "far_wins", "name": "Kâşif", "text": "Yeni beş haritanın hepsinde kazan", "stat": "far_wins", "need": 5, "gold": 1500},
 	{"id": "seals2", "name": "Mühür Bozan", "text": "Bir dövüşte 2 mühür uyandır", "stat": "seals", "need": 2, "gold": 200},
 	{"id": "kills8000", "name": "Biçerdöver", "text": "Bir turda 8000 düşman öldür", "stat": "kills", "need": 8000, "gold": 250},
 	{"id": "total50k", "name": "Sürünün Kâbusu", "text": "Toplam 50.000 düşman öldür", "stat": "total_kills", "need": 50000, "gold": 600},
@@ -37,7 +42,7 @@ const DEEDS: Array[Dictionary] = [
 
 ## What an opened thing is called on the reward screen, when it is no weapon or passive.
 ## Heroes everybody starts with; the others are opened by objectives, as "hero<id>".
-const FREE: Array[int] = [Hero.MAGE, Hero.ARCHER]
+const FREE: Array[int] = [Hero.MAGE, Hero.ARCHER, Hero.BLOODLORD, Hero.EXILE, Hero.ROCKETEER]
 
 ## Stats that add up over all runs instead of keeping the best one.
 const TOTALS: Array[String] = ["hard_elites", "hard_trials"]
@@ -77,8 +82,10 @@ static func load_all() -> void:
 	perks = ranks_from(f.get_value("run", "ranks", f.get_value("run", "perks", [])))
 	opened = clampi(int(f.get_value("run", "opened", 0)), 0, Difficulty.NAMES.size() - 1)
 	level = clampi(int(f.get_value("run", "level", 0)), 0, opened)
-	maps = Maps.clean(int(f.get_value("run", "maps", 0)))
-	map = clampi(int(f.get_value("run", "map", 0)), 0, maps)
+	maps = clampi(int(f.get_value("run", "maps", 0)), 0, Maps.KEEP)
+	map = Maps.clean(int(f.get_value("run", "map", 0)))
+	if not Maps.open(map, maps):
+		map = 0
 	deeds = f.get_value("run", "deeds", [])
 	best = f.get_value("run", "best", {})
 	winners = f.get_value("run", "winners", [])
@@ -195,7 +202,8 @@ static func measure(sim: RunSim, slot: int) -> Dictionary:
 			"evolutions": p.ranks.keys().filter(func(id: StringName) -> bool: return p.evolved(id)).size(), "kills": p.kills, "tasks": sim.tasks_done, "trials": sim.trials_done,
 			"boons": sim.boons_done, "quests": sim.quests_done, "knights": sim.knights_done, "seals": sim.seals_done, "total_kills": total_kills, "winners": winners.size(),
 			"hard1": 1 if won and sim.level >= 1 and sim.map == Maps.DESERT else 0, "hard_elites": sim.elites_done if sim.level >= 1 else 0, "hard_trials": sim.trials_done if sim.level >= 1 else 0,
-			"win_hard": 1 if won and sim.level >= 1 else 0, "win_nightmare": 1 if won and sim.level >= 2 else 0}
+			"win_hard": 1 if won and sim.level >= 1 else 0, "win_nightmare": 1 if won and sim.level >= 2 else 0, "rites": sim.rites_done, "stolen": int(p.stolen),
+			"far_minutes": int(sim.time / 60.0) if sim.map > Maps.KEEP else 0}
 	for m in Maps.LIST.size():
 		out["win%d" % m] = 1 if won and sim.map == m else 0
 	return out
@@ -212,6 +220,7 @@ static func finish(sim: RunSim, slot: int) -> Array[Dictionary]:
 	var fresh: Array[Dictionary] = []
 	for stat: String in now:
 		best[stat] = int(best.get(stat, 0)) + int(now[stat]) if stat in TOTALS else maxi(int(best.get(stat, 0)), int(now[stat]))
+	best["far_wins"] = range(Maps.KEEP + 1, Maps.LIST.size()).filter(func(m: int) -> bool: return int(best.get("win%d" % m, 0)) > 0).size()
 	for d in DEEDS:
 		if int(best.get(d["stat"], 0)) >= int(d["need"]) and not d["id"] in deeds:
 			deeds.append(d["id"])
@@ -221,7 +230,8 @@ static func finish(sim: RunSim, slot: int) -> Array[Dictionary]:
 	best_time = maxf(best_time, sim.time)
 	if won:
 		opened = maxi(opened, mini(sim.level + 1, Difficulty.NAMES.size() - 1))
-		maps = maxi(maps, mini(sim.map + 1, Maps.LIST.size() - 1))
+		if sim.map < Maps.KEEP:
+			maps = maxi(maps, sim.map + 1)
 	save_all()
 	return fresh
 
