@@ -24,7 +24,8 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
   - **Kendi kahramanın belli:** ayağında her şeyin üstüne çizilen yarım halka ve baktığı yönü gösteren uç (`self_mark.gdshader`), başının üstünde kalabalıkta beliren ok, beyaz çerçeveli ve en üste çizilen can barı, çevresinde açıklık. Arkadaşların mermileri, çekiçleri ve alanları daha küçük ve soluk.
   - **Fare:** tur sırasında işaretçi büyük, siyah kenarlı beyaz bir hedef (`ui/pointer.gd`, ekran boyunun %5'i). Menülerde, kartlarda, Tab'da ve duraklatmada bildiğimiz ok.
   - Denendi: `test_sim` 533, `test_layout` 3144, `test_net` 53, `test_motion` 49, `test_update` 59 denetim ve `test_input`; üç programlı gerçek oda, aynı odada iki tur ve Mahzen'de kral dövüşü: `repairs 0`, `somebody idle 0`. Resimlere ekran dışında bakıldı. **Denenmedi:** gerçek kişilerle oynamak; büyük işaretçi gerçek ekranda (resme çıkmaz, yalnızca kendi resmine bakıldı).
-  - Dosyalar `game/build/0.16.0/` içinde.
+  - 0.15.0 kopyası kendini 0.16.0'a güncelledi (1 MB), yayından sonra gerçek GitHub'dan da (18 sn). Önce ve sonra resmi: `art/shots/0.16.0_once_sonra.jpg`.
+  - Dosyalar `game/build/0.16.0/` içinde; `game/build/SwarmPrototype.exe` eski kaldı, açılınca kendini günceller.
 - **0.15.0** (1 Ocak 2027, kullanıcı "Yayınla" dedi). Kurallar değişti, 0.14.0 ile aynı odaya giremez.
   - **Düşen, düştüğü yerde kalkar** (`RunSim._tick_downed`). Tek istisna: lavın içindeyse bir arkadaşının yanında.
   - **Rahip'in E'si** kendi çevresinde açılır; bot da ona göre kullanır.
