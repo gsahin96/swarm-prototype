@@ -210,4 +210,4 @@ func lead() -> Vector2:
 	var ahead := Vector2.ZERO
 	for u in unseen:
 		ahead += (u[1] as Vector2) * Hero.of(p.hero).run_speed(p) * RunSim.TICK
-	return (p.pos + ahead).clampf(-RunSim.ARENA, RunSim.ARENA) - p.pos
+	return sim.horde.terrain.keep(p.pos + ahead, PlayerState.RADIUS) - p.pos

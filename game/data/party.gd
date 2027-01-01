@@ -10,7 +10,6 @@ const HEALTH: Array[float] = [1.0, 1.0, 1.9, 2.9, 3.8, 4.6]
 ## Friends draw enemies away from each other, so each blow has to count for more.
 const DAMAGE: Array[float] = [1.0, 1.0, 1.42, 1.7, 1.92, 2.1]
 const BOSS_HEALTH: Array[float] = [1.0, 1.0, 2.3, 3.7, 5.2, 6.8]
-const BOSS_HELPERS: Array[int] = [90, 90, 130, 165, 195, 220]
 ## Everybody gets all XP, so more kills must not mean faster levels for all.
 const XP_SHARE: Array[float] = [1.0, 1.0, 1.6, 2.05, 2.45, 2.7]
 

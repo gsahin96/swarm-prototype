@@ -1,6 +1,6 @@
 class_name LootView
 extends Node3D
-## Gold, potions, magnets, flames, chests, crates and the four fountains.
+## Gold, potions, magnets, flames, chests, crates and the healing fountains. Nothing of it is at the king's place.
 
 var kinds: Array[MultiMesh] = []
 var waters: Array[MeshInstance3D] = []
@@ -8,14 +8,14 @@ var glows: Array[OmniLight3D] = []
 var chest_light: Array[MeshInstance3D] = []
 
 
-func _ready() -> void:
+func furnish(sim: RunSim) -> void:
 	var paint := Models.painted()
 	var shiny := Models.painted(0.35)
 	for made: Array in [[Models.coin(), shiny], [Models.purse(), paint], [CharacterRig.model("potion"), shiny], [Models.magnet(), shiny],
 			[Models.dragon_flame(), Models.painted(0.35)], [Models.chest(), shiny], [Models.crate(), paint], [Models.soul(), Models.painted(0.35)], [Models.keg(), shiny], [Models.flower(), Models.painted(0.25)]]:
 		kinds.append(Models.crowd(self, made[0], Loot.CAP + 40, made[1]))
 	var stone := Models.fountain()
-	for at in Loot.FOUNTAINS:
+	for at in sim.loot.wells:
 		Models.place(self, stone, paint, Vector3(at.x, 0, at.y))
 		var water := Models.place(self, Models.flat(), Models.basin(Color(0.0, 0.34, 0.2), Color(0.55, 1.0, 0.75)), Vector3(at.x, 0.5, at.y), false)
 		water.scale = Vector3(1.72, 1, 1.72)
@@ -91,6 +91,9 @@ func render(sim: RunSim, fraction: float, time: float) -> void:
 		counts[kind] = i + 1
 	for k in kinds.size():
 		kinds[k].visible_instance_count = counts[k]
+	visible = not sim.throne
+	if sim.throne:
+		return
 	for k in chest_light.size():
 		chest_light[k].visible = k < chests
 	for i in waters.size():

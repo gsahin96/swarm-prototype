@@ -14,10 +14,9 @@ const COUNT := 10
 const WORTH := 1.3                  ## what a crystal counts for, as fewer are killed than if they never stopped coming
 const BOSS_ARRIVES_AFTER := 3.0      ## seconds of quiet between the horde and the boss
 const WARLORD_AT := 330.0           ## the black knight takes the elite's place at this moment
-## Moments when many come at once: a closing ring, or a stampede from one side.
+## Moments when many come at once: from everywhere at once, or a stampede from one side.
 const FORMATIONS: Array[Array] = [[150.0, &"ring"], [200.0, &"stampede"], [250.0, &"ring"], [335.0, &"stampede"],
 		[380.0, &"ring"], [430.0, &"stampede"], [500.0, &"ring"], [545.0, &"stampede"]]
-const RING_RADIUS := 17.0
 ## Towers: when, and whose (Quest.Family: 0 the commander, 1 the sage, 2 the cursed one).
 const TOWERS: Array[Array] = [[45.0, 0], [90.0, 1], [155.0, 2], [205.0, 0], [250.0, 1], [310.0, 2], [375.0, 1], [430.0, 0], [481.0, 2], [530.0, 1]]
 ## seconds -> living enemies the spawner aims for (one player)

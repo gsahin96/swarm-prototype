@@ -104,8 +104,9 @@ func tick(sim: RunSim) -> int:
 			progress += RunSim.TICK if _inside(sim, points[0], radius) > 0.0 else 0.0
 		CHAIN:
 			var next := points[0] + drift * RunSim.TICK * 1.7
-			if absf(next.x) > 40.0 or absf(next.y) > 40.0:
-				drift = -next.normalized()
+			if sim.horde.terrain.edge(next) > -4.5:      # never out of reach: back towards the tower
+				drift = Exact.turned((tower - next).normalized(), 0.5 if int(sim.time) % 2 == 0 else -0.5) if next.distance_to(tower) > 2.0 else -drift
+				next = points[0] + drift * RunSim.TICK * 1.7
 			points[0] = next
 			_punish(sim)
 			progress += RunSim.TICK if _inside(sim, points[0], radius) > 0.0 else 0.0
@@ -154,17 +155,19 @@ func _start(sim: RunSim) -> void:
 			for n in RACE_POINTS:
 				turn += rng.randf_range(-1.1, 1.1)
 				var next := _spot(at, turn, RACE_STEP)
-				if next.distance_to(at) < RACE_STEP * 0.7:      # ran into the wall: turn back inside
-					turn = Exact.atan2_of(-at.y, -at.x)
+				for other in 7:                             # over the edge: some other way
+					if sim.horde.terrain.edge(next) < -3.0:
+						break
+					turn += 0.9
 					next = _spot(at, turn, RACE_STEP)
-				at = sim.horde.terrain.push(next, 1.5)
+				at = sim.horde.terrain.settle(next, 3.0, 1.5)
 				points.append(at)
 		ROLL:
 			goal = BALLS
 			radius = GOAL_RADIUS
 			points = [sim.free_spot(tower, 12.0, 15.0)]
 			for n in BALLS:
-				var at := sim.horde.terrain.push(tower + Exact.from_angle(n * PI + 0.6) * 4.5, BALL_RADIUS)
+				var at := sim.horde.terrain.settle(tower + Exact.from_angle(n * PI + 0.6) * 4.5, 1.5, BALL_RADIUS)
 				movers.append({"at": at, "was": at, "vel": Vector2.ZERO, "done": false})
 		SUPPLY:
 			goal = SACKS
@@ -183,7 +186,7 @@ func _start(sim: RunSim) -> void:
 			goal = SIEGE_NEED
 			radius = SIEGE_RADIUS
 			_bind(sim, radius + BOUND_NEAR)
-			sim.ring(tower)
+			sim.ring()
 		CHAIN:
 			goal = CHAIN_NEED
 			radius = CHAIN_RADIUS
@@ -192,7 +195,7 @@ func _start(sim: RunSim) -> void:
 		WAVE: goal = WAVE_REACH
 		DARK:
 			goal = DARK_NEED
-			sim.ring(sim.nearest_player(tower))
+			sim.ring()
 		SLAYER:
 			sim.slayer_health = sim.giant_health(EnemyTypes.WARLORD) * 0.45
 			var i := sim.horde.spawn(EnemyTypes.WARLORD, tower + Vector2(0, -2.5), sim.slayer_health)
@@ -201,7 +204,7 @@ func _start(sim: RunSim) -> void:
 
 
 static func _spot(from: Vector2, angle: float, far: float) -> Vector2:
-	return (from + Exact.from_angle(angle) * far).clampf(-RunSim.ARENA + 7.0, RunSim.ARENA - 7.0)
+	return from + Exact.from_angle(angle) * far
 
 
 ## Friends far away go on with what they are doing: nobody can run across the map before he burns. Falling sets free.
@@ -238,7 +241,7 @@ func _roll(sim: RunSim) -> void:
 			var way := at - p.pos
 			if p.alive and way.length() < BALL_RADIUS + 0.55:
 				vel = way.normalized() * maxf(p.speed * 1.35, 7.0)
-		at = sim.horde.terrain.push((at + vel * RunSim.TICK).clampf(-RunSim.ARENA + 1.5, RunSim.ARENA - 1.5), BALL_RADIUS)
+		at = sim.horde.terrain.settle(at + vel * RunSim.TICK, 1.5, BALL_RADIUS)
 		m["at"] = at
 		m["vel"] = vel * 0.975
 		if at.distance_to(points[0]) < radius - 0.4:
@@ -283,7 +286,7 @@ func _fairies(sim: RunSim) -> void:
 			elif way.length() < 5.0:
 				vel = (vel + way.normalized() * 0.9).limit_length(4.7)
 		var next := at + vel * RunSim.TICK
-		if absf(next.x) > RunSim.ARENA - 4.0 or absf(next.y) > RunSim.ARENA - 4.0 or next.distance_to(tower) > 24.0:
+		if sim.horde.terrain.edge(next) > -2.5 or next.distance_to(tower) > 24.0:
 			vel = (tower - at).normalized() * 4.0
 		m["vel"] = Exact.turned(vel, 0.02 if int(sim.time) % 2 == 0 else -0.02)
 		m["at"] = at + (m["vel"] as Vector2) * RunSim.TICK

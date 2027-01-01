@@ -1,10 +1,9 @@
 class_name QuestView
 extends Node3D
 ## The towers and what they start: rings, beacons, boulders, sacks, fairies, the death wave, and the arrows
-## leading there. Also the king's seal and cage.
+## leading there. Also the king's seal.
 
 const STEPS := 16
-const BONES := 72
 const TINTS: Array[Color] = [Color(0.3, 0.6, 1.0), Color(1.0, 0.75, 0.25), Color(0.6, 0.3, 1.0)]       ## never red: a red circle is one to run from
 
 var towers: Array[MeshInstance3D] = []
@@ -21,11 +20,9 @@ var sacks: MultiMesh
 var fairies: MultiMesh
 var trail: MultiMesh
 var chain: MultiMesh
-var cage: MultiMesh
 var blasts: Blasts
 var tower_of: Quest                         ## the tower that stands, and for how long: it grows out of the ground
 var tower_age := 0.0
-var cage_up := 0.0
 
 
 func _ready() -> void:
@@ -83,7 +80,6 @@ func _ready() -> void:
 		var f := Models.place(s, flame, hot, Vector3(0, 2.1, 0), false)
 		s.visible = false
 		beacons.append({"stand": s, "flame": f})
-	cage = Models.crowd(self, CharacterRig.model("rib"), BONES, Models.painted(0.1, 0.0, Color.WHITE, Color(0.35, 0.05, 0.08)))
 
 
 func _circle(shader: String, tint: Color) -> MeshInstance3D:
@@ -152,10 +148,11 @@ func render(sim: RunSim, slot: int, me: Vector3, fraction: float, time: float, d
 		goal = sim.boss.seal
 	else:
 		seal.visible = false
+	if sim.boss and sim.boss.rite and sim.victory_at == INF:        # what he demands comes before anything else
+		goal = sim.boss.rite.goal_of(sim, slot) if mine.alive else Vector2.INF
 	if goal == Vector2.INF and mine.carrying != &"":
 		goal = Vector2.ZERO
 	_lead(me, goal, time)
-	_cage(sim, dt)
 
 
 func _edges(sim: RunSim, q: Quest, me: Vector3) -> void:
@@ -239,26 +236,6 @@ static func _closest(me: Vector3, list: Array[Vector2]) -> Vector2:
 		if at.distance_squared_to(Vector2(me.x, me.z)) < best.distance_squared_to(Vector2(me.x, me.z)):
 			best = at
 	return best
-
-
-func _cage(sim: RunSim, dt: float) -> void:
-	cage_up = move_toward(cage_up, 1.0 if sim.cage_at != Vector2.INF else 0.0, dt * 1.5)
-	cage.visible_instance_count = BONES if cage_up > 0.0 else 0
-	if cage_up <= 0.0 or sim.cage_at == Vector2.INF:
-		return
-	var own := sim.map != Maps.COURT              # every king closes it with what his land is made of
-	var made := CharacterRig.model("cage_%s" % Arena.NAMES[sim.map] if own else "rib")
-	if cage.mesh != made:
-		cage.mesh = made
-	for i in BONES:
-		var way := Vector2.from_angle(i * TAU / BONES)
-		var at := sim.cage_at + way * (Boss.CAGE + 0.9)
-		if own:
-			var turned := Basis(Vector3.UP, atan2(-way.x, -way.y) + 0.5 * sin(i * 3.7)) * Basis(Vector3.RIGHT, 0.12 + 0.1 * sin(i * 2.4))
-			cage.set_instance_transform(i, Transform3D(turned.scaled(Vector3.ONE * (0.95 + 0.25 * sin(i * 5.1))), Vector3(at.x, lerpf(-3.8, 0.0, cage_up), at.y)))
-			continue
-		var lean := Basis(Vector3(way.y, 0, -way.x).normalized(), -0.35 - 0.2 * sin(i * 2.4))
-		cage.set_instance_transform(i, Transform3D(lean.scaled(Vector3.ONE * (0.8 + 0.3 * sin(i * 5.1))), Vector3(at.x, lerpf(-3.5, 1.6, cage_up), at.y)))
 
 
 static func _lay(m: MeshInstance3D, at: Vector2, r: float, share: float) -> void:

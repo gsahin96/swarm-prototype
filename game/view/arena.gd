@@ -1,6 +1,6 @@
 class_name Arena
 extends Node3D
-## Ground, light, rocks and wall of a map, what lies behind it, its great structure, and the lava.
+## Ground, light, rocks and wall of a map, what lies behind it and its great structure.
 
 ## How each map looks. `floor` goes to the ground shader; `beyond` is the mix of its three models behind the wall,
 ## `strewn` how many of its six small things lie around and `grows` which of them need grown-over ground; `fields` are the
@@ -88,7 +88,6 @@ var rings: Array[MeshInstance3D] = []       ## around the great structure's spot
 var hearts: Array[StandardMaterial3D] = []  ## what glows on it while it is ready
 var lamps: Array[OmniLight3D] = []
 var arm: Node3D                             ## the trebuchet's beam
-var lava: MeshInstance3D
 var air := GPUParticles3D.new()
 
 
@@ -308,7 +307,7 @@ func _strew(sim: RunSim) -> void:
 			if grows[kind] and dense < rng.randf_range(0.5, 0.72) or not grows[kind] and dense > rng.randf_range(0.35, 0.7):
 				continue
 			var free := true
-			for spot: Vector2 in sim.structure.spots() + Loot.FOUNTAINS:
+			for spot: Vector2 in sim.structure.spots() + sim.loot.wells:
 				free = free and at.distance_to(spot) > 3.0
 			for rock in sim.horde.terrain.rocks:
 				free = free and at.distance_to(Vector2(rock.x, rock.y)) > rock.z * 1.02
@@ -419,10 +418,6 @@ func furnish(sim: RunSim) -> void:
 				gem.size = Vector3(0.9, 1.9, 0.9)
 				Models.place(self, gem, glow, at + Vector3(0, 3.2, 0), false)
 	Quality.arena(self)
-	if map == Maps.KEEP:
-		var mat := Models.shader("lava")
-		lava = Models.place(self, Models.flat(2.0), mat, Vector3(0, 0.12, 0), false)
-		lava.visible = false
 
 
 ## Eases towards the weather that fits what happens. Called every frame.
@@ -473,12 +468,6 @@ func render(sim: RunSim, me: Vector3, time: float, dt := 0.0) -> void:
 	if arm:
 		var beat := fposmod(time, Structure.FIRE_EVERY) / Structure.FIRE_EVERY
 		arm.rotation.x = lerpf(0.9, -0.9, smoothstep(0.0, 0.25, beat)) * (1.0 - smoothstep(0.3, 1.0, beat) * 0.0) if time < sim.structure.firing_until else 0.9
-	if lava:
-		lava.visible = sim.flood < INF
-		if lava.visible:
-			var wide := RunSim.ARENA + 6.0 - sim.flood
-			lava.scale = Vector3(wide * 0.5, 1, RunSim.ARENA + 6.0)
-			lava.position = Vector3(sim.flood + wide * 0.5, 0.12, 0)
 
 
 ## A soft glowing dot that always faces the camera.

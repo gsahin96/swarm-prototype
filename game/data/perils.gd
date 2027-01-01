@@ -4,7 +4,7 @@ extends RefCounted
 
 const LIST: Dictionary[StringName, String] = {&"horde": "Sürü", &"brute": "İri canavar", &"caster": "Büyücü", &"keg": "Barut fıçısı", &"elite": "Seçkin dev",
 		&"warlord": "Kara Şövalye", &"slayer": "Cellat", &"siege": "Kuşatma çemberinin dışı", &"chain": "Zincirli Çember'in dışı", &"wave": "Ölüm Dalgası",
-		&"lava": "Lav", &"doom": "Kıyamet"}
+		&"lava": "Kapanan alev çemberi", &"rite": "Kralın şartı", &"doom": "Kıyamet"}
 
 
 ## The name of a cause; the king's is that of his map. Empty if nobody knows.

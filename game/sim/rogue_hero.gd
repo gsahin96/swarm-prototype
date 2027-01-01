@@ -63,8 +63,9 @@ func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	var way := (target(p, c) - p.pos).limit_length(STEP_RANGE)
 	if way.length() < 0.5:
 		way = Exact.facing(p.facing) * STEP_RANGE
-	var to := (p.pos + way).clampf(-RunSim.ARENA, RunSim.ARENA)
+	var to := sim.horde.terrain.keep(p.pos + way, PlayerState.RADIUS)
 	p.facing = Exact.yaw_of(way)
+	way = to - p.pos
 	for at: Vector2 in [p.pos, to]:
 		sim.blast(slot, &"step", at, p.step_radius * p.area, p.step_damage, 4.0)
 		sim.bursts.append({"at": at, "radius": p.step_radius * p.area, "kind": &"shadow", "by": slot})

@@ -116,6 +116,7 @@ func _ready() -> void:
 	add_child(gear)
 	add_child(classes)
 	add_child(loot)
+	loot.furnish(sim)
 	add_child(quests)
 	add_child(guide)
 	camera.fov = 45.0

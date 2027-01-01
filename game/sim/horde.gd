@@ -11,7 +11,9 @@ const STRIDE := 20              ## 12 transform + 4 colour + 4 custom
 const HALF := 57.6
 const CELL := 1.8
 const GRID := 64
-const LIMIT := 50.8             ## just inside the arena wall
+const LIMIT := 57.0             ## the end of the grid, well beyond the edge of every map
+const HURRY_FROM := 23.0        ## metres: whoever is further from everybody than that runs, so that the long way in costs no time
+const HURRY := 4.2              ## this many times as fast at most
 const ALIVE := 0
 const DYING := 1
 const WALK := 0
@@ -19,7 +21,7 @@ const ATTACK := 1
 const DIE := 2
 const SWING := 0.8
 const DEATH_TIME := 0.95         ## they have fallen after two thirds of it, then they dissolve
-const SOURCES := 128
+const SOURCES := 192
 const BOSS_DEATH_TIME := 3.0
 
 var count: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]
@@ -46,6 +48,9 @@ var prev_now := 0.0
 var alive := 0
 var dying := 0
 var boss_shell := false             ## nothing hurts him right now
+var boss_guard := 0.0               ## his shield takes this much before he does, see Rite.SHELL
+var boss_weak := 1.0                ## what every blow against him is multiplied with
+var boss_tally := PackedFloat64Array([0, 0, 0, 0, 0])      ## health taken from him, per player
 var crits := PackedInt32Array()     ## critical hits per player since Powers last looked
 var boss_holds := false             ## he stands still while a special move is under way
 var haste := 1.0                    ## speed multiplier, grows during a run
@@ -158,6 +163,15 @@ func damage(i: int, amount: float, push: Vector2, by: int) -> void:
 		amount *= 1.0 + (keen[by] * far if keen[by] > 0.0 else -keen[by] * (1.0 - far))
 	if t >= EnemyTypes.ELITE:
 		amount *= 1.0 + giant[by]
+	if t == EnemyTypes.BOSS:
+		amount *= boss_weak
+		if boss_guard > 0.0:
+			tally[by * SOURCES + source] += minf(amount, boss_guard)
+			boss_guard = maxf(boss_guard - amount, 0.0)
+			buffers[t][(i - t * SEG) * STRIDE + 19] = now
+			hits.append_array([px[i], pz[i], amount, 1.0 if loud else 0.0, float(by)])
+			return
+		boss_tally[by] += minf(amount, hp[i])
 	dealt += minf(amount, hp[i])
 	tally[by * SOURCES + source] += minf(amount, hp[i])
 	hp[i] -= amount
@@ -177,6 +191,15 @@ func _start_dying(t: int, i: int) -> void:
 	_set_clip(t, i, DIE, now)
 	alive -= 1
 	dying += 1
+
+
+## Nobody is left, not even a body.
+func clear() -> void:
+	for t in TYPES:
+		count[t] = 0
+	alive = 0
+	dying = 0
+	head.fill(-1)
 
 
 ## Everyone but the boss drops dead without loot or credit: he arrives, or he falls.
@@ -278,6 +301,25 @@ func damage_charge(at: Vector2, dir: Vector2, width: float, amount: float, struc
 		slowed[j] = now + 1.5
 		var side := dir.orthogonal() * (1.0 if dir.orthogonal().dot(d) >= 0.0 else -1.0)
 		damage(j, amount, side * 26.0 + dir * 8.0, by)
+
+
+## Everyone on a straight line of this half width, as far as it reaches.
+func damage_beam(at: Vector2, dir: Vector2, length: float, half: float, amount: float, push: float, by: int) -> int:
+	var struck := 0
+	for t in TYPES:
+		for i in range(t * SEG, t * SEG + count[t]):
+			if state[i] != ALIVE:
+				continue
+			var dx := px[i] - at.x
+			var dz := pz[i] - at.y
+			var along := dx * dir.x + dz * dir.y
+			if along < 0.0 or along > length:
+				continue
+			var side := dz * dir.x - dx * dir.y
+			if absf(side) < half + rad[i]:
+				damage(i, amount, Vector2(-dir.y, dir.x) * (push if side >= 0.0 else -push), by)
+				struck += 1
+	return struck
 
 
 ## Everyone between two circles, each only once per wave. A negative push pulls towards the middle.
@@ -509,6 +551,9 @@ func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt
 				dz = ez
 				slot = p
 		var inv := 1.0 / sqrt(d2)
+		var pace := speed
+		if d2 > HURRY_FROM * HURRY_FROM and t != EnemyTypes.BOSS:
+			pace = speed * minf(1.0 + (1.0 / inv - HURRY_FROM) * 0.4, HURRY)
 		dx *= inv
 		dz *= inv
 		var vx := lkx[i]
@@ -519,7 +564,7 @@ func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt
 		if (boss and boss_holds) or hold[i] > now:
 			pass
 		elif d2 > reach2:
-			seek = speed * (0.4 if ice[i] > now else (0.5 if mud[i] > now else 1.0))
+			seek = pace * (0.4 if ice[i] > now else (0.5 if mud[i] > now else 1.0))
 			if cl[i] != WALK:
 				_set_clip(t, i, WALK, now)
 		elif cl[i] != ATTACK:

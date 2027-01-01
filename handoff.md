@@ -25,9 +25,24 @@ Kaynak: kullanıcının verdiği oynanış videosu (oyun baştan sona), adresi C
 
 **Yayında olan: 0.18.0** (1 Ocak 2027, kullanıcı "Yayınla" dedi; inen üç dosya derlemeyle aynı). Kırmızı yalnızca düşmanın, dost efektleri sarı, yeşil, mavi, mor; Tab'dan istenen arkadaşın efektleri kapatılır; notlar `notlar/` klasörüne bölündü. Zorluk 0.17.0 ile aynı, 0.17.0 ile aynı odaya giremez. Kullanıcıdan henüz izlenim yok: renkler yetti mi, sarı ateş hoşuna gitti mi, Rahip artık izlenebiliyor mu? **Denenmedi:** gerçek oyuncularla, 4-5 kişilik kalabalık resimle, renk körü bir gözle.
 
-### Süren iş
+### Süren iş: 0.19.0, gece çalışması (2 Ocak 2027, 00:58'de başladı)
 
-Yok.
+Kullanıcı uyudu: "En az 5 saat çalış, her şeye onay veriyorum, bana bir şey sorma; indir, Gemini, Blender, ne gerekiyorsa kullan." Dal: `gece-0.19`. İstedikleri:
+
+1. Yaratıklar haritanın **dışından** doğup gelsin.
+2. Haritalar kare olmasın; **en az 5 yeni** ve yaratıcı harita.
+3. En sonda yaratıksız, yalnızca boss'la dövüşülen bir bölüm. **En az 5 yeni boss**, hepsinin fazları ve fazların özel şartları olsun (örnek: 3 kişiye 3 kare, herkes bir kareye girmezse ağır hasar). Kaynak: <https://www.youtube.com/watch?v=oyRD2S-QBec> (Path of Exile 2'nin bütün boss'ları).
+4. Genel **can çalma** pasifi ve can çalan yetenekler.
+5. <https://www.youtube.com/watch?v=GWtQVvEYWp0>'dan (LoL'ün bütün karakterleri) **en az 5 yeni kahraman**; Vladimir, Riven ve Jinx mutlaka (bizim adlarımızla).
+6. En sonda oyunu ajanlarla 1, 2, 3, 4, 5 kişilik oyna, test et ve **yayınla**.
+
+**Videolardan alınan fikirler.** Boss: sis perdesinde saklanıp geri gelme (Geonor), kenardan daralan alev (Azarian, Tor Gul), ikizler ve yere bırakılan küreler (Ekbab & Iktar), parça parça düşen zemin ve ekran boyu ışın (Zalmarath), zehirli sis (Balbala), kum fırtınasının gözü ve ateş sütunları arasında ışın (Jamanra), yer çizgileri (Zicoatl), göktaşı ve güneş ışını (Ketzull), yere işaret bırakan nişancı (Viper), dönen kırmızı ışınlar ve makineye dönüşme (Doryani). Kahraman: Vladimir, Riven, Jinx, Thresh, Zilean, Illaoi.
+
+**Yapılanlar** (her adımda buraya eklenir):
+
+- Videolar ve kod okundu, plan kuruldu.
+- **Kurallar yazıldı ve bütün kural testleri geçti (01:20):** her haritanın bir dış çizgisi var (`Maps.SHAPES`, `Terrain.edge/keep/gates`), canavarlar çizginin dışındaki `gates` noktalarından doğar ve uzaktayken koşar (`Horde.HURRY`). 600. saniyede `RunSim._cross()` takımı kralın yerine (`Maps.THRONES`, `sim.throne`) geçirir; orada yaratık yok. `Boss` üç fazlı, `Kings.LIST` dokuz kralın hamleleri ve şartları, `Rite` (11 şart: kareler, renkler, paylaş, dağıl, siper, ruhlar, göz, taşlar, kalkan, kıpırdama, zincir), `Hazards` (halka, ışın, gölet, testere, kapanan alev). Eski kafes ve yükselen lav kalktı. Yeni yapılar: rüzgâr kapısı, fener, peri halkası, kurma kolu, çan.
+- **Sırada:** görünüş (zemin sınırı, duvarlar, kralın yeri, şartların çizimi), modeller, dokular.
 
 ## 3. Açık konular
 

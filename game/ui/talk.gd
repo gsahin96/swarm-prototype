@@ -12,7 +12,12 @@ const PLACE: Array[Array] = [
 	["Bu avluda krallar yürürdü. Tapınağa sırtını verme, arkasından gelirler."],
 	["Vahada soluklanabilirsin ama uzun durma, çakallar suyu bilir.", "O kemiklerin arası dar, devler zor geçer. Aklında olsun."],
 	["Buzun altındakini uyandırmayalım.", "Tahttakine bakma. Hâlâ bize bakıyor."],
-	["Demirhane hâlâ yanıyor. Demek ki içeride birileri var.", "Kapıyı onlar kırmadı. İçeriden kırıldı."]]
+	["Demirhane hâlâ yanıyor. Demek ki içeride birileri var.", "Kapıyı onlar kırmadı. İçeriden kırıldı."],
+	["Köprüler dar, kalabalık orada sıkışır. Aklında olsun.", "Rüzgâr kapılarına bas, seni adadan adaya atar."],
+	["Suyun altında bir şey dolaşıyor. İskelelerde oyalanma.", "Feneri yakarsan ışığı bizim için döner."],
+	["Bu orman nefes alıyor. Köklere basarken dikkat et.", "Peri halkası sahiden çalışıyor. Denedim, üç gün güldüm."],
+	["Dişliler hâlâ dönüyor. Kolunu kaptırma.", "Kurma kolunu çevir, yelkovan işimizi görür."],
+	["Mumlar yeni yakılmış. Bekleniyormuşuz.", "Büyük çanı çal. Ölüler o sesi sevmez."]]
 
 const LINES := {
 	&"start": ["knight", ["Sürü yaklaşıyor. Dağılma, kristalleri topla!", "Buradayım, birlikte dayanacağız.", "On dakika. Sonra kral uyanır."]],
@@ -31,7 +36,7 @@ const LINES := {
 	&"boss_here": ["knight", ["İşte o. Mavi mührü gözle, bizi o kurtaracak.", "Kral uyandı. Son nefese kadar!"]],
 	&"seal_here": ["knight", ["Mühür yandı! Biri çembere girsin!"]],
 	&"seal_broken": ["knight", ["Sersemledi! Ne varsa üstüne boşalt!"]],
-	&"flood": ["knight", ["Lav yükseliyor! Batıya koşun!"]],
+	&"flood": ["knight", ["Alevler kapanıyor! Ortada kalın!"]],
 	&"doom": ["curse", ["Vaktiniz doldu...", "Birazdan hepiniz küle döneceksiniz."]],
 	&"powder": ["knight", ["Bir barut fıçısı düştü. Mancınık'a taşı!"]],
 	&"trebuchet": ["knight", ["Mancınık ateşliyor! Başını eğ!"]],

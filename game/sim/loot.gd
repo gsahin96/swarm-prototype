@@ -6,7 +6,6 @@ enum { COIN, PURSE, POTION, MAGNET, FIRE, CHEST, CRATE, SOUL, POWDER, FLOWER }
 
 const CAP := 140
 const TOUCH := 1.3
-const FOUNTAINS: Array[Vector2] = [Vector2(-27, -25), Vector2(28, -23), Vector2(-24, 27), Vector2(26, 26)]
 const FOUNTAIN_RADIUS := 2.4
 const FOUNTAIN_REST := 50.0
 const FOUNTAIN_HEAL := 0.4
@@ -19,6 +18,7 @@ const FIRE_RADIUS := 19.0
 
 ## {id, kind, at, was (last tick), to (slot it flies to, or -1), pull (speed)}, and by, from if somebody's power brought it
 var items: Array[Dictionary] = []
+var wells: Array[Vector2] = []              ## healing fountains, none at the king's place
 var fountains := PackedFloat32Array()       ## sim time when each one is full again
 var next_crate := 0.0
 var rng := RandomNumberGenerator.new()
@@ -26,17 +26,20 @@ var rng := RandomNumberGenerator.new()
 
 func _init(seed_value := 0, terrain: Terrain = null) -> void:
 	rng.seed = seed_value
-	fountains.resize(FOUNTAINS.size())
 	if terrain:
+		wells.assign(Maps.WELLS[terrain.map])
+		fountains.resize(wells.size())
 		for i in CRATES:
 			_place_crate(terrain)
 
 
 func _place_crate(terrain: Terrain) -> void:
 	var at := Vector2.ZERO
-	while at.length() < 9.0:
-		at = Vector2(rng.randf_range(-44.0, 44.0), rng.randf_range(-44.0, 44.0))
-	at = terrain.push(at, 0.9)
+	for attempt in 60:
+		at = Vector2(rng.randf_range(-47.0, 47.0), rng.randf_range(-47.0, 47.0))
+		if at.distance_to(Maps.HOMES[terrain.map]) > 9.0 and terrain.edge(at) < -2.5:
+			break
+	at = terrain.settle(at, 1.5, 0.9)
 	items.append({"id": rng.randi(), "kind": CRATE, "at": at, "was": at, "to": -1, "pull": 0.0})
 
 
@@ -44,7 +47,7 @@ func _place_crate(terrain: Terrain) -> void:
 func drop(sim: RunSim, kind: int, at: Vector2, by := -1, from := &"") -> void:
 	if items.size() >= CAP and kind < POTION:
 		return
-	at = sim.horde.terrain.push(at.clampf(-RunSim.ARENA + 1.0, RunSim.ARENA - 1.0), 0.6)
+	at = sim.horde.terrain.settle(at, 1.2, 0.6)
 	items.append({"id": sim.next_id(), "kind": kind, "at": at, "was": at, "to": -1, "pull": 7.0})
 	if by >= 0:
 		items[-1]["by"] = by
@@ -74,7 +77,7 @@ func tick(sim: RunSim) -> void:
 		next_crate = sim.time + CRATE_EVERY
 		if items.filter(func(d: Dictionary) -> bool: return d["kind"] == CRATE).size() < CRATES:
 			_place_crate(sim.horde.terrain)
-	for i in FOUNTAINS.size():
+	for i in wells.size():
 		if sim.time >= fountains[i]:
 			_drink(sim, i)
 	for i in range(items.size() - 1, -1, -1):
@@ -85,14 +88,14 @@ func tick(sim: RunSim) -> void:
 func _drink(sim: RunSim, i: int) -> void:
 	var served := false
 	for p in sim.players:
-		if p.alive and p.hp < p.max_hp * 0.98 and p.pos.distance_to(FOUNTAINS[i]) < FOUNTAIN_RADIUS:
+		if p.alive and p.hp < p.max_hp * 0.98 and p.pos.distance_to(wells[i]) < FOUNTAIN_RADIUS:
 			served = true
 	if not served:
 		return
 	fountains[i] = sim.time + FOUNTAIN_REST
 	for slot in sim.players.size():
 		var p := sim.players[slot]
-		if p.alive and p.pos.distance_to(FOUNTAINS[i]) < FOUNTAIN_RADIUS * 2.0:
+		if p.alive and p.pos.distance_to(wells[i]) < FOUNTAIN_RADIUS * 2.0:
 			p.heal(p.max_hp * FOUNTAIN_HEAL, &"fountain")
 			sim.taken.append({"kind": POTION, "at": p.pos, "slot": slot, "amount": p.max_hp * FOUNTAIN_HEAL})
 

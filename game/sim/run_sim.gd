@@ -10,16 +10,13 @@ const TICK := 1.0 / 60.0
 ## Whose doing something was, where it was no player's: see what happened below.
 const FOE := -1
 const NOBODY := -2
-const ARENA := 50.0                 ## players stay inside this half-size
-const SPAWN_NEAR := 21.0
-const SPAWN_FAR := 27.0
-const TOO_FAR := 36.0
+const ARENA := 50.0                 ## no map reaches further than this from the middle, see Terrain for the edge itself
+const OUT_OF_SIGHT := 22.0          ## the horde appears beyond the edge, and not where anybody sees it happen
+const CLIMB_BACK := 15.0            ## metres per second for someone whose leap ended beyond the edge
 const BOSS_AIM_SAFETY := 3.5
 const CAST_RANGE := 26.0          ## covers everything on screen
 const METEOR_DELAY := 0.55
 const OFFERS := 3
-const FLOOD_STOP := 4.0
-const FLOOD_SPEED := 2.2
 const GUIDE_SPEED := 3.4
 const REROLL := 4                   ## a pick of this number draws the cards again
 
@@ -70,21 +67,26 @@ var boons_done := 0
 var knights_done := 0
 var elites_done := 0               ## the black knight included
 var seals_done := 0
+var rites_done := 0
 var next_quest := 0
 var map := 0                        ## see Maps
 var structure: Structure
 var pets: Array[Dictionary] = []    ## see Pets
 var riders: Array[Dictionary] = []  ## ghost cavalry under way, see Gear
 var echoes: Array[Dictionary] = []  ## rings of sound around the bards, see BardHero
-var guide := Vector2(6, 6)          ## the commander walks the map and fights along
-var guide_was := Vector2(6, 6)
+var guide := Vector2.ZERO           ## the commander walks the map and fights along
+var guide_was := Vector2.ZERO
 var guide_goal := Vector2(10, 0)
 var guide_next := 0.0
-var flood := INF                    ## lava covers everything east of here
 var next_formation := 0
 var level := 0                      ## Difficulty
 var perks: Array = []               ## per player, see Perks
-var cage_at := Vector2.INF          ## during the boss fight nobody leaves this circle
+var throne := false                 ## the party stands at the king's place, not on the map any more
+var closing := INF                  ## how far from the middle of it the ground is still safe, and where that stops
+var closing_to := INF
+var hoops: Array[Dictionary] = []   ## what the king fills it with, see Hazards
+var beams: Array[Dictionary] = []
+var pools: Array[Dictionary] = []
 var warlord_health := 1.0           ## full health of the black knight, for his bar
 var slayer := 0                     ## uid of the executioner while he lives: he looks like the knight but is not him
 var slayer_health := 1.0
@@ -99,6 +101,7 @@ var swings: Array[Dictionary] = []      ## slot, arc, reach, raging
 var roars: Array[Dictionary] = []       ## at, radius, by
 var dangers: Array[Dictionary] = []     ## strikes that just appeared on the ground
 var landed: Array[Dictionary] = []      ## strikes that just hit
+var cancelled: Array[Dictionary] = []   ## strikes that will not come after all
 var bursts: Array[Dictionary] = []      ## at, radius, kind, by: every other round effect
 var zaps: Array[Dictionary] = []        ## from (INF = the sky), at, evolved, by
 var cuts: Array[Dictionary] = []        ## at, slot, evolved: the rogue's dance
@@ -121,8 +124,12 @@ func _init(seed_value := 0, heroes: Array[int] = [Hero.MAGE], perk_ranks: Array 
 	fight_rng.seed = seed_value + 3
 	horde = Horde.new(seed_value + 2)
 	structure = Structure.new(map)
-	horde.terrain = Terrain.new(map, Loot.FOUNTAINS + structure.spots())
+	horde.terrain = Terrain.new(map, Maps.WELLS[map] + structure.spots())
 	loot = Loot.new(seed_value + 4, horde.terrain)
+	var home: Vector2 = Maps.HOMES[map]
+	guide = horde.terrain.settle(home + Vector2(6, 6), 1.0)
+	guide_was = guide
+	guide_goal = guide
 	tasks_left.assign(Quest.TASKS)
 	trials_left.assign(Quest.TRIALS)
 	hurt.resize(heroes.size())
@@ -135,7 +142,7 @@ func _init(seed_value := 0, heroes: Array[int] = [Hero.MAGE], perk_ranks: Array 
 		Upgrades.starter(p)
 		if i < perks.size():
 			Perks.apply(p, perks[i])
-		p.pos = Vector2(i * 1.5, 0.0)
+		p.pos = home + Vector2(i * 1.5, 0.0)
 		p.prev_pos = p.pos
 		players.append(p)
 
@@ -160,10 +167,10 @@ func tick(commands: Array[PlayerCommand]) -> void:
 			_tick_downed(i)
 	if step % 2 == 0:
 		_spawn()
-		_recycle_stragglers()
 		_tick_horde()
 	if boss and victory_at == INF:
 		boss.tick(self)
+		Hazards.tick(self)
 	_land_strikes()
 	shots.tick(self)
 	_land_meteors()
@@ -177,7 +184,6 @@ func tick(commands: Array[PlayerCommand]) -> void:
 	loot.tick(self)
 	structure.tick(self)
 	_tick_guide()
-	_tick_flood()
 	_collect_deaths()                   # after everything that can kill, or a death would go unnoticed
 	_tick_quest()
 	if victory_at == INF:
@@ -308,6 +314,9 @@ func _tick_later() -> void:
 			&"thorn": DruidHero.thorn(self, l["by"], l["at"], l["damage"])
 			&"vines": DruidHero.grow(self, l["by"], l["at"], 0.85)
 			&"smash": PaladinHero.smash(self, l["by"], l["n"], l["yaw"], l["at"])
+			&"windfall":
+				blast(l["by"], &"windgate", l["at"], Structure.WIND_RADIUS, 55.0 * Waves.hp_scale(_wave_time()), 20.0)
+				bursts.append({"at": l["at"], "radius": Structure.WIND_RADIUS, "kind": &"gust", "by": RunSim.NOBODY})
 
 
 func _ring_bell(slot: int) -> void:
@@ -383,6 +392,9 @@ func add_gold(amount: float) -> void:
 
 
 func _tick_quest() -> void:
+	if throne:
+		quest = null
+		return
 	if quest == null:
 		if next_quest < Waves.TOWERS.size() and time >= float(Waves.TOWERS[next_quest][0]) and boss_arrives == INF:
 			var family: int = Waves.TOWERS[next_quest][1]
@@ -450,19 +462,21 @@ func free_spot(from: Vector2, near: float, far: float) -> Vector2:
 	var at := from
 	for attempt in 12:
 		at = from + Exact.from_angle(loot.rng.randf() * TAU) * loot.rng.randf_range(near, far)
-		if absf(at.x) < ARENA - 7.0 and absf(at.y) < ARENA - 7.0 and at.x < flood - 4.0:
+		if horde.terrain.edge(at) < -5.0:
 			break
-	return horde.terrain.push(at.clampf(-ARENA + 7.0, ARENA - 7.0), 1.8)
+	return horde.terrain.settle(at, 3.4, 1.8)
 
 
-## The commander walks from place to place and shoots what comes near him.
+## The commander walks from place to place and shoots what comes near him. The king is not his business.
 func _tick_guide() -> void:
 	guide_was = guide
+	if throne:
+		return
 	var way := guide_goal - guide
 	if way.length() < 1.0:
 		guide_goal = free_spot(nearest_player(guide), 4.0, 13.0)
 	else:
-		guide = horde.terrain.push(guide + way.normalized() * GUIDE_SPEED * TICK, 0.5)
+		guide = horde.terrain.keep(horde.terrain.push(guide + way.normalized() * GUIDE_SPEED * TICK, 0.5), 0.5)
 		if guide.distance_to(guide_was) < GUIDE_SPEED * TICK * 0.3:
 			guide_goal = free_spot(guide, 5.0, 12.0)
 	if time < guide_next or victory_at < INF:
@@ -478,16 +492,6 @@ func _tick_guide() -> void:
 		horde.source = Arsenal.index(&"guide")
 		horde.damage_area(at, 1.3, 13.0 * Waves.hp_scale(_wave_time()), 3.0, slot)
 		zaps.append({"from": guide, "at": at, "evolved": false, "by": NOBODY})
-
-
-func _tick_flood() -> void:
-	if flood == INF:
-		return
-	flood = maxf(flood - FLOOD_SPEED * TICK, FLOOD_STOP)
-	for slot in players.size():
-		var p := players[slot]
-		if p.alive and p.pos.x > flood:
-			hurt_player(slot, p.max_hp * 0.35 * TICK, true, &"lava")       # armour does not help
 
 
 # --- the party ----------------------------------------------------------------------------------
@@ -535,7 +539,7 @@ func _tick_downed(slot: int) -> void:
 	if p.revive >= 1.0:
 		get_up(slot)
 	elif p.returns_in <= 0.0:
-		if p.pos.x > flood:                     # nobody gets up in the lava
+		if p.pos.length() > closing:            # nobody gets up in the lava
 			p.pos = players[friend].pos
 		get_up(slot)
 
@@ -578,6 +582,7 @@ func _clear_events() -> void:
 	roars.clear()
 	dangers.clear()
 	landed.clear()
+	cancelled.clear()
 	news.clear()
 	hurt.fill(0.0)
 
@@ -594,11 +599,9 @@ func _tick_player(slot: int, c: PlayerCommand) -> void:
 	if p.dash_left > 0.0:
 		p.dash_left -= TICK
 		velocity = p.dash_dir * p.dash_speed
-	p.pos = (p.pos + velocity * TICK).clampf(-ARENA, ARENA)
+	p.pos = (p.pos + velocity * TICK).clampf(-ARENA - 3.0, ARENA + 3.0)
 	if p.dash_left <= 0.0:
-		p.pos = horde.terrain.push(p.pos, PlayerState.RADIUS)
-	if cage_at != Vector2.INF and p.pos.distance_to(cage_at) > Boss.CAGE:
-		p.pos = cage_at + (p.pos - cage_at).normalized() * Boss.CAGE
+		p.pos = _on_ground(horde.terrain.push(p.pos, PlayerState.RADIUS))
 	p.heal_mixed(p.regen * TICK, Care.regen(p))
 	var ran := p.pos.distance_to(p.prev_pos)
 	Powers.tick(self, slot, ran)
@@ -644,6 +647,14 @@ func _tick_player(slot: int, c: PlayerCommand) -> void:
 	if c.ultimate and p.ult_wait <= 0.0 and p.level >= PlayerState.ULT_LEVEL:
 		p.ult_wait = p.ult_cooldown
 		hero.ultimate(self, slot, c)
+
+
+## Nobody walks over the edge. A leap may cross a gap; whoever comes down in it is pulled back, quickly but not at once.
+func _on_ground(at: Vector2) -> Vector2:
+	var terrain := horde.terrain
+	if terrain.edge(at) > -PlayerState.RADIUS:
+		at = at.move_toward(terrain.keep(at, PlayerState.RADIUS), CLIMB_BACK * TICK)
+	return boss.rite.block(at) if boss and boss.rite else at
 
 
 func _shoot(slot: int, auto_aim: bool) -> void:
@@ -707,15 +718,16 @@ func _spawn() -> void:
 		calm = rest
 		if rest or not Waves.resting(time):     # a trial ends the pause as well, but that is no new wave
 			news.append(&"breath" if rest else &"wave")
-	var want := int(Waves.target_alive(time, party()) * Difficulty.ENEMIES[level]) if boss == null else int(Party.pick(Party.BOSS_HELPERS, party()))
-	var missing := want - horde.alive if not rest and not (boss and tides and Waves.resting(time)) else 0
+	if boss:                                # at the king's place nobody else comes
+		return
+	var missing := int(Waves.target_alive(time, party()) * Difficulty.ENEMIES[level]) - horde.alive if not rest else 0
 	spawn_budget = minf(spawn_budget + Waves.spawns_per_second(time, party()) * TICK * 2.0, 12.0)
 	var tough := Party.pick(Party.HEALTH, party()) * Difficulty.HEALTH[level] * Maps.TOUGH[map]
 	for i in mini(missing, int(spawn_budget)):
 		spawn_budget -= 1.0
 		var t := Waves.pick_type(_wave_time(), spawn_rng.randf())
 		horde.spawn(t, _spawn_point(), EnemyTypes.HP[t] * Waves.hp_scale(_wave_time()) * tough)
-	if time >= next_elite and boss == null:
+	if time >= next_elite:
 		var type := EnemyTypes.WARLORD if next_elite == Waves.WARLORD_AT else EnemyTypes.ELITE
 		next_elite += Waves.ELITE_EVERY
 		var health := giant_health(type)
@@ -723,18 +735,18 @@ func _spawn() -> void:
 		if type == EnemyTypes.WARLORD:
 			warlord_health = health
 			news.append(&"warlord_here")
-	if next_formation < Waves.FORMATIONS.size() and boss == null and time >= float(Waves.FORMATIONS[next_formation][0]):
+	if next_formation < Waves.FORMATIONS.size() and time >= float(Waves.FORMATIONS[next_formation][0]):
 		var kind: StringName = Waves.FORMATIONS[next_formation][1]
 		next_formation += 1
 		news.append(kind)
 		if kind == &"ring":
-			ring(nearest_player(Vector2.ZERO))
+			ring()
 		else:
 			_stampede()
 
 
 ## The pause between two waves: nobody new comes, but whoever is there fights on. A trial knows no pause: whoever wakes the
-## cursed tower calls the horde. The king's own helpers pause as well.
+## cursed tower calls the horde.
 func resting() -> bool:
 	return tides and boss == null and boss_arrives == INF and Waves.resting(time) and not (quest and quest.taken and quest.family == Quest.Family.TRIAL)
 
@@ -743,14 +755,13 @@ func giant_health(type: int) -> float:
 	return EnemyTypes.HP[type] * Waves.hp_scale(_wave_time()) * Party.pick(Party.BOSS_HEALTH, party()) * Difficulty.HEALTH[level] * Maps.TOUGH[map]
 
 
-## Everyone at once from all sides.
-func ring(centre: Vector2) -> void:
+## Everyone at once from all sides of the map.
+func ring() -> void:
 	var amount := mini(int((16.0 + time / 20.0) * Party.pick(Party.ENEMIES, party())), Waves.MAX_ALIVE - horde.alive)
 	var tough := Party.pick(Party.HEALTH, party()) * Difficulty.HEALTH[level] * Maps.TOUGH[map]
+	var gates := horde.terrain.gates
 	for n in amount:
-		var at := centre + Exact.from_angle(n * TAU / amount) * Waves.RING_RADIUS
-		if absf(at.x) < Horde.LIMIT and absf(at.y) < Horde.LIMIT:
-			horde.spawn(EnemyTypes.GRUNT, at, EnemyTypes.HP[EnemyTypes.GRUNT] * Waves.hp_scale(_wave_time()) * tough * 1.6)
+		horde.spawn(EnemyTypes.GRUNT, gates[n * gates.size() / amount], EnemyTypes.HP[EnemyTypes.GRUNT] * Waves.hp_scale(_wave_time()) * tough * 1.6)
 
 
 ## A dense pack of goblins from one side.
@@ -766,26 +777,62 @@ func _wave_time() -> float:
 	return minf(time, Waves.RUN_SECONDS)
 
 
-## The horde falls apart, a few quiet seconds pass, then the king drops in.
+## The horde falls apart, a few quiet seconds pass in which everything left behind comes to the party, then it stands
+## before the king.
 func _bring_boss() -> void:
 	if boss_arrives == INF:
 		boss_arrives = time + Waves.BOSS_ARRIVES_AFTER
 		calm = false
 		horde.scatter()
 		news.append(&"boss_coming")
+		loot.vacuum(self, nearest_slot(Vector2.ZERO))
+		for d in loot.items:
+			if int(d["kind"]) == Loot.CHEST and int(d["to"]) < 0:
+				d["to"] = nearest_slot(d["at"])
 	elif time >= boss_arrives:
-		var target := nearest_player(Vector2.ZERO)
-		var at := target + (-target).normalized() * 11.0 if target.length() > 1.0 else target + Vector2(0, -11)
-		boss = Boss.new(spawn_rng.randi(), time, party(), level, map)
-		cage_at = at.clampf(-ARENA + Boss.CAGE * 0.8, ARENA - Boss.CAGE * 0.8)
-		horde.spawn(EnemyTypes.BOSS, at, boss.max_hp)
-		news.append(&"boss_here")
+		_cross()
+
+
+## Everybody, the fallen as well, stands at the king's place; nothing of the map comes along.
+func _cross() -> void:
+	throne = true
+	horde.terrain = Terrain.new(map, [], true)
+	horde.clear()
+	for list: Array in [strikes, meteors, rains, zones, fuses, hammers, later, riders, echoes, loot.items]:
+		list.clear()
+	shots.count = 0
+	bolts.count = 0
+	gems.count = 0
+	gems.dirty = true
+	giants.clear()
+	slayer = 0
+	quest = null
+	loot.wells.clear()
+	structure.close()
+	for slot in players.size():
+		var p := players[slot]
+		if not p.alive and not p.gone:
+			get_up(slot)
+		p.pos = Vector2((slot - (players.size() - 1) * 0.5) * 2.0, 17.0)
+		p.prev_pos = p.pos
+		p.facing = PI
+		p.dash_left = 0.0
+		p.carrying = &""
+		p.sacks = 0
+		p.safe_left = maxf(p.safe_left, Boss.INTRO)
+	for d in pets:
+		d["at"] = players[d["by"]].pos + Vector2(1.5, 1.0)
+		d["was"] = d["at"]
+		d["foe"] = -1
+	boss = Boss.new(spawn_rng.randi(), time, party(), level, map)
+	horde.spawn(EnemyTypes.BOSS, Kings.SEAT if Kings.seated(map) else Vector2(0, -7), boss.max_hp)
+	news.append(&"boss_here")
 
 
 ## Nobody should see enemies pop up, wherever the friends are.
 func _out_of_sight(at: Vector2) -> bool:
 	for p in players:
-		if p.alive and p.pos.distance_to(at) < SPAWN_NEAR * 0.85:
+		if p.alive and p.pos.distance_to(at) < OUT_OF_SIGHT:
 			return false
 	return true
 
@@ -822,28 +869,27 @@ func nearest_slot(from: Vector2) -> int:
 	return best
 
 
-## Just outside the camera around a random living player, but inside the arena.
+## Beyond the edge of the map, where nobody is looking, and rather on the side of some living player: the horde always comes
+## from outside. It runs while it is far away (Horde.HURRY), so the way in costs no time.
 func _spawn_point() -> Vector2:
 	var living := players.filter(func(p: PlayerState) -> bool: return p.alive)
 	var centre: Vector2 = living[spawn_rng.randi() % living.size()].pos if living else Vector2.ZERO
-	var at := centre
-	for attempt in 24:
-		var a := spawn_rng.randf() * TAU
-		at = centre + Exact.from_angle(a) * spawn_rng.randf_range(SPAWN_NEAR, SPAWN_FAR)
-		if absf(at.x) < Horde.LIMIT and absf(at.y) < Horde.LIMIT and _out_of_sight(at):
+	var gates := horde.terrain.gates
+	var best := Vector2.INF
+	var farthest := gates[0]
+	var found := 0
+	for attempt in 16:
+		var at := gates[spawn_rng.randi() % gates.size()]
+		if at.distance_squared_to(centre) > farthest.distance_squared_to(centre):
+			farthest = at
+		if not _out_of_sight(at):
+			continue
+		if best == Vector2.INF or at.distance_squared_to(centre) < best.distance_squared_to(centre):
+			best = at
+		found += 1
+		if found == 3:
 			break
-	return at
-
-
-## Enemies left far behind come back in front, so running in a line is not safe.
-func _recycle_stragglers() -> void:
-	for t in EnemyTypes.BOSS:
-		for i in range(t * Horde.SEG + (step / 2) % 30, t * Horde.SEG + horde.count[t], 30):
-			if horde.state[i] != Horde.ALIVE:
-				continue
-			var at := Vector2(horde.px[i], horde.pz[i])
-			if players.all(func(p: PlayerState) -> bool: return not p.alive or p.pos.distance_to(at) > TOO_FAR):
-				horde.place(i, _spawn_point())
+	return best if best != Vector2.INF else farthest
 
 
 func _tick_horde() -> void:
@@ -987,15 +1033,12 @@ func _collect_deaths() -> void:
 		kills += 1
 		var killer := players[int(d[i + 3])]
 		var type := int(d[i + 2])
+		var by := int(d[i + 3])
 		killer.kills += 1
-		Hero.of(killer.hero).on_kill(killer)
-		if killer.ranks.has(&"vampire") and killer.alive:
-			killer.heal(0.35, &"vampire")
-		if killer.alive and type != EnemyTypes.BOSS:
+		if type != EnemyTypes.BOSS:
 			var where := Vector2(d[i], d[i + 1])
-			var by := int(d[i + 3])
-			Powers.on_kill(self, by, type, where)
-			if killer.evolved(&"aura") and eruptions < 6 and where.distance_to(killer.pos) < float(Arsenal.stats(&"aura", 6)["size"]) * killer.area + 0.8:
+			felled(by, type, where)
+			if killer.alive and killer.evolved(&"aura") and eruptions < 6 and where.distance_to(killer.pos) < float(Arsenal.stats(&"aura", 6)["size"]) * killer.area + 0.8:
 				eruptions += 1
 				blast(by, &"aura", where, 1.7, 34.0, 2.0)
 				bursts.append({"at": where, "radius": 1.7, "kind": &"sun", "by": by})
@@ -1005,12 +1048,14 @@ func _collect_deaths() -> void:
 			horde.scatter()
 			shots.count = 0
 			strikes.clear()
-			cage_at = Vector2.INF
-			flood = INF
+			Hazards.clear(self)
+			closing = INF
 			add_gold(120.0)
 			news.append(&"boss_dead")
 			continue
 		var at := Vector2(d[i], d[i + 1])
+		if horde.terrain.edge(at) > -1.0:       # whatever falls beyond the edge rolls back onto the map
+			at = horde.terrain.keep(at, 1.0)
 		gems.drop(at, EnemyTypes.XP[type])
 		if type == EnemyTypes.BOMBER:
 			_drop_keg(at, int(d[i + 3]))
@@ -1023,6 +1068,16 @@ func _collect_deaths() -> void:
 				knights_done += 1
 				news.append(&"warlord_dead")
 		loot.from_enemy(self, type, at, killer)
+
+
+## What a kill gives to whoever did it, beside what it drops. The king counts as many, see Boss._credit.
+func felled(slot: int, type: int, where: Vector2) -> void:
+	var killer := players[slot]
+	Hero.of(killer.hero).on_kill(killer)
+	if killer.alive:
+		if killer.ranks.has(&"vampire"):
+			killer.heal(0.35, &"vampire")
+		Powers.on_kill(self, slot, type, where)
 
 
 ## Is the knight or executioner with this uid still standing?

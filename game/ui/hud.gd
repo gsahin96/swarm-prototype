@@ -21,7 +21,7 @@ const NEWS := {
 	&"boss_enraged": ["%s çıldırdı", "Acele et, kıyamet yaklaşıyor"],
 	&"boss_dead": ["%s devrildi", ""],
 	&"doom": ["Kıyamet geliyor", "Onu hemen devir, yoksa kimse kurtulamaz"],
-	&"flood": ["Lav yükseliyor!", "Batıya kaç, kıyıda kalma"],
+	&"flood": ["Alev çemberi kapanıyor!", "Ortada kal, kenarlar yanıyor"],
 	&"seal_here": ["Kadim mühür belirdi", "Mavi çembere gir, mührü uyandır ve kralı sersemlet"],
 	&"seal_broken": ["Mühür uyandı!", "Kral sersemledi, şimdi vur"],
 	&"warlord_here": ["Kara Şövalye geldi", "Yerdeki kırmızı izlerden kaç, sandığını al"],
@@ -177,8 +177,8 @@ func _draw() -> void:
 func _burning(w: float, h: float, p: PlayerState) -> void:
 	var q := sim.quest
 	var line := ""
-	if sim.flood < INF and p.alive and p.pos.x > sim.flood:
-		line = "Lavın içindesin, batıya koş!"
+	if p.alive and p.pos.length() > sim.closing:
+		line = "Alevlerin içindesin, ortaya koş!"
 	elif q and q.outside(sim, slot):
 		line = "Çemberin dışındasın, canın eriyor. Geri dön!"
 	if line != "":
@@ -422,7 +422,7 @@ func _quest(w: float) -> void:
 func _bosses(w: float) -> void:
 	var y := 172.0 if sim.quest else 100.0
 	if sim.boss and sim.victory_at == INF:
-		var left := Boss.ENRAGE_AFTER - (sim.time - sim.boss.rage_from)
+		var left := Boss.ENRAGE_AFTER - (sim.time - sim.boss.born)
 		var note := "Çıldırmasına %s" % Look.clock(left) if left > 0.0 else "Kıyamete %s" % Look.clock(sim.boss.doom_in(sim.time))
 		if sim.time < sim.boss.stunned_until:
 			note = "Sersemledi!"
@@ -457,8 +457,9 @@ func _boss_bar(w: float, y: float, id: int, called: String, share: float, tone: 
 	draw_polygon(PackedVector2Array([Vector2(maxf(end - 60.0, bar.position.x), y), Vector2(end, y), Vector2(end, y + 26), Vector2(maxf(end - 60.0, bar.position.x), y + 26)]), PackedColorArray([Color(1, 1, 1, 0), Color(1, 0.95, 0.85, 0.4), Color(1, 0.95, 0.85, 0.4), Color(1, 1, 1, 0)]))
 	for side: float in [-1.0, 1.0]:
 		_diamond(Vector2(w * 0.5 + side * 411.0, y + 13), 11.0, Color(0.06, 0.05, 0.08), GOLD)
-	if sim.boss:                         # below this mark he loses his temper
-		_diamond(Vector2(bar.position.x + bar.size.x * Boss.FURY_BELOW, y + 29), 7.0, Look.RED if angry else Color(0.1, 0.08, 0.05), GOLD)
+	if sim.boss:                         # at each of these marks he demands something, and the next phase begins
+		for n in Boss.GATES.size():
+			_diamond(Vector2(bar.position.x + bar.size.x * Boss.GATES[n], y + 29), 7.0, Look.RED if sim.boss.stage > n else Color(0.1, 0.08, 0.05), GOLD)
 	var crest := Vector2(bar.position.x - 44, y + 13)
 	var wide := 20.0 if sim.boss else 13.0           # two of the others may stand one below the other
 	_diamond(crest, wide * 1.85, Color(0.05, 0.045, 0.07, 0.96), GOLD)
@@ -468,7 +469,7 @@ func _boss_bar(w: float, y: float, id: int, called: String, share: float, tone: 
 		Look.words(self, Vector2(w * 0.5, y + 60), note, 21, Look.RED if sim.boss and sim.boss.enraged else TEXT.darkened(0.1), HORIZONTAL_ALIGNMENT_CENTER, Look.plain(), 7)
 
 
-const KING_TONES: Array[Color] = [Color(0.75, 0.1, 0.16), Color(0.82, 0.38, 0.08), Color(0.15, 0.4, 0.88), Color(0.88, 0.26, 0.05)]
+const KING_TONES: Array[Color] = [Color(0.75, 0.1, 0.16), Color(0.82, 0.38, 0.08), Color(0.15, 0.4, 0.88), Color(0.88, 0.26, 0.05), Color(0.35, 0.5, 0.95), Color(0.05, 0.5, 0.5), Color(0.25, 0.55, 0.15), Color(0.8, 0.52, 0.12), Color(0.68, 0.02, 0.12)]
 
 
 func _diamond(at: Vector2, r: float, fill: Color, edge: Color) -> void:
@@ -594,9 +595,6 @@ func _map(r: Rect2) -> void:
 	var h := sim.horde
 	for rock in h.terrain.rocks:
 		draw_circle(put.call(Vector2(rock.x, rock.y)), rock.z / (RunSim.ARENA * 2.0) * r.size.x + 0.5, (Maps.LIST[sim.map]["stone"] as Color).lightened(0.12))
-	if sim.flood < INF:
-		var from: Vector2 = put.call(Vector2(sim.flood, -RunSim.ARENA))
-		draw_rect(Rect2(from, r.end - from), Color(1.0, 0.35, 0.05, 0.75))
 	for i in sim.structure.spots().size():
 		var at: Vector2 = put.call(sim.structure.spots()[i])
 		var ready := sim.time >= sim.structure.ready_at[i] if sim.map != Maps.DESERT else sim.time < sim.structure.firing_until
@@ -612,8 +610,8 @@ func _map(r: Rect2) -> void:
 					draw_circle(at, 4.5, Color(0.8, 0.35, 1.0) if t == EnemyTypes.ELITE else Color(1.0, 0.15, 0.15))
 				else:
 					draw_rect(Rect2(at - Vector2(1, 1), Vector2(2, 2)), Color(0.85, 0.3, 0.25, 0.65))
-	for i in Loot.FOUNTAINS.size():
-		var at: Vector2 = put.call(Loot.FOUNTAINS[i])
+	for i in sim.loot.wells.size():
+		var at: Vector2 = put.call(sim.loot.wells[i])
 		var full := sim.time >= sim.loot.fountains[i]
 		draw_circle(at, 9, Color(0.02, 0.15, 0.06) if full else Color(0.1, 0.1, 0.1))
 		for bar: Rect2 in [Rect2(at - Vector2(6, 2), Vector2(12, 4)), Rect2(at - Vector2(2, 6), Vector2(4, 12))]:
@@ -638,8 +636,8 @@ func _map(r: Rect2) -> void:
 	if goal != Vector2.INF:
 		var beat := 6.0 + 2.5 * sin(age * 5.0)
 		draw_arc(put.call(goal), beat, 0, TAU, 20, GOLD, 2.5, true)
-	if sim.cage_at != Vector2.INF:
-		draw_arc(put.call(sim.cage_at), Boss.CAGE / (RunSim.ARENA * 2.0) * r.size.x, 0, TAU, 48, Color(0.85, 0.8, 0.65), 1.5, true)
+	if sim.closing < INF:
+		draw_arc(put.call(Vector2.ZERO), sim.closing / (RunSim.ARENA * 2.0) * r.size.x, 0, TAU, 48, Look.RED, 2.5, true)
 	for i in sim.players.size():
 		var p := sim.players[i]
 		if p.gone:

@@ -34,7 +34,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 
 static func raise(sim: RunSim, slot: int, source: StringName, seconds: float, far: float) -> void:
 	var p := sim.players[slot]
-	var at := sim.horde.terrain.push((p.pos + Exact.from_angle(sim.fight_rng.randf() * TAU) * far).clampf(-RunSim.ARENA, RunSim.ARENA), 0.5)
+	var at := sim.horde.terrain.push(p.pos + Exact.from_angle(sim.fight_rng.randf() * TAU) * far, 0.5)
 	sim.pets.append({"id": sim.next_id(), "kind": &"bones", "by": slot, "at": at, "was": at, "yaw": p.facing, "next": sim.time + 0.5, "foe": -1, "uid": 0, "done": 0.0,
 			"source": source, "born": sim.time, "until": sim.time + seconds})
 	sim.bursts.append({"at": at, "radius": 1.3, "kind": &"claw", "by": slot})

@@ -86,12 +86,68 @@ func decide(sim: RunSim, slot: int) -> PlayerCommand:
 				c.aim = best["at"]
 				c.cast = best["weight"] >= 3.0
 			c.ultimate = _threats(sim.horde, p.pos, 5.0).size() / 4 >= (9 if p.hp > p.max_hp * 0.5 else 5)
+	if sim.boss:
+		_duel(sim, p, c)
 	if skill <= 0.0:
 		return c
 	if sim.step % 6 == 0:
 		_steer(sim, p)
 	c.move = heading
+	if sim.boss and sim.boss.rite:
+		_obey(sim, slot, c)
 	return c
+
+
+## Nobody but the king: E as soon as it is there, R as well, unless it is worth keeping.
+func _duel(sim: RunSim, p: PlayerState, c: PlayerCommand) -> void:
+	if sim.step % 6 != 0 or sim.horde.boss_shell:
+		c.cast = false
+		c.ultimate = false
+		return
+	var king := sim.boss.here(sim)
+	var far := king.distance_to(p.pos)
+	c.aim = king
+	c.cast = far < 11.0
+	match p.hero:
+		Hero.PRIEST: c.ultimate = sim.players.any(func(o: PlayerState) -> bool: return not o.gone and o.pos.distance_to(p.pos) < p.miracle_radius and (not o.alive or o.hp < o.max_hp * 0.45))
+		Hero.BARBARIAN: c.ultimate = p.hp < p.max_hp * 0.35
+		Hero.ROGUE, Hero.MONK, Hero.DRUID, Hero.WARRIOR: c.ultimate = far < 6.0
+		_: c.ultimate = far < 9.0
+
+
+## What the king demands comes first. A bot of little skill notices it late and now and then not at all.
+func _obey(sim: RunSim, slot: int, c: PlayerCommand) -> void:
+	var rite := sim.boss.rite
+	var p := sim.players[slot]
+	if sim.time < rite.born + (0.5 if skill >= 2.0 else 1.3):
+		return
+	if rite.kind == Rite.STILL:
+		if rite.looking(sim.time + 0.16) or rite.looking(sim.time):
+			c.move = Vector2.ZERO
+			c.cast = false
+			c.ultimate = false
+		return
+	var to := rite.goal_of(sim, slot)
+	if to == Vector2.INF:
+		return
+	var way := to - p.pos
+	if way.length() < (2.2 if rite.kind in [Rite.EYE, Rite.SHARE] else 0.5):
+		c.move = Vector2.ZERO
+		return
+	c.move = way.normalized()
+	if sim.step % 6 == 0:                       # around what stands or burns in between
+		var best := -INF
+		for k in 24:
+			var dir := Vector2.from_angle(k * TAU / 24.0)
+			var score := dir.dot(way.normalized()) * 3.0 - _hazard(sim, p, dir) * 0.6
+			for near_by: float in [0.6, 1.4]:
+				var step := p.pos + dir * near_by
+				if sim.horde.terrain.push(step, 0.5) != step or rite.block(step) != step or sim.horde.terrain.edge(step) > -0.5:
+					score -= 1.5
+			if score > best:
+				best = score
+				heading = dir
+	c.move = heading
 
 
 ## The most crowded spot a player would drop a meteor on.
@@ -134,7 +190,16 @@ func _steer(sim: RunSim, p: PlayerState) -> void:
 					friend = to.normalized() * 3.0 if to.length() > Party.REVIVE_RADIUS * 0.6 else -heading * 0.8
 	var fear := nerve
 	var lure := Vector2.ZERO
-	if (p.hero in [Hero.WARRIOR, Hero.BARBARIAN, Hero.PALADIN, Hero.MONK] or p.bear_left > 0.0) and (not _weak(p) or p.wrath_left > 0.0):
+	if sim.boss:
+		var king := sim.boss.here(sim) - p.pos
+		var want := 6.5
+		if p.hero in [Hero.WARRIOR, Hero.BARBARIAN, Hero.PALADIN, Hero.MONK] or p.bear_left > 0.0:
+			want = 3.4
+		if _weak(p):
+			want = 9.5
+		lure = king.normalized() * clampf((king.length() - want) * 0.5, -1.4, 1.4)
+		fear = 0.5 * nerve
+	elif (p.hero in [Hero.WARRIOR, Hero.BARBARIAN, Hero.PALADIN, Hero.MONK] or p.bear_left > 0.0) and (not _weak(p) or p.wrath_left > 0.0):
 		# He has to stand in reach of them: ignore small risks and close the distance.
 		fear = 0.22 * nerve
 		var j := sim.horde.nearest(p.pos, 14.0)
@@ -162,17 +227,19 @@ func _steer(sim: RunSim, p: PlayerState) -> void:
 			score -= clampf(g.z - (p.pos + dir * p.speed * 0.8).distance_to(Vector2(g.x, g.y)), 0.0, 6.0) * 1.1 * fear
 		if not sim.strikes.is_empty() or sim.shots.count > 0:
 			score -= _announced(sim, p, dir)
+		if sim.boss:
+			score -= _hazard(sim, p, dir)
 		for reach: float in [8.0, 12.0]:
 			var at := p.pos + dir * reach
-			var edge := RunSim.ARENA - maxf(absf(at.x), absf(at.y))
-			if edge < 10.0:
-				score -= (10.0 - edge) * 0.25
+			var edge := -sim.horde.terrain.edge(at)
+			if edge < 6.0:
+				score -= minf(6.0 - edge, 12.0) * (0.3 if gem == Vector2.ZERO or dir.dot(gem.normalized()) < 0.7 else 0.12)
 			score -= _crowd(sim.horde, at) * 0.25 * fear
-			if at.x > sim.flood - 5.0:
+			if at.length() > sim.closing - 2.0:
 				score -= 6.0
 		for near_by: float in [1.2, 2.4]:
 			var step := p.pos + dir * near_by
-			if sim.horde.terrain.push(step, 0.5) != step:
+			if sim.horde.terrain.push(step, 0.5) != step or sim.horde.terrain.edge(step) > -0.5:
 				score -= 1.6
 		if score > best:
 			best = score
@@ -183,9 +250,9 @@ func _steer(sim: RunSim, p: PlayerState) -> void:
 ## Somewhere worth going: a fountain when hurt, a quest, a seal, loot close by.
 func _errand(sim: RunSim, p: PlayerState) -> Vector2:
 	if p.hp < p.max_hp * 0.5:
-		for i in Loot.FOUNTAINS.size():
-			if sim.time >= sim.loot.fountains[i] and p.pos.distance_to(Loot.FOUNTAINS[i]) < 30.0:
-				return Loot.FOUNTAINS[i]
+		for i in sim.loot.wells.size():
+			if sim.time >= sim.loot.fountains[i] and p.pos.distance_to(sim.loot.wells[i]) < 30.0:
+				return sim.loot.wells[i]
 	if sim.quest:
 		var q := sim.quest
 		var to := _task(sim, p, q)
@@ -206,7 +273,10 @@ func _errand(sim: RunSim, p: PlayerState) -> Vector2:
 			Maps.DESERT:
 				if p.carrying != &"":
 					return spot
-			Maps.VAULT:
+			Maps.ISLES:
+				if i == 0 and sim.time >= sim.structure.ready_at[i] and far < 9.0 and far > 0.8 and _threats(sim.horde, p.pos, 5.0).size() / 4 >= 9:
+					return spot                         # a way out of a crowd
+			_:
 				if sim.time >= sim.structure.ready_at[i] and far < 14.0 and far > 1.5:
 					return spot
 	if sim.boss and sim.boss.seal != Vector2.INF and p.pos.distance_to(sim.boss.seal) > 1.0:
@@ -273,6 +343,33 @@ func _announced(sim: RunSim, p: PlayerState, dir: Vector2) -> float:
 		for i in sim.shots.count:
 			if me.distance_to(sim.shots.pos[i] + sim.shots.vel[i] * t) < 1.2:
 				bad += 1.5
+	return bad
+
+
+## The same for what the king leaves lying, turning and running about.
+func _hazard(sim: RunSim, p: PlayerState, dir: Vector2) -> float:
+	var bad := 0.0
+	for t: float in [0.2, 0.5, 0.9]:
+		var me := p.pos + dir * p.speed * t
+		for q in sim.pools:
+			var at: Vector2 = q["at"] + (q["vel"] as Vector2) * t
+			var gap := me.distance_to(at) - float(q["radius"]) - 0.7
+			if gap < 0.0:
+				bad += 2.2 + minf(-gap, 2.0) * 0.6
+			elif q["kind"] == &"whirl" and gap < 4.0:
+				bad += 0.7
+		for b in sim.beams:
+			var angle: float = float(b["angle"]) + (float(b["spin"]) * t if sim.time + t > float(b["from"]) else 0.0)
+			var way: Vector2 = me - (b["at"] as Vector2)
+			var ray := Vector2.from_angle(angle)
+			if way.dot(ray) > 0.0 and way.dot(ray) < float(b["length"]) and absf(way.cross(ray)) < float(b["half"]) + 0.9:
+				bad += 3.0
+		for h in sim.hoops:
+			var r: float = float(h["r"]) + float(h["speed"]) * t
+			if not int(h["caught"]) & (1 << sim.players.find(p)) and absf(me.distance_to(h["at"]) - r) < 1.0 and not Hazards.through(h, me):
+				bad += 2.0
+	if (p.pos + dir * p.speed * 0.6).length() > sim.closing - 1.0:
+		bad += 5.0
 	return bad
 
 

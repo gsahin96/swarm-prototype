@@ -334,7 +334,11 @@ const LIST := {
 	&"dragonfire": {"kind": Kind.GIFT, "name": "Ejder Nefesi", "text": "Ekrandaki düşmanları yakar"},
 	&"powder": {"kind": Kind.GIFT, "name": "Barutçu fıçıları", "text": "Barutçuların bıraktığı fıçılar sürüyü de yaralar"},
 	&"trebuchet": {"kind": Kind.GIFT, "name": "Mancınık", "text": "Barutu son getirenin adına sürünün üstüne kaya yağdırır"},
-	&"seal": {"kind": Kind.GIFT, "name": "Kadim Mühür", "text": "Uyanınca kralın canından %5 koparır. İçinde duranlar arasında bölüşülür"},
+	&"seal": {"kind": Kind.GIFT, "name": "Kadim Mühür", "text": "Uyanınca kralın canından %4 koparır. İçinde duranlar arasında bölüşülür"},
+	&"windgate": {"kind": Kind.GIFT, "name": "Rüzgâr Kapısı", "text": "Adadan adaya fırlatır, inilen yer sarsılır"},
+	&"lighthouse": {"kind": Kind.GIFT, "name": "Deniz Feneri", "text": "Yakanın adına döner, ışığı değdiği herkesi kavurur"},
+	&"clockhand": {"kind": Kind.GIFT, "name": "Yelkovan", "text": "Kolu çevirenin adına döner, önüne geleni biçer"},
+	&"greatbell": {"kind": Kind.GIFT, "name": "Büyük Çan", "text": "Üç kez çalar, her vuruşu sürüyü sersemletir"},
 	&"guide": {"kind": Kind.GIFT, "name": "Komutan Aybars", "text": "Haritada dolaşır, yanına gelen düşmana ateş eder. Vurdukları en yakınındaki oyuncuya yazılır"},
 
 	# --- when nothing is left to learn ---------------------------------------------------------

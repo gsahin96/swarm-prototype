@@ -12,6 +12,7 @@ const LIST := {
 	&"smith_armor": {"name": "Demirci zırhı", "text": "Demirciden aldığın zırh, her darbeyi azaltır", "icon": "armor"},
 	&"level": {"name": "Seviye atlama", "text": "Her seviye atlayışta biraz can dolar", "icon": "feast"},
 	&"potion": {"name": "İksir", "text": "Yerden toplanan can iksirleri", "icon": "heal"},
+	&"rite": {"name": "Kralın şartı", "text": "Kralın istediğini yapınca dolan can", "icon": "seal"},
 	&"fountain": {"name": "Can çeşmesi", "text": "Yaralıyken yanına gidince can veren çeşmeler", "icon": "fountain"}}
 
 

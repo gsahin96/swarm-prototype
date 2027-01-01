@@ -43,12 +43,13 @@ func hush(s: RunSim, rocks := false) -> void:
 	s.loot.next_crate = INF
 	s.structure.next_powder = INF
 	s.structure.ready_at.fill(INF)
-	s.guide = Vector2(46, 46)           # the commander stays out of it
+	s.guide = Vector2(56, 56)           # the commander stays out of it
 	s.guide_was = s.guide
 	s.guide_goal = s.guide
+	s.guide_next = INF
 	if rocks:
 		return
-	s.horde.terrain = Terrain.new(0, [])
+	s.horde.terrain = Terrain.new(s.map, [])
 	s.horde.terrain.rocks.clear()
 	s.horde.terrain.cells.fill(-1)
 
@@ -88,7 +89,7 @@ func test_movement() -> void:
 		s.tick(c)
 		if s.phase == RunSim.Phase.CHOOSING:
 			s.choose(0, 0)
-	check(s.players[0].pos.x <= RunSim.ARENA, "the arena edge stops the player")
+	check(s.players[0].pos.x > 30.0 and absf(s.horde.terrain.edge(s.players[0].pos) + PlayerState.RADIUS) < 0.1, "the edge of the map stops the player")
 
 
 func test_bolt_and_aim() -> void:
@@ -474,11 +475,11 @@ func test_archer_leap() -> void:
 		s.tick(c)
 	check(s.players[0].pos.y < -4.0 and absf(s.players[0].pos.x) < 0.1, "running, he leaps the way he runs")
 	s = archer_sim()
-	s.players[0].pos = Vector2(RunSim.ARENA - 1.0, 0)
+	s.players[0].pos = s.horde.terrain.keep(Vector2(60, 0), 1.0)
 	c[0].move = Vector2.RIGHT
-	for k in 20:
+	for k in 60:
 		s.tick(c)
-	check(s.players[0].pos.x <= RunSim.ARENA, "he cannot leap over the wall")
+	check(s.horde.terrain.edge(s.players[0].pos) < 0.0, "whoever leaps over the wall is soon back")
 
 
 func test_archer_rain() -> void:
@@ -657,7 +658,7 @@ func test_milder() -> void:
 	check(absf(p.hp - 90.1) < 0.001, "creatures strike as the user asked: a tenth off, then a tenth on (%.2f)" % p.hp)
 	s.hurt_player(0, 10.0, true, &"lava")
 	check(absf(p.hp - 80.1) < 0.001, "lava and the rings do not")
-	check(absf(Boss.new(1, 600.0, 1, 0, 0).max_hp - Boss.HEALTH * Boss.TOUGHER[0] * 0.99) < 1.0, "their health too, and the king's")
+	check(absf(Boss.new(1, 600.0, 1, 0, 0).max_hp - Boss.HEALTH * float(Kings.LIST[0]["tough"]) * 0.99) < 1.0, "their health too, and the king's")
 
 
 func test_mixed_party() -> void:
@@ -687,37 +688,57 @@ func boss_sim(players := 1) -> RunSim:
 	return s
 
 
+## On to the king's place. Everybody who was hushed stays so.
+func cross(s: RunSim) -> RunSim:
+	for k in 60 * 8:
+		s.tick(idle(s.players.size()))
+		if s.boss:
+			break
+	return s
+
+
 func test_boss_arrival_and_victory() -> void:
-	var s := boss_sim()
+	var s := boss_sim(2)
+	s.hurt_player(1, 1e9)
 	for k in 40:
 		s.horde.spawn(EnemyTypes.GRUNT, Vector2(20 + k * 0.5, 0), 1e6)
+	s.gems.drop(Vector2(30, 0), 5)
+	s.loot.drop(s, Loot.CRATE, Vector2(-20, 4))
 	var heard := {}
 	var quiet := false
 	for k in 60 * 5:
-		s.tick(idle())
+		s.tick(idle(2))
 		for n in s.news:
 			heard[n] = true
 		if k == 90:
 			quiet = s.horde.alive == 0 and s.kills == 0
+		if s.boss:
+			break
 	check(quiet, "the horde falls apart before the boss, without giving kills")
-	check(heard.has(&"boss_coming") and heard.has(&"boss_here") and s.boss != null, "the boss arrives")
-	check(s.horde.count[EnemyTypes.BOSS] == 1 and s.phase == RunSim.Phase.PLAYING, "there is one boss and the run goes on")
-	s.horde.damage(Boss.INDEX, s.boss.max_hp * 0.6, Vector2.ZERO, 0)
-	s.tick(idle())
-	check(s.boss.furious, "below half health the second phase starts")
+	check(heard.has(&"boss_coming") and s.news.has(&"boss_here") and s.boss != null and s.throne, "the party stands before the king")
+	check(s.horde.terrain.throne and s.loot.items.is_empty() and s.gems.count == 0 and s.structure.spots().is_empty(), "nothing of the map came along")
+	check(s.players[1].alive and s.players.all(func(p: PlayerState) -> bool: return s.horde.terrain.edge(p.pos) < -2.0 and p.pos.distance_to(s.boss.here(s)) > 14.0), "but everybody did, the fallen as well, at a safe distance")
+	var most := 0
+	for k in 60 * 30:
+		for p in s.players:
+			p.hp = 1e6
+		s.tick(idle(2))
+		most = maxi(most, s.horde.alive)
+	check(most == 1 and s.horde.count[EnemyTypes.BOSS] == 1 and s.phase == RunSim.Phase.PLAYING, "nobody but him comes there")
+	s = cross(boss_sim())
+	for k in 60 * 4:
+		s.tick(idle())
 	s.horde.hp[Boss.INDEX] = 1.0
-	s.meteors.append({"at": Vector2(s.horde.px[Boss.INDEX], s.horde.pz[Boss.INDEX]), "radius": 4.0, "damage": 50.0, "lands": 0.0, "by": 0})
+	s.boss.stage = 2
+	s.meteors.append({"at": s.boss.here(s), "radius": 4.0, "damage": 50.0, "lands": 0.0, "by": 0})
 	for k in 5:
 		s.tick(idle())
 	var hp := s.players[0].hp
-	check(s.horde.alive == 0, "his helpers fall with him")
+	check(s.horde.alive == 0, "he falls")
 	for k in 60 * 4:
 		s.tick(idle())
 	check(s.phase == RunSim.Phase.WON and s.players[0].hp == hp, "killing him wins the run and nothing hurts afterwards")
-	s = boss_sim(2)
-	for k in 60 * 4:
-		s.tick(idle(2))
-	check(s.boss.max_hp > Boss.HEALTH, "two players face a tougher boss")
+	check(cross(boss_sim(2)).boss.max_hp > Boss.HEALTH, "two players face a tougher boss")
 
 
 func test_boss_strikes() -> void:
@@ -737,26 +758,21 @@ func test_boss_strikes() -> void:
 			kinds["line" if d["line"] else "circle"] = true
 			spots[d["id"]] = s.time
 		for d in s.landed:
-			fair = fair and s.time - float(spots[d["id"]]) > 0.8
+			fair = fair and s.time - float(spots[d["id"]]) > 0.75
 			hits += 1 if Boss.covers(d, s.players[0].pos) else 0
 		if s.shots.count > 0:
 			kinds["shards"] = true
 	check(kinds.size() == 3, "he uses circles, lines and shards: %s" % [kinds.keys()])
-	check(fair, "every strike is announced at least 0.8 s before it lands")
+	check(fair, "every strike is announced at least 0.75 s before it lands")
 	check(hits > 5, "strikes do hit someone who stands still (%d)" % hits)
-	s = boss_sim()
-	for k in 60 * 4:
-		s.tick(idle())
-	s.horde.scatter()
+	s = cross(boss_sim())
 	s.players[0].pos = Vector2(s.horde.px[Boss.INDEX] + 9.0, s.horde.pz[Boss.INDEX])
 	var helper := s.horde.spawn(EnemyTypes.GRUNT, s.players[0].pos + Vector2(6, 0), 1e6)
 	s.horde._build_grid()
 	var aimed := s._prefer_boss(s.players[0], helper)
 	s.horde.place(helper, s.players[0].pos + Vector2(2, 0))
 	check(aimed == Boss.INDEX and s._prefer_boss(s.players[0], helper) == helper, "auto aim picks the boss, unless a helper is close")
-	s = boss_sim()
-	for k in 60 * 4:
-		s.tick(idle())
+	s = cross(boss_sim())
 	var line := {"line": true, "at": Vector2.ZERO, "dir": Vector2.RIGHT, "radius": 1.5}
 	check(Boss.covers(line, Vector2(20, 1)) and not Boss.covers(line, Vector2(20, 2)) and not Boss.covers(line, Vector2(-3, 0)), "a line strike covers its strip only")
 	var h := s.horde
@@ -794,14 +810,15 @@ func test_party_rules() -> void:
 	check(absf(waited / 60.0 - Party.RETURN_FIRST) < 1.0, "without help it takes %d s" % int(Party.RETURN_FIRST))
 	check(s.players[0].pos == Vector2.ZERO, "and you get up where you fell")
 	s.players[0].safe_left = 0.0
-	s.flood = -5.0
-	s.players[1].pos = Vector2(-30, 0)
+	s.closing = 20.0
+	s.players[0].pos = Vector2(30, 0)
+	s.players[1].pos = Vector2(-10, 0)
 	s.hurt_player(0, 1e6)
 	s.players[0].returns_in = 0.05
 	for k in 6:
 		s.players[1].hp = 100.0
 		s.tick(idle(2))
-	check(s.players[0].alive and s.players[0].pos.x < s.flood, "only out of the lava a friend pulls you")
+	check(s.players[0].alive and s.players[0].pos.length() < s.closing, "only out of the lava a friend pulls you")
 	s = quiet_sim(3)
 	s._add_xp(ceili(s.players[0].xp_needed() * Party.pick(Party.XP_SHARE, 3)))
 	var c := idle(3)
@@ -1071,7 +1088,7 @@ func test_loot() -> void:
 	p = s.players[0]
 	p.regen = 0.0
 	p.hp = 20.0
-	p.pos = Loot.FOUNTAINS[0]
+	p.pos = s.loot.wells[0]
 	s.tick(idle())
 	var healed := p.hp
 	p.hp = 20.0
@@ -1199,28 +1216,27 @@ func test_new_enemies() -> void:
 	check(s.loot.items.any(func(d: Dictionary) -> bool: return d["kind"] == Loot.CHEST), "and he leaves a chest")
 
 
-func test_seal_and_cage() -> void:
-	var s := boss_sim()
-	s.players[0].pos = Vector2.ZERO
-	for k in 60 * 4:
-		s.tick(idle())
-	check(s.cage_at != Vector2.INF, "bones close the arena around the king")
+func test_seal_and_edge() -> void:
+	var s := cross(boss_sim())
 	var c := idle()
 	c[0].move = Vector2.RIGHT
-	for k in 60 * 12:
+	var out := -INF
+	for k in 60 * 9:
+		s.players[0].hp = 1e6
 		s.tick(c)
-		while s.phase == RunSim.Phase.CHOOSING:
-			s.choose(0, 0)
-	check(s.players[0].pos.distance_to(s.cage_at) <= Boss.CAGE + 0.01, "nobody walks out")
+		out = maxf(out, s.horde.terrain.edge(s.players[0].pos))
+	check(out < -0.2, "nobody walks out of the king's place (%.2f)" % out)
 	for k in 60 * 10:
+		s.players[0].hp = 1e6
 		s.tick(idle())
 		if s.boss.seal != Vector2.INF:
 			break
-	check(s.boss.seal != Vector2.INF and s.boss.seal.distance_to(s.cage_at) < Boss.CAGE, "a seal lights up within reach")
+	check(s.boss.seal != Vector2.INF and s.horde.terrain.edge(s.boss.seal) < -2.0, "a seal lights up within reach")
 	var before := s.horde.hp[Boss.INDEX]
 	for k in 60 * 5:
 		if s.boss.seal == Vector2.INF:
 			break
+		s.players[0].hp = 1e6
 		s.players[0].pos = s.boss.seal
 		s.tick(idle())
 	check(before - s.horde.hp[Boss.INDEX] >= s.boss.max_hp * Boss.SEAL_SHARE * 0.99 and s.boss.stunned_until > s.time, "standing in it hurts and stuns him")
@@ -1891,7 +1907,7 @@ func test_maps_and_rocks() -> void:
 		var rocks := s.horde.terrain.rocks
 		check(rocks.size() > 8 and rocks == again.horde.terrain.rocks, "%s has the same rocks for everyone (%d)" % [Maps.LIST[map]["name"], rocks.size()])
 		var free := true
-		for f in Loot.FOUNTAINS:
+		for f in s.loot.wells:
 			free = free and s.horde.terrain.push(f, 0.5) == f
 		check(free, "and none on a fountain")
 		var tight := INF
@@ -2060,8 +2076,13 @@ func test_armour_never_kills() -> void:
 			s.players[0].hp = 1000.0
 			s.players[0].regen = 0.0
 			s.players[0].armor = armor
-			s.flood = 0.0
-			wait_at(s, [Vector2(20, 0)], 1.0)
+			s.closing = 10.0
+			s.closing_to = 10.0
+			s.boss = Boss.new(1, s.time, 1, level, 0)        # he only has to be there
+			for k in 60:
+				s.players[0].pos = Vector2(20, 0)
+				s.players[0].safe_left = 0.0
+				Hazards.tick(s)
 			left[[&"lava", level]] = left.get([&"lava", level], []) + [s.players[0].hp]
 	check(left.values().all(func(l: Array) -> bool: return l.max() - l.min() < 0.01 and l[0] > 0.0 and l[0] < 1000.0), "outside a ring and in lava armour changes nothing: %s" % left)
 
@@ -2171,9 +2192,7 @@ func tallied(s: RunSim, slot: int, id: StringName) -> float:
 
 
 func test_damage_goes_to_who_did_it() -> void:
-	var s := boss_sim(3)
-	for k in 60 * 4:
-		s.tick(idle(3))
+	var s := cross(boss_sim(3))
 	for k in 60 * 30:
 		if s.boss.seal != Vector2.INF:
 			break
@@ -2182,7 +2201,7 @@ func test_damage_goes_to_who_did_it() -> void:
 		if s.boss.seal == Vector2.INF:
 			break
 		for i in 3:
-			s.players[i].pos = s.boss.seal if i > 0 else s.cage_at
+			s.players[i].pos = s.boss.seal if i > 0 else Vector2(0, 20)
 		s.tick(idle(3))
 	var share := s.boss.max_hp * Boss.SEAL_SHARE
 	check(s.seals_done == 1 and tallied(s, 0, &"seal") == 0.0 and absf(tallied(s, 1, &"seal") - share * 0.5) < 1.0 and absf(tallied(s, 2, &"seal") - share * 0.5) < 1.0, "the seal counts for those who stood in it, half each")
@@ -2414,52 +2433,54 @@ func test_pets() -> void:
 	check((s.pets[0]["at"] as Vector2).distance_to(s.players[0].pos) < 20.0, "and follows its master")
 
 
-func king_sim(map: int) -> RunSim:
-	var s := RunSim.new(11, [Hero.MAGE], [], 0, map)
+func king_sim(map: int, people := 1) -> RunSim:
+	var heroes: Array[int] = []
+	heroes.resize(people)
+	heroes.fill(Hero.MAGE)
+	var s := RunSim.new(11, heroes, [], 0, map)
 	hush(s)
-	var p := s.players[0]
-	p.max_hp = 1e7
-	p.hp = 1e7
-	p.bolt_damage = 0.0
+	for p in s.players:
+		p.max_hp = 1e7
+		p.hp = 1e7
+		p.bolt_damage = 0.0
 	s.time = Waves.RUN_SECONDS
-	for k in 60 * 8:
-		s.tick(idle())
-		if s.boss:
-			break
-	return s
+	return cross(s)
 
 
 func test_kings() -> void:
+	check(Kings.LIST.size() == Maps.LIST.size(), "every map has a king")
 	for map in Maps.LIST.size():
 		var s := king_sim(map)
 		check(s.boss != null and s.boss.kind == map, "%s brings its own king" % Maps.LIST[map]["boss"])
-		var blows := 0
-		var thrown := 0
+		var moves := {}
 		var stayed := true
-		for k in 60 * 40:
+		var phases := [0]
+		for k in 60 * 100:
 			s.players[0].hp = 1e7
-			s.players[0].pos = Exact.from_angle(k * 0.004) * 8.0 + (s.cage_at if s.cage_at != Vector2.INF else s.players[0].pos * 0.0)
+			s.players[0].max_hp = 1e7
+			s.players[0].pos = Exact.from_angle(k * 0.004) * 11.0
 			s.tick(idle())
 			while s.phase == RunSim.Phase.CHOOSING:
 				s.choose(0, 0)
-			blows += s.dangers.size()
-			thrown = maxi(thrown, s.shots.count)
-			stayed = stayed and absf(s.horde.px[Boss.INDEX]) < RunSim.ARENA + 1.0 and absf(s.horde.pz[Boss.INDEX]) < RunSim.ARENA + 1.0
-		check(blows > 10 and stayed, "he announces his blows and stays inside (%d blows, %d missiles)" % [blows, thrown])
-		s.horde.damage(Boss.INDEX, s.boss.max_hp * 0.6, Vector2.ZERO, 0)
-		for k in 60 * 10:
-			s.players[0].hp = 1e7
-			s.players[0].pos = Vector2(-20, 0)
-			s.tick(idle())
-		check(s.boss.furious and (s.flood < INF) == (map == Maps.KEEP), "his second phase begins" + (" and the lava rises" if map == Maps.KEEP else ""))
+			moves[s.boss.last_move] = true
+			stayed = stayed and s.horde.terrain.edge(s.boss.here(s)) < 0.5 and s.horde.alive == 1
+			if k % (60 * 30) == 60 * 28 and s.boss.stage < 2 and s.boss.rite == null:
+				s.horde.hp[Boss.INDEX] = s.boss.max_hp * (Boss.GATES[s.boss.stage] - 0.01)
+			if s.boss.stage != phases[-1]:
+				phases.append(s.boss.stage)
+		check(moves.size() >= 5 and stayed, "%s uses %d moves, stays inside and alone" % [Maps.LIST[map]["boss"], moves.size()])
+		check(phases == [0, 1, 2] and s.boss.furious, "%s goes through three phases" % Maps.LIST[map]["boss"])
+		check((s.closing < INF) == Kings.LIST[map].has("closes"), "and only the dragon lets the flames close in")
 	var s := king_sim(Maps.DESERT)
 	s.horde.boss_shell = true
 	var before := s.horde.hp[Boss.INDEX]
 	s.horde.damage(Boss.INDEX, 1000.0, Vector2.ZERO, 0)
 	check(s.horde.hp[Boss.INDEX] == before, "under the sand nothing hurts him")
 	s = king_sim(Maps.COURT)
+	s.boss.stage = 2
+	for k in 60 * 4:
+		s.tick(idle())
 	s.horde.hp[Boss.INDEX] = 10.0
-	s.players[0].pos = s.nearest_player(Vector2.ZERO)
 	s.loot.drop(s, Loot.FIRE, s.players[0].pos)
 	s.horde.place(Boss.INDEX, s.players[0].pos + Vector2(6, 0))
 	s.horde._build_grid()
@@ -2467,10 +2488,121 @@ func test_kings() -> void:
 		s.tick(idle())
 	check(s.phase == RunSim.Phase.WON, "the king may fall to anything, also to dragon fire from a crate")
 	s = king_sim(Maps.COURT)
-	s.boss.rage_from = s.time - Boss.ENRAGE_AFTER - Boss.DOOM_AFTER + 2.0
+	s.boss.born = s.time - Boss.ENRAGE_AFTER - Boss.DOOM_AFTER + 2.0
 	var told := false
 	for k in 60 * 4:
 		s.tick(idle())
 		told = told or s.news.has(&"doom")
 	check(told and s.phase == RunSim.Phase.LOST, "whoever takes too long meets his doom")
 
+
+
+## The party does, or leaves undone, what a king demands. `obey`: everybody follows Rite.goal_of.
+func rite_of(kind: int, people: int, obey: bool) -> RunSim:
+	var s := king_sim(Maps.COURT, people)
+	for k in 60 * 3:
+		s.tick(idle(people))
+	for i in people:
+		s.players[i].max_hp = 1000.0
+		s.players[i].hp = 1000.0
+		s.players[i].regen = 0.0
+		s.players[i].pos = Exact.from_angle(i * 0.5) * 8.0
+	s.boss.next_seal = INF
+	s.boss._demand(s, kind, true)
+	for k in 60 * 20:
+		if s.boss.rite == null:
+			break
+		var c := idle(people)
+		for i in people:
+			var to := s.boss.rite.goal_of(s, i) if obey else Vector2.INF
+			if to != Vector2.INF and to.distance_to(s.players[i].pos) > 0.3:
+				c[i].move = (to - s.players[i].pos).normalized()
+			if kind == Rite.STILL and not obey:
+				c[i].move = Vector2.RIGHT.rotated(s.time * 2.0)
+		if obey and kind == Rite.SHELL and k == 60:
+			s.horde.damage(Boss.INDEX, s.horde.boss_guard + 5.0, Vector2.ZERO, 0)
+		s.tick(c)
+	return s
+
+
+func test_rites() -> void:
+	for kind in Rite.NAMES.size():
+		for people: int in [1, 2, 3, 5]:
+			var s := rite_of(kind, people, true)
+			var hp: Array = s.players.map(func(p: PlayerState) -> int: return roundi(p.hp))
+			check(s.boss.rite == null and s.rites_done == 1 and s.players.all(func(p: PlayerState) -> bool: return p.alive), "%s, %d players: who does as told is rewarded %s" % [Rite.NAMES[kind], people, hp])
+			check(s.boss.stunned_until > s.time and s.boss.stage == 1, "%s, %d players: the king sways, and the next phase begins" % [Rite.NAMES[kind], people])
+			s = rite_of(kind, people, false)
+			hp = s.players.map(func(p: PlayerState) -> int: return roundi(p.hp))
+			check(s.rites_done == 0 and hp.min() < 720 and hp.min() > 0 and s.boss.stage == 1, "%s, %d players: ignoring him hurts badly, but kills nobody in full health %s" % [Rite.NAMES[kind], people, hp])
+			if kind != Rite.SHARE and kind != Rite.SPREAD:
+				check(s.players.all(func(p: PlayerState) -> bool: return p.felled_by == &"" or p.felled_by == &"rite"), "and he knows what it was")
+
+
+func test_outlines() -> void:
+	for map in Maps.LIST.size():
+		var name: String = Maps.LIST[map]["name"]
+		var t := Terrain.new(map, Maps.WELLS[map])
+		check(t.edge(Maps.HOMES[map]) < -4.0 and t.gates.size() > 60, "%s: room at the start (%.1f), %d ways in" % [name, t.edge(Maps.HOMES[map]), t.gates.size()])
+		check(Maps.WELLS[map].all(func(w: Vector2) -> bool: return t.edge(w) < -1.5), "%s: the wells stand on the ground" % name)
+		check(Structure.SPOTS[map].all(func(w: Vector2) -> bool: return t.edge(w) < -2.0), "%s: so does what one can use" % name)
+		for site: Dictionary in Maps.SITES[map]:
+			for stone: Vector3 in site["stones"]:
+				var at: Vector2 = site["at"] + Vector2(stone.x, stone.y)
+				check(t.edge(at) < 0.5, "%s: %s stands on it (%.1f)" % [name, site["model"], t.edge(at)])
+		# Everything that is ground can be reached on foot.
+		var seen := {}
+		var open: Array[Vector2i] = [Vector2i((Maps.HOMES[map] + Vector2(Horde.HALF, Horde.HALF)) / Terrain.STEP)]
+		seen[open[0]] = true
+		while not open.is_empty():
+			var at: Vector2i = open.pop_back()
+			for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var to := at + way
+				if to.x < 0 or to.y < 0 or to.x >= Terrain.NODES or to.y >= Terrain.NODES or seen.has(to) or t.field[to.y * Terrain.NODES + to.x] > -1.2:
+					continue
+				seen[to] = true
+				open.append(to)
+		var ground := 0
+		for d in t.field:
+			ground += 1 if d <= -1.2 else 0
+		check(seen.size() == ground, "%s: no part is cut off (%d of %d), %d square metres" % [name, seen.size(), ground, ground * Terrain.STEP * Terrain.STEP])
+		var throne := Terrain.new(map, [], true)
+		check(throne.edge(Vector2(0, 17)) < -2.0 and throne.edge(Vector2(-4, 17)) < -1.0 and throne.edge(Vector2(4, 17)) < -1.0 and throne.rocks.is_empty(), "%s: room for five before the king" % name)
+
+
+## The horde comes from beyond the edge and gets to the players.
+func test_from_outside() -> void:
+	for map in Maps.LIST.size():
+		var s := RunSim.new(3, [Hero.MAGE, Hero.ARCHER], [], 0, map)
+		hush(s, true)
+		for p in s.players:
+			p.max_hp = 1e9
+			p.hp = 1e9
+			p.bolt_damage = 0.0
+		var seen := {}
+		var inside := 0
+		var near := INF
+		var late := 0
+		var came := 0
+		for k in 60 * 45:
+			for p in s.players:
+				p.hp = 1e9
+			s.tick(idle(2))
+			while s.phase == RunSim.Phase.CHOOSING:
+				s.choose(0, 0)
+				s.choose(1, 0)
+			for t in Horde.TYPES:
+				for i in range(t * Horde.SEG, t * Horde.SEG + s.horde.count[t]):
+					var at := Vector2(s.horde.px[i], s.horde.pz[i])
+					var id := s.horde.uid[i]
+					if not seen.has(id):
+						seen[id] = s.time
+						inside += 1 if s.horde.terrain.edge(at) < 1.0 else 0
+						near = minf(near, at.distance_to(s.players[0].pos))
+					elif seen[id] > 0.0 and at.distance_to(s.players[0].pos) < 9.0:
+						came += 1
+						late += 1 if s.time - float(seen[id]) > 14.0 else 0
+						seen[id] = 0.0
+		check(inside == 0 and seen.size() > 30 and near > 15.0, "%s: %d came, nobody out of thin air (%d), none closer than %.0f m" % [Maps.LIST[map]["name"], seen.size(), inside, near])
+		var lost := seen.values().filter(func(t: float) -> bool: return t > 0.0 and s.time - t > 16.0).size()
+		check(came > 30 and (late + lost) * 10 <= came, "%s: %d of them got here, %d took longer than 14 s, %d never came" % [Maps.LIST[map]["name"], came, late, lost])

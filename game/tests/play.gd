@@ -9,7 +9,7 @@ const TYPES: Array[String] = ["iskelet", "goblin", "dev", "barutçu", "kara büy
 const SIDES: Array[String] = ["doğu", "güneydoğu", "güney", "güneybatı", "batı", "kuzeybatı", "kuzey", "kuzeydoğu"]
 ## Happenings that are worth a decision at once.
 const STOPS: Array[StringName] = [&"tower_boon", &"tower_task", &"tower_trial", &"quest_new", &"quest_done", &"trial_done", &"quest_failed", &"friend_down",
-		&"warlord_here", &"warlord_dead", &"boss_here", &"seal_here", &"doom", &"flood", &"ult_unlocked", &"back_up", &"powder"]
+		&"warlord_here", &"warlord_dead", &"boss_here", &"seal_here", &"doom", &"flood", &"rite", &"rite_done", &"rite_failed", &"boss_angry", &"boss_furious", &"ult_unlocked", &"back_up", &"powder"]
 
 
 ## The bot with orders: it goes where it is told and is as brave as it is told.
@@ -47,9 +47,9 @@ class Led extends Bot:
 			"powder": to = Vector2.ZERO if p.carrying != &"" else Bot._closest(p.pos, _lying(sim, [Loot.POWDER]))
 			"fountain":
 				var full: Array[Vector2] = []
-				for i in Loot.FOUNTAINS.size():
+				for i in sim.loot.wells.size():
 					if sim.time >= sim.loot.fountains[i]:
-						full.append(Loot.FOUNTAINS[i])
+						full.append(sim.loot.wells[i])
 				to = Bot._closest(p.pos, full)
 			"seal": to = sim.boss.seal if sim.boss else Vector2.INF
 			"follow": to = sim.players[friend].pos
@@ -336,7 +336,7 @@ func _step() -> bool:
 		elif down_since[i] > 0.0:
 			events.append("%s kalktı, %.0f sn yerde kaldı" % [names[i], sim.time - down_since[i]])
 			down_since[i] = 0.0
-		if absf(p.pos.x) > RunSim.ARENA + 0.5 or absf(p.pos.y) > RunSim.ARENA + 0.5 or is_nan(p.hp):
+		if (sim.horde.terrain.edge(p.pos) > 0.3 and p.dash_left <= 0.0 and p.alive) or is_nan(p.hp):
 			_odd("%s haritanın dışında ya da canı sayı değil" % names[i])
 		if p.alive and led[i].order == "go" and led[i].goal.distance_to(p.pos) < 1.2:
 			led[i].order = "auto"
@@ -491,14 +491,17 @@ func _around() -> String:
 		if not lying.is_empty():
 			parts.append("%s %d tane, yakını %s" % [{Loot.CHEST: "sandık", Loot.POTION: "iksir", Loot.MAGNET: "mıknatıs", Loot.FIRE: "ejder ateşi", Loot.POWDER: "barut fıçısı"}[kind], lying.size(), _way(from, Bot._closest(from, lying))])
 	var full := []
-	for i in Loot.FOUNTAINS.size():
+	for i in sim.loot.wells.size():
 		if sim.time >= sim.loot.fountains[i]:
-			full.append(_place(Loot.FOUNTAINS[i]))
+			full.append(_place(sim.loot.wells[i]))
 	parts.append("dolu çeşmeler " + (" ".join(full) if not full.is_empty() else "yok"))
 	for i in sim.structure.spots().size():
 		parts.append("haritanın yapısı %s %s" % [_place(sim.structure.spots()[i]), "hazır" if sim.time >= sim.structure.ready_at[i] else "%d sn sonra" % (sim.structure.ready_at[i] - sim.time)])
-	if sim.flood != INF:
-		parts.append("lav x > %d" % sim.flood)
+	if sim.closing != INF:
+		parts.append("alev çemberi kapanıyor, ortadan %d m'den uzağı yakar" % sim.closing)
+	if sim.boss and sim.boss.rite:
+		var to := sim.boss.rite.goal_of(sim, who)
+		parts.append("KRALIN ŞARTI: %s (%s), %.1f sn kaldı%s" % [Rite.NAMES[sim.boss.rite.kind], sim.boss.rite.text(sim.party()), sim.boss.rite.left(sim.time), ", git: " + _place(to) if to != Vector2.INF else ""])
 	t += "ÇEVRE (%s için): %s\n" % [names[who], "; ".join(parts)]
 	return t
 

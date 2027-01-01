@@ -34,7 +34,8 @@ static func fingerprint(sim: RunSim) -> int:
 	var h := sim.horde
 	var parts := [sim.step, sim.phase, sim.kills, h.next_uid, sim.spawn_rng.state, sim.offer_rng.state, sim.fight_rng.state, h.rng.state,
 			sim.loot.rng.state, sim.loot.items.size(), sim.shots.count, sim.strikes.size(), sim.zones.size(), sim.last_id, sim.quests_done,
-			sim.quest.progress + sim.quest.hold if sim.quest else -1.0, sim.guide, sim.pets.size(), sim.riders.size(), sim.bolts.count, sim.bolts.pos.slice(0, sim.bolts.count), sim.gems.count, sim.gems.pos.slice(0, sim.gems.count)]
+			sim.quest.progress + sim.quest.hold if sim.quest else -1.0, sim.throne, sim.hoops.size(), sim.beams.size(), sim.pools.size(),
+			sim.boss.stage * 10.0 + sim.boss.next_move + (sim.boss.rite.progress if sim.boss.rite else 0.0) if sim.boss else -1.0, sim.guide, sim.pets.size(), sim.riders.size(), sim.bolts.count, sim.bolts.pos.slice(0, sim.bolts.count), sim.gems.count, sim.gems.pos.slice(0, sim.gems.count)]
 	for t in Horde.TYPES:
 		var a := t * Horde.SEG
 		var b := a + h.count[t]
@@ -51,6 +52,8 @@ static func _pack(o: Object) -> Dictionary:
 			continue
 		var id: StringName = field["name"]
 		if o is Horde and (id in HORDE_ARRAYS or id == &"buffers" or id == &"rad"):
+			continue
+		if o is Terrain and id in [&"field", &"gates"]:             # worked out again from the map
 			continue
 		out[id] = _pack_value(o.get(id))
 	if o is Horde:
@@ -77,12 +80,12 @@ static func _unpack(o: Object, data: Dictionary) -> void:
 			continue
 		var now: Variant = o.get(id)
 		var v: Variant = data[id]
-		if o is RunSim and id in [&"boss", &"quest"]:
+		if (o is RunSim and id in [&"boss", &"quest"]) or (o is Boss and id == &"rite"):
 			if v == null:
 				o.set(id, null)
 				continue
 			if now == null:
-				o.set(id, Boss.new() if id == &"boss" else Quest.new())
+				o.set(id, Boss.new() if id == &"boss" else (Quest.new() if id == &"quest" else Rite.new()))
 			_unpack(o.get(id), v)
 		elif now is RandomNumberGenerator:
 			now.seed = v["rng"][0]
@@ -99,6 +102,8 @@ static func _unpack(o: Object, data: Dictionary) -> void:
 			now.merge(v)
 		else:
 			o.set(id, v)
+	if o is Terrain:
+		(o as Terrain)._measure()
 
 
 ## Only the living part of each segment; the rest is leftovers.

@@ -85,7 +85,7 @@ func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	if p.evolved(&"vines"):
 		for n in 2:
 			sim.later.append({"time": sim.time + p.vine_seconds * p.lasting * 0.6 * (n + 1), "what": &"vines", "by": slot,
-					"at": (at + Exact.from_angle(sim.fight_rng.randf() * TAU) * p.vine_radius * 1.3).clampf(-RunSim.ARENA, RunSim.ARENA)})
+					"at": at + Exact.from_angle(sim.fight_rng.randf() * TAU) * p.vine_radius * 1.3})
 
 
 static func grow(sim: RunSim, slot: int, at: Vector2, size: float) -> void:
