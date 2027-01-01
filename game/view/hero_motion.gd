@@ -98,6 +98,9 @@ func update(p: PlayerState, yaw: float, ready: bool, dt: float) -> void:
 			target[b] = target[b].slerp(target[HIPS], lerpf(0.72, 0.36, effort))
 	var sink := hip_run
 	sink = _act(p, ready, target, sink, dt)
+	_calm = 0.0 if ready or effort > 0.1 or shot < 1.0 or skill < 1.2 or ult < 1.5 or flinch > 0.0 else _calm + dt
+	if _calm > 1.2:
+		_look_around(target, smoothstep(1.2, 2.2, _calm))
 	flinch = move_toward(flinch, 0.0, dt * 4.5)
 	if flinch > 0.0:
 		_lean(target, -0.42 * flinch * flinch, 0.14 * flinch * (1.0 if shots % 2 == 0 else -1.0))
@@ -264,6 +267,19 @@ func _hand_to(target: Array[Quaternion], sink: Vector3, right: bool, place: Vect
 ## Smooth 0..1..0 over the time around a blow: up during `lead` before it, back during `follow` after it.
 static func _beat(since: float, until: float, lead: float, follow: float) -> float:
 	return maxf(1.0 - smoothstep(0.0, follow, since), smoothstep(lead, 0.0, until))
+
+
+var _calm := 0.0                        ## how long there has been nothing to do
+## Nobody to fight: he looks left, looks right, and shifts his weight from one leg to the other.
+func _look_around(target: Array[Quaternion], share: float) -> void:
+	var t := _calm - 1.2
+	var turn := 0.75 * (smoothstep(0.1, 0.5, sin(t * 0.9)) - smoothstep(0.1, 0.5, sin(t * 0.9 + PI)))
+	target[HEAD] = target[HEAD].slerp(ry(turn) * rx(-0.06) * target[HEAD], share)
+	for b: int in [CHEST, R_ARM, R_FORE, R_HAND, L_ARM, L_FORE, L_HAND]:
+		target[b] = target[b].slerp(ry(turn * 0.28) * target[b], share)
+	var sway := 0.05 * sin(t * 0.9 + 0.6)
+	for b: int in [HIPS, SPINE, CHEST]:
+		target[b] = target[b].slerp(rz(sway) * target[b], share)
 
 
 var helping := false                    ## a fallen friend lies within reach

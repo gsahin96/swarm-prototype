@@ -58,6 +58,8 @@ func _initialize() -> void:
 	main._join("not a code")
 	await ticks(3)
 	check(room.page == RoomScreen.Page.LOBBY and "geçerli" in room.notice, "a wrong code only gets a word")
+	check(await click(main, &"picture") and not Progress.rich and root.scaling_3d_scale < 1.0, "a click makes the pictures light")
+	check(await click(main, &"picture") and Progress.rich and root.scaling_3d_scale == 1.0, "and another one rich again")
 	check(await click(main, &"hero") and room.page == RoomScreen.Page.HEROES, "a click on my name opens the heroes")
 	await create_timer(0.3).timeout
 	await tap(KEY_2)
