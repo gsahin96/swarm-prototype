@@ -1,11 +1,12 @@
 """Turns the painted squares in art/gemini into seamless ground textures in game/assets/ground.
 
-  python tools/make_grounds.py
+  python tools/make_grounds.py [map ...]
 
 <name>.png     colour, with the height in the alpha channel (gaps between stones are low)
 Needs numpy and Pillow.
 """
 import os
+import sys
 
 import numpy as np
 from PIL import Image, ImageFilter
@@ -17,7 +18,12 @@ LOOKS = {
     "court_slabs": (0.76, 0.95, 0.95), "court_grass": (0.74, 0.8, 0.85),
     "desert_slabs": (0.76, 0.8, 0.95), "desert_sand": (0.72, 0.68, 0.65),
     "vault_slabs": (0.9, 0.75, 1.05), "vault_snow": (0.84, 0.9, 1.1),
-    "keep_slabs": (0.95, 1.0, 1.0), "keep_lava": (1.0, 1.05, 1.0)}
+    "keep_slabs": (0.95, 1.0, 1.0), "keep_lava": (1.0, 1.05, 1.0),
+    "isles_slabs": (0.66, 0.9, 1.0), "isles_grass": (0.62, 0.85, 0.9),
+    "harbour_slabs": (0.95, 0.9, 0.95), "harbour_weed": (0.95, 0.8, 0.75),
+    "wood_slabs": (0.86, 0.85, 0.9), "wood_moss": (0.95, 0.85, 0.85),
+    "gears_slabs": (0.98, 0.85, 0.9), "gears_rust": (0.95, 0.75, 0.8),
+    "cathedral_slabs": (1.0, 0.95, 0.95), "cathedral_petals": (1.05, 0.9, 0.9)}
 
 
 def seam(img, axis, over):
@@ -41,7 +47,10 @@ def wrap_blur(gray, radius):
 def main():
     out = os.path.join(ROOT, "game", "assets", "ground")
     os.makedirs(out, exist_ok=True)
+    wanted = sys.argv[1:]
     for name, (bright, sat, contrast) in LOOKS.items():
+        if wanted and name.split("_")[0] not in wanted:
+            continue
         im = Image.open(os.path.join(ROOT, "art", "gemini", name + ".png")).convert("RGB")
         im = im.crop((4, 4, im.width - 4, im.height - 4))
         a = np.asarray(im, float) / 255
