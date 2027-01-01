@@ -97,7 +97,7 @@ static var LIST: Array[Dictionary] = [
 		"tone": Color(1.0, 0.5, 0.16), "special": Color(0.3, 1.0, 0.85)},
 	{"name": "Ozan", "role": "Dostlarını coşturur, sürüyü dans ettirir", "shot": "Nota",
 		"weapon": "Herkesi delip geçen notalar",
-		"passive": "Nakarat: her dördüncü ezgi çevrende patlar, sana ve dostlarına kısa süre hız ve tempo verir",
+		"passive": "Nakarat: her dördüncü ezgi çevrende patlar, sana ve dostlarına kısa süre koşma ve saldırı hızı verir",
 		"skill": "Yankı: dışa yayılan ses halkası, sonra geri dönüp ikinci kez vurur",
 		"ultimate": "Büyük Final: çevrendeki sürü dans eder, dostların her vuruşta iyileşir",
 		"keys": "E Yankı   ·   R Büyük Final",

@@ -277,9 +277,11 @@ func room_outlives_the_run() -> void:
 	host.start(33)
 	wait(0.3)
 	play(15.0)
-	_all_fall(45.0)
 	var a: ClientSession = line.clients[10]
 	var b: ClientSession = line.clients[11]
+	# The friends are a few frames behind. They catch up first, or they would live through those without being healed.
+	check(agrees(a) and agrees(b), "the first run is the same for all")
+	_all_fall(45.0)
 	check(host.sim.phase == RunSim.Phase.LOST and a.sim.phase == RunSim.Phase.LOST and b.sim.phase == RunSim.Phase.LOST, "everybody sees the end of the run")
 	check(not host.running and host.slots.size() == 3 and host.slots.all(func(s: Dictionary) -> bool: return s["state"] == Wire.Seat.REPORT), "then the room is open again by itself, with the same people in it")
 	check(not a.running and a.list.size() == 3, "and the friends know it")

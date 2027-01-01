@@ -89,13 +89,26 @@ static func _powers(c: Control, box: Rect2, p: PlayerState) -> void:
 		c.draw_rect(r, Look.tone(own[i]), false, 2.0)
 
 
+## What my numbers mean, for the cursor. Same order as the rows below.
+const NUMBERS := {
+	&"n_might": {"name": "Hasar", "text": "Verdiğin bütün hasar bununla çarpılır. %100 başlangıç değeridir"},
+	&"n_haste": {"name": "Saldırı hızı", "text": "Silahların ne kadar sık vurur, E ve R ne kadar çabuk dolar. %150 ise aynı sürede bir buçuk kat saldırırsın. Koşma hızını değiştirmez"},
+	&"n_crit": {"name": "Kritik", "text": "Bir vuruşun iki kat vurma şansı (Kılıç Ustası ile üç kat)"},
+	&"n_area": {"name": "Alan", "text": "Patlamaların, halkaların ve savurmaların büyüklüğü"},
+	&"n_lasting": {"name": "Süre", "text": "Ateş, zehir, dondurma ve süreli yeteneklerin ne kadar sürdüğü"},
+	&"n_extra": {"name": "Ek mermi", "text": "Silahlarının fazladan attığı füze, ok, balta ya da fıçı"},
+	&"n_armor": {"name": "Zırh", "text": "Aldığın her darbeden bu kadar düşer, ama en az dörtte biri yine geçer. Lavda ve sınama çemberinin dışında işe yaramaz"},
+	&"n_feet": {"name": "Koşma hızı", "text": "Saniyede kaç metre koştuğun"}}
+
+
 static func _numbers(c: Control, at: Vector2, p: PlayerState, sim: RunSim) -> void:
-	var rows := [["Hasar", "%%%d" % roundi(p.might * 100.0)], ["Hız", "%%%d" % roundi(p.haste * 100.0)], ["Kritik", "%%%d" % roundi(p.crit * 100.0)], ["Alan", "%%%d" % roundi(p.area * 100.0)],
-			["Süre", "%%%d" % roundi(p.lasting * 100.0)], ["Ek mermi", "+%d" % p.extra], ["Zırh", Arsenal.number(snappedf(p.armor, 0.1))], ["Yürüyüş", "%s m/sn" % Arsenal.number(snappedf(Hero.of(p.hero).run_speed(p), 0.1))]]
+	var rows := [["Hasar", "%%%d" % roundi(p.might * 100.0)], ["Saldırı hızı", "%%%d" % roundi(p.haste * 100.0)], ["Kritik", "%%%d" % roundi(p.crit * 100.0)], ["Alan", "%%%d" % roundi(p.area * 100.0)],
+			["Süre", "%%%d" % roundi(p.lasting * 100.0)], ["Ek mermi", "+%d" % p.extra], ["Zırh", Arsenal.number(snappedf(p.armor, 0.1))], ["Koşma", "%s m/sn" % Arsenal.number(snappedf(Hero.of(p.hero).run_speed(p), 0.1))]]
 	Look.panel(c, Rect2(at + Vector2(0, -44), Vector2(364, 156)), 14.0, Color(Look.PANEL, 0.94))
 	for i in rows.size():
 		var x := at.x + 20 + (i % 2) * 176.0
 		var y := at.y - 14 + (i / 2) * 34.0
+		Look.note(c, Rect2(x - 8, y - 23, 166, 32), NUMBERS.keys()[i], 0)
 		Look.words(c, Vector2(x, y), rows[i][0], 19, Look.DIM, HORIZONTAL_ALIGNMENT_LEFT, Look.plain())
 		Look.words(c, Vector2(x + 150, y), rows[i][1], 20, Look.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 

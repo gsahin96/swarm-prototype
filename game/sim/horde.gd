@@ -18,7 +18,6 @@ const WALK := 0
 const ATTACK := 1
 const DIE := 2
 const SWING := 0.8
-const PANIC := 1.8                   ## how much faster they run away than they came
 const DEATH_TIME := 0.95         ## they have fallen after two thirds of it, then they dissolve
 const SOURCES := 128
 const BOSS_DEATH_TIME := 3.0
@@ -50,7 +49,6 @@ var boss_shell := false             ## nothing hurts him right now
 var crits := PackedInt32Array()     ## critical hits per player since Powers last looked
 var boss_holds := false             ## he stands still while a special move is under way
 var haste := 1.0                    ## speed multiplier, grows during a run
-var routed := false                 ## the wave is broken: the common ones run away and strike nobody
 var next_uid := 1
 var dealt := 0.0                    ## health removed this tick, overkill not counted
 var loud := false                   ## the damage being dealt right now is critical
@@ -179,11 +177,6 @@ func _start_dying(t: int, i: int) -> void:
 	_set_clip(t, i, DIE, now)
 	alive -= 1
 	dying += 1
-
-
-## One who ran out of sight is gone, and nobody gets anything for him.
-func vanish(i: int) -> void:
-	_start_dying(i / SEG, i)
 
 
 ## Everyone but the boss drops dead without loot or credit: he arrives, or he falls.
@@ -477,9 +470,6 @@ func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt
 	var reach := maxf(PlayerState.RADIUS + my_rad + 0.5, EnemyTypes.STANDOFF[t])
 	var bomber := t == EnemyTypes.BOMBER
 	var caster := t == EnemyTypes.CASTER
-	var flees := routed and t < EnemyTypes.ELITE
-	if flees:
-		speed *= PANIC
 	if bomber:
 		reach += 0.9
 	var reach2 := reach * reach
@@ -519,8 +509,6 @@ func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt
 				dz = ez
 				slot = p
 		var inv := 1.0 / sqrt(d2)
-		if flees:
-			inv = -inv
 		dx *= inv
 		dz *= inv
 		var vx := lkx[i]
@@ -530,7 +518,7 @@ func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt
 		var seek := 0.0
 		if (boss and boss_holds) or hold[i] > now:
 			pass
-		elif d2 > reach2 or flees:
+		elif d2 > reach2:
 			seek = speed * (0.4 if ice[i] > now else (0.5 if mud[i] > now else 1.0))
 			if cl[i] != WALK:
 				_set_clip(t, i, WALK, now)

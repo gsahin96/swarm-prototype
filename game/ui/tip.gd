@@ -48,6 +48,8 @@ static func about(sim: RunSim, slot: int, id: StringName, rank: int, rows: Array
 		out.merge({"title": Care.LIST[id]["name"], "text": Care.LIST[id]["text"], "tone": Look.GREEN}, true)
 	elif Boons.LIST.has(id):
 		out.merge({"title": Boons.LIST[id]["name"], "kind": "Komutan desteği", "text": Boons.LIST[id]["text"], "tone": Look.BOON}, true)
+	elif BuildPanel.NUMBERS.has(id):
+		out.merge({"title": BuildPanel.NUMBERS[id]["name"], "text": BuildPanel.NUMBERS[id]["text"], "tone": Look.GOLD}, true)
 	elif id != &"":
 		_learnt(out, p, id, rank)
 	if p and id != &"":

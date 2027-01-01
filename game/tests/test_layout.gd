@@ -224,6 +224,9 @@ func _tab() -> void:
 					if r.intersects(boxes[i]):
 						over.append("%s over %s" % [boxes[i], r])
 			check(over.is_empty(), "%s: %s" % [called, over])
+			for id: StringName in BuildPanel.NUMBERS:
+				var said := Tip.about(sim, 0, id, 0)
+				check(Look.spots.any(func(s: Array) -> bool: return s[1] == id) and said["title"] == BuildPanel.NUMBERS[id]["name"] and str(said["text"]).length() > 20, "%s: the cursor explains %s" % [called, id])
 			for i in range(1, 5):
 				var mine := Look.spots.filter(func(s: Array) -> bool: return s[3] == i)
 				var ids := mine.map(func(s: Array) -> StringName: return s[1])
@@ -277,7 +280,7 @@ func _clock() -> void:
 	hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	for map in Maps.LIST.size():
 		sim.map = map
-		for at: float in [10.0, 50.0, 350.0, 585.0, 599.0]:
+		for at: float in [10.0, 55.0, 355.0, 585.0, 599.0]:
 			sim.time = at
 			for size in SCREENS:
 				hud.size = size
@@ -294,7 +297,7 @@ func _clock() -> void:
 						if top[i][1] != top[j][1] and (top[i][0] as Rect2).intersects(top[j][0]):
 							over.append([top[i], top[j]])
 				var calm: bool = top.any(func(w: Array) -> bool: return str(w[1]).begins_with("Nefes al"))
-				check(top.size() >= 1 and over.is_empty() and calm == (at in [50.0, 350.0]), "under the clock at %d s, map %d, %dx%d: %s" % [at, map, size.x, size.y, over if over else top])
+				check(top.size() >= 1 and over.is_empty() and calm == (at in [55.0, 355.0]), "under the clock at %d s, map %d, %dx%d: %s" % [at, map, size.x, size.y, over if over else top])
 	layer.queue_free()
 	view.queue_free()
 	await process_frame

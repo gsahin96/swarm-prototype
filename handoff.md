@@ -1,6 +1,6 @@
 # Handoff: Swarm prototipi
 
-Son güncelleme: 1 Ocak 2027. Yayında olan **0.16.0** (dalgalar, sakin efektler, kalabalıkta belli olan kahraman ve fare); kendini güncelleyen ilk sürüm 0.13.0'dı. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
+Son güncelleme: 1 Ocak 2027. Yayında olan **0.17.0** (dağılmayan dalgalar, %10 güçlü canavarlar, "tempo" yerine "saldırı hızı"); kendini güncelleyen ilk sürüm 0.13.0'dı. Bu dosya projenin tüm geçmişini, kararlarını ve durumunu anlatır. Günlük çalışma kuralları [CLAUDE.md](CLAUDE.md) içindedir.
 
 ## 1. Proje nedir
 
@@ -15,8 +15,15 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 
 ### Yeni sohbet buradan başlasın (1 Ocak 2027)
 
-**0.16.0 yayında (1 Ocak 2027).** Aynı gün önce 0.15.0, 0.14.0 ve 0.13.1 (yedi hata düzeltmesi), ondan önce 0.13.0 çıktı: kullanıcı uyurken yapılan gece çalışması (görsel, animasyon, harita, üç yeni sınıf), yetenek bilgi kutusu ve kendini güncelleme. Kullanıcı geceyi denedi: "denedim ve beğendim, mainle birleştir"; sonra "Yayınla" dedi. 0.13.1'i aynı akşam arkadaşlarıyla oynadı; Arkadaşlarıyla oynamayı sürdürdü (bilgisayarındaki oyun 0.14.0'a güncellenmişti), altı istek çıktı; 0.15.0 onlar. Onu da oynadı, üç istek daha geldi; 0.16.0 onlar.
+**0.17.0 yayında (1 Ocak 2027).** Aynı gün önce 0.16.0, 0.15.0, 0.14.0 ve 0.13.1 (yedi hata düzeltmesi), ondan önce 0.13.0 çıktı: kullanıcı uyurken yapılan gece çalışması (görsel, animasyon, harita, üç yeni sınıf), yetenek bilgi kutusu ve kendini güncelleme. Kullanıcı geceyi denedi: "denedim ve beğendim, mainle birleştir"; sonra "Yayınla" dedi. 0.13.1'i aynı akşam arkadaşlarıyla oynadı; Arkadaşlarıyla oynamayı sürdürdü (bilgisayarındaki oyun 0.14.0'a güncellenmişti), altı istek çıktı; 0.15.0 onlar. Onu da oynadı, üç istek daha geldi; 0.16.0 onlar.
 
+- **0.17.0** (1 Ocak 2027, kullanıcı "yayınla oynayacağız bekliyoruz" dedi). Kurallar değişti, 0.16.0 ile aynı odaya giremez. İstekler: her adım handoff'a yazılsın (CLAUDE.md'ye yazıldı); "tempo ne, arkadaşlarım anlamadı"; dalgalar dağılmasın, savaşmaya devam etsinler; 51 sn savaş, 9 sn nefes; canavarların canı ve atağı %10 artsın.
+  - **"Tempo" sözü kalktı**, yerine "saldırı hızı" (aynı sayı, `p.haste`): silahların ne sık vurduğu, E ve R'nin ne çabuk dolduğu; koşmayı etkilemez. Tab'daki "Hız" satırı da "Saldırı hızı" oldu. Tab'da kendi sayılarının üstüne gelince her birinin ne olduğu yazar (`BuildPanel.NUMBERS`).
+  - **Dalgalar dağılmaz:** nefeste yenisi doğmaz, kalanlar dövüşmeye devam eder. Kaçış kodu (`Horde.routed`, `vanish`) silindi; duyurunun yapıldığını `RunSim.calm` tutar. `Waves.FIGHT` 51, nefes 9 sn.
+  - **Canavarlar %10 güçlü**, krallar dahil, üç zorlukta da: `Difficulty.HEALTH` 0,9 → 0,99 (Zor 1,485, Kâbus 2,178), `BLOWS` 0,9 → 0,99. Lav ve sınama çemberleri aynı.
+  - Testler geçti (`test_net`'te bir hata çıktı: oyunda değil testteydi; `room_outlives_the_run` arkadaşlar 8 kare geriden gelirken iyileştirmeyi kesiyordu, artık önce yetişmelerini bekliyor). Gerçek oda ve çölde kral dövüşü `repairs 0`. Tab, kartlar ve nefes resimlerine ekran dışında bakıldı.
+  - `game/build/0.17.0/` derlendi, yayın dosyaları hazır; 0.16.0 kopyası kendini buna güncelledi (0,6 MB).
+  - Kalan: botlarla ölçümün bitmesi (tek kişi, iki tank, 3 kişi için 12 yeni tohum), sayıların bölüm 10'a yazılması. İlk sonuç: 3 kişi 0,35 yardımla 8 turda 5 → 2 zafer, 0,65 ile 7 → 6.
 - **0.16.0** (1 Ocak 2027, kullanıcı istekle birlikte "değişiklikler bitince yeni sürümü yayınla" dedi). Kurallar değişti, 0.15.0 ile aynı odaya giremez.
   - **Rahip'in E'si onunla yürür** (`RunSim._tick_zones`), düşerse düştüğü yerde kalır.
   - **Dalgalar** (`data/waves.gd`: `WAVE`, `FIGHT`, `resting()`, `number()`): her dakika bir dalga, 42 sn dövüş, 18 sn nefes. Nefeste sıradan canavarlar kaçar (`Horde.routed`, 1,8 kat hızlı, vurmazlar), gözden uzaklaşınca silinir, yenisi doğmaz. Devler (seçkin, şövalye) kaçmaz. Başlamış bir sınama nefesi bozar, sürü geri gelir (`RunSim.resting()`). Kral varken kimse kaçmaz ama yardımcıları da aynı aralıkla gelir. Saatin altında on ışık (`Hud._waves`), nefeste yeşil "Nefes al · yeni dalga 00:12", duyurular, Komutan'ın sözü, iki ses (`surge`, `relief`). Lanet kulelerinden 7:50'deki nefese denk geldiği için 8:01'e alındı.
@@ -141,6 +148,7 @@ League of Legends'ın kaldırılan **Swarm** modunun hissini, klasik MMORPG sın
 | 0.14.0 | arkadaşlarla oynarken: geçmiş sekmesi, düşünce arkadaşını izleme, Tab'da E ve R | geçmiş sayfası, izleme kamerası, Tab'da arkadaşların E ve R'si |
 | 0.15.0 | arkadaşlarla oynadıktan sonra altı istek | yerinde kalkma, Rahip'in E'si, yeşil can sayıları, tank Savaşçı, yaratıklar %10 zayıf, çıkarken soru |
 | 0.16.0 | Rahip'in E'si onunla gelsin; dalga dalga gelsinler, nefes alalım; renk cümbüşü azalsın; kahraman, yetenekler ve fare kaybolmasın | dalgalar ve nefes, sakin efektler, kendi kahramanının işaretleri, büyük fare |
+| 0.17.0 | "tempo" anlaşılmıyor; dalgalar dağılmasın; 51 sn savaş, 9 sn nefes; canavarlar %10 güçlensin | "saldırı hızı", Tab'da sayıların açıklaması, dağılmayan dalgalar, %10 güçlü canavarlar |
 
 0.11.0'ın son hali: bütün testler geçti (`test_sim` 368 denetim, `test_net` 53, `test_layout` 432, `test_motion` 34, `test_input`), exe derlendi (131 MB). Derlenen oyunla dört ayrı program aynı odada iki tur oynadı: arkadaşlar odayı kodsuz buldu, arada demirciden alınanlar herkeste işledi, `repairs 0`, `somebody idle 0`. Takım dengesi 0.9.1'den beri ölçülmedi. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
 
@@ -178,7 +186,7 @@ Yararlı seçenekler (`--` sonrasına yazılır): `boss=36` doğrudan boss'a gö
 | Druid (105) | Diken Kökü, önünde yerden çıkar | Şifa Çiçekleri: 22 öldürmede bir çiçek, basan %8 iyileşir | Sarmaşık: 3 sn yere bağlar | Ayı Biçimi: 8 sn, kalın post, pençe |
 | Paladin (110) | Işık Gürzü, önünde yeri döver | Kutsal Yemin: her zırh puanı hasarı %4 artırır; 60 isabette (bir vuruştan en çok 5 sayılır) kendine ve 9 m içindeki dostlara %12 kalkan | Dönen Kalkan: düşmandan düşmana seker, koluna döner, her isabeti kalkan verir | Işık Kalesi: içindekiler yarım hasar alır, mermiler kenarında söner |
 | Keşiş (105) | Demir Yumruk, her dördüncüsü tam daire tekme | İç Güç: her uçan tekmeden sonra 2,2 sn %32 hızlı, %20 sert | Uçan Tekme: içlerinden uçar, 2-3 hakkı birikir | Ruh Ejderi: çevresinde dönen ejder değdiğini yakar |
-| Ozan (95) | Neşeli Notalar, herkesi delip geçer | Nakarat: her dördüncü ezgi patlar, 10 m içindekilere %15 tempo, %8 hız | Yankı: ses halkası gider, geri dönerken bir daha vurur | Büyük Final: çevredekiler dans eder, dostlar her vuruşta %2 iyileşir |
+| Ozan (95) | Neşeli Notalar, herkesi delip geçer | Nakarat: her dördüncü ezgi patlar, 10 m içindekilere %15 saldırı hızı, %8 koşma hızı | Yankı: ses halkası gider, geri dönerken bir daha vurur | Büyük Final: çevredekiler dans eder, dostlar her vuruşta %2 iyileşir |
 
 **Açılma sırası** (`Progress.FREE` ve `Progress.DEEDS`; parantez içi Swarm'daki karşılığı):
 
@@ -224,7 +232,7 @@ Hareket hızı hepsinde 5,6 m/sn. Seviye için gereken XP: `5 + 4l + 0,6l²`.
 - Sıradan düşman ve devlerin canı haritaya göre 1 / 1,07 / 1,14 / 1,22 kat (`Maps.TOUGH`).
 - Krallar: 200.000 can (haritaya göre 1 / 1,08 / 1,15 / 1,3 kat). 140 sn'de çıldırır, **75 sn sonra kıyamet** herkesi öldürür. Arada **kadim mühür** yanar: mavi çemberde 3 sn durmak %5 hasar verir ve 4 sn sersemletir.
 - Engeller: haritaların anıtları (`Maps.SITES`) ve rastgele kayalar ([game/sim/terrain.gd](game/sim/terrain.gd)); ızgaranın her karesi kendine en yakın engeli bilir. Kimse içinden geçemez, düşman kenarından kayar, mermiler üstünden uçar.
-- **On dalga**, her biri bir dakika: 42 sn dövüş, 18 sn nefes. Nefeste sıradan canavarlar kaçar, devler kalır.
+- **On dalga**, her biri bir dakika: 51 sn dövüş, 9 sn nefes. Nefeste yenisi doğmaz, kalanlar dövüşmeye devam eder.
 - Zaman çizelgesi [game/data/waves.gd](game/data/waves.gd): 10 kule (`TOWERS`), seçkinler 1:30'dan sonra her dakika, Kara Şövalye 5:30, çember ve goblin akınları.
 - **Kuleler** ([game/sim/quest.gd](game/sim/quest.gd)), çemberinde 1,8 sn durunca başlar:
   - mavi, Komutan: 15 sn'lik destek (9 çeşit, [game/data/boons.gd](game/data/boons.gd))
@@ -308,6 +316,7 @@ Takım kuralları: düşenin yanında 3 sn durunca kalkar (yarım can, 2 sn doku
 13. 0.13.0 için: "denedim ve beğendim, mainle birleştir." Yanında sonuç ekranında yetenek açıklaması, kendini güncelleyen oyun ve hesap istedi. Gece çalışmasını arkadaşlarıyla mı yoksa yalnız mı denediğini söylemedi; denge üzerine bir şey demedi.
 14. 0.14.0 çıktıktan sonra (üç kişi oynarken): ölen olduğu yerde doğsun; Rahip E'yi üstüne açsın; yenilenen can yeşil "+34" diye görünsün; Savaşçı "tank kassa da tank olamıyor"; **"en basitte bile 3 kişi asla kazanamıyoruz"**, bütün yaratıklar %10 düşsün; çarpı ile çıkarken sorsun. Hepsi 0.15.0'da. Botların üç kişilik turları o sırada 0,65 yardımla 8'de 6 kazanıyordu: demek ki bu grup 0,65'ten zayıf oynuyor, 0,35 (8'de 1) daha yakın duruyor. Takım dengesine bakarken ikisini de ölç.
 15. 0.15.0'dan sonra (arkadaşlarıyla oynadı): "rahibin açtığı e skili rahiple birlikte ilerlesin"; "yaratıklar dalga dalga gelsin, arada nefes alalım"; "oyun sonunda epilepsi krizi geçireceğiz, renk cümbüşünü biraz azalt"; bir süre sonra kendi yeteneklerini, karakterini ve fareyi göremiyorlar. Hepsi 0.16.0'da. Görünürlüğe "dokunma" kararı böylece kalktı.
+16. 0.16.0'dan sonra: "tempo ne, arkadaşlarım tempo ne işe yarıyor anlamadı"; "dalgalar dağılmasın, savaşmaya devam etsinler"; "51 saniye savaşalım, 9 saniye nefes alalım"; "canavarların can ve atakları %10 artsın". Hepsi 0.17.0'da. Efektler ve fare için bir şey demedi.
 
 ## 10. Denge ölçümü
 

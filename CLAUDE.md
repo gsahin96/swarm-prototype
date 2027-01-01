@@ -2,7 +2,9 @@
 
 Yukarıdan bakılan 3D sürü hayatta kalma oyunu; MMORPG sınıfları, 1-5 kişi. Godot 4.7.2, GDScript.
 
-**Yeni sohbete başlarken:** oyun üzerinde çalışacaksan önce [handoff.md](handoff.md) dosyasını oku. Geçmiş, kararlar, denge sayıları, bilinen sorunlar ve sıradaki işler orada. Önemli bir iş bitince ikisini de güncelle: durum ve sayılar handoff.md'ye, kalıcı kurallar buraya.
+**Yeni sohbete başlarken:** oyun üzerinde çalışacaksan önce [handoff.md](handoff.md) dosyasını oku. Geçmiş, kararlar, denge sayıları, bilinen sorunlar ve sıradaki işler orada. Kalıcı kurallar buraya, durum ve sayılar handoff.md'ye yazılır.
+
+**Her adımdan sonra handoff.md'ye kaydet.** Kullanıcının kuralı (1 Ocak 2027). Bir istek birkaç adımsa sonunu bekleme: her adım bitince ne istendiğini, ne yapıldığını, neyin denendiğini ve neyin kaldığını bölüm 2'nin başına yaz. Sohbet özetlenirse ya da yarıda kalırsa bir sonraki oradan sürdürebilmeli. İş bitince o notları toparla, geçersiz kalanı düzelt.
 
 ## Kullanıcıyla çalışma
 
@@ -25,6 +27,7 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 ## Kurallar
 
 - Oyun `game/` içinde. `perf-test/` bitmiş bir ölçüm, üstüne bir şey kurma.
+- Oyun içi metinde `haste` "saldırı hızı", `speed` "koşma hızı" diye geçer. "Tempo" ve tek başına "hız" yazma: arkadaşları tempo'nun ne olduğunu anlamadı.
 - "Swarm" yalnızca çalışma adı. Riot isimleri, görselleri, sesleri, harita düzenleri kullanılmaz. Oyun içi metin Türkçe.
 - `game/sim/` bütün kuralları tutar; node, girdi, çizim içermez. `RunSim.tick(commands)` saniyede 60 kez, oyuncu başına bir `PlayerCommand` ile ilerler.
 - **Oda dağılmaz:** iki tur arasındaki her şey (`ui/room.gd` ve üstüne açılan sayfalar) odayı kapatmadan çalışır. Kahraman, güçlendirme ya da kilit değişince odaya bildirilmeli (`_send_perks`, `set_hero`), yoksa sonraki tura işlemez.
@@ -54,7 +57,7 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - Yeni süs, ışık ya da büyük ağ eklerken `view/quality.gd`'ye de bak: "Hafif" görüntüde (lobideki anahtar, `Progress.rich`) kapanmalı ya da azalmalı.
 - Haritada kımıldayan süs (kelebek, kuş, çalı, lav kabarcığı, savrulan kar) `view/wildlife.gd` içindedir, ekran kartı oynatır, kurallara dokunmaz.
 - Duvarın dışındakiler ve `decor_*` yolu kesmez; içerideki süsler 0,35 m'yi geçmesin. Kameraya yakın (güney) duvar alçak kalsın.
-- **Dalgalar:** nefes `RunSim.resting()`, kaçış `Horde.routed`. Kendi küçük sahnesini kuran her şey (test, önizleme, kahraman sayfası) `sim.tides = false` der, yoksa 42. saniyede canavarlar kaçar. Yeni akın ya da lanet kulesi dövüşe denk gelsin (`test_waves`).
+- **Dalgalar:** 51 sn dövüş, 9 sn nefes (`Waves.FIGHT`, `RunSim.resting()`). Nefeste yalnızca yenisi doğmaz; kalanlar dağılmaz, dövüşmeye devam eder (kullanıcı 0.17.0'da istedi). Kendi küçük sahnesini kuran her şey (test, önizleme, kahraman sayfası) `sim.tides = false` der. Yeni akın ya da lanet kulesi dövüşe denk gelsin (`test_waves`).
 - **Yeni efekt shader'ı `calm.gdshaderinc` içerir:** rengi `softer()`, kahramanı örtebilecek olan `leave()` ya da `thins_out()` ile geçer. Arkadaşınki kendininkinden soluk olur. Düşmanın kırmızı uyarıları sakinleştirilmez. Hızlı yanıp sönen bir şey koyma.
 - Kurallardan alınan paketlenmiş diziyi (`hits`, `bolts.buffer`) değiştirmeden önce `duplicate()`: kopya gelmez, kuralların verisi bozulur.
 - Efektler `view/blasts.gd` ile: patlama başına düğüm ya da `GPUParticles3D` açma. Yeni patlama = `sim.bursts` türü + `GearView.BURST_KIND` rengi. Kalabalıkta kahraman görünür kalmalı.

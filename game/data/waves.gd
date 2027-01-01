@@ -6,10 +6,10 @@ const RUN_SECONDS := 600.0
 const FIRST_ELITE := 90.0
 const ELITE_EVERY := 60.0
 const MAX_ALIVE := 700              ## more than that and nobody finds himself on the screen any more
-## They come in waves. One begins with every minute and lasts FIGHT seconds; then whoever is left runs away and the
-## players can breathe, pick things up and drink. Elites, formations and the cursed towers come during the fight.
+## They come in waves. One begins with every minute and lasts FIGHT seconds; then nobody new comes until the next. Whoever
+## is left fights on. Elites, formations and the cursed towers come during the fight.
 const WAVE := 60.0
-const FIGHT := 42.0
+const FIGHT := 51.0
 const COUNT := 10
 const WORTH := 1.3                  ## what a crystal counts for, as fewer are killed than if they never stopped coming
 const BOSS_ARRIVES_AFTER := 3.0      ## seconds of quiet between the horde and the boss

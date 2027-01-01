@@ -11,7 +11,7 @@ const HINT_SECONDS := 14.0
 const TOAST_SECONDS := 3.2
 const NEWS := {
 	&"wave": ["%w. dalga", "Sürü geliyor"],
-	&"breath": ["Dalga kırıldı", "Nefes al, kristalleri topla"],
+	&"breath": ["Dalga bitti", "Arkası gelmiyor: kalanları temizle"],
 	&"friend_down": ["Bir arkadaşın düştü", "Yanına git, onu kaldır"],
 	&"back_up": ["Yeniden ayakta!", ""],
 	&"reborn": ["Anka küllerinden doğdu", "Bu güç bir daha çalışmaz"],
@@ -660,7 +660,7 @@ func announce(news: Array[StringName]) -> void:
 		elif n == &"quest_new" and sim.quest:
 			_tell(Quest.NAMES[sim.quest.kind], Quest.TEXTS[sim.quest.kind])
 		elif n == &"breath" and Waves.number(sim.time) == Waves.COUNT:
-			_tell("Son dalga kırıldı", "%s yolda: iyileş ve hazırlan" % Maps.LIST[sim.map]["boss"])
+			_tell("Son dalga bitti", "%s yolda: iyileş ve hazırlan" % Maps.LIST[sim.map]["boss"])
 		elif n == &"wave" and Waves.number(sim.time) == Waves.COUNT:
 			_tell("Son dalga", NEWS[n][1])
 		elif n == &"ult_unlocked":

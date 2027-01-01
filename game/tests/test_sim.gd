@@ -654,10 +654,10 @@ func test_milder() -> void:
 	p.hp = 100.0
 	p.max_hp = 100.0
 	s.hurt_player(0, 10.0, false, &"grunt")
-	check(absf(p.hp - 91.0) < 0.001, "creatures strike a tenth weaker (%.2f)" % p.hp)
+	check(absf(p.hp - 90.1) < 0.001, "creatures strike as the user asked: a tenth off, then a tenth on (%.2f)" % p.hp)
 	s.hurt_player(0, 10.0, true, &"lava")
-	check(absf(p.hp - 81.0) < 0.001, "lava and the rings do not")
-	check(absf(Boss.new(1, 600.0, 1, 0, 0).max_hp - Boss.HEALTH * Boss.TOUGHER[0] * 0.9) < 1.0, "and have a tenth less health, the king too")
+	check(absf(p.hp - 80.1) < 0.001, "lava and the rings do not")
+	check(absf(Boss.new(1, 600.0, 1, 0, 0).max_hp - Boss.HEALTH * Boss.TOUGHER[0] * 0.99) < 1.0, "their health too, and the king's")
 
 
 func test_mixed_party() -> void:
@@ -2066,9 +2066,10 @@ func test_armour_never_kills() -> void:
 	check(left.values().all(func(l: Array) -> bool: return l.max() - l.min() < 0.01 and l[0] > 0.0 and l[0] < 1000.0), "outside a ring and in lava armour changes nothing: %s" % left)
 
 
-## A wave is over: whoever is left runs away and strikes nobody, and the field is empty until the next one.
+## A wave is over: nobody new comes for a few seconds, but whoever is there fights on.
 func test_waves() -> void:
-	check(not Waves.resting(0.0) and not Waves.resting(41.9) and Waves.resting(42.0) and Waves.resting(59.9) and not Waves.resting(60.0), "every minute begins with a wave and ends with a pause")
+	check(Waves.FIGHT == 51.0 and Waves.WAVE - Waves.FIGHT == 9.0, "51 seconds of fighting, 9 to breathe")
+	check(not Waves.resting(0.0) and not Waves.resting(50.9) and Waves.resting(51.0) and Waves.resting(59.9) and not Waves.resting(60.0), "every minute begins with a wave and ends with a pause")
 	check(Waves.number(0.0) == 1 and Waves.number(59.9) == 1 and Waves.number(60.0) == 2 and Waves.number(599.9) == Waves.COUNT, "there are ten")
 	for at: Array in Waves.TOWERS + Waves.FORMATIONS:
 		if at[1] is StringName or at[1] == Quest.Family.TRIAL:
@@ -2079,46 +2080,40 @@ func test_waves() -> void:
 		s.time = Waves.WAVE + Waves.FIGHT - 1.0
 		for p in s.players:
 			p.bolt_damage = 0.0
+			p.bolt_wait = 1e6
 			p.max_hp = 1e6
 			p.hp = 1e6
 			p.regen = 0.0
 		for k in 30 * people:
-			var foe: int = [EnemyTypes.GRUNT, EnemyTypes.RUNNER, EnemyTypes.BRUTE, EnemyTypes.BOMBER, EnemyTypes.CASTER][k % 5]
-			s.horde.spawn(foe, s.players[k % people].pos + Vector2(2.0 + k % 7, k % 5 - 2.0), 1e6)
-		var giant := s.horde.spawn(EnemyTypes.ELITE, Vector2(12, 0), 1e6)
+			var foe: int = [EnemyTypes.GRUNT, EnemyTypes.RUNNER, EnemyTypes.BRUTE, EnemyTypes.CASTER][k % 4]
+			s.horde.spawn(foe, s.players[k % people].pos + Vector2(4.0 + k % 7, k % 5 - 2.0), 1e6)
 		var heard := {}
 		for k in 60 * 2:
 			s.tick(idle(people))
 			for n in s.news:
 				heard[n] = true
-		check(s.resting() and s.horde.routed and heard.has(&"breath") and not heard.has(&"wave"), "%d players: the pause is announced" % people)
-		for k in 60:
-			s.tick(idle(people))
+		check(s.resting() and s.calm and heard.has(&"breath") and not heard.has(&"wave"), "%d players: the pause is announced" % people)
 		var hp: Array = s.players.map(func(p: PlayerState) -> float: return p.hp)
-		var kills: Array = s.players.map(func(p: PlayerState) -> int: return p.kills)
-		s.horde.place(giant, Vector2(40, 40))               # he does not run, so he would go on striking
-		var near := INF
+		var there := s.horde.alive
+		var most := there
 		for k in 60 * 7:
 			s.tick(idle(people))
-		for t in EnemyTypes.ELITE:
-			for i in range(t * Horde.SEG, t * Horde.SEG + s.horde.count[t]):
-				if s.horde.state[i] == Horde.ALIVE:
-					near = minf(near, Vector2(s.horde.px[i], s.horde.pz[i]).length())
-		check(near > 12.0, "%d players: nobody is left around them (%.1f m)" % [people, near])
-		check(s.horde.alive <= 8 and s.horde.count[EnemyTypes.ELITE] == 1, "%d players: only the giant stays (%d)" % [people, s.horde.alive])
-		check(s.players.map(func(p: PlayerState) -> int: return p.kills) == kills, "%d players: nobody gets anything for those who ran" % people)
+			most = maxi(most, s.horde.alive)
+		check(there >= 30 * people and s.horde.alive == there and most == there, "%d players: nobody leaves and nobody new comes (%d, %d)" % [people, there, s.horde.alive])
 		for i in people:
-			check(s.players[i].hp > float(hp[i]) - 60.0, "%d players: and %d can breathe (%.0f)" % [people, i + 1, float(hp[i]) - s.players[i].hp])
+			check(s.players[i].hp < float(hp[i]) - 50.0, "%d players: and they fight on against %d (%.0f)" % [people, i + 1, float(hp[i]) - s.players[i].hp])
 		var bytes := Snapshot.save(s)
 		var other := quiet_sim(people)
-		check(Snapshot.load_into(other, bytes) and other.horde.routed and other.tides and other.resting(), "%d players: a friend who comes back finds the pause too" % people)
+		check(Snapshot.load_into(other, bytes) and other.calm and other.tides and other.resting(), "%d players: a friend who comes back finds the pause too" % people)
 		heard.clear()
-		for k in 60 * 11:
+		for one: RunSim in [s, other]:
+			one.horde.scatter()                 # room for the next wave
+		for k in 60 * 5:
 			s.tick(idle(people))
 			other.tick(idle(people))
 			for n in s.news:
 				heard[n] = true
-		check(heard.has(&"wave") and not s.horde.routed and s.horde.alive > 8, "%d players: then the next wave comes (%d)" % [people, s.horde.alive])
+		check(heard.has(&"wave") and not s.calm and s.horde.alive > 8, "%d players: then the next wave comes (%d)" % [people, s.horde.alive])
 		check(Snapshot.fingerprint(other) == Snapshot.fingerprint(s), "%d players: in both programs alike" % people)
 	var t := quiet_sim()
 	t.tides = true
@@ -2129,9 +2124,11 @@ func test_waves() -> void:
 	check(not t.resting(), "whoever wakes it calls the horde in the pause as well")
 	var k := boss_sim()
 	k.tides = true
+	var wrong := false
 	for n in 60 * 6:
 		k.tick(idle())
-	check(k.boss != null and not k.resting() and not k.horde.routed, "nobody runs while the king is there")
+		wrong = wrong or k.news.has(&"wave")
+	check(k.boss != null and not k.resting() and not wrong, "the king is no wave")
 
 
 func test_executioner_is_not_the_knight() -> void:

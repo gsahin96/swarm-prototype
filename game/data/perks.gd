@@ -19,7 +19,7 @@ const LIST: Array[Dictionary] = [
 	{"id": &"boon", "name": "Komutanın Dostu", "text": "Komutan desteği %20 uzun sürer", "field": "boon_time", "add": 0.2, "top": 3, "price": 150},
 	{"id": &"dice", "name": "Hileli Zar", "text": "Her turda +1 yeniden çekme hakkı", "field": "rerolls", "add": 1, "top": 4, "price": 220},
 	{"id": &"count", "name": "Yedek Sadak", "text": "Bütün silahlara +1 mermi", "field": "extra", "add": 1, "top": 1, "price": 2500},
-	{"id": &"spirit", "name": "Ruh Gücü", "text": "Hasar +%1, tempo +%0,5. Sonu yok", "field": "spirit", "add": 1, "top": 100, "price": 400}]
+	{"id": &"spirit", "name": "Ruh Gücü", "text": "Hasar +%1, saldırı hızı +%0,5. Sonu yok", "field": "spirit", "add": 1, "top": 100, "price": 400}]
 
 ## What objectives open, one bit each, sent along with the ranks. Without a list everything is open.
 const LOCKS: Array[StringName] = [&"boomerang", &"bouncer", &"cavalry", &"breath", &"icearmor", &"crescent", &"trail", &"golem", &"bell", &"vortex", &"fairy",

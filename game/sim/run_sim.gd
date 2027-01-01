@@ -36,7 +36,8 @@ var victory_at := INF
 var area_dealt := 0.0               ## health removed by meteors and rain this tick
 var next_elite := Waves.FIRST_ELITE
 var spawn_budget := 0.0
-var tides := true                   ## they come in waves, see Waves; off on stages and in tests, where nobody may run away
+var tides := true                   ## they come in waves, see Waves; off on stages and in tests
+var calm := false                   ## the pause that runs has been announced
 var spawn_rng := RandomNumberGenerator.new()
 var offer_rng := RandomNumberGenerator.new()
 var fight_rng := RandomNumberGenerator.new()
@@ -698,9 +699,9 @@ func _spawn() -> void:
 		_bring_boss()
 		return
 	var rest := resting()
-	if rest != horde.routed:
-		horde.routed = rest
-		if rest or not Waves.resting(time):     # a trial calls them back as well, but that is no new wave
+	if rest != calm:
+		calm = rest
+		if rest or not Waves.resting(time):     # a trial ends the pause as well, but that is no new wave
 			news.append(&"breath" if rest else &"wave")
 	var want := int(Waves.target_alive(time, party()) * Difficulty.ENEMIES[level]) if boss == null else int(Party.pick(Party.BOSS_HELPERS, party()))
 	var missing := want - horde.alive if not rest and not (boss and tides and Waves.resting(time)) else 0
@@ -728,8 +729,8 @@ func _spawn() -> void:
 			_stampede()
 
 
-## The pause between two waves. A trial knows none: whoever wakes the cursed tower calls the horde. The king's own
-## helpers pause as well, but they do not run away from him.
+## The pause between two waves: nobody new comes, but whoever is there fights on. A trial knows no pause: whoever wakes the
+## cursed tower calls the horde. The king's own helpers pause as well.
 func resting() -> bool:
 	return tides and boss == null and boss_arrives == INF and Waves.resting(time) and not (quest and quest.taken and quest.family == Quest.Family.TRIAL)
 
@@ -765,7 +766,7 @@ func _wave_time() -> float:
 func _bring_boss() -> void:
 	if boss_arrives == INF:
 		boss_arrives = time + Waves.BOSS_ARRIVES_AFTER
-		horde.routed = false
+		calm = false
 		horde.scatter()
 		news.append(&"boss_coming")
 	elif time >= boss_arrives:
@@ -830,18 +831,14 @@ func _spawn_point() -> Vector2:
 	return at
 
 
-## Enemies left far behind come back in front, so running in a line is not safe. Those who run away are gone once nobody
-## sees them, or at the wall.
+## Enemies left far behind come back in front, so running in a line is not safe.
 func _recycle_stragglers() -> void:
 	for t in EnemyTypes.BOSS:
 		for i in range(t * Horde.SEG + (step / 2) % 30, t * Horde.SEG + horde.count[t], 30):
 			if horde.state[i] != Horde.ALIVE:
 				continue
 			var at := Vector2(horde.px[i], horde.pz[i])
-			if horde.routed and t < EnemyTypes.ELITE:
-				if _out_of_sight(at) or maxf(absf(at.x), absf(at.y)) > Horde.LIMIT - 0.3:
-					horde.vanish(i)
-			elif players.all(func(p: PlayerState) -> bool: return not p.alive or p.pos.distance_to(at) > TOO_FAR):
+			if players.all(func(p: PlayerState) -> bool: return not p.alive or p.pos.distance_to(at) > TOO_FAR):
 				horde.place(i, _spawn_point())
 
 

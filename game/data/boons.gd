@@ -12,4 +12,4 @@ const LIST := {
 	&"bounty": {"name": "Altın Hasadı", "text": "Öldürdükçe altın düşer", "icon": "midas"},
 	&"aegis": {"name": "Ulu Kalkan", "text": "Canının bir buçuk katı kalkan kazanırsın", "icon": "bulwark"},
 	&"frostwave": {"name": "Donduran Dalga", "text": "Çevrene art arda dondurucu dalgalar yayılır", "icon": "frost_evo"},
-	&"frenzy": {"name": "Çılgın Tempo", "text": "Silahlar ve yetenekler iki kat hızlanır", "icon": "haste"}}
+	&"frenzy": {"name": "Çılgın Saldırı", "text": "Silahlar ve yetenekler iki kat hızlanır", "icon": "haste"}}
