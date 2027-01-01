@@ -10,6 +10,30 @@ Araç: `python tools/measure.py <küme>`. Kümeler: `classes`, `maps`, `levels`,
 
 **Çapa:** kullanıcının onayladığı 0.6.0, bot ile 0.65'te büyücüde ortanca 6:13 (12 turda 1 zafer), okçuda 6:48 (0 zafer), savaşçıda 9:18 (11'de 2).
 
+### 0.19.0 sonuçları (2 Ocak 2027)
+
+Demirci boş, Macera. **Kral dövüşü** (`tests/king.gd`, 45. seviyeden başlar, botlar uyarıyı 0,5 sn geç fark eder ve şartların dörtte birini çok geç anlar; yardım yok, kişi başına 9 dövüş, her haritada bir):
+
+| Kişi | Zafer | Kazanılan dövüşün ortancası | Dövüş başına yapılamayan / yapılan şart |
+|---|---|---|---|
+| 1 | 8/9 | 193 sn | 1,1 / 4,2 |
+| 2 | 5/9 | 210 sn | 2,6 / 3,1 |
+| 3 | 6/8 | 220 sn | 1,8 / 4,6 |
+| 4 | 9/9 | 196 sn | 1,8 / 4,2 |
+| 5 | 8/9 | 175 sn | 2,8 / 3,3 |
+
+Ondan sonra iki kişinin kral canı 1,8 → 1,7, Kan Kontesi 1,15 → 1,08 indi; yeniden ölçülmedi. Eski kral botla 1-2 dakikada ölüyordu. Kusursuz bot (`lag=0`) kralda hiç vurulmaz, ölçüye yaramaz.
+
+**Tam turlar:**
+
+| Ne | Sonuç |
+|---|---|
+| Sınıflar tek, 0,35, 4'er tur | Savaşçı, Barbar, Zaman Ustası, Deniz Kâhini %75; Kan Lordu, Sürgün, Fener Bekçisi %50; Fişekçi %25 (önceki 6 turda %67) |
+| Haritalar, sekiz sınıf tek, 0,5, geç fark eden bot, 8'er tur | Çöl %100, Avlu ve Liman %75, Adalar, Orman ve Çarklar %62, Mahzen ve Katedral %50, Kale %25 |
+| Takım, 0,35, 4'er tur | 2 kişi %50, 3 kişi %75, 4 kişi %25, 5 kişi %75 |
+
+Takımların kaybettiği turların çoğu krala varmadan bitti; sürü bölümünün sayılarına dokunulmadı (kullanıcı onaylamıştı). 4-8 turluk sonuçlar yalnızca kaba bir fikir verir. Zor ve Kâbus ölçülmedi.
+
 ### 0.17.0 sonuçları (1 Ocak 2027)
 
 Aynı tohumlarla 0.16.0 ve 0.17.0, demirci boş, Avlu, Macera:
@@ -116,11 +140,11 @@ Harita, zorluk, demirci ve takım satırları, yakın dövüşçülerin devlere 
 
 ### Takım zorluğu ([game/data/party.gd](../game/data/party.gd))
 
-| Kişi | Düşman sayısı | Can | Hasar | Boss canı | XP bölünmesi |
-|---|---|---|---|---|---|
-| 2 | 1,63 | 1,9 | 1,42 | 2,3 | 1,6 |
-| 3 | 2,25 | 2,9 | 1,7 | 3,7 | 2,05 |
-| 4 | 2,8 | 3,8 | 1,92 | 5,2 | 2,45 |
-| 5 | 3,25 | 4,6 | 2,1 | 6,8 | 2,7 |
+| Kişi | Düşman sayısı | Can | Hasar | Kara Şövalye canı | Kral canı | Kral darbesi | XP bölünmesi |
+|---|---|---|---|---|---|---|---|
+| 2 | 1,63 | 1,9 | 1,42 | 2,3 | 1,7 | 1,12 | 1,6 |
+| 3 | 2,25 | 2,9 | 1,7 | 3,7 | 2,6 | 1,2 | 2,05 |
+| 4 | 2,8 | 3,8 | 1,92 | 5,2 | 3,7 | 1,27 | 2,45 |
+| 5 | 3,25 | 4,6 | 2,1 | 6,8 | 4,9 | 1,33 | 2,7 |
 
 Aynı anda en çok 700 düşman (0.15.0'da 950). Düşman sayıları 0.16.0'da %10 düştü, çünkü tek kişinin hedefi (`Waves.TARGET`) aynı oranda arttı; takımda sayı aynı kaldı. Daha az canavar öldüğü için kristaller 1,3 kat sayılır (`Waves.WORTH`).

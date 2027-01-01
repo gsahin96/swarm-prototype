@@ -40,6 +40,14 @@ func _initialize() -> void:
 	Progress.deeds = ["rank2", "rank4", "rank5", "minutes5", "win0"]
 	for id: StringName in Arsenal.LIST:
 		check(ResourceLoader.exists("res://assets/icons/%s.svg" % Look.BORROWED.get(id, str(id))), "%s has an icon" % id)
+	var heard := {}
+	for list: Array in [Sounds.NEWS.values(), Sounds.BURSTS.values(), Sounds.TAKEN, HeroInfo.KEYS.map(func(key: String) -> String: return "shoot_" + key)]:
+		for what in list:
+			heard[str(what)] = true
+	for hit in RegEx.create_from_string("play\\(&\"([a-z_]+)\"").search_all(FileAccess.get_file_as_string("res://view/sounds.gd")):
+		heard[hit.get_string(1)] = true
+	for what: String in heard:
+		check(ResourceLoader.exists("res://assets/sounds/%s.ogg" % what), "there is a sound called %s" % what)
 	Progress.best = {"kills": 7999, "total_kills": 49999, "hard_elites": 24}
 	Progress.maps = 2
 	for size in SCREENS:
