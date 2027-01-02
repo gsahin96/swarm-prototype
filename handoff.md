@@ -34,9 +34,9 @@ Kaynak: kullanıcının verdiği oynanış videosu (oyun baştan sona), adresi C
 2. **Büyücü** (henüz görmedi): küçük ve ince gövde, kendinden uzun asa, yerden hafifçe süzülür; kristal dolarken ışık toplar; füzenin öldürdüğü ışığa dağılır, meteorun öldürdüğü yanarak savrulur; üç yeni ses, yeni portre. Hasarı, canı, menzili değişmedi.
 3. **Herkese:** ağır silah isabette bir an durur (`Arsenal.HEFT`: Paladin, Barbar, Suikastçı, meteor). Paladin ve Suikastçı 0.21.90 denemesindeki gibi; kullanıcı o deneme için "az hissediliyor" demişti, baştan yapılmadılar.
 
-**Denge** (botlar, tek kişi, 0,35, Zor, 18 tur): @DENGE@
+**Denge** (botlar, tek kişi, 0,35, Zor, 18 tur): Barbar %78 (eskisi %10), Büyücü %11 (değişmeden önce %17, aradaki bir tur). Karşılaştırma: Paladin %75, Savaşçı %25, Keşiş %12. Büyücü'nün gücüne istenmediği için dokunulmadı; Barbar güçlü bulunursa nereden kısılacağı notlar/gorsel.md'de.
 
-**Denendi:** bütün testler; @ODA@; resimler. **Denenmedi:** insan eliyle (Büyücü ve Barbar'ın son üç değişikliği), yeni sesler kulakla, zayıf bilgisayarda.
+**Denendi:** bütün testler; 5 kişilik gerçek oda (2 Büyücü, 2 Barbar, Paladin; taşlarla, oyun içinde 5:36), derlenmiş oyunla oda dağılmadan iki tur, 3 kişilik kral dövüşü, hepsinde `repairs 0`, `somebody idle 0`; 0.21.0'dan kendini güncelleme (22 sn, 2 MB); kare süresi (Büyücü 5 ms, Savaşçı 6,5 ms; ilk açılışta bir kez 209 ms takıldı, tekrarında olmadı); resimler. **Denenmedi:** insan eliyle (Büyücü ve Barbar'ın son üç değişikliği), yeni sesler kulakla, zayıf bilgisayarda.
 
 **Kullanıcıya sorulacak:** Büyücü istediği gibi küçük ve ince mi, atışı ağır mı hafif mi; Barbar fazla mı güçlü; sıradaki sınıf hangisi. 0.21.0'dan kalan: taşlarla turlar gerçekten farklılaştı mı, altı taşla oyun fazla mı kolay.
 

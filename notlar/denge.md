@@ -8,6 +8,8 @@ Araç: `python tools/measure.py <küme>`. Kümeler: `classes`, `maps`, `levels`,
 
 `assist`, alınan hasarın ne kadarının geri verildiği. 0.65, kullanıcının "çok kolay" dediği sürümü 4'te 4 kazandığı için "iyi oyuncu" sayılıyor; ama **sürünün içinde duranları kayırır**. Sınıf karşılaştırırken 0, 0.35 ve 0.65'e birlikte bak. `assist=1` ile kimse ölmez ve saniyede alınan/verilen hasar tablosu çıkar: en az oynayan ölçü odur.
 
+**0.22.0** (2 Ocak 2027, tek kişi, `assist=0.35`, Zor, 18 tur): Barbar %78 (0.21.0'da %10), Büyücü %11 (kuralı değişmedi; önce %17). Barbar'ın gücü havadaki canavarın vuramamasından gelir; ayrıntı notlar/gorsel.md, Barbar bölümü.
+
 **Çapa:** kullanıcının onayladığı 0.6.0, bot ile 0.65'te büyücüde ortanca 6:13 (12 turda 1 zafer), okçuda 6:48 (0 zafer), savaşçıda 9:18 (11'de 2).
 
 ### Taşlar, iki hasar türü, sınıf özellikleri (0.21.0, 2 Ocak 2027)
