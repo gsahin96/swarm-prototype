@@ -54,9 +54,11 @@ Kaynak: kullanıcının verdiği oynanış videosu (oyun baştan sona), adresi C
 1. Kurallar (`54722e9`): `data/stones.gd`, `data/traits.gd`, `sim/sockets.gd`, kayıt, botlar, yeni kural testleri.
 2. Kahraman sayfası baştan yazıldı (`ui/heroes_page.gd`): üstte 18 yüz, solda sayılar, artılar, eksiler, yatkın silahlar ve canlı sahne; sağda iki sekme: Yetenekler ve Taş envanteri (E ve R'ye üçer yuva, üç dizilim, "Öner", "Boşalt", 5x4 taş, altta taşın bu kahramanda tam ne yaptığı). Seçim anında geçerlidir, sayfa kapanmaz; kilitliye bakılabilir. Lobide "Taş envanteri" düğmesi ve adımın altında takılı taşlar. `test_input` ve `test_layout` (artık altı parça: `sh tests/test_layout.sh`, 50 sn) geçti.
 3. Yirmi taşın resmi Gemini'den (`art/gemini/stones.jpeg`, `python tools/cut_stones.py` keser).
-4. Denge, taşsız: 0.20.0 ile aynı (18 sınıf x 3 tur, %80 ve %83 zafer). Taşlı ölçüm sürüyor.
+4. Savaş ekranı ve efektler (`634a4b6`): E ve R'nin altında takılı taşlar, düşen taş kartı, Tab, kartta hasar türü ve "Yatkın", "Bulduğun taşlar" ekranı (`curtain.show_finds`), sonuç ekranı, geçmiş; `view/stone_view.gd`, dört yeni ses. Resimlerine bakıldı.
+5. Bütün testler geçti (kurallar, hareket, shader, ağ, sayfalar, tuşlar, güncelleyici); taşlarla üç kişilik iki gerçek oda `repairs 0`, `somebody idle 0`.
+6. Denge (18 sınıf x 3 tur, 0,65): 0.20.0 %80, yeni ve taşsız %83, altı taş I. kademe %96 zafer. III. kademe ölçülüyor.
 
-**Süren:** iki ajan (workflow `wf_f2d9f4b1-e41`): savaştaki HUD, Tab, sonuç ekranı, düşen taş kartı, `curtain.show_finds`; efektler ve sesler (`view/stone_view.gd`, `tools/preview_stones.gd`). Onlar bitince `main.gd`'ye bağla, bütün testler, taşlı denge, 1-5 kişi ajanlarla oyun, derleme, yayın, notlar.
+**Kalan:** hata incelemesi (workflow `wf_577587b0-b83`, üç konu), III. kademe ve 0,35'lik takımla denge, 1-5 kişi ajanlarla oyun, derleme, yayın, notlar.
 **Dikkat:** `game/override.cfg` benim geçici dosyam (pencereyi ekran dışında, odaksız açar); commit'e girmez, derlemeden önce silinir.
 
 ## 3. Açık konular
