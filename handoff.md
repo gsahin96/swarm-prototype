@@ -23,7 +23,7 @@ Kaynak: kullanıcının verdiği oynanış videosu (oyun baştan sona), adresi C
 
 ## 2. Şu anki durum
 
-**Yayında olan: 0.22.0** (2 Ocak 2027; "Bittikten sonra main ile birleştir yayınla, arkadaşlarım da denesin"). @YAYIN@ 0.21.0 ile aynı odaya giremez. 0.21.0'ın özeti (taşlar, iki hasar türü, kahraman sayfası) notlar/gecmis.md'nin başında.
+**Yayında olan: 0.22.0** (2 Ocak 2027; "Bittikten sonra main ile birleştir yayınla, arkadaşlarım da denesin"). Yayındaki 0.21.0 kendini gerçek GitHub'dan 47 saniyede buna güncelledi (2 MB). 0.21.0 ile aynı odaya giremez. 0.21.0'ın özeti (taşlar, iki hasar türü, kahraman sayfası) notlar/gecmis.md'nin başında.
 
 **İstek:** kök klasördeki `index.html` rehberine göre vuruşlar ve karakterler ağırlık kazansın; "barbar gibi karakterler daha cüsseli ve hantalken, büyücü daha küçük ve ince olsun". Sınıf sınıf gidiliyor: **beğendikçe sıradakine geçilir.**
 
