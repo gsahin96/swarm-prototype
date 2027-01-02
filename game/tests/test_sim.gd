@@ -3942,7 +3942,7 @@ func test_stones_stay_within_bounds() -> void:
 		s.horde.spawn(EnemyTypes.BRUTE, Vector2(3, 0), 1e7)
 		use(s, false, Vector2(3, 0), 90)
 		slams.append(s.horde.tally[Arsenal.index(&"slam")])
-	check(absf(slams[1] / slams[0] - 1.26) < 0.01, "the barbarian's landing and the moonstone: %s" % [slams])
+	check(absf(slams[1] / slams[0] - 1.0 - float(Stones.DATA[&"moonstone"]["e"]["share"])) < 0.01, "the barbarian's landing and the moonstone: %s" % [slams])
 
 
 ## A pearl lies on top of every other shield, is used up before it, and fades when it says so.
