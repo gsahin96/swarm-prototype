@@ -8,7 +8,7 @@ Hepsinin tek satırlık listesi aşağıda, "Sohbetlerde yapılanlar" tablosunda
 
 **0.17.0'a kadar (1 Ocak 2027).** Aynı gün önce 0.16.0, 0.15.0, 0.14.0 ve 0.13.1 (yedi hata düzeltmesi), ondan önce 0.13.0 çıktı: kullanıcı uyurken yapılan gece çalışması (görsel, animasyon, harita, üç yeni sınıf), yetenek bilgi kutusu ve kendini güncelleme. Kullanıcı geceyi denedi: "denedim ve beğendim, mainle birleştir"; sonra "Yayınla" dedi. 0.13.1'i aynı akşam arkadaşlarıyla oynadı; Arkadaşlarıyla oynamayı sürdürdü (bilgisayarındaki oyun 0.14.0'a güncellenmişti), altı istek çıktı; 0.15.0 onlar. Onu da oynadı, üç istek daha geldi; 0.16.0 onlar.
 
-- **0.20.0** (2 Ocak 2027; "Bunları da düzelt sonra yayınla"). Yayındaki 0.19.0 kendini gerçek GitHub'dan 18 saniyede buna güncelledi (7 MB). 0.19.0 ile aynı odaya giremez. Kullanıcıdan henüz izlenim yok.
+- **0.20.0** (2 Ocak 2027; "Bunları da düzelt sonra yayınla"). Yayındaki 0.19.0 kendini gerçek GitHub'dan 18 saniyede buna güncelledi (7 MB). 0.19.0 ile aynı odaya giremez. İlk izlenimi: oyun bir süre sonra kendini tekrar ediyor, her sınıfla aynı silahlar ve pasifler alınıyor (0.21.0'daki taşlar bunun için). Haritalar, geri itme ve krallar için bir şey demedi.
 
   1. **Haritalar tek parça.** İstek: "Haritalar tek parça olsun, koridor falan olmasın. Yaratıklar haritanın ortasındaki uçurumdan çıkıyor, onu kaldır. Haritanın sınırları dışından gelsinler." Eskiden Avlu dışında her haritada 2-6 delik vardı ve 3 m'den genişlerinden yaratık çıkıyordu.
      - Yeni `Maps.SHAPES` (dokuzu da tek açık alan), delik desteği kalktı (`Maps.HOLE`, `Outline.holes`, shader'lardaki delik kanalı). Çark Kalesi'nin ortasına kadran (`Arena._dial`); gül avlusu ve bir can çeşmesi içeri alındı; "Gök Adaları" artık "Gök Adası"; goblin akını da kenarın dışında başlar (`Terrain.beyond`). 4-8'in seçim resmi Gemini'de yeniden yapıldı (`art/gemini/map_*_open.png`).
@@ -200,6 +200,7 @@ Hepsinin tek satırlık listesi aşağıda, "Sohbetlerde yapılanlar" tablosunda
 | 0.18.0 | düşman ve dost yetenekleri ayırt edilsin; Tab'dan arkadaşın efektleri kapatılsın; handoff.md bölünsün | kırmızı yalnızca düşmanın, dost renkleri, efekt düğmesi, `notlar/` klasörü |
 | 0.19.0 | gece: yaratıklar dışarıdan gelsin; kare olmayan en az 5 yeni harita; yalnızca boss'lu son bölüm, 5 yeni boss, şartlı fazlar; can çalma; en az 5 yeni karakter; ajanlarla oyna, yayınla | dış çizgili dokuz harita, kral meydanları, dokuz kral ve 11 şart, can çalma pasifi, silahları ve güçleri, altı kahraman |
 | 0.20.0 | Kıyamet Çanı düşmanı savursun (önce ayrı dalda denendi, beğenildi); bekleme süresi resmin üstünde yazsın; haritalar tek parça olsun, yaratıklar yalnızca dışarıdan gelsin | `Horde.hurl`, `Look.weapon`, dokuz haritanın yeni çizgisi, beş yeni harita resmi |
+| 0.21.0 | oyun kendini tekrar ediyor: boss'lardan taş düşsün, envantere gelsin, E ve R'ye üçer takılsın, 20 taş; seçim ekranı videodaki gibi, sınıfların artısı ve eksisi görünsün; yetenek ve fiziksel hasar ayrılsın; ajanlarla 1-5 kişi oyna, yayınla | yirmi taş ve envanter, kartlara karışan taşlar, iki hasar türü ve Büyü Gücü, `data/traits.gd`, yeni kahraman sayfası, `tests/variety.gd` |
 
 0.11.0'ın son hali: bütün testler geçti (`test_sim` 368 denetim, `test_net` 53, `test_layout` 432, `test_motion` 34, `test_input`), exe derlendi (131 MB). Derlenen oyunla dört ayrı program aynı odada iki tur oynadı: arkadaşlar odayı kodsuz buldu, arada demirciden alınanlar herkeste işledi, `repairs 0`, `somebody idle 0`. Takım dengesi 0.9.1'den beri ölçülmedi. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
 
@@ -224,10 +225,27 @@ Hepsinin tek satırlık listesi aşağıda, "Sohbetlerde yapılanlar" tablosunda
 17. 0.17.0'dan sonra (arkadaşlarıyla oynadı): "düşman ve dost skill'lerinin ayırt edilemediği hakkında geri bildirim aldım", dost yeşil, mavi, sarı; düşman kırmızı olsun; Tab'dan istenen arkadaşın efektleri kapatılabilsin ki Rahip gibi önemli karakterler izlenebilsin; handoff.md bölünebilir ya da özetlenebilir. Hepsi 0.18.0'da.
 18. 0.18.0 yayınlandıktan sonra, 2 Ocak 2027 gecesi uyumadan önce: "En az 5 saat çalışmanı istiyorum. Her şeye onay veriyorum. Bana bir şey sorma." Altı isteği bu dosyanın başında (0.19.0) ve yukarıdaki tabloda. Vladimir, Riven ve Jinx'i özellikle istedi (Kan Lordu, Sürgün, Fişekçi). 0.18.0 için bir şey demedi.
 19. 0.19.0'dan sonra, 2 Ocak 2027: geri itme istedi ve ayrı dalda denedi: "beğendim ana oyuna ekle. Yeteneklerin cooldown süresi de üstünde yazsın." Ardından: "Haritalar tek parça olsun, koridor falan olmasın. Yaratıklar haritanın ortasındaki uçurumdan çıkıyor, onu kaldır. Haritanın sınırları dışından gelsinler." Hepsi 0.20.0'da. Krallar, yeni kahramanlar ve can çalma için bir şey demedi.
+20. 0.20.0'dan sonra, 2 Ocak 2027: **"Oyun belli bir süre oynadıktan kendini çok tekrar ediyor."** "Savaşçı karakterini aldığımda da büyücü karakterini aldığımda da hemen hemen aynı skilleri alıp, aynı pasiflerle birleştirip skilleri geliştirmeye çalışıyoruz. Ancak bu durum bir müddet sonra sıkıcı hale geliyor." Çözümü de o önerdi: boss'lardan düşen, genel envantere gelen ve turdan önce E ile R'ye üçer takılan taşlar. Yanında: seçim ekranı videodaki gibi olsun, her sınıfın artısı ve eksisi görünsün, yetenek ve fiziksel hasar ayrılsın. "Her şeye onay veriyorum. Bana bir şey sorma"; en sonda ajanlarla 1-5 kişi oynanıp yayınlansın. Hepsi 0.21.0'da. Asıl derdi **çeşitlilik**, güç değil: yeni bir şey eklerken buna bak.
 
 ## 12. Bulunan ve düzeltilen hatalar
 
 Açık duranlar [handoff.md](../handoff.md) içinde.
+
+### 0.21.0'ı yaparken bulunanlar (2 Ocak 2027)
+
+**Kod incelemesi (üç ajan buldu, üçü denetledi), on beş hata.** Kayıt: taşlar ayrı dosyaya alındı, çünkü 0.20.0 ve öncesi ana kaydı bilmediği alanları atarak yazar; aynı turun altını ve taşı iki kez ödenmez; `-- open` ile denenen dizilim kaydı bozmaz; tur yarıda kalınca da odaya yeni taşlar bildirilir. Kurallar: Yıldıztaşı sonradan vuran E ve R'leri de genişletir (Barbar, Keşiş, Sürgün, tuzak, totem, dokunaç, ordu); Akuamarin yeteneğin kendi kısa yavaşlatmasına ezilmez; Aytaşı kanca, kanat ve vebada da işler; Deniz Kâhini'nin çağırdığı dokunaçlar E sayılır; Kantaşı kralın kalkanına vururken de can verir.
+
+**Elle oynanan turlar (ajanlar, 1-5 kişi, iki tur; bulunanlar ayrıca denetlendi).**
+
+- **Kehribar çok güçlüydü:** R'nin beklemesini tek taşla %40 kısaltıyordu. Safir ve Lacivert'le birlikte Barbar, Suikastçı ve Kan Lordu'nu sürenin %90-100'ünde dokunulmaz yapıyordu. Kehribar'a tavan geldi (%15/20/26), koruyan yeteneklerde hız taşları %40 işler (`Stones.SHELTERS`).
+- **İnci** beş kez düzeltildi: üst üste birikiyordu; öteki kalkanları yiyordu; hasar görmemişse yenilenmiyordu; zayıfı güçlünün süresini kısaltıyordu; Ulu Kalkan açıkken hiç vermiyordu. Son hali `PlayerState.pearl_to`.
+- **Oniks'in bedeli** geri sarma ve Mucize ile geri alınıyordu; artık yetenekten sonra ödenir. **Kantaşı** dolu canda hakkını yakıyordu. **Gül Kuvarsı** yazdığından az ekliyordu.
+- **Beş taş yuvasını hak etmiyordu** (Obsidyen, Lal, Aytaşı, Gül Kuvarsı, Oniks: ötekilerin beşte biri, onda biri kadar). Payları 1,6-2 katına çıktı; aynı yetenekte Obsidyen, Lal, Aytaşı ve Oniks artık çarpılmaz, **toplanır** (`Horde._gem`). Gül Kuvarsı (kritik şansı), Kaplangözü ve Ametist (bir türün bütün hasarı) hâlâ çarpar: en güçlü birleşimi ararken bunlara bak.
+- **Öteki sayılar da ilk elle oynanan turlardan sonra değişti:** Kaplangözü ve Ametist bir türün bütün hasarını çarptığı için kısıldı (E %20 → %10, R %30 → %25); Çakmaktaşı, Zümrüt ve Yeşim az işe yaradığı için güçlendi; taşların kendi hasarı seviyeyle daha hızlı büyür (`Stones.growth`).
+- **Turlar yine benziyordu:** taşlar yalnızca E ve R'yi değiştirince aynı silahlar alınıyordu. Çözüm kartlara karışmaları oldu (`Stones.CALLS`) ve sınıfların yatkın pasifleri (`Traits` `calm`). Pasif çağrısı 4 kattan 2,5'a indi: her iki ekranda bir aynı pasif geliyordu. "Öner" bütün fiziksel sınıflara Kaplangözü ile Çakmaktaşı, bütün yetenek sınıflarına Yakut ile Ametist veriyordu; artık sınıfın kendi silahına ve pasifine bakar (`Stones._kin`, `BITES`).
+- **Taşın işe yarayıp yaramadığı görünmüyordu;** artık her taş ne kazandırdığını yazar (`Sockets.gave`).
+
+**Öteden beri olup bu arada bulunanlar:** atılışın sonunda bir kez olacak iş iki karede birden oluyordu (`dash_left <= RunSim.TICK * 1.5`; doğrusu `<= RunSim.TICK`): Barbar'ın inişi, Savaşçı'nın Boğa Akını ve Keşiş'in Kasırga Tekmesi artık bir kez ama iki kat vurur (Barbar'ın kartı 65 yerine 130 yazar), yani güçleri aynı; Kan Sınaması süreyi boşa sayıyordu (artık ilk öldürmeden); Ejderha Balistası fiziksel kahramanların hepsinde hasarın %40'ıydı; altı silah hiç iş yapmıyordu; zarla geri yollanan kart hemen geri geliyordu.
 
 ### 0.13.0 denemesinde bulunanlar, 0.13.1'de düzeltilenler (1 Ocak 2027)
 

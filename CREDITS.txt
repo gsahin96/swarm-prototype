@@ -34,7 +34,7 @@ Paintings (game/assets/art, originals in art/gemini: hero_*.png, map_*.png, worl
 
 Stones (game/assets/art/stones, original art/gemini/stones.jpeg)
   Twenty stones on one sheet, generated for this game with Google Gemini on 2 January 2027, cut out with
-  tools/cut_stones.py.
+  tools/cut_stones.py. AI generated: a store page such as Steam's must say so.
 
 Effects (game/view/shaders: puff, streak, flash, scar, slash, flame_cone, zone, zap, frost; game/view/blasts.gd)
   Written for this game. The look and some of the shader ideas (balls swollen and eaten away by noise, torn rings, threads

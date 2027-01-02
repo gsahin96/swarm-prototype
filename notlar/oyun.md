@@ -12,7 +12,7 @@ Eskiden handoff.md'deydi. Sayıların aslı `game/data/` içinde; burası özeti
 |---|---|---|---|---|
 | Büyücü (100 can) | Arkan Füzeler | Büyü Akışı: E veya R sonrası 3 sn %50 hızlı füze | Meteor | Buz Çağı |
 | Okçu (90) | Delici Oklar | Avcı Adımı: 12 m koşunca dev ok | Sıçrayan Atış | Ok Yağmuru |
-| Savaşçı (120) | Geniş Kılıç, seçkin ve boss'a 2,5 kat | Savaş Öfkesi: 90 vuruşta 5 sn tam daire savurma, can | Kalkan Hücumu: koşar, devirir, canı ve zırhı kadar kalkan (4 sn) | Meydan Okuma: çeker, darbelerin %60'ını keser, 12 m yakındaymış gibi canavarları üstüne alır |
+| Savaşçı (120) | Geniş Kılıç, seçkin ve boss'a 1,8 kat | Savaş Öfkesi: 90 vuruşta 5 sn tam daire savurma, can | Kalkan Hücumu: koşar, devirir, canı ve zırhı kadar kalkan (4 sn) | Meydan Okuma: çeker, darbelerin %60'ını keser, 12 m yakındaymış gibi canavarları üstüne alır |
 | Rahip (100) | Kutsal Küreler, düşmandan düşmana sıçrar | İnanç: 45 vuruşta kendine ve 8 m içindeki dostlara %7 can, çevreye hasar | Kutsal Alan: çevresinde açılır, onunla yürür, iyileştirir ve yakar | Mucize: %40 can, düşenleri kaldırır, 2,5 sn korur |
 | Suikastçı (95) | İkiz Hançerler, kısa menzil | Kan Dansı: art arda öldürme hız verir (30'a kadar), darbe yarısını götürür | Gölge Adımı: 8 m ışınlanma, iki uçta hasar | Hançer Dansı: 2,4 sn dokunulmaz |
 | Barbar (110) | Çifte Balta, her isabet can verir | Kan Öfkesi: canı azaldıkça %60'a kadar hızlı vurur | Yer Yaran: fareye sıçrar, yeri yarar | Ölümsüz Öfke: 4 sn ölemez, tam daire savurur |
@@ -60,14 +60,14 @@ Hareket hızı hepsinde 5,6 m/sn. Seviye için gereken XP: `5 + 4l + 0,6l²`.
 Kullanıcı istedi: "yetenek hasarı ve fiziksel hasar iki ayrı kategori olsun, karakterlere ona göre kasılsın."
 
 - Her silahın, E'nin ve R'nin türü sabittir (`Arsenal.type()`, yazısı `TYPES`, rengi `Look.HARM`: fiziksel turuncu, yetenek mavi). Fiziksel kahramanlar: Okçu, Savaşçı, Suikastçı, Barbar, Paladin, Keşiş, Sürgün, Fişekçi, Fener Bekçisi. Yetenek: Büyücü, Rahip, Nekromant, Şaman, Druid, Ozan, Kan Lordu, Zaman Ustası, Deniz Kâhini.
-- `Kudret` pasifi yalnızca fiziksel, yeni **Büyü Gücü** (`sorcery`) yalnızca yetenek hasarını artırır. Demirci'nin kudreti, kadim güçler ve Komutan ikisine de işler (`p.might`). Hasar `p.force(tür)` ile çarpılır.
+- `Kudret` pasifi yalnızca fiziksel, yeni **Büyü Gücü** (`sorcery`) yalnızca yetenek hasarını artırır. Demirci'nin kudreti, kadim güçler ve Fener Bekçisi'nin ruhları ikisine de işler (`p.might`). Türün çarpanını (`p.physical`, `p.sorcery`, yatkın silah, Kaplangözü, Ametist) `Sockets.forge` `horde.force` tablosuna yazar, `Horde.damage` uygular.
 - Kartlar kahramanın türüne ve yatkın olduğu iki silaha daha sık çıkar; yatkın silah %20 sert vurur (`Traits.FOND`). Her sınıfın üç **yatkın pasifi** de var (`Traits` `calm`, `Upgrades.CALM`): daha sık çıkar, güçleri aynıdır.
 - Kudret ve Büyü Gücü yalnızca kahramanda o türden vuran bir şey varsa önerilir (`Upgrades.useful`). Zarla geri yollanan üç kart hemen geri gelmez.
 - Her sınıfın artısı ve eksisi `data/traits.gd` içinde. Seçim ekranındaki satırlar elle yazılmaz, gerçek sayılardan hesaplanır (`Traits.lines`). Koşma hızına dokunulmadı.
 
 ### Taşlar (0.21.0, [game/data/stones.gd](../game/data/stones.gd), [game/sim/sockets.gd](../game/sim/sockets.gd))
 
-- **Nereden gelir:** Kara Şövalye 1, kralın her faz geçişi 1, kralın ölümü 1/2/3 (Macera, Zor, Kâbus), öteki devler %14-24 ihtimalle. Düşen taş yerden toplanmaz, **herkese kendi taşı** verilir; az olan ve hiç olmayan daha sık gelir (`Stones.draw`). Turu kaybeden ya da yarıda bırakan da bulduğunu alır.
+- **Nereden gelir:** Kara Şövalye 1, kralın her faz geçişi 1, kralın ölümü 1/2/3 (Macera, Zor, Kâbus), öteki devler %14-24 ihtimalle (sınamadaki Cellat taş bırakmaz). Düşen taş yerden toplanmaz, **herkese kendi taşı** verilir; az olan ve hiç olmayan daha sık gelir (`Stones.draw`). Turu kaybeden ya da yarıda bırakan da bulduğunu alır.
 - **Başlangıç:** herkes Yakut, Çakmaktaşı ve Zümrüt ile başlar. Eski kayıtlar, kazanılmış haritalara göre birkaç taş daha alır (`Progress._thank`, bir kez).
 - **Kademe:** aynı taştan 1, 3, 6 tane olunca I, II, III. kademe (x1, x1,35, x1,7). Fazlası 60 altındır.
 - **Takma:** E'ye 3, R'ye 3; kahraman başına üç dizilim. Aynı taş bir kahramanda bir kez. R'deki etki E'dekinden güçlüdür; sık kullanılan E her seferinde daha az verir (`Stones.beat`).
@@ -81,12 +81,14 @@ Kullanıcı istedi: "yetenek hasarı ve fiziksel hasar iki ayrı kategori olsun,
 - **İnci** öteki kalkanların üstünde durur (`PlayerState.bare()` onsuz kalkandır): önce o harcanır, kendi süresinde söner (`pearl_until`), üst üste birikmez. Kalkan veren yeni bir yetenek `p.shield` değil `p.bare()` üzerinden hesaplar. Kalkanı birkaç dost verdiyse her birine kendi payı yazılır.
 - **Ne kazandırdığı** Tab'da, sonuç ekranında ve geçmişte, imleç taşın üstündeyken yazar: `Sockets.gave`, ölçüsü `Stones.MEASURE`. Hasarı çarpan taşta bu, o taş olmasaydı eksik kalacak hasardır (`Horde._thank`).
 - Gri noktalı taş o yetenekte az işe yarar, nedeni altında yazar (`Stones.why_not`).
+- **"Öner"** (`Stones.suggest`): önce yeteneğe uyanlar (`fit`; hasarının çoğunu E ya da R'den alan sınıflara keskinleştiren taşlar, `BITES`), sonra kademesi yüksek olan ve sınıfın yatkın silahını ya da pasifini çağıran (`_kin`); aynı yeteneğe aynı türden üç taş koymaz.
+- **Sesler:** `stone` (düşen taş), `socket`, `unsocket` (takma, çıkarma), `shimmer` (R'deki taşlar R'yle birlikte çınlar). `tools/make_sounds.py` içinde `@apart` ile: kendi zarları var, eski sesler yeniden üretilince değişmez.
 
 Taşın ne yaptığı yazısı `Stones.says(taş, E/R, kademe, kahraman)`: sayılar o kahramana göredir. Yeni taş `KEYS`'in **sonuna** eklenir; resmi `assets/art/stones/<id>.webp`.
 
 ### Güçlenme ([game/data/arsenal.gd](../game/data/arsenal.gd), kart seçimi [game/data/upgrades.gd](../game/data/upgrades.gd))
 
-- **5 silah yuvası** (ilki sınıfın kendi silahı) ve **6 pasif yuvası** (son ikisi kilitli başlar). Herkese açık 23 silah, 14 pasif. 10 silah baştan açık, 11 silah ve Bilgelik pasifi hedeflerle açılır.
+- **5 silah yuvası** (ilki sınıfın kendi silahı) ve **6 pasif yuvası** (son ikisi kilitli başlar). Herkese açık 23 silah, 14 pasif. 12 silah baştan açık, 11 silah ve Bilgelik pasifi hedeflerle açılır (`Perks.LOCKS`).
 - Silah, E ve R 5 kademedir. **Evrim** altıncı adımdır: silah için eşi olan pasif de gerekir (kartta ve Tab'da yazar), E ve R için gerekmez. **Evrim yalnızca sandıktan çıkar**; hazır olan varsa ekranda "EVRİM HAZIR" yazar.
 - **Sandık** (seçkin, Kara Şövalye, sınama ödülü) tek kart gösterir ve yerde bekler.
 - Yeni silahların toplam çıkma şansı, kaç silah açık olursa olsun aynıdır (`Upgrades.weight`). Yoksa havuz büyüdükçe bütün kurulumlar zayıflıyor; ölçüldü.

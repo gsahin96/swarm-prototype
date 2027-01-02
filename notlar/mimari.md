@@ -4,9 +4,9 @@ Eskiden handoff.md'deydi.
 
 ## 3. Çalıştırma
 
-Oyuncu sürümü `game/build/SwarmPrototype.exe` (depoda yok, derlenir). Arkadaşlara verilen bağlantı, her zaman son sürüm: <https://github.com/gsahin96/swarm-prototype/releases/latest> (depo herkese açık, tek dosya `SwarmPrototype.exe`, 125 MB). 0.12.0 orada yayında; eski sürümlerle aynı odaya giremez, herkes yenisini indirmeli.
+Oyuncu sürümü `game/build/SwarmPrototype.exe` (depoda yok, derlenir). Arkadaşlara verilen bağlantı, her zaman son sürüm: <https://github.com/gsahin96/swarm-prototype/releases/latest> (depo herkese açık; yayında üç dosya var: `SwarmPrototype.exe` (173 MB), `version.json`, `pieces.bin`). Hangi sürümün yayında olduğu handoff.md'de. Farklı sürümler aynı odaya giremez; 0.13.0 ve sonrası yenisini kendisi indirir.
 
-Yeni sürüm yayınlamak: `config/version` değerini artır, testleri çalıştır, derle, değişikliği GitHub'a gönder, sonra `gh release create v<sürüm> game/build/SwarmPrototype.exe --title "Swarm Prototype <sürüm>" --notes-file <not dosyası>`. Dosya adı aynı kalsın, yoksa bağlantılar bozulur. Önceki notları örnek al: `gh release view`.
+Yeni sürüm yayınlamak: `config/version` değerini artır, testleri çalıştır, derle, `tools/make_release.gd` çalıştır, değişikliği GitHub'a gönder, sonra **üç dosyayı birlikte** yayınla (biri eksikse arkadaşların oyunu güncellenmez): `gh release create v<sürüm> game/build/SwarmPrototype.exe game/build/version.json game/build/pieces.bin --title "Swarm Prototype <sürüm>" --notes-file <not dosyası>`. Dosya adı aynı kalsın, yoksa bağlantılar bozulur. Önceki notları örnek al: `gh release view`.
 
 Godot PATH'te değil. `C:\Godot_v4.7.2-stable_win64.exe` bir **klasördür**, içindekiler:
 
@@ -15,7 +15,9 @@ Godot PATH'te değil. `C:\Godot_v4.7.2-stable_win64.exe` bir **klasördür**, i�
 
 Derleme, `game/` içinden: `<konsol exe> --headless --path . --export-release Windows build/SwarmPrototype.exe`. Export şablonları kurulu. Yeni bir kopyada önce `--headless --path . --import` çalıştır.
 
-Yararlı seçenekler (`--` sonrasına yazılır): `boss=36` doğrudan boss'a götürür, `hero=archer` (mage, archer, warrior, priest, rogue, barbarian, necromancer, shaman, druid, paladin, monk, bard) menüyü atlar, `open` bütün kahramanları açar, `gear=axes6,frost3` silahları o kademede verir, `level=2` zorluğu, `map=0..3` haritayı, `hour=0..2` günün vaktini seçer, `light` hafif görüntüyle açar, `quest=0..10` bir görevi hemen başlatır, `tab` Tab panelini açık tutar, `bot` botla oynatır (sessizdir, ses için `sound`), `god` botu ölümsüz yapar, `skip=150` o saniyeye atlar, `shots=<klasör> every=1 quit=8` resim çekip kapanır. Tam liste [game/main.gd](../game/main.gd) başında.
+Yararlı seçenekler (`--` sonrasına yazılır): `boss=36` doğrudan boss'a götürür, `hero=archer` (mage, archer, warrior, priest, rogue, barbarian, necromancer, shaman, druid, paladin, monk, bard, bloodlord, exile, rocketeer, warden, chronist, seer; yanlış ad sessizce Büyücü olur) menüyü atlar, `open` bütün kahramanları açar, `gear=axes6,frost3` silahları o kademede verir, `level=2` zorluğu, `map=0..8` haritayı, `hour=0..2` günün vaktini seçer, `light` hafif görüntüyle açar, `quest=0..10` bir görevi hemen başlatır, `tab` Tab panelini açık tutar, `bot` botla oynatır (sessizdir, ses için `sound`), `god` botu ölümsüz yapar, `skip=150` o saniyeye atlar, `shots=<klasör> every=1 quit=8` resim çekip kapanır. `bot` ile `stones=1..3` bütün taşları o kademede verip "Öner"in altısını takar, `progress=<dosya>` başka bir kayıt dosyası kullanır. Ötekiler [game/main.gd](../game/main.gd) başında.
+
+**Pencereyi ekran dışında açmak:** resim çekerken ya da kare süresi ölçerken geçici bir `game/override.cfg` (`[display]`, `window/size/no_focus=true`, `window/size/mode=0`, `window/size/initial_position_type=0`, `window/size/initial_position=Vector2i(-5000, -5000)`) pencereyi odak almadan, ekran dışında açar. Commit'e girmez, derlemeden önce silinir.
 
 ## 5. Mimari
 
@@ -24,7 +26,7 @@ Ana fikir: **kurallar görüntüden tamamen ayrı.** `RunSim.tick(commands)` san
 | Klasör | İçerik |
 |---|---|
 | `game/data/` | Denge sayıları ve metinler: düşmanlar, dalgalar, kartlar, sınıf bilgileri, takım zorluğu |
-| `game/sim/` | Bütün kurallar. Node, çizim, girdi yok. `run_sim.gd` merkez; `horde.gd` sürü; `gear.gd` ortak silahlar; `bolts.gd` oyuncu mermileri; `enemy_shots.gd` düşman mermileri; `loot.gd`, `quest.gd` (kuleler), `structure.gd` (dev yapılar), `terrain.gd` (engeller), `powers.gd` (geçici güçler), `pets.gd` (golem, peri, iskeletler, totemler), `giants.gd` (seçkin ve şövalye vuruşları), `boss.gd` (dört kral); `hero.gd` ve on iki `*_hero.gd` |
+| `game/sim/` | Bütün kurallar. Node, çizim, girdi yok. `run_sim.gd` merkez; `horde.gd` sürü; `gear.gd` ortak silahlar; `bolts.gd` oyuncu mermileri; `enemy_shots.gd` düşman mermileri; `loot.gd`, `quest.gd` (kuleler), `structure.gd` (dev yapılar), `terrain.gd` (engeller), `powers.gd` (geçici güçler), `pets.gd` (golem, peri, iskeletler, totemler), `giants.gd` (seçkin ve şövalye vuruşları), `boss.gd` (dokuz kral, hamleleri `data/kings.gd`); `hero.gd` ve on sekiz `*_hero.gd` |
 | `game/net/` | Co-op: `host_session.gd`, `client_session.gd`, `snapshot.gd` (tüm durumu bayta çevirir), `wire.gd` (bayt düzeni), `link.gd` (ENet, oda kodu, UPnP), `beacon.gd` (arkadaşların odalarını bulma) |
 | `game/view/` | Çizim: `run_view.gd`, `hero_view.gd`, `*_motion.gd` (animasyon), `character_rig.gd` (iskelet, model adları, canavar hareketlerini pişirme), `monster_motion.gd` (türe özel yürüyüş, vuruş, ölüm), `cape_motion.gd`, `models.gd` (silah ve eşya modelleri), `gear_view.gd`, `loot_view.gd`, `quest_view.gd`, `guide_view.gd` (komutan), `arena.gd` (haritalar, hava), `wildlife.gd` (haritada kımıldayan süsler), `class_view.gd` (ruh ejderi, ışık kalesi, yankı, notalar), `glory.gd` (ayaktaki halka ve kanatlar), `boss_view.gd` (yerdeki bütün uyarılar, kralların dikenleri), `sounds.gd`, efektler, `shaders/` |
 | `game/ui/` | `look.gd` (yazı tipi, renk, simge, ortak çizimler), `hud.gd`, `build_panel.gd` (Tab), `tip.gd` (üstüne gelince açıklama), `talk.gd` (konuşmalar), `curtain.gd` (yükleme, zafer, ödül ekranları), `card.gd`, `overlay.gd` (oyun içinde kartlar ve duraklatma), `team.gd`, `progress.gd` (kayıt), `demo.gd` (kahraman sayfasındaki canlı sahne). İki tur arasındaki her şey tek ekranda: `stage.gd` (her karede yeniden çizilen, tıklanan alanları `area()` ile bildiren taban), `room.gd` (lobi, arkadaş listesi, kod), üstüne açılanlar `heroes_page.gd`, `places_page.gd`, `smith_page.gd`, `deeds_page.gd`, sonuçlar `report.gd` |
@@ -66,7 +68,7 @@ Performans için: sıradan düşmanlar node değil, paketlenmiş dizilerdir ve t
 
 Oyuncunun verdiği her hasar `RunSim.blast()` ya da `RunSim.blow()` üzerinden geçer: kudret, kritik ve kadim güçler orada çarpılır, hangi silahın ne kadar vurduğu `horde.tally`'ye yazılır (tur sonu tablosu ve denge ölçümü oradan okur). Oyunculara vuran her alan saldırısı `add_strike()` ya da `add_line()` ile önce yerde gösterilir.
 
-Yeni ortak silah eklemek: `arsenal.gd`'ye kayıt, `gear.gd`'de `_use` dalı, `gear_view.gd`'de görünüş, iki simge (`<ad>.svg`, `<ad>_evo.svg`). Hedefle açılacaksa `Perks.LOCKS` ve `Progress.DEEDS`. `test_every_weapon` kademelerin ve evrimin gerçekten güçlendirdiğini denetler.
+Yeni ortak silah eklemek: `arsenal.gd`'ye kayıt (fizikselse `STEEL` listesine de), `gear.gd`'de `_use` dalı, `gear_view.gd`'de görünüş, iki simge (`<ad>.svg`, `<ad>_evo.svg`). Hedefle açılacaksa `Perks.LOCKS` ve `Progress.DEEDS`. `test_every_weapon` kademelerin ve evrimin gerçekten güçlendirdiğini denetler.
 
 ## 6. Kararlar ve nedenleri
 
@@ -126,6 +128,10 @@ Takım kuralları: düşenin yanında 3 sn durunca kalkar (yarım can, 2 sn doku
 
 - **Paketlenmiş float dizisi 32 bittir:** `PackedFloat32Array`'e yazılan 2,8 geri okununca 2,8'den küçüktür; `>= NEED` hiç doğru olmaz. Deniz Feneri ve Çan bu yüzden hiç çalışmıyordu, hata da vermiyordu. Karşılaştırırken küçük bir pay bırak.
 - **Ölenin boşalan yeri eski numarasını taşır:** `uid` ile hedef tutan şey (evcil yaratık, takip eden mermi) hayalete saldırabilir; `_remove_dead` artık numarayı da siler.
+- **Sessizlik başarı değildir (0.21.0):** `test_sim.sh` bilgisayar meşgulken bir parçayı 100 saniyede kesiyordu, çıktıda yalnızca "0 failed" satırları kaldığı için düşen bir denetim bir süre görülmedi. Artık sonuçsuz biten parça `FAIL ... ended without a result` yazar (`test_layout.sh` de), `tools/measure.py` de çıkış kodunu yazar. Çıktıyı süzerken parça sayısını da say. `test_input.gd` sonucu "0 failed" diye yazar, ötekiler gibi "checks" demez.
+- **Testte denge sayısını elle yazma:** taşın payı değişince altı denetim düştü. `Stones.number()` ya da `Stones.DATA`'dan oku.
+- **Uzun ölçümü kodun kopyasında yap** (`GAME=<kopya>/game python tools/measure.py ...`; kopyada önce bir kez `--import`): ölçüm sürerken `sim/` ya da `data/` değişirse turların yarısı başka kuralla oynar.
+- **Çarpanlar üst üste binince ikisi birden denenir:** aynı yeteneği güçlendiren üç taş çarpılınca aşırı, toplanınca makuldü. Yeni bir "daha sert" etkisi eklerken en kötü birleşimi ölç.
 - **Kusursuz bot kralı ölçemez:** bot uyarıyı ilk karede görüyordu ve 200 saniyelik kral dövüşünde hiç vurulmuyordu. `bot.lag` (saniye) uyarıyı ve şartı geç fark ettirir; kral ölçerken 0,45-0,7 ver.
 - **Üst üste binen uyarı alanları toplanmamalı:** yelpaze açan her saldırı dibinde katlanır.
 - **Ölçü aletini de denetle:** botun körlüğü (devi goblin sanması) iki kez denge sorunu gibi göründü.

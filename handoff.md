@@ -43,17 +43,17 @@ Kaynak: kullanıcının verdiği oynanış videosu (oyun baştan sona), adresi C
 
 ### Süren iş
 
-Yok. Dal `tas-sistemi`, kopyası `.claude/worktrees/tas-sistemi`; `main` ile aynı yerde.
+Yok. Ana klasör de 0.21.0'da (kullanıcı istedi; oradaki `CLAUDE.md`'de yanlışlıkla konmuş boşluk geri alındı). Dal `tas-sistemi`, kopyası `.claude/worktrees/tas-sistemi`; `main` ile aynı yerde.
 
 ## 3. Açık konular
 
 **Kullanıcının kararı, dokunma:**
 
 - **Kart duruşları:** turda 70-76 kez. Mıknatıs 4-10 ekranı art arda açar; kurulum 8:20-9:20 arası dolunca yalnızca "Şifa / +25 altın" için bile herkes durur. "Kart kalır" dedi.
-- **Beş kişi kolay** (0.13.1'de ölçüldü, sonra ölçülmedi). Arkadaşlarıyla oynamadan dokunulmayacak.
+- **Beş kişi kolay:** 0.13.0'da 0,65 ile %86; 0.21.0'da 0,35 ile taşsız 6/8, I. kademe taşlarla 8/8. Arkadaşlarıyla oynamadan dokunulmayacak.
 - Karakter hızı ve kamera onaylı.
 
-**İstendi, başlanmadı:** hesap (giriş ve bulutta kayıt); taslak mimari.md sonunda. **Ölçülmedi:** 0.17.0 ile Savaşçı ve Paladin tek başına, 2, 4, 5 kişi, öteki haritalar ve zorluklar. Okçu ve Suikastçı tek başına üç turun hiçbirinde krala varamadı.
+**İstendi, başlanmadı:** hesap (giriş ve bulutta kayıt); taslak mimari.md sonunda. **0.21.0 ile ölçülmedi:** Avlu dışındaki haritalar, Kâbus, taşsız Zor, yükseltmeleri dolu demirciyle taşlar birlikte (bütün ölçümlerde demirci boştu).
 
 **Öteden beri bilinenler:**
 

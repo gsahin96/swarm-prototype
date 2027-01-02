@@ -30,7 +30,7 @@
 | Tek lobi: ortada kahramanın büyük resmi, solda isim ve harita, sağda Hedefler, Demirci ve parti, altta tek büyük düğme | Var, 1-5 kişi | 0.11.0 |
 | Demirci lobinin üstünde açılır: 4 sütun, kademe çubukları, sağda "şimdi › sonra" | Var | 0.11.0 |
 | Hedefler solda çekmece, sekmeler, "biteni gizle" | Var | 0.11.0 |
-| Kahraman seçme: 3x3 portre, kilitlilerde baklava kilit | Var, 4x3; yanında yetenek açıklamaları ve kahramanın dövüştüğü canlı sahne (0.13.0) | 0.11.0 |
+| Kahraman seçme: 3x3 portre, kilitlilerde baklava kilit | Var: üstte tek sırada on sekiz yüz, solda sayılar, artı ve eksiler ve canlı sahne, sağda yetenekler ya da taşlar | 0.11.0, baştan yazıldı 0.21.0 |
 | Harita seçme: ülke haritasında parlayan bölgeler, zorluk simgeleri, konuşan karakter, altta küçük resimler | Var | 0.11.0 |
 | Arkadaş listesi, "açık parti" anahtarı, odaya tek tıkla girme, çağırma | Var, sunucusuz (`net/beacon.gd`) | 0.11.0 |
 | Tur sonu tablosu: seviye, silahlar, pasifler, hasar, öldürme, altın ve dakikada ne kadar; "tekrar oyna" partiyle lobiye döner | Var, ayrıca her yeteneğin hasar dökümü; can yenileme ve soğurulan hasar da kaynağıyla (0.12.0) | 0.11.0 |

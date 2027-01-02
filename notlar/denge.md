@@ -24,7 +24,8 @@ Son sayılarla. Tek kişi: `classes seeds=3`, 18 sınıf x 3 tur, yardım 0,65, 
 | 5 kişi | 6/8 | 8/8 | |
 | Takım, toplam | 22/32 (%69) | 28/31 (%90) | |
 
-- 0.20.0 aynı ölçümde tek kişi %80 (54 tur). Yani taşsız oyun eskisine yakın, altı taş bir basamak kolaylaştırır. Oyunu en çok taş **takmak** kolaylaştırıyor, kademe atlamak değil. Sürünün zorluğuna dokunulmadı (onaylı); kullanıcı kolay bulursa önce taşların payı kısılır.
+- 0.20.0 aynı ölçümde tek kişi %80 (54 tur). Yani taşsız oyun da biraz kolaylaştı (%80 → %89); tek kişide taş takmak 54 turda 2, III. kademeye çıkmak 3 zafer daha ekledi, bu farklar rastlantı olabilir. Takımda fark belirgin (%69 → %90), ama yalnızca I. kademe ölçüldü. Sürünün zorluğuna dokunulmadı (onaylı); kullanıcı kolay bulursa önce taşların payı kısılır.
+- **Bu turların hepsinde demirci boştu.** Yükseltmesi olan gerçek oyuncuya oyun bu sayılardan daha kolay gelir; dolu demirciyle taşlar birlikte ölçülmedi. Avlu dışındaki haritalar, Kâbus ve taşsız Zor da 0.21.0 ile ölçülmedi.
 - Sınıf başına 3 tur azdır: tek tek sınıflar arasındaki fark rastlantı olabilir. Zor'da en zayıflar Büyücü, Keşiş, Kan Lordu, Sürgün (ikişer turda 0). Kan Lordu kralı en geç öldüren (taşsız 263 sn).
 - Takım ölçümünde bir tur (4 kişi, 7. tohum) sonuç yazmadan kapandı. Aynı tur sonradan altı kez oynatıldı, altısı da aynı sonuçla bitti; öteki 261 turda görülmedi, Windows çökme kaydı yok. Nedeni bilinmiyor. `tools/measure.py` artık sonuçsuz biten süreci çıkış koduyla yazar.
 - **Taşların hasar payı** (bütün hasarın yüzdesi, tek kişi): Yakut 1,4-1,5, Opal 1,0-1,6, Çakmaktaşı 1,1; ötekiler yeteneği güçlendirdiği için kendi satırında görünmez.
