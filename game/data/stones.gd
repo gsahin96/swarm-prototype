@@ -39,15 +39,15 @@ const DATA := {
 		"says": "{seconds} sn boyunca fiziksel hasarın {share%} artar"},
 	&"amethyst": {"group": Group.HARM, "tone": Color(0.72, 0.42, 1.0), "e": {"share": 0.1, "seconds": 3.0}, "r": {"share": 0.25, "seconds": 9.0}, "grow": ["share"], "beat": ["seconds"],
 		"says": "{seconds} sn boyunca yetenek hasarın {share%} artar"},
-	&"obsidian": {"group": Group.HARM, "tone": Color(0.5, 0.47, 0.66), "e": {"share": 0.3}, "r": {"share": 0.4}, "grow": ["share"],
+	&"obsidian": {"group": Group.HARM, "tone": Color(0.5, 0.47, 0.66), "e": {"share": 0.55}, "r": {"share": 0.75}, "grow": ["share"],
 		"says": "Canı yarının altına inmiş düşmana {share%} fazla vurur"},
 	&"garnet": {"group": Group.HARM, "tone": Color(0.86, 0.2, 0.42), "e": {"share": 0.6}, "r": {"share": 0.8}, "grow": ["share"],
 		"says": "Seçkinlere, Kara Şövalye'ye ve krala {share%} fazla vurur"},
-	&"moonstone": {"group": Group.HARM, "tone": Color(0.78, 0.86, 1.0), "e": {"share": 0.26}, "r": {"share": 0.34}, "grow": ["share"],
+	&"moonstone": {"group": Group.HARM, "tone": Color(0.78, 0.86, 1.0), "e": {"share": 0.45}, "r": {"share": 0.6}, "grow": ["share"],
 		"says": "Yavaşlamış, donmuş ya da tutulmuş düşmana {share%} fazla vurur"},
-	&"quartz": {"group": Group.HARM, "tone": Color(1.0, 0.72, 0.84), "e": {"share": 0.14}, "r": {"share": 0.2}, "grow": ["share"],
+	&"quartz": {"group": Group.HARM, "tone": Color(1.0, 0.72, 0.84), "e": {"share": 0.24}, "r": {"share": 0.34}, "grow": ["share"],
 		"says": "Bu yeteneğin kritik şansı {share%} artar"},
-	&"onyx": {"group": Group.HARM, "tone": Color(0.62, 0.64, 0.72), "e": {"share": 0.28, "cost": 0.04}, "r": {"share": 0.38, "cost": 0.12}, "grow": ["share"], "beat": ["cost"],
+	&"onyx": {"group": Group.HARM, "tone": Color(0.62, 0.64, 0.72), "e": {"share": 0.45, "cost": 0.04}, "r": {"share": 0.65, "cost": 0.12}, "grow": ["share"], "beat": ["cost"],
 		"says": "Hasarı {share%} artar, ama her kullanış azami canının {cost%} kadarını götürür. Öldürmez"},
 	&"sapphire": {"group": Group.FLOW, "tone": Color(0.3, 0.55, 1.0), "e": {"share": 0.15}, "r": {"share": 0.17}, "grow": ["share"],
 		"says": "{share%} daha çabuk dolar"},
@@ -75,7 +75,7 @@ const DATA := {
 ## Abilities with nothing to widen or to draw out.
 const NO_ROOM: Array[StringName] = [&"leap", &"discus"]
 ## Abilities that do next to nothing of the hero's damage: what makes them hit harder gives little.
-const NO_BITE: Array[StringName] = [&"rewind", &"miracle"]
+const NO_BITE: Array[StringName] = [&"rewind", &"miracle", &"step", &"pool"]
 ## While these go on nobody can hurt or kill the hero. Stones that bring an ability back sooner do less for them and the
 ## starstone does not draw them out, or he would never be in danger again.
 const SHELTERS: Array[StringName] = [&"pool", &"wrath", &"dance", &"miracle"]
@@ -94,6 +94,7 @@ const CALLS := {
 	&"emerald": [&"aura", &"regen"], &"pearl": [&"icearmor", &"armor"], &"bloodstone": [&"bats", &"drain"], &"jade": [&"golem", &"speed"],
 	&"coral": [&"chalice", &"max_hp"], &"aquamarine": [&"flask", &"lasting"], &"opal": [&"vortex", &"area"], &"starstone": [&"bell", &"pickup"]}
 const CALL := 4                      ## times as often
+const CALL_PASSIVE := 2.5            ## passives are fewer: the same one would lie on every second screen
 
 ## What a stone has done is told in this measure at the end of a run; the others say how much damage it was.
 const MEASURE := {&"sapphire": ["Kısalttığı bekleme", " sn"], &"amber": ["Kısalttığı bekleme", " sn"], &"lapis": ["Kısalttığı bekleme", " sn"],
@@ -102,7 +103,7 @@ const MEASURE := {&"sapphire": ["Kısalttığı bekleme", " sn"], &"amber": ["K�
 	&"tigereye": ["Kattığı hasar", ""], &"amethyst": ["Kattığı hasar", ""], &"obsidian": ["Kattığı hasar", ""], &"garnet": ["Kattığı hasar", ""],
 	&"moonstone": ["Kattığı hasar", ""], &"quartz": ["Kattığı hasar", ""], &"onyx": ["Kattığı hasar", ""]}
 ## Abilities that slow, freeze or hold by themselves: the moonstone always finds somebody.
-const HOLDS: Array[StringName] = [&"ice", &"rain", &"vines", &"pool", &"plague", &"chompers", &"hook", &"walls", &"warp", &"finale", &"fort", &"ward", &"wings", &"charge", &"slam"]
+const HOLDS: Array[StringName] = [&"ice", &"rain", &"vines", &"pool", &"plague", &"chompers", &"hook", &"walls", &"warp", &"finale", &"fort", &"ward", &"wings", &"charge", &"slam", &"kick"]
 
 
 static func index(id: StringName) -> int:

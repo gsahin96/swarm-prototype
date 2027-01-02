@@ -418,8 +418,8 @@ func _to_king(to: int) -> void:
 			for i in led.size():
 				if not sim.players[i].offers.is_empty():
 					led[i].choose(sim, i)
-		for p in sim.players:
-			if Upgrades.due(p) and p.level % 5 == 0:
+		if sim.players[0].level % 5 == 0 and sim.players.any(func(p: PlayerState) -> bool: return Upgrades.due(p)):
+			for p in sim.players:            # a chest is always everybody's
 				p.pending_chests += 1
 	sim.news.clear()
 	for p in sim.players:

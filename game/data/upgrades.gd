@@ -68,7 +68,9 @@ const RESTLESS := 60
 
 
 static func leaning(p: PlayerState, id: StringName) -> int:
-	return _leaning(p, id) * (Stones.CALL if Stones.calling(p, id) > 0 else 1)
+	if Stones.calling(p, id) == 0:
+		return _leaning(p, id)
+	return int(_leaning(p, id) * (Stones.CALL_PASSIVE if Arsenal.kind(id) == Arsenal.Kind.PASSIVE else float(Stones.CALL)))
 
 
 static func _leaning(p: PlayerState, id: StringName) -> int:

@@ -195,16 +195,17 @@ func _set_clip(t: int, i: int, c: int, start: float) -> void:
 ## What the stones of this ability make of a blow, see Sockets. `_by` keeps what each of them multiplied it with, for _thank.
 func _gem(i: int, t: int, amount: float, by: int, part: int) -> float:
 	var g := (by * 2 + part - 1) * Sockets.GEMS
-	for k in 3:
-		_by[k] = 1.0
-	if gems[g + Sockets.LOW] > 0.0 and hp[i] < full[i] * 0.5:
-		_by[Sockets.LOW] = 1.0 + gems[g + Sockets.LOW]
-	if t >= EnemyTypes.ELITE:
-		_by[Sockets.BIG] = 1.0 + gems[g + Sockets.BIG]
-	if gems[g + Sockets.HELD] > 0.0 and (slowed[i] > now or frozen[i] > now or hold[i] > now):
-		_by[Sockets.HELD] = 1.0 + gems[g + Sockets.HELD]
-	_by[Sockets.PRICE] = 1.0 + gems[g + Sockets.PRICE]              # the onyx is in `force` already
-	amount *= _by[Sockets.LOW] * _by[Sockets.BIG] * _by[Sockets.HELD]
+	var low := gems[g + Sockets.LOW] if hp[i] < full[i] * 0.5 else 0.0
+	var big := gems[g + Sockets.BIG] if t >= EnemyTypes.ELITE else 0.0
+	var held := gems[g + Sockets.HELD] if slowed[i] > now or frozen[i] > now or hold[i] > now else 0.0
+	var price := gems[g + Sockets.PRICE]
+	# They add up and do not multiply each other: each alone is worth a socket, three of them are still no miracle.
+	var all := 1.0 + low + big + held + price
+	_by[Sockets.LOW] = all / (all - low)
+	_by[Sockets.BIG] = all / (all - big)
+	_by[Sockets.HELD] = all / (all - held)
+	_by[Sockets.PRICE] = all / (all - price)
+	amount *= all / (1.0 + price)            # the onyx is in `force` already
 	if gems[g + Sockets.SLOW] > 0.0:
 		if slowed[i] <= now:
 			gifts[by * Stones.KEYS.size() + AQUAMARINE] += 1.0

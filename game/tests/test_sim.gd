@@ -3562,11 +3562,12 @@ func test_stones_of_harm() -> void:
 		var before := s.horde.hp[foe]
 		use(s, true)
 		return before - s.horde.hp[foe]
+	var more := func(id: StringName) -> float: return 1.0 + Stones.number(id, Stones.R, 1, "share", Hero.MAGE)
 	var plain: float = hit.call([], false, EnemyTypes.BRUTE)
 	check(plain > 100.0 and is_equal_approx(hit.call([], true, EnemyTypes.BRUTE), plain), "without stones it is always the same")
-	check(absf(hit.call([&"obsidian"], true, EnemyTypes.BRUTE) / plain - 1.4) < 0.001 and is_equal_approx(hit.call([&"obsidian"], false, EnemyTypes.BRUTE), plain), "obsidian: harder on the wounded")
-	check(absf(hit.call([&"garnet"], false, EnemyTypes.ELITE) / hit.call([], false, EnemyTypes.ELITE) - 1.8) < 0.001 and is_equal_approx(hit.call([&"garnet"], false, EnemyTypes.BRUTE), plain), "garnet: harder on giants")
-	check(absf(hit.call([&"onyx"], false, EnemyTypes.BRUTE) / plain - 1.38) < 0.001, "onyx: harder on everybody")
+	check(absf(hit.call([&"obsidian"], true, EnemyTypes.BRUTE) / plain - more.call(&"obsidian")) < 0.001 and is_equal_approx(hit.call([&"obsidian"], false, EnemyTypes.BRUTE), plain), "obsidian: harder on the wounded")
+	check(absf(hit.call([&"garnet"], false, EnemyTypes.ELITE) / hit.call([], false, EnemyTypes.ELITE) - more.call(&"garnet")) < 0.001 and is_equal_approx(hit.call([&"garnet"], false, EnemyTypes.BRUTE), plain), "garnet: harder on giants")
+	check(absf(hit.call([&"onyx"], false, EnemyTypes.BRUTE) / plain - more.call(&"onyx")) < 0.001, "onyx: harder on everybody")
 	var s := with_stones(Hero.MAGE, [], [&"onyx"])
 	use(s, true)
 	check(absf(s.players[0].hp - 88.0) < 0.01, "and it costs health (%.1f)" % s.players[0].hp)
@@ -3578,7 +3579,7 @@ func test_stones_of_harm() -> void:
 	var foe := s.horde.spawn(EnemyTypes.BRUTE, Vector2(4, 0), 1e6)
 	s.horde.slowed[foe] = 99.0
 	use(s, true)
-	check(absf((1e6 - s.horde.hp[foe]) / plain - 1.34) < 0.001, "moonstone: harder on the slowed")
+	check(absf((1e6 - s.horde.hp[foe]) / plain - more.call(&"moonstone")) < 0.001, "moonstone: harder on the slowed")
 	s = with_stones(Hero.MAGE, [], [&"quartz"], 3)
 	var crits := 0
 	for k in 40:
@@ -3589,7 +3590,8 @@ func test_stones_of_harm() -> void:
 		use(s, true)
 		for i in range(3, s.horde.hits.size(), 5):
 			crits += int(s.horde.hits[i])
-	check(crits > 180 and crits < 370, "quartz: a third of the blows is critical (%d of 800)" % crits)
+	var due := 800.0 * Stones.number(&"quartz", Stones.R, 3, "share", Hero.MAGE)
+	check(absf(crits - due) < 60.0, "quartz: as many blows are critical as it says (%d of 800, %.0f)" % [crits, due])
 	# Tiger's eye and amethyst change the whole kind of damage for a while.
 	s = with_stones(Hero.WARRIOR, [&"tigereye", &"amethyst"], [])
 	use(s)
@@ -3608,7 +3610,7 @@ func test_stones_of_harm() -> void:
 	s = with_stones(Hero.EXILE, [], [&"onyx"])
 	s.players[0].whole_left = 5.0
 	s.tick(idle())
-	check(absf(s.horde.force[Arsenal.index(&"runeblade")] - 1.38) < 0.001 and s.horde.part_of[Arsenal.index(&"runeblade")] == Stones.R, "the exile's whole sword belongs to his R")
+	check(absf(s.horde.force[Arsenal.index(&"runeblade")] - more.call(&"onyx")) < 0.001 and s.horde.part_of[Arsenal.index(&"runeblade")] == Stones.R, "the exile's whole sword belongs to his R")
 
 
 func test_stones_of_flow() -> void:
@@ -3809,14 +3811,17 @@ func test_what_stones_gave() -> void:
 		return s
 	var bare: RunSim = one.call(Hero.MAGE, [], [], true)
 	var ice := bare.horde.tally[Arsenal.index(&"ice")]
-	for row: Array in [[&"obsidian", 0.4], [&"garnet", 0.8], [&"moonstone", 0.34], [&"onyx", 0.38], [&"amethyst", 0.25]]:
+	for id: StringName in [&"obsidian", &"garnet", &"moonstone", &"onyx", &"amethyst"]:
+		var row := [id, Stones.number(id, Stones.R, 1, "share", Hero.MAGE)]
 		var s: RunSim = one.call(Hero.MAGE, [], [row[0]], true)
 		var more := s.horde.tally[Arsenal.index(&"ice")] - ice
 		check(absf(more / ice - row[1]) < 0.01 and absf(Sockets.gave(s, 0, row[0]) - more) < more * 0.01, "%s gave %.0f and says %.0f" % [row[0], more, Sockets.gave(s, 0, row[0])])
-	# Two at once: each is credited with what would be missing without it, and none with more than there was.
+	# Two at once add up: each is credited with what would be missing without it, and none with more than there was.
 	var both: RunSim = one.call(Hero.MAGE, [], [&"onyx", &"garnet"], true)
 	var all := both.horde.tally[Arsenal.index(&"ice")]
-	check(absf(Sockets.gave(both, 0, &"onyx") - all * (1.0 - 1.0 / 1.38)) < all * 0.01 and absf(Sockets.gave(both, 0, &"garnet") - all * (1.0 - 1.0 / 1.8)) < all * 0.01, "two stones on one blow")
+	var two := [Stones.number(&"onyx", Stones.R, 1, "share", Hero.MAGE), Stones.number(&"garnet", Stones.R, 1, "share", Hero.MAGE)]
+	check(absf(all / ice - (1.0 + two[0] + two[1])) < 0.01, "two stones on one blow add up")
+	check(absf(Sockets.gave(both, 0, &"onyx") - ice * two[0]) < ice * 0.01 and absf(Sockets.gave(both, 0, &"garnet") - ice * two[1]) < ice * 0.01, "and each has given its part")
 	# More than a creature has left is nobody's merit.
 	var weak := with_stones(Hero.MAGE, [], [&"onyx"])
 	weak.horde.spawn(EnemyTypes.GRUNT, Vector2(3, 0), 5.0)
@@ -3902,7 +3907,7 @@ func test_stones_stay_within_bounds() -> void:
 	s = with_stones(Hero.WARRIOR, [], [&"quartz"])
 	s.players[0].crit = 0.3
 	Sockets.forge(s, 0)
-	check(absf(s.horde.gems[Sockets.GEMS + Sockets.EDGE] * 0.7 - 0.2) < 0.001, "quartz: 20 of a hundred more are critical, not 14")
+	check(absf(s.horde.gems[Sockets.GEMS + Sockets.EDGE] * 0.7 - Stones.number(&"quartz", Stones.R, 1, "share", Hero.WARRIOR)) < 0.001, "quartz: as many of a hundred more are critical as it says")
 	# Full health: nothing of the bloodstone is used up, and a moment later it is there.
 	s = with_stones(Hero.MAGE, [], [&"bloodstone"])
 	for n in 20:
@@ -4043,7 +4048,7 @@ func test_what_stones_call() -> void:
 			for id in Upgrades.roll_offers(s.players[0], s.offer_rng, 3):
 				seen[n][id] = int(seen[n].get(id, 0)) + 1
 	for id: StringName in [&"vortex", &"bats", &"drain"]:
-		check(seen[1][id] > 1.7 * int(seen[0][id]), "%s comes more often when a stone calls it: %d and %d" % [id, seen[0][id], seen[1][id]])
+		check(seen[1][id] > (1.3 if id == &"drain" else 1.7) * int(seen[0][id]), "%s comes more often when a stone calls it: %d and %d" % [id, seen[0][id], seen[1][id]])
 	check(seen[0].get(&"might", 0) == 0, "nobody is offered more of a damage he does not deal")
 	var mixed := with_stones(Hero.MAGE, [], [])
 	mixed.players[0].weapons.append(&"axes")
