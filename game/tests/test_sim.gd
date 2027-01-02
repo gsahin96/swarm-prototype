@@ -2683,6 +2683,90 @@ func test_hurl() -> void:
 	check(absf(1e6 - h.hp[mid] - 520.0) < 1.0 and Vector2(h.px[mid], h.pz[mid]).distance_to(Vector2(4, 1)) < 9.6, "two bells at once hurt twice and throw once")
 
 
+## The great axe: the first blow throws back, every blow lifts, the dead fly along. Nobody up there bites.
+func test_toss() -> void:
+	var s := RunSim.new(7, [Hero.BARBARIAN])
+	hush(s)
+	s.spawn_budget = -1e9
+	var p := s.players[0]
+	var h := s.horde
+	p.max_hp = 1e6
+	p.hp = 1e6
+	p.bolt_wait = 1e6
+	p.regen = 0.0
+	p.safe_left = 0.0
+	var kinds: Array[int] = [EnemyTypes.GRUNT, EnemyTypes.RUNNER, EnemyTypes.BRUTE, EnemyTypes.BOMBER, EnemyTypes.CASTER, EnemyTypes.ELITE, EnemyTypes.WARLORD]
+	var who: Array[int] = []
+	for n in kinds.size():
+		who.append(h.spawn(kinds[n], Exact.from_angle(n * 0.9) * (3.0 if kinds[n] != EnemyTypes.WARLORD else 5.0), 1e6))
+	h._build_grid()
+	p.facing = 0.0
+	p.blade_arc = 360.0
+	p.blade_reach = 6.0
+	var swing := func() -> void:
+		h._build_grid()
+		Hero.of(Hero.BARBARIAN).shoot(s, 0)
+	swing.call()
+	check(range(6).all(func(n: int) -> bool: return h.lands[who[n]] > h.now and h.clip[who[n]] == Horde.THROWN) and h.lands[who[6]] == 0.0 and h.aloft[who[6]] == 0.0, "the first blow throws them back, not the black knight")
+	check(s.swings.size() == 1 and int(s.swings[0]["hits"]) == 7, "the swing says how many it met")
+	for k in 60 * 3:
+		s.tick(idle())
+	check(range(6).all(func(n: int) -> bool: return h.clip[who[n]] != Horde.THROWN), "they are on their feet again")
+	for round_ in 3:
+		h.px[who[6]] = 0.0
+		h.pz[who[6]] = 5.0
+		for n in 6:
+			h.px[who[n]] = (Exact.from_angle(n * 0.9) * 2.6).x
+			h.pz[who[n]] = (Exact.from_angle(n * 0.9) * 2.6).y
+		var landed := h.lands.duplicate()
+		var was := p.hp
+		swing.call()
+		check(range(6).all(func(n: int) -> bool: return h.aloft[who[n]] > h.now and h.lands[who[n]] == landed[who[n]]) and h.aloft[who[6]] == 0.0, "blow %d lifts all of them and throws nobody again" % (round_ + 2))
+		check(h.aloft[who[5]] < h.aloft[who[0]] - 0.1, "a giant only hops")
+		p.hp = was
+		for n: int in [5, 6]:                   # him nothing keeps from striking, and the giant is soon down again
+			h.px[who[n]] = 30.0
+			h.pz[who[n]] = n * 3.0 - 15.0
+		s.shots.count = 0
+		s.strikes.clear()
+		var twin := RunSim.new(7, [Hero.BARBARIAN])
+		check(Snapshot.load_into(twin, Snapshot.save(s)) and Snapshot.fingerprint(twin) == Snapshot.fingerprint(s), "a friend who comes back sees them up there")
+		var ticks := 0
+		while h.aloft[who[0]] > h.now + 0.02 and ticks < 90:
+			s.tick(idle())
+			twin.tick(idle())
+			ticks += 1
+			if range(5).any(func(n: int) -> bool: return h.aloft[who[n]] > h.now and h.clip[who[n]] != Horde.WALK):
+				ticks = 999
+		check(ticks > 20 and ticks < 60 and p.hp == was, "up there they do nothing (%d ticks, %.0f lost)" % [ticks, was - p.hp])
+		check(Snapshot.fingerprint(twin) == Snapshot.fingerprint(s), "and both computers agree on where they come down")
+		for k in 30:
+			s.tick(idle())
+		check(range(6).all(func(n: int) -> bool: return h.buffers[kinds[n]][(who[n] - kinds[n] * Horde.SEG) * Horde.STRIDE + 7] == 0.0), "afterwards they stand on the ground")
+	# Whoever dies of it flies, along with the blade: to his left when it comes from his right.
+	s = RunSim.new(7, [Hero.BARBARIAN])
+	hush(s)
+	h = s.horde
+	p = s.players[0]
+	p.facing = 0.0
+	var dead := h.spawn(EnemyTypes.GRUNT, Vector2(0, 3), 1.0)
+	h._build_grid()
+	p.strikes = 1
+	Hero.of(Hero.BARBARIAN).shoot(s, 0)
+	check(h.state[dead] == Horde.DYING and h.lands[dead] > h.now and h.fly_z[dead] > 1.0 and h.fly_x[dead] > 1.0, "the dead fly away from him and along with the axe")
+	# In ice, and at the edge of the ground.
+	var cold := h.spawn(EnemyTypes.GRUNT, Vector2(0, 3), 1e6)
+	h.lands[cold] = 0.001
+	h._build_grid()
+	h.freeze_area(Vector2(0, 3), 1.0, 2.0)
+	check(h.toss(cold, 0.6, Vector2(0, 1)), "ice does not hold him down")
+	var at := h.pz[cold]
+	for k in 20:
+		s.tick(idle())
+	check(h.pz[cold] == at, "but it holds him where he is")
+	check(not h.toss(Boss.INDEX, 1.0), "nobody lifts a king")
+
+
 func test_hurl_and_the_king() -> void:
 	var s := RunSim.new(4, [Hero.MAGE, Hero.PRIEST])
 	hush(s)

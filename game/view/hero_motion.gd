@@ -7,13 +7,18 @@ extends RefCounted
 const UPPER: Array[int] = [1, 2, 3, 4, 5, 6, 7, 12, 13]
 const CLIP_SPEED := 3.6         ## metres per second of the running clips on our legs
 const RIG_SCALE := 1.15
-const UPPER_ARM := 0.28
-const FORE_ARM := 0.26
 enum { HIPS, SPINE, CHEST, HEAD, R_ARM, R_FORE, L_ARM, L_FORE, R_LEG, R_SHIN, L_LEG, L_SHIN, R_HAND, L_HAND, R_FOOT, L_FOOT }
 
 static var library: MotionClips
 
+# His skeleton: how far every joint is from the one before it. It comes with the model.
+var joints := PackedVector3Array(CharacterRig.offsets)
+var upper_arm := 0.28
+var fore_arm := 0.26
+
 # What his body weighs. Whoever leaves these alone moves as everybody did before 0.21.90.
+var size := RIG_SCALE                   ## how big he is drawn. The rules know nothing of it
+var room := 1.3                         ## metres between what of him is nearest to the eye and what is furthest
 var turn := 18.0                        ## how soon he faces another way, per second
 var hold := 0.0                         ## seconds his weapon stands still in what it hit
 var spring := Vector2.ZERO              ## the upper body swings towards its pose: x = swings per second, y = 1 settles at once, less goes past it and comes back
@@ -52,6 +57,14 @@ var _speed: PackedVector3Array = []     ## of the upper body's bones, while it h
 
 
 static func of(hero: int) -> HeroMotion:
+	var m := _made(hero)
+	m.joints = CharacterRig.hero_mesh(hero).get_meta("offsets")
+	m.upper_arm = -m.joints[R_FORE].y
+	m.fore_arm = -m.joints[R_HAND].y
+	return m
+
+
+static func _made(hero: int) -> HeroMotion:
 	match hero:
 		Hero.ARCHER: return ArcherMotion.new()
 		Hero.WARRIOR: return WarriorMotion.new()
@@ -187,7 +200,7 @@ func _bend_knees() -> void:
 			var deep := FOOT_LOW - bone_place(foot).y
 			if deep < 0.01:
 				break
-			var fold := acos(clampf(1.0 - deep / (CharacterRig.offsets[leg + 1].length() + CharacterRig.offsets[foot].length()), 0.0, 1.0)) * 0.6
+			var fold := acos(clampf(1.0 - deep / (joints[leg + 1].length() + joints[foot].length()), 0.0, 1.0)) * 0.6
 			pose[leg] = rx(-fold) * pose[leg]
 			pose[leg + 1] = rx(fold) * pose[leg + 1]
 
@@ -202,7 +215,7 @@ func _act(_p: PlayerState, _ready: bool, _target: Array[Quaternion], sink: Vecto
 
 
 func _run(p: PlayerState, yaw: float, dt: float) -> void:
-	var v := (p.pos - p.prev_pos) / RunSim.TICK / RIG_SCALE if p.moving or p.dash_left > 0.0 else Vector2.ZERO
+	var v := (p.pos - p.prev_pos) / RunSim.TICK / size if p.moving or p.dash_left > 0.0 else Vector2.ZERO
 	var forward := Vector2(sin(yaw), cos(yaw))
 	var left := Vector2(cos(yaw), -sin(yaw))
 	var want := Vector2(v.dot(left), v.dot(forward))
@@ -286,9 +299,9 @@ func bone_place(bone: int) -> Vector3:
 	while b > 0:
 		chain.append(b)
 		b = CharacterRig.PARENT[b]
-	var at := CharacterRig.offsets[0] + hip
+	var at := joints[0] + hip
 	for i in range(chain.size() - 1, -1, -1):
-		at += pose[CharacterRig.PARENT[chain[i]]] * CharacterRig.offsets[chain[i]]
+		at += pose[CharacterRig.PARENT[chain[i]]] * joints[chain[i]]
 	return at
 
 
@@ -352,7 +365,7 @@ func _hand_to(target: Array[Quaternion], sink: Vector3, right: bool, place: Vect
 	var was := target[a]
 	var low := target[a + 1]
 	var chest := _chest_place(target, sink)
-	_solve(target, a, a + 1, chest + target[CHEST] * CharacterRig.offsets[a], chest + target[CHEST] * place, target[CHEST] * pole)
+	_solve(target, a, a + 1, chest + target[CHEST] * joints[a], chest + target[CHEST] * place, target[CHEST] * pole)
 	if share < 1.0:
 		target[a] = was.slerp(target[a], share)
 		target[a + 1] = low.slerp(target[a + 1], share)
@@ -412,17 +425,17 @@ func _cheer(target: Array[Quaternion], sink: Vector3, dt: float) -> Vector3:
 
 
 func _chest_place(target: Array[Quaternion], sink: Vector3) -> Vector3:
-	return CharacterRig.offsets[0] + sink + target[0] * CharacterRig.offsets[1] + target[1] * CharacterRig.offsets[2]
+	return joints[0] + sink + target[0] * joints[1] + target[1] * joints[2]
 
 
 ## Two-bone reach. Limbs hang along -Y at rest; `pole` is where the elbow should point.
-static func _solve(target: Array[Quaternion], upper: int, lower: int, shoulder: Vector3, hand: Vector3, pole: Vector3) -> void:
+func _solve(target: Array[Quaternion], upper: int, lower: int, shoulder: Vector3, hand: Vector3, pole: Vector3) -> void:
 	var to := hand - shoulder
-	var far := clampf(to.length(), 0.08, UPPER_ARM + FORE_ARM - 0.005)
+	var far := clampf(to.length(), 0.08, upper_arm + fore_arm - 0.005)
 	var dir := to.normalized()
-	var along := (UPPER_ARM * UPPER_ARM - FORE_ARM * FORE_ARM + far * far) / (2.0 * far)
+	var along := (upper_arm * upper_arm - fore_arm * fore_arm + far * far) / (2.0 * far)
 	var out := (pole - dir * pole.dot(dir)).normalized()
-	var elbow := shoulder + dir * along + out * sqrt(maxf(UPPER_ARM * UPPER_ARM - along * along, 0.0))
+	var elbow := shoulder + dir * along + out * sqrt(maxf(upper_arm * upper_arm - along * along, 0.0))
 	var wrist := shoulder + dir * far
 	var hinge := dir.cross(out).normalized()
 	target[upper] = _along((elbow - shoulder).normalized(), hinge)

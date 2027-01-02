@@ -25,9 +25,12 @@ const SWING := 0.8
 const DEATH_TIME := 0.95         ## they have fallen after two thirds of it, then they dissolve
 const AIR := 1.0                 ## seconds between being thrown and hitting the ground
 const LIE := 0.4                 ## and then on his back
+const DEAD_FAR := 1.7            ## whom a heavy blow kills flies this many times as far as whoever lives through it
 const RISE := 0.5                ## and until he is on his feet again
 const DOWN := AIR + LIE + RISE
 const HURL_TIME := 1.7           ## what DEATH_TIME is for the dead who fly: they dissolve once they have come down
+const TOSS_LAP := 64.0            ## what the eye gets of a lift: the thirtieth it began in, counted in laps of this many, and half the seconds it lasts behind the point
+const LAND := 0.25               ## seconds his knees take after it, for the eye only
 const WALL_ROOM := 1.5           ## nobody is thrown closer to the edge of the map than this
 const SOURCES := 192
 const BOSS_DEATH_TIME := 3.0
@@ -47,6 +50,7 @@ var rad := PackedFloat32Array()
 var lands := PackedFloat32Array()   ## when he who was thrown off his feet comes down again. Never 0 afterwards: nobody is thrown twice
 var fly_x := PackedFloat32Array()   ## how fast he flies until then
 var fly_z := PackedFloat32Array()
+var aloft := PackedFloat32Array()   ## off the ground until this time, lifted by a heavy blow: see toss. 0: both feet on it
 var state := PackedByteArray()
 var clip := PackedByteArray()
 var uid := PackedInt32Array()       ## stable id for co-op
@@ -125,7 +129,7 @@ func _init(seed_value := 0) -> void:
 	for a: PackedInt32Array in [armed, reaped]:
 		a.resize(Party.MAX_PLAYERS * 2)
 	drained.resize(Party.MAX_PLAYERS * 2)
-	for a: PackedFloat32Array in [px, pz, kx, kz, hp, until, frozen, slowed, hold, rad, lands, fly_x, fly_z, full]:
+	for a: PackedFloat32Array in [px, pz, kx, kz, hp, until, frozen, slowed, hold, rad, lands, fly_x, fly_z, aloft, full]:
 		a.resize(CAP)
 	state.resize(CAP)
 	clip.resize(CAP)
@@ -166,6 +170,8 @@ func spawn(t: int, at: Vector2, health: float) -> int:
 	slowed[i] = 0.0
 	hold[i] = 0.0
 	lands[i] = 0.0
+	aloft[i] = 0.0
+	b[k + 7] = 0.0
 	b[k + 14] = 0.0
 	b[k + 15] = 0.0
 	b[k + 19] = -10.0
@@ -316,8 +322,10 @@ func _feel(t: int, i: int) -> void:
 		if ago < HEFT_AGAIN:
 			heavy = 0.0
 	b[k + 19] = now
-	if clip[i] < THROWN and (heavy > 0.0 or was > 0.0):
+	if heavy > 0.0 or was > 0.0:
 		var long := clip_len[clip[i]]
+		if clip[i] >= THROWN:               # nobody stops in the air
+			heavy = 0.0
 		b[k + 17] = long + (heavy if long > 0.0 else -heavy)
 
 
@@ -347,13 +355,20 @@ func hurl(i: int, from: Vector2, far: float) -> bool:
 	if EnemyTypes.THROW[t] <= 0.0 or lands[i] > 0.0 or terrain.edge(here) > -0.5:
 		return false
 	var way := here - from
-	way = way.normalized() if way.length_squared() > 0.01 else Exact.from_angle(float(uid[i] * 37 % 101) * 0.0622)
+	_throw(i, way.normalized() if way.length_squared() > 0.01 else Exact.from_angle(float(uid[i] * 37 % 101) * 0.0622), far)
+	return true
+
+
+## `wait`: seconds the blow stands still in him first.
+func _throw(i: int, way: Vector2, far: float, wait := 0.0) -> void:
+	var t := i / SEG
+	var here := Vector2(px[i], pz[i])
 	far *= EnemyTypes.THROW[t]
 	var free := 0.0                         # never over the edge: he comes down before it
 	while free < far and terrain.edge(here + way * (free + 1.0)) < -WALL_ROOM:
 		free += 1.0
 	free = minf(free, far)
-	lands[i] = now + AIR
+	lands[i] = now + wait + AIR
 	fly_x[i] = way.x * free / AIR
 	fly_z[i] = way.y * free / AIR
 	kx[i] = 0.0
@@ -367,21 +382,80 @@ func hurl(i: int, from: Vector2, far: float) -> bool:
 	b[k + 8] = -look.x
 	b[k + 10] = look.y
 	if state[i] != ALIVE:
-		_fall_dead(t, i, now)
-		return true
-	_set_clip(t, i, THROWN, now)
+		_fall_dead(t, i, now + wait)
+	else:
+		_set_clip(t, i, THROWN, now + wait)
+	if wait > 0.0:
+		b[k + 17] += float(mini(heft[source], 15)) * HEFT_PART
+	if state[i] != ALIVE:
+		return
 	if frozen[i] > now:
 		b[k + 14] = lands[i]                # ice holds him again once he is down
 	else:
 		b[k + 14] = 0.0
 		b[k + 15] = 0.0
+
+
+## Lifts somebody off the ground for so many seconds. Up there he does nothing, and what he was about to do starts over once he
+## is down. Unlike a throw it works every time; a giant only hops, the black knight and the kings do not even that.
+## `drift`: how far it carries him meanwhile. True if he leaves the ground.
+func toss(i: int, seconds: float, drift := Vector2.ZERO, wait := 0.0) -> bool:
+	var t := i / SEG
+	seconds = roundf(seconds * EnemyTypes.LIFT[t] * 30.0) / 30.0
+	wait = roundf(wait * 30.0) / 30.0
+	if state[i] != ALIVE or seconds <= 0.0 or aloft[i] > now or clip[i] == THROWN or terrain.edge(Vector2(px[i], pz[i])) > -0.5:
+		return false
+	aloft[i] = now + wait + seconds
+	fly_x[i] = drift.x * EnemyTypes.LIFT[t] / seconds
+	fly_z[i] = drift.y * EnemyTypes.LIFT[t] / seconds
+	kx[i] = 0.0
+	kz[i] = 0.0
+	if t < EnemyTypes.ELITE:
+		if clip[i] != WALK:
+			_set_clip(t, i, WALK, now)
+		until[i] = maxf(until[i], aloft[i])
+	else:
+		until[i] += wait + seconds
+	# Nothing below the ground is ever drawn there: the height of his place is free to tell the eye about it, see horde.gdshader.
+	buffers[t][(i - t * SEG) * STRIDE + 7] = fposmod(roundf((now + wait) * 30.0), TOSS_LAP) + seconds * 0.5
 	return true
 
 
+## A great axe goes round in front of him: everybody it meets leaves the ground, away from him and along with the blade. The
+## first time in his life he is thrown back by it, later he only goes up, and whoever it kills flies furthest.
+## `way` is 1 if it goes from his right to his left, `wait` how long the blade stands still in them first. Returns how many were hit.
+func heave(at: Vector2, facing: float, arc: float, reach: float, amount: float, big: float, way: float, air: float, far: float, wait: float, by: int) -> int:
+	var ahead := Exact.facing(facing)
+	var hit := 0
+	for j in _around(at, reach):
+		var d := Vector2(px[j] - at.x, pz[j] - at.y)
+		var off := d.length()
+		if off > reach + rad[j] or (off > 0.9 and Exact.angle_between(ahead, d) > arc * 0.5 + rad[j] / off):
+			continue
+		damage(j, amount * (big if j / SEG >= EnemyTypes.ELITE else 1.0), Vector2.ZERO, by)
+		hit += 1
+		d = d / off if off > 0.05 else ahead
+		send(j, (d + Vector2(d.y, -d.x) * way * 0.7).normalized(), air, far, wait)
+	return hit
+
+
+## What a heavy blow makes of whoever it has just hit: see heave.
+func send(i: int, way: Vector2, air: float, far: float, wait := 0.0) -> void:
+	var t := i / SEG
+	if state[i] == DYING and clip[i] == DIE and EnemyTypes.THROW[t] > 0.0 and terrain.edge(Vector2(px[i], pz[i])) < -0.5:
+		_throw(i, way, far * DEAD_FAR * (0.75 + 0.5 * float(uid[i] * 29 % 101) / 100.0), wait)
+	elif state[i] == ALIVE and far > 0.0 and lands[i] == 0.0 and EnemyTypes.THROW[t] > 0.0 and aloft[i] <= now and terrain.edge(Vector2(px[i], pz[i])) < -0.5:
+		_throw(i, way, far, wait)
+	else:
+		toss(i, air, way * air * 1.2, wait)
+
+
 ## One step through the air. Rocks stand in the way as they do on the ground.
-func _fly(t: int, i: int, dt: float) -> void:
+func _fly(t: int, i: int, dt: float, from: float) -> void:
 	var x := px[i]
 	var z := pz[i]
+	if now - dt < from - 0.01:            # the blow still stands still in him
+		dt = 0.0
 	var to := terrain.push(Vector2(clampf(x + fly_x[i] * dt, -LIMIT, LIMIT), clampf(z + fly_z[i] * dt, -LIMIT, LIMIT)), 0.36 * EnemyTypes.SCALE[t])
 	px[i] = to.x
 	pz[i] = to.y
@@ -393,8 +467,6 @@ func _fly(t: int, i: int, dt: float) -> void:
 	b[k + 11] = pz[i]
 	b[k + 12] = x - px[i]
 	b[k + 13] = z - pz[i]
-	if now + dt > lands[i] + 0.01:
-		thuds.append_array([px[i], pz[i], float(t)])
 
 
 ## Nobody is left, not even a body.
@@ -716,6 +788,7 @@ func _remove_dead() -> void:
 					lands[i] = lands[last]
 					fly_x[i] = fly_x[last]
 					fly_z[i] = fly_z[last]
+					aloft[i] = aloft[last]
 					state[i] = state[last]
 					clip[i] = clip[last]
 					uid[i] = uid[last]
@@ -763,6 +836,7 @@ func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt
 	var windup := EnemyTypes.WINDUP[t]
 	var ice := frozen
 	var mud := slowed
+	var up := aloft
 	var boss := t == EnemyTypes.BOSS
 	var scale := EnemyTypes.SCALE[t]
 	var my_rad := 0.45 * scale
@@ -781,8 +855,18 @@ func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt
 		k += STRIDE
 		var x := lx[i]
 		var z := lz[i]
+		if up[i] > 0.0 and now > up[i] + LAND:          # the eye has seen him come down and straighten up
+			up[i] = 0.0
+			b[k + 7] = 0.0
 		if cl[i] >= THROWN and now < lands[i] + 0.01:
-			_fly(t, i, dt)
+			_fly(t, i, dt, lands[i] - AIR)
+			if now + dt > lands[i] + 0.01:
+				thuds.append_array([lx[i], lz[i], float(t)])
+			continue
+		if up[i] > now - 0.01:
+			_fly(t, i, dt if ice[i] <= now else 0.0, up[i] - 2.0 * (b[k + 7] - floorf(b[k + 7])))
+			if now + dt > up[i] + 0.01:
+				thuds.append_array([lx[i], lz[i], float(t)])
 			continue
 		if st[i] != ALIVE:
 			b[k + 12] = 0.0

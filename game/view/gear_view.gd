@@ -8,7 +8,7 @@ const KINDS := {&"poison": 0.0, &"fire": 1.0, &"ward": 2.0, &"shadow": 3.0, &"tr
 const OPAL := 13.0                   ## a whirl that comes out of a stone
 ## Tones of Blasts. None of them is FOE: what an enemy bursts is red whatever its kind, see after_tick.
 const BURST_KIND := {&"fire": 1.0, &"fury": 1.0, &"quake": 3.0, &"holy": 5.0, &"shadow": 6.0, &"frost": 4.0, &"winter": 4.0, &"claw": 0.0,
-		&"spirit": 8.0, &"thorns": 2.0, &"dragon": 1.0, &"sun": 5.0, &"smite": 5.0, &"beat": 10.0, &"applause": 10.0, &"blood": 11.0, &"rune": 8.0, &"gust": 2.0, &"firework": 1.0, &"clock": 5.0, &"splash": 4.0, &"fairies": 2.0, &"ruby": 1.0}
+		&"spirit": 8.0, &"thorns": 2.0, &"dragon": 1.0, &"sun": 5.0, &"smite": 5.0, &"beat": 10.0, &"applause": 10.0, &"blood": 11.0, &"rune": 8.0, &"gust": 2.0, &"firework": 1.0, &"clock": 5.0, &"splash": 4.0, &"fairies": 2.0, &"ruby": 1.0, &"ripple": 3.0}
 const ZAPS_PER_SECOND := 5.0         ## more lightning than that is only white
 const ZAPS_SAVED := 4.0
 const SPIKES := 260
@@ -193,6 +193,9 @@ func after_tick(sim: RunSim, effects: Effects) -> float:
 		var kind: StringName = b["kind"]
 		var tone := Blasts.FOE if int(b["by"]) == RunSim.FOE else int(BURST_KIND.get(kind, 0.0))
 		effects.flash(at.x, at.y, r * 1.1, 0.4 if kind != &"dragon" else 0.75, tone, 0.12, now)
+		if kind == &"ripple":               # WeightView breaks the ground for it
+			blasts.ring(at, r - BarbarianHero.RIPPLE, r, tone, 22)
+			continue
 		if kind == &"claw":
 			if at.distance_to(blasts.focus) < 16.0:
 				blasts.sparks(Vector3(at.x, 0.8, at.y), r, tone, 3)

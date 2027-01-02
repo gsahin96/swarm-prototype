@@ -39,9 +39,9 @@ func _init(hero_id: int) -> void:
 
 func _ready() -> void:
 	add_child(rig)
-	rig.scale = Vector3.ONE * HeroMotion.RIG_SCALE
 	motion = HeroMotion.of(hero)
-	var sk := CharacterRig.hero_skeleton()
+	rig.scale = Vector3.ONE * motion.size
+	var sk := CharacterRig.hero_skeleton(motion.joints)
 	skeleton = sk
 	rig.add_child(sk)
 	# Heroes carry a stronger edge of light in their own colour, so they stand out from any crowd.
@@ -49,6 +49,7 @@ func _ready() -> void:
 	material.set_shader_parameter("rim", 0.75)
 	material.set_shader_parameter("rim_tint", calm.lerp(Color.WHITE, 0.35))
 	var shape := Models.shader("behind")
+	shape.set_shader_parameter("clear", motion.room)
 	shape.set_shader_parameter("tint", calm.lerp(Color.WHITE, 0.15))
 	material.next_pass = shape
 	body.mesh = CharacterRig.hero_mesh(hero)
@@ -74,6 +75,11 @@ func _ready() -> void:
 	add_child(glory)
 
 
+## Metres to the top of his head, where the bar stands over him.
+func tall() -> float:
+	return 3.0 * motion.size / HeroMotion.RIG_SCALE
+
+
 func after_tick(p: PlayerState, hurt: float) -> void:
 	shown = p
 	if hurt > 0.0:
@@ -86,11 +92,13 @@ func after_tick(p: PlayerState, hurt: float) -> void:
 func render(p: PlayerState, alpha: float, ready: bool, dt: float) -> void:
 	var at := p.prev_pos.lerp(p.pos, alpha)
 	position = Vector3(at.x, 0, at.y)
-	rig.rotation.y = lerp_angle(rig.rotation.y, p.facing, 1.0 - exp(-motion.turning(p) * dt))
+	var whirls := hero == Hero.BARBARIAN and p.wrath_left > 0.0
+	if whirls:                              # once round for every blow
+		rig.rotation.y += dt * TAU / BarbarianHero.period(p)
+	else:
+		rig.rotation.y = lerp_angle(rig.rotation.y, p.facing, 1.0 - exp(-motion.turning(p) * dt))
 	if p.dance_left > 0.0:
 		rig.rotation.y += dt * 24.0
-	elif p.wrath_left > 0.0:
-		rig.rotation.y += dt * 15.0
 	hurt_glow = move_toward(hurt_glow, 0.0, dt * 5.0)
 	var on := Hero.of(p.hero).passive_on(p)
 	var tone := special if on else calm
@@ -98,17 +106,21 @@ func render(p: PlayerState, alpha: float, ready: bool, dt: float) -> void:
 	light.light_energy = lerpf(light.light_energy, 2.2 if on else CALM_LIGHT, 1.0 - exp(-12.0 * dt))
 	motion.update(p, rig.rotation.y, ready, dt)
 	cape.update(position, rig.rotation.y, dt)
-	CharacterRig.apply_pose(skeleton, motion.pose, motion.hip, cape.cape, cape.hem)
+	CharacterRig.apply_pose(skeleton, motion.pose, motion.hip, cape.cape, cape.hem, motion.joints[0])
+	if hero == Hero.BARBARIAN:
+		skeleton.set_bone_pose_scale(HeroMotion.R_HAND, Vector3.ONE * (motion as BarbarianMotion).axe)
 	glory.render(p, light.light_color, calm.lerp(Color.WHITE, 0.25), motion.bone_place(HeroMotion.CHEST) + motion.pose[HeroMotion.CHEST] * Vector3(0, 0.1, -0.2), motion.pose[HeroMotion.CHEST], bear == null or bear.born < 0.5, dt)
 	if hero == Hero.PALADIN:
 		_carry_shield(dt)
 	material.set_shader_parameter("stain", Color(0.9, 0.06, 0.05) * hurt_glow)
 	if streak:
-		streak.emitting = (p.dash_left > 0.0 or p.dance_left > 0.0 or p.wrath_left > 0.0) and not hushed
+		streak.emitting = (p.dash_left > 0.0 and hero != Hero.BARBARIAN or p.dance_left > 0.0 or p.wrath_left > 0.0) and not hushed
 	if hero == Hero.BARBARIAN:
 		# Up and down again within the leap.
 		var way := 1.0 - p.dash_left / BarbarianHero.LEAP_SECONDS
-		rig.position.y = 4.0 * way * (1.0 - way) * 2.4 if p.dash_left > 0.0 else move_toward(rig.position.y, 0.0, dt * 12.0)
+		# Heavy as he is: quickly up, a moment that hangs, and down like a stone.
+		var late := way * way * (1.6 - 0.6 * way)
+		rig.position.y = 4.0 * late * (1.0 - late) * 3.0 if p.dash_left > 0.0 else move_toward(rig.position.y, 0.0, dt * 30.0)
 	if hero == Hero.BLOODLORD:              # into the ground, and out of it again
 		rig.position.y = lerpf(rig.position.y, -2.6 if p.pool_left > 0.22 else 0.0, 1.0 - exp(-(11.0 if p.pool_left > 0.22 else 16.0) * dt))
 	if bear:
@@ -209,6 +221,7 @@ func _build_guard() -> void:
 	mat.shader = load("res://view/shaders/guard.gdshader")
 	guard.material_override = mat
 	guard.position.y = 1.0
+	guard.scale = Vector3.ONE * motion.size / HeroMotion.RIG_SCALE
 	guard.visible = false
 	guard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(guard)

@@ -54,6 +54,7 @@ func _build(who: int) -> void:
 	Arena.forced_hour = 0               # heroes are best seen by day
 	add_child(view)
 	Arena.forced_hour = hour
+	view.weight.hushed = true             # no footsteps in the lobby
 	view.zoom = 0.52
 	view.aim_mark.hide()
 	_begin(false)

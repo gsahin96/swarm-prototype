@@ -14,6 +14,8 @@ Icons (game/assets/icons)
     skoll: ballista, blood, bullseye, mounted-knight, open-treasure-chest, pocket-watch, raise-skeleton, skeleton
     sparker: bear-face
 
+  Drawn for this game, not from that site: cleave, cleave_evo
+
 Fonts (game/assets/fonts), SIL Open Font License 1.1, texts next to the files
   Cinzel          Copyright 2020 The Cinzel Project Authors
   Alegreya Sans   Copyright 2013 The Alegreya Sans Project Authors
@@ -30,7 +32,8 @@ Paintings (game/assets/art, originals in art/gemini: hero_*.png, map_*.png, worl
   Eighteen heroes, nine places and the map of the land, generated for this game with Google Gemini (Nano Banana 3)
   on 31 December 2026 from our own descriptions; paladin, monk and bard on 1 January 2027; blood lord, exile, rocketeer,
   lantern keeper, clockmaster and seer, the five new places and the new map of the land on 2 January 2027. The five new
-  places were painted again the same day as open grounds in one piece (map_*_open.png; the first ones are kept beside them). AI generated: a store page such as Steam's must say so.
+  places were painted again the same day as open grounds in one piece (map_*_open.png; the first ones are kept beside them).
+  The barbarian was painted again the same day with one great axe (hero_barbarian_axe.jpeg, from our first picture of him, which is kept). AI generated: a store page such as Steam's must say so.
 
 Stones (game/assets/art/stones, original art/gemini/stones.jpeg)
   Twenty stones on one sheet, generated for this game with Google Gemini on 2 January 2027, cut out with

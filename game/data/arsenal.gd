@@ -91,16 +91,16 @@ const LIST := {
 		"ranks": [{"dance_damage": 95.0}, {"dance_seconds": 3.0}, {"ult_cooldown": 37.0}, {"dance_damage": 150.0, "dance_targets": 3}],
 		"evo": {"dance_damage": 200.0, "dance_targets": 5, "dance_seconds": 3.6}, "evo_name": "Ölüm Valsi", "evo_text": "Gölgeler aynı anda beş düşmana saldırır"},
 
-	&"cleave": {"kind": Kind.WEAPON, "hero": Hero.BARBARIAN, "name": "Çifte Balta", "text": "Önündekileri art arda biçer, her isabet biraz can verir", "pair": &"might",
-		"base": {"bolt_damage": 15.0, "bolt_interval": 0.66, "blade_reach": 3.0, "blade_arc": 130.0, "lifesteal": 0.08},
-		"ranks": [{"bolt_damage": 20.0}, {"blade_reach": 3.5, "blade_arc": 160.0}, {"bolt_damage": 27.0, "bolt_interval": 0.56}, {"bolt_damage": 34.0, "blade_reach": 3.9, "lifesteal": 0.14}],
-		"evo": {"bolt_damage": 43.0, "blade_arc": 360.0, "blade_reach": 4.4, "lifesteal": 0.12},
-		"evo_name": "Balta Fırtınası", "evo_text": "Her savuruş tam daire döner, her üçüncüsü dört yana balta fırlatır"},
-	&"slam": {"kind": Kind.SKILL, "hero": Hero.BARBARIAN, "name": "Yer Yaran", "text": "Fareye sıçrar, indiği yeri yarar",
-		"base": {"slam_damage": 130.0, "slam_radius": 3.4, "skill_cooldown": 8.0},
-		"ranks": [{"slam_damage": 200.0}, {"slam_radius": 4.0}, {"slam_damage": 270.0, "skill_cooldown": 7.0}, {"slam_damage": 320.0, "slam_radius": 4.3}],
+	&"cleave": {"kind": Kind.WEAPON, "hero": Hero.BARBARIAN, "name": "Dev Balta", "text": "Ağır ağır savurur, çevresindeki herkesi havaya kaldırır. Kimi ilk kez vurursa geri fırlatır. Her isabet biraz can verir", "pair": &"might",
+		"base": {"bolt_damage": 38.0, "bolt_interval": 1.85, "blade_reach": 4.2, "blade_arc": 190.0, "lifesteal": 0.06},
+		"ranks": [{"bolt_damage": 50.0}, {"blade_reach": 4.8, "blade_arc": 220.0}, {"bolt_damage": 70.0, "bolt_interval": 1.7}, {"bolt_damage": 88.0, "blade_reach": 5.3, "lifesteal": 0.1}],
+		"evo": {"bolt_damage": 112.0, "blade_arc": 360.0, "blade_reach": 5.8, "lifesteal": 0.09},
+		"evo_name": "Dağ Kıran", "evo_text": "Kendi çevresinde tam döner. Her ikinci savuruşta yer yarılır, sarsıntı dışarıya yayılır ve yine havaya kaldırır"},
+	&"slam": {"kind": Kind.SKILL, "hero": Hero.BARBARIAN, "name": "Yer Yaran", "text": "Fareye sıçrar, indiği yeri yarar. Yakındakiler havaya fırlar, çevredekiler sendeler",
+		"base": {"slam_damage": 130.0, "slam_radius": 3.6, "skill_cooldown": 9.0},
+		"ranks": [{"slam_damage": 200.0}, {"slam_radius": 4.2}, {"slam_damage": 270.0, "skill_cooldown": 8.0}, {"slam_damage": 320.0, "slam_radius": 4.6}],
 		"evo": {"slam_damage": 330.0}, "evo_name": "Deprem", "evo_text": "İndiği yerden dışa doğru üç sarsıntı dalgası yayılır"},
-	&"wrath": {"kind": Kind.ULT, "hero": Hero.BARBARIAN, "name": "Ölümsüz Öfke", "text": "Kısa süre hiçbir şey öldüremez, baltalar tam daire döner",
+	&"wrath": {"kind": Kind.ULT, "hero": Hero.BARBARIAN, "name": "Ölümsüz Öfke", "text": "Kısa süre hiçbir şey öldüremez, baltasıyla döner, yaklaşan havaya uçar",
 		"base": {"wrath_damage": 26.0, "wrath_seconds": 4.0, "ult_cooldown": 65.0},
 		"ranks": [{"wrath_damage": 38.0}, {"wrath_seconds": 4.8}, {"ult_cooldown": 56.0}, {"wrath_damage": 56.0, "wrath_seconds": 5.5}],
 		"evo": {"wrath_damage": 72.0, "wrath_seconds": 6.5}, "evo_name": "Kızıl Kıyamet", "evo_text": "Öfke biterken biriken güç patlar ve canının yarısı dolar"},
@@ -604,7 +604,7 @@ static func type_at(place: int) -> int:
 
 ## How long a blow of this weapon stands still in whoever it hits, in sixtieths of a second. For the eye only: the rules go on.
 ## A trial with three classes (0.21.90); every other blow goes through as before.
-const HEFT := {&"mace": 4, &"discus": 2, &"cleave": 4, &"slam": 6, &"wrath": 2, &"knives": 1, &"step": 2}
+const HEFT := {&"mace": 4, &"discus": 2, &"cleave": 7, &"slam": 7, &"wrath": 3, &"knives": 1, &"step": 2}
 
 
 static func hefts() -> PackedByteArray:

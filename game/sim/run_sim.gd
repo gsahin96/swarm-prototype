@@ -369,6 +369,7 @@ func _tick_later() -> void:
 				bursts.append({"at": l["at"], "radius": 5.5, "kind": &"fire", "by": l["by"]})
 			&"bell": Peal.ring(self, l["by"])
 			&"quake": BarbarianHero.quake(self, l["by"], l["at"], l["size"])
+			&"ripple": BarbarianHero.ripple(self, l["by"], l["at"], l["from"], l["to"])
 			&"thorn": DruidHero.thorn(self, l["by"], l["at"], l["damage"])
 			&"vines": DruidHero.grow(self, l["by"], l["at"], 0.85)
 			&"plague": BloodHero.burst(self, l["by"], l["at"], l["size"], l["again"])

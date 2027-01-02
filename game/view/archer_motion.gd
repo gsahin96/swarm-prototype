@@ -56,8 +56,8 @@ func _act(p: PlayerState, ready: bool, target: Array[Quaternion], sink: Vector3,
 		_legs_from(target, _dodge(p.dash_dir), time, envelope(skill, 0.03, LANDED, 0.12))
 	var chest := _chest_place(target, sink)
 	var toward := Vector3(0, sin(tilt), cos(tilt)).slerp(Vector3(0.25, -0.75, 0.6).normalized(), 1.0 - aim)
-	var left_shoulder := chest + target[2] * CharacterRig.offsets[6]
-	var right_shoulder := chest + target[2] * CharacterRig.offsets[4]
+	var left_shoulder := chest + target[2] * joints[6]
+	var right_shoulder := chest + target[2] * joints[4]
 	# Left arm: straight at the target, bow upright.
 	var grip := left_shoulder + toward * 0.52
 	_solve(target, 6, 7, left_shoulder, grip, Vector3(0.6, -1.0, -0.2))

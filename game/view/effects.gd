@@ -143,7 +143,7 @@ func after_tick(sim: RunSim) -> void:
 	for l in sim.leaps:
 		if sides.hides(l["by"]):
 			continue
-		flash((l["at"] as Vector2).x, (l["at"] as Vector2).y, 1.9, 0.35, [0.0, 2.0, 3.0, 5.0, 6.0, 1.0, 7.0, 4.0, 2.0, 5.0, 8.0, 10.0, 11.0, 8.0, 1.0, 8.0, 5.0, 4.0][l["hero"]], 0.1, now)
+		flash((l["at"] as Vector2).x, (l["at"] as Vector2).y, 1.9, 0.35, [0.0, 2.0, 3.0, 5.0, 6.0, 3.0, 7.0, 4.0, 2.0, 5.0, 8.0, 10.0, 11.0, 8.0, 1.0, 8.0, 5.0, 4.0][l["hero"]], 0.1, now)
 	for r in sim.roars:
 		if sides.hides(r["by"]):
 			continue

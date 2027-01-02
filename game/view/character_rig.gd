@@ -135,7 +135,8 @@ static func bake_monster_clips(type: int, map := 0) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-static func hero_skeleton() -> Skeleton3D:
+## `places`: what the mesh says about its own proportions (its meta "offsets"). Most heroes share the usual ones.
+static func hero_skeleton(places := PackedVector3Array()) -> Skeleton3D:
 	var sk := Skeleton3D.new()
 	sk.name = "Skeleton"
 	for b in ALL_BONES:
@@ -143,14 +144,14 @@ static func hero_skeleton() -> Skeleton3D:
 	for b in ALL_BONES:
 		if PARENT[b] >= 0:
 			sk.set_bone_parent(b, PARENT[b])
-		sk.set_bone_rest(b, Transform3D(Basis.IDENTITY, offsets[b] if b < BONES else EXTRA[b - BONES]))
+		sk.set_bone_rest(b, Transform3D(Basis.IDENTITY, places[b] if not places.is_empty() else (offsets[b] if b < BONES else EXTRA[b - BONES])))
 	sk.reset_bone_poses()
 	return sk
 
 
 ## Poses a hero skeleton from rotations given relative to the character (see MotionClips).
-static func apply_pose(sk: Skeleton3D, pose: Array[Quaternion], hip: Vector3, cape := Quaternion.IDENTITY, hem := Quaternion.IDENTITY) -> void:
-	sk.set_bone_pose_position(0, offsets[0] + hip)
+static func apply_pose(sk: Skeleton3D, pose: Array[Quaternion], hip: Vector3, cape := Quaternion.IDENTITY, hem := Quaternion.IDENTITY, root := offsets[0]) -> void:
+	sk.set_bone_pose_position(0, root + hip)
 	for b in BONES:
 		var parent := PARENT[b]
 		sk.set_bone_pose_rotation(b, pose[b] if parent < 0 else (pose[parent].inverse() * pose[b]).normalized())

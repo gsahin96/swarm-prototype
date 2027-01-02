@@ -256,7 +256,7 @@ func warrior_blow() -> void:
 	check(moments.size() >= 4 and good >= moments.size() - 1, "the sword is at full speed when the blow counts (%d of %d)" % [good, moments.size()])
 
 
-## Mace and axes drop fast, arrive when the rules say so, stand still in whom they hit and do not when they hit nobody.
+## Mace and axe drop fast, arrive when the rules say so, stand still in whom they hit and do not when they hit nobody.
 func heavy_blows() -> void:
 	for hero: int in [Hero.PALADIN, Hero.BARBARIAN]:
 		for quick: float in [1.0, 2.2]:
@@ -270,10 +270,10 @@ func heavy_blows() -> void:
 				c.aim = Vector2(0, 20)
 				var paths: Array = [[], []]
 				var moments: Array = []
-				play(sim, m, c, 5.0, func(shot: bool) -> void:
+				play(sim, m, c, 5.0 if hero == Hero.PALADIN else 9.0, func(shot: bool) -> void:
 					m.bites = hits
 					if shot and m.shots > 2:
-						moments.append([paths[0].size(), 0 if hero == Hero.PALADIN or m.shots % 2 == 0 else 1])
+						moments.append([paths[0].size(), 0])
 					for n in 2:
 						paths[n].append(m.bone_frame(12 + n) * Vector3(0, 0, 0.7)))
 				var good := 0
@@ -307,7 +307,8 @@ func every_body_has_its_weight() -> void:
 		var m := HeroMotion.of(hero)
 		var same := m.turn == plain.turn and m.hold == 0.0 and m.spring == Vector2.ZERO and m.steps == 1.0 and m.tread == 1.0
 		check(same != (hero in [Hero.PALADIN, Hero.BARBARIAN, Hero.ROGUE]), "%s has the weight he should" % CharacterRig.HEROES[hero])
-	check(HeroMotion.of(Hero.PALADIN).turn < HeroMotion.of(Hero.BARBARIAN).turn and HeroMotion.of(Hero.BARBARIAN).turn < HeroMotion.of(Hero.ROGUE).turn, "the heavy one turns last")
+	check(HeroMotion.of(Hero.BARBARIAN).turn < HeroMotion.of(Hero.PALADIN).turn and HeroMotion.of(Hero.PALADIN).turn < HeroMotion.of(Hero.ROGUE).turn, "the heavy one turns last")
+	check(HeroMotion.of(Hero.BARBARIAN).size > plain.size * 1.2 and HeroMotion.of(Hero.MAGE).size == plain.size, "and is bigger than the others")
 
 
 ## What the eye is told of a blow, and that the shader reads it as it was written.

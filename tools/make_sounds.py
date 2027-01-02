@@ -88,7 +88,10 @@ def shoot_priest(): return ring([880, 1320, 1760], .3, 13) * .5 + band(noise(.3)
 @fx
 def shoot_rogue(): return band(noise(.13), 2600, 9500) * np.sin(np.linspace(0, np.pi, int(SR * .13))) ** 2 * .7 + ring([2300, 3170], .13, 34) * .2
 @fx
-def shoot_barbarian(): return over((band(noise(.2), 350, 3000) * np.sin(np.linspace(0, np.pi, int(SR * .2))) ** 2, 0, 1), (ring([410, 980], .12, 40), .07, .25))
+def shoot_barbarian():
+    # A beam of iron goes by: it starts low, and the air closes behind it.
+    s = .55; bow = np.sin(np.linspace(0, np.pi, int(SR * s)))
+    return over((band(noise(s), 90, 900) * bow ** 2.2, 0, 1), (band(noise(s), 500, 2600) * bow ** 5, 0, .5), (sweep(88, 46, s, .7) * bow ** 1.6, 0, .8))
 @fx
 def shoot_necromancer(): return room(sweep(620, 260, .34, .7) * decay(.34, 9) * .5 + band(noise(.34), 700, 3200) * np.sin(np.linspace(0, np.pi, int(SR * .34))) * .4, .4, .4)
 @fx
@@ -339,6 +342,19 @@ def music_boss():
         if b % 8 == 7:
             for k in range(8, 16): s.add(drum(110 - 4 * k, .25, .5), b * 16 + k, .45, .2)
     return s.done(.18)
+
+@fx
+def maul():
+    # The great axe meets somebody: the blow itself, wood and bone giving way, and a low tail that is felt more than heard.
+    crack = [(clap(.05, 700, 4200, 75), .012 + .021 * i, .5 - .07 * i) for i in range(4)]
+    return room(over((sweep(165, 40, .5, .4) * decay(.5, 8), 0, 1.1), (band(noise(.22), 120, 1300) * decay(.22, 22), 0, .9), (ring([236, 377, 610], .3, 17), .004, .3), *crack), .35, .18, 70, 1600)
+@fx
+def stomp():
+    # He comes down: the ground gives, stones fall back, and it rolls away.
+    fall = [(clap(.06, 250, 1700, 60), .28 + .075 * i + .02 * (i % 3), .24 - .022 * i) for i in range(8)]
+    return room(over((sweep(125, 27, .9, .4) * decay(.9, 5), 0, 1.2), (band(noise(.9), 45, 900) * decay(.9, 7), 0, 1), (clap(.12, 500, 3200, 42), 0, .55), (band(noise(1.2), 30, 260) * decay(1.2, 3.2), .05, .7), *fall), .7, .25, 50, 1300)
+@fx
+def tread(): return sweep(92, 40, .2, .5) * decay(.2, 20) + band(noise(.2), 70, 520) * decay(.2, 28) * .7
 
 MUSIC = {f.__name__: f for f in (music_menu, music_horde, music_horde_high, music_boss)}
 

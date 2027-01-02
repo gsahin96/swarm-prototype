@@ -98,9 +98,23 @@ Kahraman 3000-4100, sıradan düşman 1500-2150, dev 2750-3000, kral 1900-4100 �
 
 ## Ağırlık, donma, duruş (0.21.90, `vurus-hissi` dalında deneme)
 
-Paladin, Barbar ve Suikastçı'da. Yalnızca görüntü: saldırı hızı, hasar ve koşma hızı aynı (`test_motion`: aynı dövüş donmayla ve donmasız aynı gider).
+Paladin, Barbar ve Suikastçı'da. Barbar 0.21.91'de baştan yapıldı (sonraki bölüm). Yalnızca görüntü: saldırı hızı, hasar ve koşma hızı aynı (`test_motion`: aynı dövüş donmayla ve donmasız aynı gider).
 
 - **Sınıfın ağırlığı** `HeroMotion` alanlarında, `_init` içinde verilir; vermeyen sınıf eskisi gibi oynar. `turn` dönüş hızı (Paladin 8, Barbar 12, Suikastçı 30; vuruş anında en az 18, yoksa savurma yanlış yere bakar), `spring` üst gövdenin yayı (x saniyedeki salınım, y 1 ise hemen oturur, küçükse hedefi aşıp döner), `steps` adım sayısı (azsa adım uzar, ayak kaymaz), `tread` basarken çökme, `hold` silahın saplandığı süre. Yay geç kalır: savurma `EARLY` kadar erken başlar.
 - **Kahramanın donması:** `_felt()` vuruştan sonra geçen süreyi kola yavaş gösterir, `follow` bitince yetişir; sonraki vuruş gecikmez. İki vuruş arasının onda birini geçmez. Kimseye değmeyen vuruş donmaz (`bites`). Bacaklar koşmaya devam eder, bıçak izi de bekler.
 - **Canavarın donması:** süre `Arsenal.HEFT` (1/60 sn). Canavarın 20 sayısı dolu olduğu için 17. sayının (klip uzunluğu) **kesrinde** taşınır: `Horde._feel` yazar, `horde.gdshader` okur. 17. sayıyı okuyan yeni kod `floor` almalı. Aynı canavar 0,3 sn içinde ikinci kez donmaz; devler ve krallar en çok 2 kare, yoksa hamleleri geç görünür.
-- Yapılmadı: vurulan yöne göre eğilme ve düşme, yeni ses, kamera sarsıntısı, öteki on beş sınıf.
+- O sürümde yapılmadı: vurulan yöne göre eğilme ve düşme, yeni ses, kamera sarsıntısı, öteki on beş sınıf.
+
+## Barbar: gövdesi kendine ait ilk sınıf (0.21.91, `vurus-hissi` dalında deneme)
+
+Öteki sınıflara geçerken örnek budur.
+
+- **Kendi iskeleti:** `tools/models/heroes.py` `rig(hip, spine, chest, head, shoulder, lift, upper, fore, leg, thigh, shin, lean)` eklem yerlerini değiştirir, ağın `offsets` bilgisine yazılır; oyun `CharacterRig.hero_skeleton(places)` ile aynı iskeleti kurar. Hareket, kol uzunluğunu `HeroMotion.joints`, `upper_arm`, `fore_arm`'dan okur; sayıyı elle yazma. Vermeyen sınıf eski iskeleti kullanır.
+- **Boy** `HeroMotion.size` (Barbar 1,42): çizimi, can barının yerini (`HeroView.tall()`) ve kalkanı büyütür; kurallardaki gövde, isabet ve koşma hızı değişmez. `room`, silahı içine alan yarıçap: arkadan gösteren sarı gölge (`behind.gdshader` `clear`) kendi silahını göstermesin.
+- **Savuruş** (`view/barbarian_motion.gd`): iki el sapta, balta bir sağdan bir sola gider. Yön kuralın `way`'idir (`p.strikes`), çizim kendi sayısını tutmaz; yoksa balta bir yana, ölüler öbür yana gider. Balta menzille büyür (`axe`, en çok 1,4); ağzı yere gömülmesin diye büyüdükçe daha yatık durur.
+- **Canavarın yerden kalkması** ayrı bir sayı değildir: 8. sayı (`b[k+7]`, yerdeki yüksekliği) `kalkış anı + süre/2` taşır, yüksekliği `horde.gdshader` bulur. Yükseklik en son eklenir (`raise`); vuruş eğilmesinden önce eklenirse canavar kısa süre kaybolur.
+- **Etraf** (`view/weight_view.gd`): savuruşta taş ve toz, vuruş yönünde kamera itmesi (`push`), yürürken basışta küçük sarsıntı. Taşlar `view/rubble.gd` (tek MultiMesh, 150; "Hafif"te yarısı). Kamera yalnızca izlenen oyuncunun vuruşunda oynar.
+- **Balta izi** `slash.gdshader` `deep`: baltanın başı nerede ise iz oraya kadar iner; iç yanı saydamdır ki hasar sayıları okunsun. Öfkede iz bakışa değil baltaya bağlıdır.
+- **Ses:** `shoot_barbarian` (savuruş), `maul` (isabet), `stomp` (iniş), `tread` (adım).
+- **Bakma:** `tools/preview_weight.gd -- <klasör> [leap|wrath] [rank=6] [tough] barbarian` (`tough`: ölmeyen canavarlar, kaldırma böyle görünür).
+- **Denge** (botlar, assist 0,35, Zor, 18 tur): yeni Barbar %72; eski Barbar %10, Paladin %75, Savaşçı %25, Keşiş %12 (bunlar 8-10 tur). Can çalmayı yarılamak, hasarı beşte bir kısmak tek başına düşürmedi (%80-90): gücü havadakinin vuramamasından gelir. Düşüren: savuruş arası 1,85 / 1,7 sn, yere inen canavarın hemen saldırabilmesi, E 9 / 8 sn. Yine güçlü bulunursa önce `BarbarianHero.AIR` ve `AIR_SHARE`.

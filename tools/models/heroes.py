@@ -311,52 +311,87 @@ def rogue():
     return m.finish()
 
 
+def great_axe(m, hand, steel, grip):
+    """One axe for both hands, as long as a man: two crescents, so that either way he swings an edge goes first."""
+    j = m.at[hand]
+    far = 1.16
+    m.solid(tube([j + (0, 0, -0.52), j + (0, 0, 0.3), j + (0, 0, 1.46)], [0.036, 0.034, 0.042], 7), WOOD, hand)
+    for z, long in ((0.0, 0.12), (-0.4, 0.09)):
+        m.solid(tube([j + (0, 0, z - long), j + (0, 0, z + long)], 0.046, 7), grip, hand)
+    m.solid(move(lathe([(0, -0.07), (0.07, -0.03), (0.075, 0.03), (0.04, 0.07)], 8), j + (0, 0, -0.55), ALONG_Z), dark(steel, 0.25), hand)
+    m.solid(move(lathe([(0.055, -0.24), (0.095, -0.18), (0.1, 0.0), (0.095, 0.18), (0.055, 0.24)], 8), j + (0, 0, far), ALONG_Z), dark(steel, 0.35), hand, angle=45)
+    for z in (-0.19, 0.19):
+        m.solid(move(lathe([(0.095, -0.025), (0.115, 0), (0.095, 0.025)], 8), j + (0, 0, far + z), ALONG_Z), GOLD, hand)
+    m.solid(move(lathe([(0.05, -0.02), (0.06, 0.04), (0, 0.24)], 6), j + (0, 0, 1.46), ALONG_Z), steel, hand, angle=50)
+    ys, wide = [0.06, 0.16, 0.28, 0.4, 0.49, 0.56, 0.595], [0.13, 0.12, 0.19, 0.36, 0.43, 0.3, 0.0]
+    for up in (-1, 1):
+        def tone(v, up=up):
+            y, z = (v[:, 1] - j[1]) * up, np.abs(v[:, 2] - j[2] - far)
+            edge = 0.595 - 0.42 * np.clip(z / 0.43, 0, 1) ** 2.0 * 0.3
+            return np.where((y > edge - 0.075)[:, None], col("ffffff"), np.where((y < 0.3)[:, None], dark(steel, 0.22), steel))
+        m.solid(blade([j + (0, y * up, far) for y in ys], wide, None, 0.062), tone, hand, angle=22, glow=0.03)
+        for side in (-1, 1):                              # a rune let into each face
+            m.solid(move(chunk((0.02, 0.2, 0.045), 0.008), j + (0.052 * side, 0.3 * up, far)), GOLD, hand, ao=False)
+            m.solid(move(chunk((0.02, 0.045, 0.15), 0.008), j + (0.05 * side, 0.33 * up, far)), GOLD, hand, ao=False)
+
+
 def barbarian():
-    m = Model("barbarian")
-    skin, fur, red, steel = col("e39a6c"), col("6a4630"), col("d8371c"), col("c2cbd9")
-    c, h, hp = m.at[CHEST], m.at[HEAD], m.at[HIPS]
-    extra = [ball(c + (0.1, 0.06, 0.1), (0.13, 0.1, 0.08), CHEST, skin), ball(c + (-0.1, 0.06, 0.1), (0.13, 0.1, 0.08), CHEST, skin)]
+    """A head taller than the others and half as wide again: he has a skeleton of his own, and CharacterRig and HeroMotion read it from the mesh."""
+    o = rig(hip=0.87, spine=0.17, chest=0.29, head=0.19, shoulder=0.4, lift=0.12, upper=0.32, fore=0.3, leg=0.17, thigh=0.38, shin=0.36, lean=0.07)
+    o[CAPE], o[HEM] = (0, 0.2, -0.24), (0, -0.52, -0.06)
+    m = Model("barbarian", o)
+    skin, fur, red, steel, hide = col("e39a6c"), col("6a4630"), col("d8371c"), col("c2cbd9"), col("5a3d2a")
+    c, h, hp, sp = m.at[CHEST], m.at[HEAD], m.at[HIPS], m.at[SPINE]
+    extra = [ball(c + (0, -0.1, 0.02), (0.3, 0.2, 0.21), CHEST, skin), ball(sp + (0, 0.0, 0.05), (0.235, 0.17, 0.19), SPINE, skin)]
     for side, a, f, *_ in SIDES:
-        extra += [ball(m.at[a] + (0.01 * side, -0.06, 0.01), (0.115, 0.14, 0.115), a, skin), ball(m.at[f] + (0, -0.08, 0.01), (0.09, 0.12, 0.09), f, skin)]
-    humanoid(m, skin, skin, col("5a4334"), arm=(0.11, 0.09, 0.075), leg=(0.12, 0.095, 0.075), torso=(0.27, 0.22, 0.17), waist=(0.18, 0.15), tris=820, extra=extra)
+        extra += [ball(c + (0.15 * side, 0.05, 0.14), (0.18, 0.13, 0.1), CHEST, skin), cap(c + (0.05 * side, 0.2, -0.02), m.at[a] + (-0.04 * side, 0.09, -0.02), 0.13, 0.12, CHEST, skin),
+                  ball(m.at[a] + (0.02 * side, -0.01, 0.0), (0.17, 0.17, 0.165), a, skin), ball(m.at[a] + (0.02 * side, -0.17, 0.025), (0.14, 0.15, 0.14), a, skin), ball(m.at[f] + (0.005 * side, -0.1, 0.01), (0.135, 0.16, 0.135), f, skin)]
+    humanoid(m, skin, skin, col("5a4334"), arm=(0.15, 0.115, 0.095), leg=(0.165, 0.125, 0.1), torso=(0.35, 0.25, 0.215), waist=(0.245, 0.2), tris=1100, extra=extra)
     for side in (-1, 1):                                  # war paint
-        m.solid(tube([c + (0.21 * side, 0.12, 0.13), c + (0.1 * side, 0.02, 0.195), c + (0.03 * side, -0.12, 0.165)], [0.012, 0.024, 0.008], 4, 0.4, (0, 0, 1)), red, CHEST, ao=False)
+        m.solid(tube([c + (0.3 * side, 0.13, 0.17), c + (0.16 * side, 0.02, 0.25), c + (0.04 * side, -0.14, 0.235)], [0.016, 0.032, 0.01], 4, 0.4, (0, 0, 1)), red, CHEST, ao=False)
+        a = m.at[R_ARM if side < 0 else L_ARM]
+        for y in (-0.15, -0.21):
+            m.solid(move(lathe([(0.147, -0.016), (0.157, 0), (0.147, 0.016)], 10), a + (0.02 * side, y, 0.02)), red, R_ARM if side < 0 else L_ARM, ao=False)
     k = np.random.default_rng(3)
 
-    def pelt(at, r, y, long, count, bone, tone, squash=0.8, weights=None):
+    def pelt(at, r, y, long, count, bone, tone, squash=0.8, weights=None, wide=1.0):
         for n in range(count):
             a = 360.0 * n / count
             q = turn(0, a)
-            m.solid(move(blade([(0, 0.05, -0.03), (0, 0, 0.03), (0, -long * (0.8 + 0.4 * k.uniform()), 0.035)], [0.05, 0.065, 0], None, 0.03, (0, 0.35, 1)), at + (0, y, 0) + (q @ np.array((0, 0, r))) * (1, 1, squash), q), np.asarray(tone) * (0.8 + 0.35 * k.uniform()), bone, angle=30, weights=weights)
-    m.solid(move(lathe([(0.35, -0.06), (0.34, 0.04), (0.2, 0.13)], 16, (1, 0.78)), c + (0, 0.17, -0.02)), fur, CHEST, angle=60)
-    pelt(c + (0, 0.14, -0.02), 0.335, 0.0, 0.15, 18, CHEST, fur)
-    cape(m, fur, 0.5, 0.66, 0.46, 0.34, 0.14, 3, seed=8, rows=6, cols=9)
-    m.solid(move(lathe([(0.2, -0.05), (0.225, 0), (0.2, 0.05)], 14, (1, 0.82)), hp + (0, 0.08, 0)), dark(LEATHER, 0.1), HIPS)
-    m.solid(move(lathe([(0, 0.04), (0.075, 0.03), (0.085, 0)], 9), hp + (0, 0.08, 0.17), ALONG_Z), GOLD, HIPS)
-    robe(m, fur, hp[1] + 0.05, 0.56, 0.19, 0.31, folds=7, depth=0.12, seg=22, rows=4, ragged=0.08, hold=0.3)
-    flap(m, red, 0, 0.2, 0.22, hp[1] + 0.03, 0.42, 0.08, 3, 0.07)
-    boots(m, col("5a3d2a"), fur, 0.085, 0.4)
-    bracers(m, col("5a3d2a"), steel, 0.082)
-    fists(m, skin, 0.08, 60)
-    face(m, skin, 1.04)
-    beard(m, red, 0.24, 0.15, 210)
+            m.solid(move(blade([(0, 0.05, -0.03), (0, 0, 0.03), (0, -long * (0.8 + 0.4 * k.uniform()), 0.035)], [0.055 * wide, 0.075 * wide, 0], None, 0.035, (0, 0.35, 1)), at + (0, y, 0) + (q @ np.array((0, 0, r))) * (1, 1, squash), q), np.asarray(tone) * (0.8 + 0.35 * k.uniform()), bone, angle=30, weights=weights)
+    m.solid(move(lathe([(0.47, -0.06), (0.46, 0.05), (0.3, 0.17), (0.2, 0.2)], 18, (1, 0.72)), c + (0, 0.17, -0.03)), fur, CHEST, angle=60)
+    pelt(c + (0, 0.14, -0.03), 0.455, 0.0, 0.2, 22, CHEST, fur, 0.74, None, 1.15)
+    pelt(c + (0, 0.25, -0.03), 0.36, 0.0, 0.15, 16, CHEST, light(fur, 0.12), 0.74)
+    cape(m, fur, 0.78, 0.98, 0.5, 0.42, 0.16, 3, seed=8, rows=6, cols=11)
+    # Iron on the shoulder that goes first, with three tusks.
+    j = m.at[R_ARM]
+    for n in range(2):
+        q = 0.235 * (1 - 0.13 * n)
+        m.solid(move(lathe([(q, -0.06), (q * 0.98, 0.03), (q * 0.66, 0.13), (0, 0.17)], 11), j + (-0.03, 0.07 - 0.11 * n, 0), turn(0, 0, 18)), steel if n == 0 else dark(steel, 0.18), R_ARM, angle=45)
+        m.solid(move(lathe([(q * 0.99, -0.075), (q * 1.07, -0.055), (q * 0.99, -0.03)], 11), j + (-0.03, 0.07 - 0.11 * n, 0), turn(0, 0, 18)), GOLD, R_ARM)
+    for z in (-0.12, 0.0, 0.12):
+        m.solid(horn([j + (-0.1, 0.17 - abs(z) * 0.3, z), j + (-0.2, 0.26 - abs(z) * 0.4, z * 1.2), j + (-0.24, 0.4 - abs(z) * 0.5, z * 1.3)], 0.045, 6), col("f4e6c6"), R_ARM, angle=60)
+    m.solid(move(lathe([(0.27, -0.065), (0.3, 0), (0.27, 0.065)], 16, (1, 0.84)), hp + (0, 0.09, 0)), dark(LEATHER, 0.1), HIPS)
+    m.solid(move(lathe([(0, 0.05), (0.1, 0.035), (0.115, 0)], 10), hp + (0, 0.09, 0.235), ALONG_Z), GOLD, HIPS)
+    robe(m, fur, hp[1] + 0.05, 0.5, 0.27, 0.41, folds=8, depth=0.12, seg=24, rows=4, ragged=0.1, hold=0.3)
+    flap(m, red, 0, 0.27, 0.28, hp[1] + 0.03, 0.36, 0.09, 3, 0.08)
+    boots(m, hide, None, 0.12, 0.3)
+    for side, _, _, _, l, sh, foot in SIDES:              # wrapped in fur to the knee
+        m.solid(move(lathe([(0.115, -0.3), (0.145, -0.2), (0.15, -0.08), (0.13, -0.03)], 10), m.at[sh]), fur, sh, angle=50)
+        pelt(m.at[sh] + (0, -0.04, 0), 0.135, 0.0, 0.13, 10, sh, light(fur, 0.08), 1.0)
+    bracers(m, hide, steel, 0.125)
+    fists(m, skin, 0.115, 80)
+    face(m, skin, 1.0)
+    beard(m, red, 0.27, 0.17, 230)
     for side in (-1, 1):                                  # plaits
-        m.solid(tube([h + (0.12 * side, 0.06, 0.1), h + (0.15 * side, -0.08, 0.13), h + (0.12 * side, -0.24, 0.15)], [0.045, 0.038, 0.0], 6), red, HEAD, angle=60)
-        m.solid(move(lathe([(0.036, -0.015), (0.044, 0), (0.036, 0.015)], 7), h + (0.14 * side, -0.12, 0.137)), GOLD, HEAD)
-    hair(m, [ball(h + (0, 0.12, -0.09), (0.19, 0.18, 0.14)), cap(h + (0, 0.05, -0.14), h + (0, -0.2, -0.2), 0.15, 0.07)], red, 170)
-    m.solid(move(lathe([(0.2, -0.03), (0.205, 0.04), (0.17, 0.14), (0.0, 0.22)], 14, (1, 1.05)), h + (0, 0.21, -0.01), turn(-5)), steel, HEAD, angle=50)
-    m.solid(move(lathe([(0.205, -0.035), (0.222, 0), (0.205, 0.035)], 14, (1, 1.05)), h + (0, 0.215, -0.01), turn(-5)), GOLD, HEAD)
-    m.solid(blade([h + (0, 0.43, 0.02), h + (0, 0.36, 0.17), h + (0, 0.2, 0.225)], [0.02, 0.028, 0.02], None, 0.02, (0, 0.5, 1)), GOLD, HEAD)
-    m.both(horn([h + (-0.18, 0.25, 0), h + (-0.32, 0.26, 0.0), h + (-0.42, 0.38, 0.02), h + (-0.4, 0.55, 0.08)], 0.068, 8), col("f4e6c6"), HEAD, HEAD, angle=60)
-    # An axe in each hand, edges down.
-    for hand in (R_HAND, L_HAND):
-        j = m.at[hand]
-        m.solid(tube([j + (0, 0, -0.16), j + (0, 0, 0.8)], 0.028, 6), WOOD, hand)
-        m.solid(blade([j + (0, 0.02, 0.62), j + (0, -0.14, 0.62), j + (0, -0.27, 0.62), j + (0, -0.36, 0.62)], [0.07, 0.1, 0.18, 0.21], [0.07, 0.1, 0.18, 0.21], 0.036),
-                lambda v, y=j[1]: np.where((v[:, 1] < y - 0.32)[:, None], col("ffffff"), steel), hand, angle=25)
-        m.solid(blade([j + (0, 0.0, 0.62), j + (0, 0.1, 0.62), j + (0, 0.2, 0.62)], [0.06, 0.045, 0], None, 0.03), dark(steel, 0.2), hand, angle=25)
-        m.solid(move(lathe([(0.04, -0.07), (0.05, 0), (0.04, 0.07)], 7), j + (0, 0, 0.62), ALONG_Z), GOLD, hand)
-        m.solid(tube([j + (0, 0, -0.06), j + (0, 0, 0.12)], 0.034, 6), red, hand)
+        m.solid(tube([h + (0.13 * side, 0.06, 0.1), h + (0.17 * side, -0.08, 0.15), h + (0.14 * side, -0.27, 0.19)], [0.05, 0.043, 0.0], 6), red, HEAD, angle=60)
+        m.solid(move(lathe([(0.04, -0.016), (0.05, 0), (0.04, 0.016)], 7), h + (0.16 * side, -0.13, 0.16)), GOLD, HEAD)
+    hair(m, [ball(h + (0, 0.12, -0.09), (0.19, 0.18, 0.14)), cap(h + (0, 0.05, -0.14), h + (0, -0.16, -0.2), 0.16, 0.08)], red, 170)
+    m.solid(move(lathe([(0.2, -0.03), (0.205, 0.04), (0.17, 0.14), (0.0, 0.22)], 14, (1, 1.05)), h + (0, 0.2, -0.01), turn(-5)), steel, HEAD, angle=50)
+    m.solid(move(lathe([(0.205, -0.035), (0.222, 0), (0.205, 0.035)], 14, (1, 1.05)), h + (0, 0.205, -0.01), turn(-5)), GOLD, HEAD)
+    m.solid(blade([h + (0, 0.42, 0.02), h + (0, 0.35, 0.17), h + (0, 0.19, 0.225)], [0.02, 0.028, 0.02], None, 0.02, (0, 0.5, 1)), GOLD, HEAD)
+    m.both(horn([h + (-0.17, 0.24, 0), h + (-0.36, 0.24, 0.02), h + (-0.5, 0.36, 0.05), h + (-0.5, 0.58, 0.13)], 0.085, 8), col("f4e6c6"), HEAD, HEAD, angle=60)
+    great_axe(m, R_HAND, steel, red)
     return m.finish()
 
 

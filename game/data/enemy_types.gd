@@ -24,6 +24,8 @@ const PUSH: Array[float] = [1.0, 1.2, 0.35, 1.0, 0.8, 0.05, 0.02, 0.0]
 ## How far a great blow throws this type off his feet (Horde.hurl), times what the blow says. 0 = never: the kings, and the
 ## black knight, who has a bar of his own like them.
 const THROW: Array[float] = [1.0, 1.15, 0.6, 1.0, 0.9, 0.35, 0.0, 0.0]
+## How long a heavy blow keeps this type off the ground (Horde.toss), times what the blow says; the height goes with its square.
+const LIFT: Array[float] = [1.0, 1.1, 0.8, 1.0, 0.95, 0.42, 0.0, 0.0]
 ## Stops this far from the player; 0 = close enough to touch.
 const STANDOFF: Array[float] = [0.0, 0.0, 0.0, 0.0, 8.5, 0.0, 0.0, 0.0]
 

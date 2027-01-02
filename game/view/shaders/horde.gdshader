@@ -3,6 +3,7 @@ render_mode diffuse_lambert_wrap;
 // INSTANCE_CUSTOM = first animation row (half a row more: the same frames, but he is dead), frame count (negative = loop; the fraction is how long the last blow stands still in him, see Horde._feel), clip start, last hit time.
 // COLOR.xy = previous tick position minus current position, world xz.
 // COLOR.w = frozen until; COLOR.z = when the ice hit (pose stops there), -1 to only tint, -2 while a bard makes them dance.
+// The height of his place is no height: when he was lifted off the ground and for how long, see Horde.toss. 0: he stands.
 // The Y axis of a monster is a little longer or shorter than the others: that is how big and what shade it is.
 // CUSTOM0 = bones, CUSTOM1 = weights, CUSTOM2 = paint, its alpha is how much a vertex glows.
 global uniform float horde_time;
@@ -27,6 +28,8 @@ uniform int manner = -1;
 uniform sampler2D shape : filter_linear, repeat_disable;       // Outline.shape: metres beyond the edge
 uniform vec3 crossing = vec3(0.0);     // how they come in: a leap over the wall this high, out of a depth this deep, past this brim
 const float HEFT = 16.0 / 60.0;        // seconds a whole fraction would be
+const float LAP = 64.0;                 // Horde.TOSS_LAP
+const float PULL = 24.0;                // metres a second more every second: who is up twice as long goes four times as high
 varying float ice;
 varying float flash;
 varying float shine;
@@ -49,7 +52,8 @@ void vertex() {
 	float len = floor(abs(INSTANCE_CUSTOM.y));
 	float held = fract(abs(INSTANCE_CUSTOM.y)) * HEFT;
 	float since = horde_time - INSTANCE_CUSTOM.w;
-	float lag = max(held - abs(since - held), 0.0);        // he stops, and then catches up with himself
+	bool thrown = INSTANCE_CUSTOM.x > thrown_row - 0.25;
+	float lag = thrown ? 0.0 : max(held - abs(since - held), 0.0);        // he stops, and then catches up with himself
 	bool looped = INSTANCE_CUSTOM.y < 0.0;
 	bool dancing = COLOR.z < -1.5 && horde_time < COLOR.w;
 	ice = dancing ? 0.0 : smoothstep(0.0, 0.25, COLOR.w - horde_time);
@@ -74,7 +78,6 @@ void vertex() {
 		}
 	}
 	spot = VERTEX;
-	bool thrown = INSTANCE_CUSTOM.x > thrown_row - 0.25;
 	gone = thrown ? (fract(INSTANCE_CUSTOM.x) > 0.25 ? smoothstep(0.64, 1.0, (horde_time - INSTANCE_CUSTOM.z) / hurl_time) : 0.0)
 			: (INSTANCE_CUSTOM.x > death_row - 0.5 ? smoothstep(0.62, 1.0, (horde_time - INSTANCE_CUSTOM.z) / death_time) : 0.0);
 	vec4 p = vec4(VERTEX, 1.0);
@@ -111,6 +114,28 @@ void vertex() {
 			NORMAL.yz = r * NORMAL.yz;
 		}
 		VERTEX.y += hop * mix(0.65, 1.35, fract(own * 7.3)) * 4.0 * s * (1.0 - s) / length(m[1]);
+	}
+	float code = MODEL_MATRIX[3].y;
+	float raise = 0.0;                      // added last: everything below takes VERTEX.y for the height of his body
+	if (code > 0.0) {
+		float up = mod(horde_time * 30.0 - floor(code) + LAP, LAP) / 30.0;
+		float lasts = fract(code) * 2.0;
+		float s = up > 1.6 ? 0.0 : clamp(up / lasts, 0.0, 1.0);
+		float after = up > 1.6 ? 0.0 : max(up - lasts, 0.0);
+		// Off balance up there, each in his own way; back on his feet his knees give.
+		float off = sin(s * 3.1416) * min(lasts * 1.5, 1.0) * (thrown ? 0.0 : 1.0);
+		float pitch = (own - 0.35) * 1.1 * off;
+		float roll = (fract(own * 5.7) - 0.5) * 1.3 * off;
+		mat2 r = mat2(vec2(cos(pitch), -sin(pitch)), vec2(sin(pitch), cos(pitch)));
+		VERTEX.yz = r * (VERTEX.yz - vec2(0.7, 0.0)) + vec2(0.7, 0.0);
+		NORMAL.yz = r * NORMAL.yz;
+		r = mat2(vec2(cos(roll), -sin(roll)), vec2(sin(roll), cos(roll)));
+		VERTEX.xy = r * (VERTEX.xy - vec2(0.0, 0.7)) + vec2(0.0, 0.7);
+		NORMAL.xy = r * NORMAL.xy;
+		float knees = smoothstep(0.0, 0.05, after) * exp(-after * 14.0) * min(lasts * 1.8, 1.0) * 1.6;
+		VERTEX.y *= 1.0 - 0.3 * knees;
+		VERTEX.xz *= 1.0 + 0.16 * knees;
+		raise = (PULL * 0.5 * lasts * lasts * s * (1.0 - s) - code) / length(m[1]);
 	}
 	vec3 back = vec3(COLOR.x, 0.0, COLOR.y) * (1.0 - horde_alpha + 30.0 * lag);
 	back.x += (fract(since * 30.0) < 0.5 ? 0.05 : -0.05) * step(0.03, held) * step(since, held);      // and shivers in it
@@ -149,6 +174,7 @@ void vertex() {
 	VERTEX.z -= VERTEX.y * (0.24 + 2.6 * held) * jolt;
 	VERTEX.y *= 1.0 - 0.09 * jolt;
 	VERTEX.xz *= 1.0 + 0.05 * jolt;
+	VERTEX.y += raise;
 	// No two of a kind have quite the same colour: dark and cool to light and warm.
 	tint = pow(max(CUSTOM2.rgb, vec3(0.0)), vec3(2.2)) * map_tint * mix(vec3(0.72, 0.74, 0.86), vec3(1.2, 1.12, 1.0), own);
 	shine = CUSTOM2.a * (1.0 - ice);

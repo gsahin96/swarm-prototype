@@ -254,7 +254,7 @@ func _heads() -> void:
 		var who: int = order[i]
 		if sim.players[who].gone or not sim.players[who].alive:
 			continue
-		var head := cam.unproject_position(view.heroes[who].position + Vector3(0, 3.0, 0))
+		var head := cam.unproject_position(view.heroes[who].position + Vector3(0, view.heroes[who].tall(), 0))
 		var need := Rect2(head.x - 70, head.y - 22, 140, 38)
 		for step in 16:
 			if not held.any(func(r: Rect2) -> bool: return r.intersects(need)):
@@ -266,7 +266,7 @@ func _heads() -> void:
 		var p := sim.players[i]
 		if p.gone or not p.alive:
 			continue
-		var at := cam.unproject_position(view.heroes[i].position + Vector3(0, 3.0, 0))
+		var at := cam.unproject_position(view.heroes[i].position + Vector3(0, view.heroes[i].tall(), 0))
 		at.y -= lifts[i]
 		var tone: Color = HeroInfo.LIST[p.hero]["tone"]
 		var bar := Rect2(at.x - 44, at.y, 104, 11)
