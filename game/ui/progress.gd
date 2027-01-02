@@ -66,6 +66,7 @@ static var stones := {}            ## name of a stone -> how many of it, see Sto
 static var builds := {}            ## name of a hero -> {"at": which of the three is in use, "sets": [six names each]}
 static var thanked := false        ## the first stones were handed out
 static var _counted := [0, 0]      ## the run that brought the last stones, and how many of them: nobody gets them twice
+static var new_stones: Array = []   ## those nobody has looked at yet
 static var found: Array[Dictionary] = []        ## what the last run brought: id, tier, was, gold
 static var volume := 0.7
 static var music := 0.5
@@ -101,6 +102,8 @@ static func load_all() -> void:
 	var last: Variant = f.get_value("run", "counted", [0, 0])
 	_counted = last if last is Array and last.size() == 2 else [0, 0]
 	thanked = bool(f.get_value("run", "thanked", false))
+	var fresh: Variant = f.get_value("run", "new_stones", [])
+	new_stones = fresh if fresh is Array else []
 	if not thanked:
 		_thank()
 	volume = clampf(float(f.get_value("sound", "volume", 0.7)), 0.0, 1.0)
@@ -146,10 +149,10 @@ static func save_all() -> void:
 	var ranks := {}
 	for i in Perks.LIST.size():
 		ranks[str(Perks.LIST[i]["id"])] = perks[i]
-	for key: String in ["gold", "perks", "opened", "level", "maps", "map", "deeds", "best", "winners", "total_kills", "best_time", "ranks", "stones", "builds", "counted", "thanked"]:
+	for key: String in ["gold", "perks", "opened", "level", "maps", "map", "deeds", "best", "winners", "total_kills", "best_time", "ranks", "stones", "builds", "counted", "thanked", "new_stones"]:
 		f.set_value("run", key, {"gold": gold, "perks": perks, "ranks": ranks, "opened": opened, "level": level, "maps": maps, "map": map, "deeds": deeds,
 				"best": best, "winners": winners, "total_kills": total_kills, "best_time": best_time,
-				"stones": stones, "builds": builds, "counted": _counted, "thanked": thanked}[key])
+				"stones": stones, "builds": builds, "counted": _counted, "thanked": thanked, "new_stones": new_stones}[key])
 	f.set_value("sound", "volume", volume)
 	f.set_value("sound", "music", music)
 	f.set_value("picture", "rich", rich)
@@ -220,6 +223,23 @@ static func _thank() -> void:
 	gifts.append_array(Stones.THANKS.slice(0, earned))
 	for id in gifts:
 		stones[str(id)] = int(stones.get(str(id), 0)) + 1
+		if not str(id) in new_stones:
+			new_stones.append(str(id))
+
+
+static func is_new(id: StringName) -> bool:
+	return str(id) in new_stones
+
+
+## Is there a stone in the bag that nobody has looked at?
+static func unseen() -> bool:
+	return not new_stones.is_empty()
+
+
+static func see(id: StringName) -> void:
+	if is_new(id):
+		new_stones.erase(str(id))
+		save_all()
 
 
 static func copies(id: StringName) -> int:
@@ -302,6 +322,8 @@ static func take_stones(sim: RunSim, slot: int) -> void:
 			found.append({"id": id, "tier": was, "was": was, "gold": Stones.SPARE_GOLD})
 			continue
 		stones[str(id)] = copies(id) + 1
+		if was == 0 and not str(id) in new_stones:
+			new_stones.append(str(id))
 		found.append({"id": id, "tier": Stones.tier_of(copies(id)), "was": was, "gold": 0})
 
 

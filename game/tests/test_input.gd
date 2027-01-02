@@ -64,7 +64,20 @@ func _initialize() -> void:
 	check(await click(main, &"hero") and room.page == RoomScreen.Page.HEROES, "a click on my name opens the heroes")
 	await create_timer(0.3).timeout
 	await tap(KEY_2)
-	check(main.hero == Hero.ARCHER and room.page == RoomScreen.Page.LOBBY, "key 2 takes the archer")
+	check(main.hero == Hero.ARCHER and room.page == RoomScreen.Page.HEROES, "key 2 takes the archer, and his page stays")
+	Progress.all_open = false                 # which would give me every stone
+	Progress.stones = {"ruby": 1, "flint": 3, "opal": 6}
+	Progress.builds = {}
+	check(await click(main, &"tab_stones") and room.stones_open and await click(main, &"socket4") and room.socket_at == 4, "an empty socket waits for a stone")
+	check(await click(main, &"stone_opal") and Progress.build(Hero.ARCHER)[4] == &"opal" and room.socket_at == -1, "the next stone goes there")
+	check(await click(main, &"stone_flint") and &"flint" in Progress.build(Hero.ARCHER) and not await click(main, &"stone_pearl"), "another one finds its own place, one that was never found does nothing")
+	check(await click(main, &"socket4") and not &"opal" in Progress.build(Hero.ARCHER), "a click on a full socket takes the stone out")
+	check(await click(main, &"build1") and Progress.build(Hero.ARCHER).count(&"") == 6 and await click(main, &"suggest") and Progress.build(Hero.ARCHER).count(&"") == 3, "the second set is filled for me with the three I have")
+	check(await click(main, &"build0") and Progress.build(Hero.ARCHER).count(&"") == 5, "the first is as I left it")
+	check(await click(main, &"strip") and Progress.build(Hero.ARCHER).count(&"") == 6 and await click(main, &"stone_flint"), "and can be emptied")
+	await tap(KEY_ENTER)
+	check(room.page == RoomScreen.Page.LOBBY and main.in_lobby, "Enter goes back to the lobby")
+	Progress.all_open = true
 	check(await click(main, &"deeds") and room.page == RoomScreen.Page.DEEDS, "the objectives open over the lobby")
 	var rows := DeedsPage.list(0, false).size()
 	check(rows == Progress.DEEDS.size() and DeedsPage.list(2, false).size() == Hero.COUNT - Progress.FREE.size(), "all of them, or only those that open heroes")
@@ -72,7 +85,9 @@ func _initialize() -> void:
 	check(room.page == RoomScreen.Page.LOBBY and main.in_lobby, "Esc closes them")
 	await tap(KEY_1)
 	check(main.hero == Hero.MAGE, "key 1 takes the mage again")
+	Progress.socket(Hero.MAGE, 0, &"ruby")
 	await tap(KEY_ENTER)
+	check(main.sim.players[0].sockets[0] == &"ruby" and main.sim.players[0].stones() == 1, "his stones come along")
 	check(not main.in_lobby and not room.visible and main.sim.players[0].hero == Hero.MAGE, "Enter starts a run with him")
 	var p: PlayerState = main.sim.players[0]
 	var at := p.pos

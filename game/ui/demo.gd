@@ -13,6 +13,7 @@ const FOES := 34
 var sim: RunSim
 var view: RunView
 var hero := -1
+var stones: Array[StringName] = []   ## what sits in his E and R
 var clock := 0.0
 var evolved := false
 var act := Act.WEAPON
@@ -30,8 +31,12 @@ func _init() -> void:
 
 
 ## Call every frame while it is on the screen.
-func watch(who: int) -> Texture2D:
+func watch(who: int, carried: Array[StringName] = []) -> Texture2D:
 	_wanted = 0.0
+	if carried != stones:                # shows what the new one does at once: E comes next
+		stones = carried.duplicate()
+		if sim and who == hero:
+			_begin(evolved)
 	if sim == null:
 		_build(who)
 	elif who != hero:
@@ -66,7 +71,11 @@ func _change(who: int) -> void:
 func _begin(strong: bool) -> void:
 	evolved = strong
 	clock = 0.0
-	var fresh := RunSim.new(9, [hero])
+	var tiers := {}
+	for id in stones:
+		if id != &"":
+			tiers[id] = maxi(Stones.tier_of(Progress.copies(id)), 1)
+	var fresh := RunSim.new(9, [hero], [Perks.pack([], Array(Perks.LOCKS), tiers, stones)])
 	var p := fresh.players[0]
 	p.pos = Vector2(7, 8)
 	p.prev_pos = p.pos
@@ -77,6 +86,7 @@ func _begin(strong: bool) -> void:
 		while p.rank(id) < (Arsenal.EVOLVED if strong else 2):
 			Upgrades.apply(p, id)
 	sim.players = fresh.players
+	sim.horde.forged.fill(0.0)           # his stones are written into the horde's table anew
 	view.heroes[0].motion._casts = p.casts
 	for left: Array in [sim.meteors, sim.rains, sim.zones, sim.fuses, sim.hammers, sim.later, sim.strikes, sim.pets, sim.riders, sim.echoes, sim.peals]:
 		left.clear()

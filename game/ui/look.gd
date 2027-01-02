@@ -15,7 +15,9 @@ const BOON := Color(0.45, 0.7, 1.0)
 ## Dark and bright tone of each kind of card. Order = Arsenal.Kind.
 const TONES: Array[Array] = [[Color(0.05, 0.16, 0.2), Color(0.35, 0.85, 0.9)], [Color(0.22, 0.09, 0.04), Color(1.0, 0.6, 0.25)],
 		[Color(0.24, 0.05, 0.08), Color(1.0, 0.35, 0.4)], [Color(0.13, 0.07, 0.25), Color(0.7, 0.5, 1.0)],
-		[Color(0.1, 0.08, 0.16), Color(1.0, 0.95, 0.85)], [Color(0.07, 0.17, 0.08), Color(0.5, 0.95, 0.5)]]
+		[Color(0.1, 0.08, 0.16), Color(1.0, 0.95, 0.85)], [Color(0.07, 0.17, 0.08), Color(0.5, 0.95, 0.5)], [Color(0.06, 0.07, 0.1), Color(0.8, 0.86, 1.0)]]
+## Of the two kinds of damage. Order = Arsenal.Type.
+const HARM: Array[Color] = [Color(0.68, 0.69, 0.74), Color(1.0, 0.72, 0.36), Color(0.52, 0.74, 1.0)]
 
 static var _icons := {}
 static var _title: Font
@@ -102,13 +104,48 @@ static func round_face(c: CanvasItem, hero: int, mid: Vector2, radius: float, ti
 
 ## The picture of a weapon, ability or passive as it is at `rank`.
 static func picture(id: StringName, rank := 1) -> Texture2D:
+	if Stones.DATA.has(id):
+		return art("stones/" + str(id))
 	if BORROWED.has(id):
 		return icon(BORROWED[id])
 	return icon(str(id) + "_evo" if rank >= Arsenal.EVOLVED and Arsenal.LIST[id].has("evo") else str(id))
 
 
 static func tone(id: StringName, rank := 1) -> Color:
+	if Stones.DATA.has(id):
+		return Stones.DATA[id]["tone"]
 	return GOLD if rank >= Arsenal.EVOLVED else TONES[Arsenal.kind(id)][1]
+
+
+## A socket with its stone, or an empty one (&""). The tier stands below it as one to three sparks. `part` and `hero` say what
+## the cursor explains; `hero` -1 = whoever Look.whose is.
+static func socket(c: CanvasItem, mid: Vector2, radius: float, id: StringName, tier: int, part := 0, hero := -1, lit := 0.0, sparks := true) -> void:
+	var t := tone(id) if id != &"" else Color(0.42, 0.44, 0.5)
+	if id != &"" and c == noting:
+		spots.append([Rect2(mid - Vector2(radius, radius), Vector2(radius, radius) * 2.0), id, part * 10 + tier, whose, [], hero])
+	c.draw_circle(mid, radius, Color(0.012, 0.016, 0.026, 0.96))
+	if id != &"":
+		c.draw_circle(mid, radius * 0.86, Color(t, 0.16 + 0.12 * lit))
+		var k := radius * 0.84
+		c.draw_texture_rect(picture(id), Rect2(mid - Vector2(k, k), Vector2(k, k) * 2.0), false)
+	else:
+		for n in 4:
+			var way := Vector2.from_angle(n * PI / 2.0)
+			c.draw_line(mid + way * radius * 0.24, mid + way * radius * 0.46, Color(t, 0.5 + 0.5 * lit), maxf(radius * 0.07, 1.0), true)
+	c.draw_arc(mid, radius, 0, TAU, 40, t.darkened(0.25 - 0.25 * lit) if id != &"" else EDGE.darkened(0.25).lerp(GOLD, lit), maxf(radius * 0.08, 1.5) * (1.0 + 0.5 * lit), true)
+	if sparks and id != &"":
+		tier_marks(c, mid + Vector2(0, radius), maxf(radius * 0.17, 3.0), tier, t)
+
+
+## One to three small diamonds in a row.
+static func tier_marks(c: CanvasItem, mid: Vector2, px: float, tier: int, tint: Color, of := 0) -> void:
+	var n := maxi(tier, of)
+	for i in n:
+		var at := mid + Vector2((i - (n - 1) * 0.5) * px * 2.3, 0)
+		var d := PackedVector2Array([at + Vector2(0, -px), at + Vector2(px, 0), at + Vector2(0, px), at + Vector2(-px, 0)])
+		c.draw_colored_polygon(d, tint.lightened(0.45) if i < tier else Color(0.1, 0.11, 0.14))
+		d.append(d[0])
+		c.draw_polyline(d, Color(0.01, 0.01, 0.02) if i < tier else Color(tint, 0.5), maxf(px * 0.28, 1.0), true)
 
 
 ## Turkish capitals. The title font has no small letters worth the name, and drawn text would lose the dot of the i.

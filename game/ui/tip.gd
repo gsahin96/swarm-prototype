@@ -5,7 +5,7 @@ extends Control
 
 const WIDE := 372.0                 ## of the text
 const EDGE := 16.0
-const KINDS: Array[String] = ["Silah", "E yeteneği", "R yeteneği", "Pasif", "Kadim güç", "Hediye"]      ## order = Arsenal.Kind
+const KINDS: Array[String] = ["Silah", "E yeteneği", "R yeteneği", "Pasif", "Kadim güç", "Hediye", "Taş"]      ## order = Arsenal.Kind
 
 var hud: Hud
 var pointed := Vector2(-1, -1)      ## tests and pictures put the cursor here
@@ -31,13 +31,13 @@ static func over(c: CanvasItem, room: Vector2, m: Vector2, sim: RunSim) -> bool:
 	for i in range(Look.spots.size() - 1, -1, -1):
 		var spot := Look.spots[i]
 		if (spot[0] as Rect2).has_point(m):
-			_paint(c, room, m, about(sim, spot[3], spot[1], spot[2], spot[4]))
+			_paint(c, room, m, about(sim, spot[3], spot[1], spot[2], spot[4], spot[5] if spot.size() > 5 else -1))
 			return true
 	return false
 
 
 ## All there is to say: title, kind, text, lines ([name, number]), foot, tone. `rows` go below the rest.
-static func about(sim: RunSim, slot: int, id: StringName, rank: int, rows: Array = []) -> Dictionary:
+static func about(sim: RunSim, slot: int, id: StringName, rank: int, rows: Array = [], hero := -1) -> Dictionary:
 	var p := sim.players[slot] if sim else null
 	var out := {"title": "Diğerleri", "kind": "", "text": "Listeye sığmayanlar", "lines": [], "foot": "", "tone": Look.DIM}
 	var lines: Array = out["lines"]
@@ -52,12 +52,23 @@ static func about(sim: RunSim, slot: int, id: StringName, rank: int, rows: Array
 		out.merge({"title": BuildPanel.NUMBERS[id]["name"], "text": BuildPanel.NUMBERS[id]["text"], "tone": Look.GOLD}, true)
 	elif BuildPanel.SWITCH.has(id):
 		out.merge({"title": BuildPanel.SWITCH[id]["name"], "text": BuildPanel.SWITCH[id]["text"], "tone": Look.GREEN if id == &"fx_on" else Look.DIM}, true)
+	elif Stones.DATA.has(id):
+		_stone(out, id, rank / 10, rank % 10, p.hero if p else hero, p.level if p else 1)
 	elif id != &"":
 		_learnt(out, p, id, rank)
 	if p and id != &"":
 		_done(lines, sim, slot, id)
 	lines.append_array(rows)
 	return out
+
+
+## A stone in E (1) or R (2) of this hero, or what it does in general (0).
+static func _stone(out: Dictionary, id: StringName, part: int, tier: int, hero: int, level: int) -> void:
+	var at := clampi(tier, 1, Stones.TIERS)
+	out.merge({"title": Arsenal.LIST[id]["name"], "kind": "%s taşı   ·   %s. kademe" % [Stones.GROUPS[Stones.DATA[id]["group"]], Stones.ROMAN[at]], "tone": Look.tone(id), "text": Arsenal.LIST[id]["text"]}, true)
+	if part > 0 and hero >= 0:
+		out["kind"] += "   ·   %s'de" % ("E" if part == Stones.E else "R")
+		out["text"] = Stones.says(id, part, at, hero, level)
 
 
 ## A weapon, ability, passive or power as it is at `rank`; 0 = not learnt yet.

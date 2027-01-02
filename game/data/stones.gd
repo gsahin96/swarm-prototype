@@ -154,6 +154,7 @@ static func suggest(hero: int, tiers: Dictionary) -> Array[StringName]:
 	for place: int in [0, 3, 1, 4, 2, 5]:
 		var part := E if place < SLOTS else R
 		var best := -INF
+		var chosen := &""
 		for i in KEYS.size():
 			var id := KEYS[i]
 			if int(tiers.get(id, 0)) == 0 or id in out:
@@ -164,7 +165,8 @@ static func suggest(hero: int, tiers: Dictionary) -> Array[StringName]:
 					worth -= 2.0
 			if worth > best:
 				best = worth
-				out[place] = id
+				chosen = id
+		out[place] = chosen
 	return out
 
 

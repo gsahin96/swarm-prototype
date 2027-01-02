@@ -2,10 +2,13 @@ extends SceneTree
 ## Paints every page of the lobby with the longest names and biggest numbers and looks for text that runs over other
 ## text, over an icon, over the edge of its button or off the screen; then puts the cursor on every icon that explains
 ## itself. No window needed:
-## godot --headless --path . --script res://tests/test_layout.gd
+## sh tests/test_layout.sh, or all in one program: godot --headless --path . --script res://tests/test_layout.gd
 
 var failed := 0
 var checks := 0
+var part := 1                        ## which share of the pages this program paints: "part=2/6"
+var parts := 1
+var turn := 0
 const SCREENS: Array[Vector2] = [Vector2(1920, 1080), Vector2(1920, 1200), Vector2(2520, 1080)]
 
 
@@ -16,8 +19,18 @@ func check(ok: bool, what: String) -> void:
 		print("FAIL  ", what)
 
 
+## Is the next piece of work mine? Every program counts the same way.
+func _my_turn() -> bool:
+	turn += 1
+	return turn % parts == part - 1
+
+
 func _initialize() -> void:
-	Progress.path = "user://test_progress_layout.cfg"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("part="):
+			part = int(a.trim_prefix("part=").get_slice("/", 0))
+			parts = int(a.get_slice("/", 1))
+	Progress.path = "user://test_progress_layout%d.cfg" % part
 	Progress.keep = false
 	await process_frame
 	var room := RoomScreen.new()
@@ -38,7 +51,9 @@ func _initialize() -> void:
 	Progress.total_kills = 1234567
 	Progress.best_time = 754.0
 	Progress.deeds = ["rank2", "rank4", "rank5", "minutes5", "win0"]
-	for id: StringName in Arsenal.LIST:
+	for id in Stones.KEYS:
+		check(ResourceLoader.exists("res://assets/art/stones/%s.webp" % id), "%s has a picture" % id)
+	for id: StringName in Arsenal.LIST.keys().filter(func(one: StringName) -> bool: return not Stones.DATA.has(one)):
 		check(ResourceLoader.exists("res://assets/icons/%s.svg" % Look.BORROWED.get(id, str(id))), "%s has an icon" % id)
 	var heard := {}
 	for list: Array in [Sounds.NEWS.values(), Sounds.BURSTS.values(), Sounds.TAKEN, HeroInfo.KEYS.map(func(key: String) -> String: return "shoot_" + key)]:
@@ -48,6 +63,10 @@ func _initialize() -> void:
 		heard[hit.get_string(1)] = true
 	for what: String in heard:
 		check(ResourceLoader.exists("res://assets/sounds/%s.ogg" % what), "there is a sound called %s" % what)
+	for i in Stones.KEYS.size():                # some of every tier, some not found yet
+		Progress.stones[str(Stones.KEYS[i])] = (i * 5) % 8
+	for h in Hero.COUNT:
+		Progress.set_build(h, Stones.suggest(h, Progress.tiers()))
 	Progress.best = {"kills": 7999, "total_kills": 49999, "hard_elites": 24}
 	Progress.maps = 2
 	for size in SCREENS:
@@ -59,6 +78,9 @@ func _initialize() -> void:
 				for page: int in [RoomScreen.Page.LOBBY, RoomScreen.Page.HEROES, RoomScreen.Page.PLACES, RoomScreen.Page.SMITH, RoomScreen.Page.DEEDS, RoomScreen.Page.CODES, RoomScreen.Page.WAIT, RoomScreen.Page.REPORT]:
 					if page == RoomScreen.Page.PLACES and friend:
 						continue
+					var mine := _my_turn()
+					if not mine and not (people == 1 and page in [RoomScreen.Page.HEROES, RoomScreen.Page.SMITH, RoomScreen.Page.PLACES]):
+						continue
 					var called := "%s, %d people%s, %dx%d" % [RoomScreen.Page.keys()[page], people, " as a friend" if friend else "", size.x, size.y]
 					room.wait_words = "Bağlantı koptu, yeniden deneniyor"
 					await _paint(room, size, page, called)
@@ -69,35 +91,64 @@ func _initialize() -> void:
 						room.report["tab"] = &"damage"
 					elif page == RoomScreen.Page.HEROES and people == 1:
 						for h in Hero.COUNT:
+							if not _my_turn():
+								continue
 							room.seats[0]["hero"] = h
 							await _paint(room, size, page, called + ", hero %d" % h)
+							room.stones_open = true
+							for id in Stones.KEYS:
+								if size == SCREENS[0] or Stones.index(id) % 5 == h % 5:
+									room.stone_at = id
+									await _paint(room, size, page, called + ", hero %d, %s" % [h, id])
+							room.stones_open = false
 						room.seats[0]["hero"] = 0
 					elif page == RoomScreen.Page.SMITH and people == 1:
 						for i in Perks.LIST.size():
+							if not _my_turn():
+								continue
 							room.picked_perk = i
 							await _paint(room, size, page, called + ", perk %d" % i)
 					elif page == RoomScreen.Page.PLACES and people == 1:
 						for m in Maps.LIST.size():
+							if not _my_turn():
+								continue
 							room.map = m
 							room.level = m % 3
 							await _paint(room, size, page, called + ", map %d" % m)
 						room.map = 0
 						room.level = 0
-	await _tips(room)
-	await _past(room)
-	await _tab()
-	await _cooldowns()
-	await _clock()
+	if _my_turn():
+		await _tips(room)
+	if _my_turn():
+		await _past(room)
+	if _my_turn():
+		await _tab()
+	if _my_turn():
+		await _cooldowns()
+	if _my_turn():
+		await _clock()
+	if _my_turn():
+		await _cards()
+	if _my_turn():
+		await _finds()
+	if _my_turn():
+		await _curtain()
 	room.hide()                     # its texts must not be counted among those of the run
-	await _fallen()
-	await _sure()
+	if _my_turn():
+		await _fallen()
+	if _my_turn():
+		await _sure()
 	room.show()
-	_texts(room)
-	_arrows()
+	if _my_turn():
+		_texts(room)
+	if _my_turn():
+		_arrows()
 	u.need = 137628992
 	u.got = 101234567
 	for size in SCREENS:
 		for say: Array in [[Updater.State.LOADING, "Eldeki dosyalara bakılıyor", ""], [Updater.State.READY, "", ""], [Updater.State.FAILED, "", "Yeni sürüm indi ama oyunun klasörüne yazılamadı."], [Updater.State.FAILED, "", "İndirme yarıda kaldı. İnternet bağlantını denetle."]]:
+			if not _my_turn():
+				continue
 			u.state = say[0]
 			u.step = say[1]
 			u.why = say[2]
@@ -117,7 +168,12 @@ func _tips(room: RoomScreen) -> void:
 	for h in Hero.COUNT:
 		room.seats[0]["hero"] = h
 		await _paint(room, SCREENS[0], RoomScreen.Page.HEROES, "tips")
-		await _point(room, RoomScreen.Page.HEROES, "hero %d" % h, 3)
+		await _point(room, RoomScreen.Page.HEROES, "hero %d" % h, 3 + 2 + 5 + 6)
+	room.seats[0]["hero"] = 0
+	room.stones_open = true
+	await _paint(room, SCREENS[0], RoomScreen.Page.HEROES, "tips")
+	await _point(room, RoomScreen.Page.HEROES, "the bag", 2 + 6)
+	room.stones_open = false
 
 
 func _point(room: RoomScreen, page: int, called: String, least: int) -> void:
@@ -154,6 +210,7 @@ func _past(room: RoomScreen) -> void:
 				var a := sim.players[i]
 				var b := again.players[i]
 				check(a.hero == b.hero and a.level == b.level and a.kills == b.kills and a.ranks == b.ranks and a.weapons == b.weapons and a.passives == b.passives and a.healed.size() == b.healed.size(), "%d of %d: the same hero with the same things" % [i, people])
+				check(a.sockets == b.sockets and a.tiers == b.tiers and a.finds == b.finds, "%d of %d: the same stones, carried and found" % [i, people])
 				check(absf(Report.total(again, i) - Report.total(sim, i)) < 20.0 and absf(Report.care_total(a.warded) - Report.care_total(b.warded)) < 20.0 and absf(Past.dealt(was["players"][i]) - Report.total(sim, i)) < 20.0, "%d of %d: the same damage and protection" % [i, people])
 			if people != 2:
 				check(Perils.verdict(again) == Perils.verdict(sim) or sim.phase == RunSim.Phase.WON, "and the king had as much health left")
@@ -188,6 +245,12 @@ func _past(room: RoomScreen) -> void:
 	var odd := Past.clean([{"players": [{"hero": "ninja", "ranks": {"laser": 3, "axes": 99}, "weapons": ["laser", "axes"], "dealt": {"laser": 5, "axes": 7}, "healed": {"moon": 4}}], "map": 77, "level": -4, "slot": 9}])
 	var strange := Past.revive(odd[0])
 	check(strange.players[0].weapons == ([&"axes"] as Array[StringName]) and strange.players[0].rank(&"axes") == Arsenal.EVOLVED and strange.players[0].healed.is_empty() and Report.total(strange, 0) == 7.0, "what this version does not know is left out")
+	check(strange.players[0].stones() == 0 and strange.players[0].finds.is_empty(), "a run from before the stones has none")
+	var stony := Past.clean([{"players": [{"hero": "mage", "stones": ["ruby", "kryptonite", "", "opal", 7], "tiers": [9, 2, 0], "finds": ["jade", "kryptonite", "axes", "jade"], "dealt": {"ruby": 40}}]},
+			{"players": [{"hero": "mage", "stones": 7, "tiers": "x"}]}])
+	var some := Past.revive(stony[0]).players[0]
+	check(some.sockets == ([&"ruby", &"", &"", &"opal", &"", &""] as Array[StringName]) and some.tiers == ([3, 0, 0, 1, 0, 0] as Array[int]) and some.finds == ([&"jade", &"jade"] as Array[StringName]), "of its stones only those this version knows: %s %s %s" % [some.sockets, some.tiers, some.finds])
+	check(Report.total(Past.revive(stony[0]), 0) == 40.0 and Past.revive(stony[1]).players[0].stones() == 0, "and what they dealt counts")
 	Progress.past = odd
 	await _paint(room, SCREENS[0], RoomScreen.Page.HISTORY, "a strange old run")
 	var noon := 1798804800                  # 1 January 2027, 12:00
@@ -215,6 +278,15 @@ func _tab() -> void:
 					if Arsenal.kind(id) == Arsenal.Kind.RUNE and p.ranks.size() < 12 * stage:
 						p.ranks[id] = 1
 				p.ult_wait = 20.0
+				_stones(p, stage + p.hero)
+				p.weapons.assign([Arsenal.HERO_WEAPON[p.hero]] + Arsenal.COMMON.slice(p.hero, p.hero + 4))
+				p.passives.assign(Arsenal.PASSIVES.slice(stage, stage + Arsenal.PASSIVE_SLOTS))
+				for id: StringName in p.weapons + p.passives:
+					p.ranks[id] = 1 + (stage + p.ranks.size()) % Arsenal.TOP
+			for id in Arsenal.PASSIVES:           # more than anybody can have: every row of the list is lit
+				sim.players[0].ranks[id] = 5
+			sim.players[0].keen_left = [2.0 if stage == 1 else 0.0, 0.0]
+			sim.players[0].keen_share = [0.5, 0.0]
 			if stage > 1:
 				sim.quest = Quest.new(Quest.Family.TRIAL, Quest.SLAYER, Vector2.ZERO, 300.0)
 				sim.quest.taken = true
@@ -224,8 +296,12 @@ func _tab() -> void:
 			hud.size = size
 			hud.queue_redraw()
 			await process_frame
-			await process_frame
 			var called := "Tab, %dx%d, stage %d" % [size.x, size.y, stage]
+			var wrote := await _wrote(hud)
+			for box: Rect2 in BuildPanel.covers(sim, 0, size):
+				_apart(wrote.filter(func(w: Array) -> bool: return box.has_point((w[0] as Rect2).get_center())), box, called)
+			var steel := "%%%d" % roundi((sim.players[0].physical + (0.5 if stage == 1 else 0.0)) * 100.0)
+			check(wrote.any(func(w: Array) -> bool: return w[1] == steel) and is_equal_approx(BuildPanel.power(sim.players[0], Arsenal.Type.SORCERY), sim.players[0].sorcery), "%s: physical damage reads %s, a running tiger's eye included" % [called, steel])
 			var boxes := BuildPanel.covers(sim, 0, size).filter(func(r: Rect2) -> bool: return r.has_area())
 			var over := []
 			for i in boxes.size():
@@ -236,7 +312,7 @@ func _tab() -> void:
 						over.append("%s over %s" % [boxes[i], r])
 			check(over.is_empty(), "%s: %s" % [called, over])
 			for id in Arsenal.PASSIVES:
-				check(Look.spots.any(func(s: Array) -> bool: return s[1] == id and Rect2(24, 96, 364, 656).encloses(s[0])), "%s: %s lies in the list of evolutions" % [called, id])
+				check(Look.spots.any(func(s: Array) -> bool: return s[1] == id and Rect2(BuildPanel.LEFT, Vector2(BuildPanel.WIDE, BuildPanel.LIST_TALL)).encloses(s[0])), "%s: %s lies in the list of evolutions" % [called, id])
 			for id: StringName in BuildPanel.NUMBERS:
 				var said := Tip.about(sim, 0, id, 0)
 				check(Look.spots.any(func(s: Array) -> bool: return s[1] == id) and said["title"] == BuildPanel.NUMBERS[id]["name"] and str(said["text"]).length() > 20, "%s: the cursor explains %s" % [called, id])
@@ -249,9 +325,15 @@ func _tab() -> void:
 				check(&"fx_on" in ids, "%s: friend %d has a switch for his effects" % [called, i])
 				check(Arsenal.HERO_SKILL[heroes[i]] in ids and Arsenal.HERO_ULT[heroes[i]] in ids, "%s: E and R of friend %d are there" % [called, i])
 				check(mine.all(func(s: Array) -> bool: return BuildPanel._friend_box(size, i - 1).encloses(s[0])), "%s: everything of friend %d lies in his box" % [called, i])
+				check(sim.players[i].sockets.all(func(id: StringName) -> bool: return id == &"" or id in ids), "%s: and so do his stones" % called)
 				for a in mine.size():
 					for b in a:
 						check(not (mine[a][0] as Rect2).intersects(mine[b][0]), "%s: %s and %s of friend %d side by side" % [called, mine[a][1], mine[b][1], i])
+			for id: StringName in sim.players[0].sockets.filter(func(one: StringName) -> bool: return one != &""):
+				var at: Array = Look.spots.filter(func(s: Array) -> bool: return s[3] == 0 and s[1] == id)
+				check(at.size() == 2 and boxes[0].encloses(at[1][0]), "%s: my %s is on its ability and in the list" % [called, id])
+				for s: Array in at:
+					check(str(Tip.about(sim, 0, id, s[2], s[4], s[5])["kind"]).ends_with("'de"), "%s: the cursor knows where %s sits" % [called, id])
 	layer.queue_free()
 
 
@@ -282,6 +364,206 @@ func _sure() -> void:
 	layer.queue_free()
 
 
+## Six stones of every tier for somebody, another choice for every `n`, now and then with an empty socket.
+func _stones(p: PlayerState, n: int) -> void:
+	for i in p.sockets.size():
+		p.sockets[i] = Stones.KEYS[(n * 6 + i) % Stones.KEYS.size()] if n % 4 != 2 or i != 1 else &""
+		p.tiers[i] = 1 + (n + i) % Stones.TIERS if p.sockets[i] != &"" else 0
+
+
+## What `c` writes in one painting: [place, text], every line once.
+func _wrote(c: CanvasItem) -> Array:
+	Look.written = []
+	c.queue_redraw()
+	await process_frame
+	await process_frame
+	var out := []
+	for w: Array in Look.written:
+		if w[2] == c and str(w[1]).strip_edges() != "" and not [w[0], w[1]] in out:
+			out.append([w[0], w[1]])
+	Look.written = null
+	return out
+
+
+## Lines of text that stay inside `room` and off each other.
+func _apart(all: Array, room: Rect2, called: String) -> void:
+	var bad := []
+	for i in all.size():
+		if not room.grow(1.0).encloses(all[i][0]):
+			bad.append("'%s' leaves its place" % all[i][1])
+		for j in i:
+			var cut := (all[i][0] as Rect2).intersection(all[j][0])
+			if cut.size.x > 3.0 and cut.size.y > 4.0:
+				bad.append("'%s' over '%s'" % [all[i][1], all[j][1]])
+	check(bad.is_empty(), "%s: %s" % [called, "; ".join(bad.slice(0, 6))])
+
+
+## Every card at every rank: its words fit, and what strikes says with which kind of damage and whether it suits the class.
+func _cards() -> void:
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	var made: Array[Card] = []
+	for id: StringName in Arsenal.LIST:
+		var kind := Arsenal.kind(id)
+		if kind == Arsenal.Kind.STONE:
+			continue
+		for fond: bool in [false, true]:
+			var p := PlayerState.new()
+			p.hero = Arsenal.LIST[id].get("hero", 0)
+			while Traits.fond(p.hero, id) != fond and p.hero < Hero.COUNT - 1 and not Arsenal.LIST[id].has("hero"):
+				p.hero += 1
+			if Traits.fond(p.hero, id) != fond:
+				continue
+			p.weapons.assign([Arsenal.HERO_WEAPON[p.hero]] + Arsenal.COMMON.filter(func(w: StringName) -> bool: return Arsenal.LIST[w]["pair"] == id or Arsenal.type(w) == Arsenal.Type.PHYSICAL).slice(0, 4))
+			for rank in maxi(Arsenal.top(id), 1):
+				var one := PlayerState.new()
+				one.hero = p.hero
+				one.weapons = p.weapons
+				if rank > 0:
+					one.ranks[id] = rank
+				made.append(Card.new(one, id, 9))
+	for card in made:
+		layer.add_child(card)
+		card.size = Card.SIZE
+		card.age = 5.0
+		card.set_process(false)
+	Look.written = []
+	await process_frame
+	await process_frame
+	var all := {}
+	for w: Array in Look.written:
+		all.get_or_add(w[2], {})[[w[0], w[1]]] = true
+	Look.written = null
+	for card in made:
+		var lines: Array = all.get(card, {}).keys()
+		var called := "card %s, rank %d, %s" % [card.id, card.rank + 1, HeroInfo.LIST[card.p.hero]["name"]]
+		_apart(lines, Rect2(Vector2(6, 6), Card.SIZE - Vector2(12, 12)), called)
+		var type := Arsenal.type(card.id)
+		var said := lines.map(func(w: Array) -> String: return w[1])
+		if type > 0:
+			check(("Fiziksel hasar" in said) == (type == Arsenal.Type.PHYSICAL) and ("Yetenek hasarı" in said) == (type == Arsenal.Type.SORCERY), "%s says which kind of damage it deals" % called)
+		check(said.any(func(t: String) -> bool: return t.begins_with("Yatkın")) == Traits.fond(card.p.hero, card.id), "%s says whether it suits him" % called)
+	check(made.size() > 400, "%d cards were painted" % made.size())
+	layer.queue_free()
+	await process_frame
+
+
+## Stones that fall in a run: a card for each of mine, a line for each friend, in a place where nothing else stands.
+func _finds() -> void:
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	var hud := Hud.new()
+	layer.add_child(hud)
+	hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	hud.names = ["WWWWWWWWWWWWWW", "Ğüşiöçışğü Ayşe", "MMMMMMMMMMMMMM", "Al", "Büyükbabaannem"]
+	hud.set_process(false)
+	for size in SCREENS:
+		var sim := RunSim.new(1, [0, 1, 11, 6, 10])
+		sim.time = 100.0
+		hud.sim = sim
+		hud.size = size
+		hud._age_finds(0.0)
+		check(hud.finds.is_empty() and hud.friend_finds.is_empty(), "a new run begins without old cards")
+		var p := sim.players[0]
+		p.owned.resize(Stones.KEYS.size())
+		p.owned[Stones.index(&"lapis")] = 1
+		for id: StringName in [&"lapis", &"bloodstone", &"tigereye", &"quartz"]:
+			p.finds.append(id)
+			sim.stones_fell.append({"at": Vector2.ZERO, "id": id, "slot": 0})
+		for i in range(1, 5):
+			for id: StringName in [&"lapis", &"bloodstone", &"opal"].slice(0, i):
+				sim.stones_fell.append({"at": Vector2.ZERO, "id": id, "slot": i})
+		hud.announce([] as Array[StringName])
+		sim.stones_fell.clear()
+		hud.announce([] as Array[StringName])
+		check(hud.finds.size() == 4 and hud.friend_finds.size() == 4, "every stone once: %d of mine, %d friends" % [hud.finds.size(), hud.friend_finds.size()])
+		for k in 120:
+			hud._age_finds(1.0 / 60.0)
+		var called := "found stones, %dx%d" % [size.x, size.y]
+		var wrote := await _wrote(hud)
+		var mine := wrote.filter(func(w: Array) -> bool: return Hud.pocket.has_point((w[0] as Rect2).get_center()))
+		_apart(mine, Hud.pocket, called)
+		var said := mine.map(func(w: Array) -> String: return w[1])
+		check(said.count("Yeni taş düştü") == 2 and said.count("Taş düştü") == 1 and Look.caps("Lacivert Taşı") in said and "Lacivert Taşı" in said and hud.names[4] in said, "%s: what it is and whose: %s" % [called, said])
+		var full := Hud.busy(sim, size) + ([Rect2(24, size.y * 0.5 - 20, 470, 104), Rect2(size.x * 0.5 - 330, 262, 660, 142)] as Array[Rect2])
+		check(Hud.pocket.has_area() and Rect2(Vector2.ZERO, size).encloses(Hud.pocket) and not full.any(func(r: Rect2) -> bool: return r.intersects(Hud.pocket)), "%s: nothing else stands at %s" % [called, Hud.pocket])
+		check(Hud.pocket in Hud.busy(sim, size, 0), "%s: and the arrows to friends keep off it" % called)
+		hud.details = true
+		for k in 600:
+			hud._age_finds(1.0 / 60.0)
+		await _wrote(hud)
+		check(hud.finds.size() == 4 and not Hud.pocket.has_area(), "%s: on Tab they wait" % called)
+		hud.details = false
+		for k in 180:
+			hud._age_finds(1.0 / 60.0)
+		check(hud.finds.size() == 1 and hud.finds[0]["id"] == &"quartz" and hud.friend_finds.is_empty(), "%s: the fourth comes when there is room" % called)
+		for k in 260:
+			hud._age_finds(1.0 / 60.0)
+		await _wrote(hud)
+		check(hud.finds.is_empty() and not Hud.pocket.has_area(), "%s: and all of it goes again" % called)
+	layer.queue_free()
+	await process_frame
+
+
+## The pictures over the whole screen: who goes with which stones, and after the run the page with all that were found.
+func _curtain() -> void:
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	var c := Curtain.new()
+	layer.add_child(c)
+	c.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	c.set_process(false)
+	var kept := Progress.stones
+	Progress.stones = {}
+	for id in Stones.KEYS:
+		Progress.stones[str(id)] = 1 + Stones.index(id) % 5
+	for size in SCREENS:
+		c.size = size
+		var sim := RunSim.new(1, [0, 1, 11, 16, 17])
+		for i in 4:
+			_stones(sim.players[i], i)
+		c.start(sim, ["WWWWWWWWWWWWWW", "Ğüşiöçışğü Ayşe", "MMMMMMMMMMMMMM", "Al", "Büyükbabaannem"])
+		c.left = 1.0
+		for line in Curtain.TIPS:
+			c.tip = line
+			_apart(await _wrote(c), Rect2(Vector2(24, 0), size - Vector2(48, 24)), "the start with '%s', %dx%d" % [line, size.x, size.y])
+		for count: int in [1, 2, 3, 5, 6, 9, 14, 15, 20]:
+			var list: Array[Dictionary] = []
+			for n in count:
+				list.append({"id": Stones.KEYS[n], "was": [0, 1, 1, 3][n % 4], "tier": [1, 1, 2, 3][n % 4], "gold": 60 if n % 4 == 3 else 0})
+			list.append(list[0])
+			c.stones(list)
+			c.left = -9.0
+			check(c.waiting() and c.found.size() == count and c.found[0]["more"] == 2, "every kind stands there once")
+			var wrote := await _wrote(c)
+			_apart(wrote, Rect2(Vector2(8, 8), size - Vector2(16, 16)), "%d stones found, %dx%d" % [count, size.x, size.y])
+			var said := wrote.map(func(w: Array) -> String: return w[1])
+			check("Yeni taş" in said and (count < 4 or ("II. kademe" in said and "+60 altın" in said and "+1  (2/3)" in said)), "%d stones: %s" % [count, said])
+	# First the stones, then what was unlocked; each of them only if there is any.
+	var gem: Array[Dictionary] = [{"id": &"jade", "was": 1, "tier": 1, "gold": 0}]
+	var none: Array[Dictionary] = []
+	var deed: Array[Dictionary] = [Progress.DEEDS[0], Progress.DEEDS[1]]
+	c.close()
+	c.show_finds(none, none)
+	check(not c.visible, "nothing found, nothing to click away")
+	c.show_finds(none, deed)
+	check(c.waiting() and c.mode == "unlock", "without stones what was unlocked comes at once")
+	c.close()
+	c.show_finds(gem, none)
+	check(c.waiting() and c.mode == "stones", "a stone waits for a click")
+	c.next()
+	check(not c.visible and not c.waiting(), "and is gone after it")
+	c.show_finds(gem, deed)
+	c.next()
+	check(c.waiting() and c.mode == "unlock" and c.queue.size() == 2, "after the stones what was unlocked")
+	c.next()
+	c.next()
+	check(not c.visible and c.mouse_filter == Control.MOUSE_FILTER_IGNORE, "one click for each")
+	Progress.stones = kept
+	layer.queue_free()
+	await process_frame
+
+
 ## Every weapon that takes its time, and E and R, say on their picture how many seconds are left, and it is true.
 func _cooldowns() -> void:
 	var layer := CanvasLayer.new()
@@ -307,6 +589,8 @@ func _cooldowns() -> void:
 	sim.players[1].level = 20
 	sim.players[1].ult_wait = 31.0
 	sim.players[1].skill_wait = 2.0
+	_stones(p, 0)
+	_stones(sim.players[1], 3)
 	hud.sim = sim
 	for tab: bool in [false, true]:
 		hud.details = tab
@@ -341,12 +625,16 @@ func _cooldowns() -> void:
 						if (mine[i][0] as Rect2).intersects(mine[j][0]):
 							over.append([mine[i], mine[j]])
 				check(over.is_empty(), "%s: no figure lies on another: %s" % [called, over])
+				for which: int in [Stones.E, Stones.R]:
+					var box: Rect2 = Look.spots.filter(func(s: Array) -> bool: return s[1] == Stones.ability(p.hero, which) and s[3] == 0)[0][0]
+					var gems := Look.spots.filter(func(s: Array) -> bool: return s[3] == 0 and Stones.DATA.has(s[1]) and int(s[2]) / 10 == which and (s[0] as Rect2).size.x < 20.0)
+					check(gems.size() == 3 and gems.all(func(s: Array) -> bool: return (s[0] as Rect2).position.y > box.end.y - 2.6 and (s[0] as Rect2).end.y < size.y - 47.9 and absf((s[0] as Rect2).get_center().x - box.get_center().x) < 21.0), "%s: three stones between %s and the health, clear of the lights: %s" % [called, box, gems])
 	# And what it says comes true, for R also with the rune that makes it quicker.
 	p.ranks[&"echo"] = 1
 	p.ult_wait = 27.0
-	check(is_equal_approx(p.recovery(), 1.25 * 1.35), "the rune makes E and R recover quicker")
+	check(is_equal_approx(p.recovery(Stones.R), 1.25 * 1.35), "the rune makes E and R recover quicker")
 	sim.tick([PlayerCommand.new(), PlayerCommand.new()] as Array[PlayerCommand])
-	check(absf(27.0 / 1.6875 - p.ult_wait / p.recovery() - RunSim.TICK) < 0.001, "a tick is a tick off what R says")
+	check(absf(27.0 / 1.6875 - p.ult_wait / p.recovery(Stones.R) - RunSim.TICK) < 0.001, "a tick is a tick off what R says")
 	sim.tides = false
 	sim.spawn_budget = -1e6
 	var ticks := 0
@@ -539,6 +827,13 @@ func _fill(room: RoomScreen, people: int, friend: bool) -> void:
 			p.healed[id] = 123456.0 / (1.0 + p.healed.size())
 			p.warded[id] = 234567.0 / (1.0 + p.warded.size())
 		p.healed_friends = 123456.0 if i % 2 == 0 else 0.0
+		if i != 3:                             # one who carries none
+			_stones(p, i)
+		for id: StringName in p.sockets:
+			if id in [&"ruby", &"flint", &"opal"]:
+				sim.horde.tally[i * Horde.SOURCES + Arsenal.index(id)] = 23456.0
+		for n: int in [26, 3, 1, 2, 0][i]:
+			p.finds.append(Stones.KEYS[n * 3 % 17])
 	var fresh: Array[Dictionary] = [Progress.DEEDS[3], Progress.DEEDS[26]]
 	room.report = {"sim": sim, "slot": room.me, "names": names, "fresh": fresh, "tab": &"damage"}
 

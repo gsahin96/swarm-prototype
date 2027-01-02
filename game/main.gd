@@ -240,13 +240,17 @@ func _look_for_newer() -> void:
 		updater.check(60.0 if beacon.rooms.any(func(r: Dictionary) -> bool: return Updater.is_newer(r["version"], Wire.version())) else 900.0)
 
 
-## Leaving halfway keeps the gold found so far.
+var finds_due: Array[Dictionary] = []        ## stones of a run that was left, to be shown in the lobby
+
+
+## Leaving halfway keeps the gold and the stones found so far.
 func _bank() -> void:
 	if not booked and bot == null and sim and seat < sim.players.size():
 		if sim.time >= Past.LEAST:
 			Progress.remember(Past.note(sim, seat, show_names))
 		Progress.gold += int(me().gold)
 		Progress.take_stones(sim, seat)
+		finds_due = Progress.found.duplicate()
 		Progress.save_all()
 	booked = true
 
@@ -255,7 +259,7 @@ func _bank() -> void:
 func _ask_quit() -> void:
 	var more := ""
 	if not in_lobby and not ended:
-		more = "Bu tur yarıda kalır. Bulduğun altın senindir."
+		more = "Bu tur yarıda kalır. Bulduğun altın ve taşlar senindir."
 		if _alone() and sim.phase == RunSim.Phase.PLAYING and not user_paused:
 			_set_paused(true)
 	elif mode == Mode.HOST and host.slots.size() > 1:
@@ -437,6 +441,10 @@ func _to_lobby(notice := "") -> void:
 	if notice != "":
 		room.tell_all(notice)
 	room.go(RoomScreen.Page.LOBBY)
+	if not finds_due.is_empty():
+		sounds.play(&"chest")
+		curtain.show_finds(finds_due, [] as Array[Dictionary])
+		finds_due = []
 
 
 ## Alone again: my own friends, if any, are told that the room is closed.
@@ -810,7 +818,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.details = event.is_pressed()
 	for i in 9:
 		if event.is_action_pressed("pick_%d" % (i + 1)):
-			if curtain.visible and curtain.mode == "unlock":
+			if curtain.visible and curtain.mode in ["unlock", "finds"]:
 				curtain.next()
 			elif room.visible:
 				room.key(i)
@@ -954,16 +962,16 @@ func _show_results(run: RunSim, fresh: Array[Dictionary]) -> void:
 	_hide_run()
 	room.show_report(run, seat, show_names, fresh)
 	_update_room()
-	if not fresh.is_empty():
+	if bot == null and not (fresh.is_empty() and Progress.found.is_empty()):
 		_show_unlocks(fresh)
 
 
-## After the victory picture, one page per thing that was opened.
+## After the victory picture the stones that were found, then one page per thing that was opened.
 func _show_unlocks(fresh: Array[Dictionary]) -> void:
 	await get_tree().create_timer(0.5).timeout
 	if ended:
 		sounds.play(&"chest")
-		curtain.unlocks(fresh)
+		curtain.show_finds(Progress.found.duplicate(), fresh)
 
 
 ## A new evolution of mine gets its moment.

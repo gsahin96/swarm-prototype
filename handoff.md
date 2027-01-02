@@ -50,7 +50,14 @@ Kaynak: kullanıcının verdiği oynanış videosu (oyun baştan sona), adresi C
 - Taşlar `data/stones.gd` + `sim/sockets.gd`: 20 taş, üç kademe (1, 3, 6 kopya), R'de E'dekinden güçlü. Kara Şövalye 1, kral 2-4 taş; herkese kendi taşı. Ağda `Perks.pack` dizisinin sonuna eklenir.
 - Kayıt: taş sayıları ve kahraman başına üç dizilim, adla.
 
-**Bitti:** okuma, tasarım. **Kaldı:** kurallar, ekran, görseller, ses, denge, ajanlarla oyun, yayın.
+**Bitti:**
+1. Kurallar (`54722e9`): `data/stones.gd`, `data/traits.gd`, `sim/sockets.gd`, kayıt, botlar, yeni kural testleri.
+2. Kahraman sayfası baştan yazıldı (`ui/heroes_page.gd`): üstte 18 yüz, solda sayılar, artılar, eksiler, yatkın silahlar ve canlı sahne; sağda iki sekme: Yetenekler ve Taş envanteri (E ve R'ye üçer yuva, üç dizilim, "Öner", "Boşalt", 5x4 taş, altta taşın bu kahramanda tam ne yaptığı). Seçim anında geçerlidir, sayfa kapanmaz; kilitliye bakılabilir. Lobide "Taş envanteri" düğmesi ve adımın altında takılı taşlar. `test_input` ve `test_layout` (artık altı parça: `sh tests/test_layout.sh`, 50 sn) geçti.
+3. Yirmi taşın resmi Gemini'den (`art/gemini/stones.jpeg`, `python tools/cut_stones.py` keser).
+4. Denge, taşsız: 0.20.0 ile aynı (18 sınıf x 3 tur, %80 ve %83 zafer). Taşlı ölçüm sürüyor.
+
+**Süren:** iki ajan (workflow `wf_f2d9f4b1-e41`): savaştaki HUD, Tab, sonuç ekranı, düşen taş kartı, `curtain.show_finds`; efektler ve sesler (`view/stone_view.gd`, `tools/preview_stones.gd`). Onlar bitince `main.gd`'ye bağla, bütün testler, taşlı denge, 1-5 kişi ajanlarla oyun, derleme, yayın, notlar.
+**Dikkat:** `game/override.cfg` benim geçici dosyam (pencereyi ekran dışında, odaksız açar); commit'e girmez, derlemeden önce silinir.
 
 ## 3. Açık konular
 

@@ -51,6 +51,11 @@ var picked_perk := 0                ## last one under the cursor
 var deed_tab := 0
 var deed_hide := false
 var scroll := 0
+var looked := -1                     ## the hero page is about this one, -1 = my own
+var stones_open := false             ## and shows the stones instead of what he can do
+var socket_at := -1                  ## the socket that waits for a stone
+var stone_at := &""                  ## the stone explained below the others
+var live := -1                       ## what the small scene shows: weapon, E, R
 var name_box := LineEdit.new()
 var code_box := LineEdit.new()
 var _shown := 0
@@ -89,6 +94,8 @@ func cursor() -> Vector2:
 
 func go(to: Page) -> void:
 	page = to
+	looked = -1
+	socket_at = -1
 	opened_at = Time.get_ticks_msec()
 	scroll = 0
 	visible = to != Page.NONE
@@ -165,17 +172,26 @@ func key(index: int) -> void:
 func confirm() -> void:
 	if not calling.is_empty():
 		press(&"call_yes")
-	elif page in [Page.LOBBY, Page.REPORT, Page.PAST]:
+	elif page in [Page.LOBBY, Page.REPORT, Page.PAST, Page.HEROES]:
 		press(&"main")
 
 
 func _choose(hero: int) -> void:
-	if hero < Hero.COUNT and Progress.hero_open(hero):
+	if hero >= Hero.COUNT:
+		return
+	if page == Page.HEROES:
+		looked = hero                        # a locked one can at least be looked at
+		socket_at = -1
+	if Progress.hero_open(hero):
 		hero_asked.emit(hero)
-		if page == Page.HEROES:
-			go(Page.LOBBY)
 	else:
 		Sounds.ui(&"thud")
+
+
+## The hero page, straight to the stones.
+func open_stones() -> void:
+	go(Page.HEROES)
+	stones_open = true
 
 
 var demo: Demo                       ## the hero under the cursor, fighting (HeroesPage)
@@ -187,6 +203,8 @@ func _process(dt: float) -> void:
 		return
 	notice_left = maxf(notice_left - dt, 0.0)
 	var mine: int = seats[me]["hero"] if me < seats.size() else 0
+	if page == Page.HEROES and looked >= 0:
+		mine = looked
 	if mine != _shown:
 		_before = _shown
 		_shown = mine
@@ -233,9 +251,11 @@ func _draw() -> void:
 		Page.REPORT, Page.PAST: Report.draw(self, main)
 		Page.HISTORY: PastPage.draw(self, main)
 		Page.PLACES: PlacesPage.draw(self, main)
-		_: _lobby(main)
-	match page:
 		Page.HEROES: HeroesPage.draw(self, main)
+		_: _lobby(main)
+	if not page in [Page.LOBBY, Page.HEROES, Page.REPORT, Page.PAST]:
+		Look.spots.clear()                   # what lies under another page explains nothing
+	match page:
 		Page.SMITH: SmithPage.draw(self, main)
 		Page.DEEDS: DeedsPage.draw(self, main)
 		Page.CODES: _codes(main)
@@ -246,11 +266,12 @@ func _draw() -> void:
 		_notice(main)
 	if not calling.is_empty():
 		_call_box(main)
-	elif page in [Page.REPORT, Page.PAST, Page.HEROES]:
-		Tip.over(self, size, cursor(), report["sim"] if page != Page.HEROES else null)
+	elif page in [Page.REPORT, Page.PAST, Page.HEROES, Page.LOBBY]:
+		Tip.over(self, size, cursor(), report["sim"] if page in [Page.REPORT, Page.PAST] else null)
 
 
-func _lobby(r: Rect2) -> void:
+## The hero's painting over the whole page, darker towards the edges.
+func backdrop(r: Rect2) -> void:
 	var breath := 1.012 + 0.012 * sin(clock * 0.35)
 	if _fade < 1.0:
 		picture(Look.art("hero%d" % _before), r, Vector2(0.5, 0.45), Color.WHITE, breath)
@@ -261,9 +282,13 @@ func _lobby(r: Rect2) -> void:
 	shade_down(Rect2(0, 0, r.size.x, 190), Color(NIGHT, 0.88), clear)
 	shade_down(Rect2(0, r.end.y - 300, r.size.x, 300), clear, Color(NIGHT, 0.94))
 	_sparks(r)
+
+
+func _lobby(r: Rect2) -> void:
+	backdrop(r)
 	say(Vector2(36, 66), "Swarm", 44, Look.GOLD, HORIZONTAL_ALIGNMENT_LEFT, Look.title())
-	say(Vector2(38, 98), "On iki kahraman, dört diyar, bir sürü", 20, Look.DIM)
-	_mine(Rect2(32, r.end.y - 660, 436, 124))
+	say(Vector2(38, 98), "On sekiz kahraman, dokuz diyar, bir sürü", 20, Look.DIM)
+	_mine(Rect2(32, r.end.y - 704, 436, 168))
 	_place(Rect2(32, r.end.y - 520, 436, 268))
 	for i in gossip.size():
 		say(Vector2(34, r.end.y - 34 - (gossip.size() - 1 - i) * 26), gossip[i], 18, Color(Look.DIM, 0.55 + 0.45 * (i + 1) / gossip.size()))
@@ -286,12 +311,20 @@ func _mine(r: Rect2) -> void:
 	var who := HeroInfo.LIST[hero]
 	var lit := area(&"hero", r, go.bind(Page.HEROES))
 	plate(r, lit)
-	var mid := r.position + Vector2(66, r.size.y * 0.5)
+	var mid := r.position + Vector2(66, 62)
 	Look.round_face(self, hero, mid, 48)
 	draw_arc(mid, 49, 0, TAU, 48, (who["tone"] as Color).lerp(Look.GOLD, lit), 3.0, true)
 	say_in(r.size.x - 150, r.position + Vector2(132, 46), seats[me]["name"], 27, Look.TEXT, HORIZONTAL_ALIGNMENT_LEFT, Look.bold())
 	say(r.position + Vector2(132, 76), who["name"], 23, who["tone"], HORIZONTAL_ALIGNMENT_LEFT, Look.title())
 	say(r.position + Vector2(132, 104), "Kahramanı değiştir", 19, Look.GOLD if lit > 0.5 else Look.DIM)
+	# What sits in his E and R.
+	var own := Progress.build(hero)
+	draw_line(r.position + Vector2(14, 120), Vector2(r.end.x - 14, r.position.y + 120), LINE.darkened(0.35), 1.0)
+	for i in own.size():
+		var at := r.position + Vector2(58 + i * 52.0 + (68.0 if i >= Stones.SLOTS else 0.0), 144)
+		if i % Stones.SLOTS == 0:
+			say(at - Vector2(30, -7), "E" if i == 0 else "R", 20, Look.GOLD, HORIZONTAL_ALIGNMENT_CENTER, Look.title())
+		Look.socket(self, at, 18.0, own[i], Stones.tier_of(Progress.copies(own[i])) if own[i] != &"" else 0, Stones.E if i < Stones.SLOTS else Stones.R, hero, 0.0, false)
 
 
 ## Where it goes. Only the host decides.
@@ -316,6 +349,15 @@ func _right_side(r: Rect2) -> void:
 	draw_texture_rect(Look.icon("trophy"), Rect2(x + 20, y + 19, 36, 36), false, Look.GOLD)
 	say(Vector2(x + 74, y + 47), "Hedefler", 25, Look.TEXT, HORIZONTAL_ALIGNMENT_LEFT, Look.title())
 	say(Vector2(r.end.x - 20, y + 46), "%d / %d" % [Progress.deeds.size(), Progress.DEEDS.size()], 22, Look.DIM, HORIZONTAL_ALIGNMENT_RIGHT, Look.bold())
+	y += 86
+	one = Rect2(x, y, r.size.x, 74)
+	lit = area(&"stones", one, open_stones)
+	plate(one, lit)
+	draw_texture_rect(Look.icon("gems"), Rect2(x + 20, y + 19, 36, 36), false, Look.GOLD)
+	say(Vector2(x + 74, y + 47), "Taş envanteri", 25, Look.TEXT, HORIZONTAL_ALIGNMENT_LEFT, Look.title())
+	say(Vector2(r.end.x - 20, y + 46), "%d / %d" % [Progress.tiers().size(), Stones.KEYS.size()], 22, Look.DIM, HORIZONTAL_ALIGNMENT_RIGHT, Look.bold())
+	if Progress.unseen():
+		draw_circle(Vector2(r.end.x - 4, y + 4), 8, Look.GOLD)
 	y += 86
 	one = Rect2(x, y, r.size.x, 74)
 	lit = area(&"smith", one, go.bind(Page.SMITH))

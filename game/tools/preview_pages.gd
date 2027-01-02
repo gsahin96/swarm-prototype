@@ -25,6 +25,12 @@ func _initialize() -> void:
 	Progress.best_time = 579.0
 	Progress.maps = 1
 	Progress.deeds = ["rank2", "rank4", "rank5", "minutes5", "chests3", "passives3", "level20", "kills1500", "trial1", "boons2", "passives4", "task1", "evolve1", "knight", "kills8000", "total50k"]
+	for i in Stones.KEYS.size():                 # some of every tier, some not found yet
+		if i % 5 != 3:
+			Progress.stones[str(Stones.KEYS[i])] = 1 + (i * 5) % 7
+	for h in Hero.COUNT:
+		Progress.set_build(h, Stones.suggest(h, Progress.tiers()))
+	Progress.new_stones = ["opal"]
 	Progress.best = {"kills": 7513, "total_kills": 57936, "minutes": 9, "evolutions": 3, "quests": 3, "hard_elites": 11}
 	var seats := [{"name": "Deniz", "hero": Hero.MAGE, "state": 0}, {"name": "Ahmet", "hero": Hero.WARRIOR, "state": Wire.Seat.READY}, {"name": "Zeynep", "hero": Hero.PRIEST, "state": Wire.Seat.SMITH}]
 	room.beacon = Beacon.new()
@@ -57,6 +63,15 @@ func _initialize() -> void:
 	seats[0]["hero"] = Hero.MAGE
 	await _shot(room, RoomScreen.Page.LOBBY, "lobby")
 	await _shot(room, RoomScreen.Page.HEROES, "heroes")
+	for h in Hero.COUNT:                     # "who3": what he can do, "bag3": the stones
+		room.looked = -1
+		seats[0]["hero"] = h
+		room.stones_open = false
+		await _shot(room, RoomScreen.Page.HEROES, "who%d" % h)
+		room.stones_open = true
+		room.stone_at = Stones.KEYS[h]
+		await _shot(room, RoomScreen.Page.HEROES, "bag%d" % h)
+	seats[0]["hero"] = Hero.MAGE
 	await _shot(room, RoomScreen.Page.PLACES, "places")
 	await _shot(room, RoomScreen.Page.SMITH, "smith")
 	await _shot(room, RoomScreen.Page.DEEDS, "deeds")
