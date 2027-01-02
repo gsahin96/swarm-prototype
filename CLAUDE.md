@@ -96,7 +96,7 @@ Godot PATH'te değil:
 | Lobi sayfalarında yazılar taşıyor mu (penceresiz) | `--script res://tests/test_layout.gd` |
 | Oda dağılmadan iki tur, kodsuz giriş (`repairs 0`, herkeste aynı `might of all`) | `sh tests/rounds.sh [kişi] [saniye]` |
 | Shader'lar (`SHADER ERROR` ara) | `--script res://tests/compile_shaders.gd` |
-| Gerçek oda, ayrı programlar (`repairs 0` ve `somebody idle 0` olmalı; sınamalar 2:35 ve 5:10'da gelir, 375 saniye ikisini de görür) | `[HEROES="mage priest" MAP=0 SEED=4 PORT=24700] sh tests/room.sh [saniye] [kişi] [gecikme] [kayıp]` |
+| Gerçek oda, ayrı programlar (`repairs 0` ve `somebody idle 0` olmalı; sınamalar 2:35 ve 5:10'da gelir, kart seçimleri araya girdiği için ikisini de görmek 450 saniye ister) | `[HEROES="mage priest" MAP=0 SEED=4 PORT=24700] sh tests/room.sh [saniye] [kişi] [gecikme] [kayıp]` |
 | Güncelleyici, kendi küçük sunucusuyla (17 sn) | `--script res://tests/test_update.gd` |
 | Gerçek bir exe'nin kendini güncellemesi (`same file: yes`, `left over: 0`, `asked again: yes`) | `sh tests/update.sh <eski exe> <yeni exe'nin klasörü>` |
 | Elle oynanan tur: emir ver, gör, yine emir ver (1-5 kişi, alt ajanlar için de) | `sh tests/play.sh <klasör> start heroes=mage+priest seed=5 map=0 [nowindow]`, sonra `sh tests/play.sh <klasör> "1 3; 2 follow 1; run 20"`, `look 1`, `quit` |
@@ -124,7 +124,7 @@ Godot PATH'te değil:
 
 Resim çekmek için `--headless` olmadan: `-- bot seed=2 skip=150 gear=axes6,frost3 shots=<klasör> every=1 quit=8`. Görsel bir iş yaptıysan resme mutlaka bak; testlerin görmediği hataları hep orada bulduk.
 
-**Yayın** (yalnızca kullanıcı isteyince): sürümü artır, derle, `make_release.gd` çalıştır, sonra üç dosya birlikte: `gh release create v<sürüm> build/SwarmPrototype.exe build/version.json build/pieces.bin`. Biri eksikse arkadaşların oyunu güncellenmez. Yayın herkese kendiliğinden gider; önce `tests/update.sh` ile bir öncekinden geçişi dene.
+**Yayın** (yalnızca kullanıcı isteyince): sürümü artır, derle, `make_release.gd` çalıştır, sonra üç dosya birlikte: `gh release create v<sürüm> build/SwarmPrototype.exe build/version.json build/pieces.bin`. Biri eksikse arkadaşların oyunu güncellenmez. Yayın herkese kendiliğinden gider; önce `tests/update.sh` ile bir öncekinden geçişi dene. Yayından sonra bir öncekinin kopyasını gerçek GitHub'dan da dene: `<kopya.exe> --headless -- update=https://github.com/gsahin96/swarm-prototype/releases progress=user://test_progress_update.cfg bot join=-` (`update=` olmadan bot hiç güncellenmez), bitince kopyayı kapat.
 
 - Bağımsız testleri aynı anda çalıştır. Hız ölçümlerini tek başına yap, yoksa sonuç yanıltır.
 - Bu bilgisayarda kullanıcının başka Godot süreçleri olabilir ("beylikler" projesi). Yalnızca kendi başlattığını kapat.
