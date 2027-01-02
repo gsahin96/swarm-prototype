@@ -20,6 +20,7 @@ func _initialize() -> void:
 	mage_meteor()
 	monsters_stay_where_they_are()
 	monsters_can_be_drawn()
+	monsters_fly_as_the_rules_say()
 	red_is_for_enemies()
 	everything_has_an_owner()
 	await the_picture_only_reads()
@@ -103,7 +104,7 @@ func red_is_for_enemies() -> void:
 	_side(Sides.FOE, true, "the enemies' circles")
 	for stuff in BossView.STUFF:
 		_side(stuff[2], true, "what glows at the foot of a king's spikes")
-	for file: String in ["zone", "wave", "arrow", "rain_arrow", "held_arrow", "flame_cone", "zap", "echo", "jingle", "dome", "slash", "guard", "pillar", "frost", "missile", "wings", "foot_ring", "strand", "tentacle", "lightwall"]:
+	for file: String in ["zone", "wave", "arrow", "rain_arrow", "held_arrow", "flame_cone", "zap", "echo", "jingle", "dome", "slash", "guard", "pillar", "frost", "missile", "wings", "foot_ring", "strand", "tentacle", "lightwall", "peal"]:
 		for found in list.search_all(FileAccess.get_file_as_string("res://view/shaders/%s.gdshader" % file)):
 			if float(found.get_string(1)) <= 3.0:
 				_side(_shown(found), false, "%s: %s" % [file, found.get_string()])
@@ -112,7 +113,7 @@ func red_is_for_enemies() -> void:
 ## Whatever the rules hand over to be drawn says whose doing it was: without it an enemy's blow would not be red, and a friend's
 ## could not be hidden.
 func everything_has_an_owner() -> void:
-	var event := RegEx.create_from_string("(bursts|zaps|impacts|warnings|novas|leaps|roars|miracles|warnings_bell|cracked|thorns|threads|slams)\\.append\\(")
+	var event := RegEx.create_from_string("(bursts|zaps|impacts|warnings|novas|leaps|roars|miracles|warnings_bell|cracked|thorns|threads|slams|peals)\\.append\\(")
 	var found := 0
 	for file in DirAccess.get_files_at("res://sim"):
 		if file.get_extension() != "gd":
@@ -260,6 +261,33 @@ func monsters_stay_where_they_are() -> void:
 			hip = MonsterMotion.walk(lib, style, f / 24.0, rot)
 			worst = maxf(worst, Vector2(hip.x, hip.z).length())
 	check(worst < 0.45, "monsters walk and strike where they are (%.2f m off)" % worst)
+
+
+## Thrown off their feet they are in the air, on the ground and up again when the rules say so, above the place where the rules have them.
+func monsters_fly_as_the_rules_say() -> void:
+	var code := FileAccess.get_file_as_string("res://view/shaders/horde.gdshader")
+	var says := func(what: String) -> float: return float(code.get_slice("uniform float %s = " % what, 1))
+	var h := Horde.new()
+	check(says.call("death_row") == h.clip_row[Horde.DIE] and says.call("thrown_row") == h.clip_row[Horde.THROWN], "the shader knows where the clips begin")
+	check(says.call("air") == Horde.AIR and is_equal_approx(says.call("hurl_time"), Horde.HURL_TIME), "and how long they fly")
+	check(absf(h.clip_len[Horde.THROWN] - Horde.DOWN * CharacterRig.FPS) < 0.5 and h.clip_row[Horde.HURLED] == h.clip_row[Horde.THROWN] + 0.5, "the clip lasts as long as they are down")
+	var lib: MotionClips = load("res://assets/motion.res")
+	var rot: Array[Quaternion] = []
+	rot.resize(CharacterRig.ALL_BONES)
+	for style in EnemyTypes.WARLORD:
+		var fine := true
+		var off := 0.0
+		var lying := 9.0
+		for f in h.clip_len[Horde.THROWN]:
+			rot.fill(Quaternion.IDENTITY)
+			var hip := MonsterMotion.thrown(lib, style, f / CharacterRig.FPS, rot)
+			off = maxf(off, Vector2(hip.x, hip.z).length())
+			for q in rot:
+				fine = fine and q.is_finite() and absf(q.length() - 1.0) < 0.01
+			if absf(f / CharacterRig.FPS - Horde.AIR - Horde.LIE * 0.8) < 0.02:
+				lying = (rot[MonsterMotion.CHEST] * Vector3.UP).y
+		check(fine and off < 0.3, "%s: every pose of the flight is valid (%.2f m off)" % [CharacterRig.MONSTERS[style], off])
+		check(absf(lying) < 0.35, "%s: then he lies on his back (%.2f)" % [CharacterRig.MONSTERS[style], lying])
 
 
 func sane_poses(hero: int) -> void:

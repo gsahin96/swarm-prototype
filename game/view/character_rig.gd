@@ -9,8 +9,8 @@ const BOW_HALF := 0.72          ## grip to tip
 const PARENT: Array[int] = [-1, 0, 1, 2, 2, 4, 2, 6, 0, 8, 0, 10, 5, 7, 9, 11, 2, 2, 0, 2, 19]
 ## Behind the 16 moved by clips: right wing, left wing, tail, cape, lower half of the cape. Moved by code.
 enum { WING_R = 16, WING_L, TAIL, CAPE, HEM, ALL_BONES }
-## name, frame count, loops. The order must match Horde.WALK, ATTACK, DIE.
-const MONSTER_CLIPS := [["walk", 30, true], ["attack", 24, true], ["die", 20, false]]
+## name, frame count, loops. The order must match Horde.WALK, ATTACK, DIE, THROWN.
+const MONSTER_CLIPS := [["walk", 30, true], ["attack", 24, true], ["die", 20, false], ["thrown", 57, false]]
 
 ## hips, spine, chest, head, arm L (2), arm R (2), leg L (2), leg R (2), hands, feet
 static var offsets: Array[Vector3] = [
@@ -112,6 +112,8 @@ static func bake_monster_clips(type: int, map := 0) -> ImageTexture:
 	rot.resize(ALL_BONES)
 	for c: Array in MONSTER_CLIPS:
 		var frames: int = c[1]
+		if c[0] == "thrown" and EnemyTypes.THROW[type] <= 0.0:          # the last one, so nothing moves up
+			break
 		rows += frames
 		for f in frames:
 			var hip := Vector3.ZERO
@@ -120,6 +122,7 @@ static func bake_monster_clips(type: int, map := 0) -> ImageTexture:
 			match c[0]:
 				"walk": hip = MonsterMotion.walk(lib, style, float(f) / frames, rot)
 				"attack": hip = MonsterMotion.attack(lib, style, f / FPS, EnemyTypes.WINDUP[type], frames / FPS, rot)
+				"thrown": hip = MonsterMotion.thrown(lib, style, f / FPS, rot)
 				_: hip = MonsterMotion.die(lib, style, float(f) / (frames - 1), rot)
 			var at: Array[Vector3] = []
 			for b in ALL_BONES:

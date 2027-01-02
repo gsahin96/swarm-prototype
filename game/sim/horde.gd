@@ -19,8 +19,16 @@ const DYING := 1
 const WALK := 0
 const ATTACK := 1
 const DIE := 2
+const THROWN := 3               ## flies, lies there, gets up: see hurl
+const HURLED := 4               ## the same flight for the dead: they stay where they fall
 const SWING := 0.8
 const DEATH_TIME := 0.95         ## they have fallen after two thirds of it, then they dissolve
+const AIR := 1.0                 ## seconds between being thrown and hitting the ground
+const LIE := 0.4                 ## and then on his back
+const RISE := 0.5                ## and until he is on his feet again
+const DOWN := AIR + LIE + RISE
+const HURL_TIME := 1.7           ## what DEATH_TIME is for the dead who fly: they dissolve once they have come down
+const WALL_ROOM := 1.5           ## nobody is thrown closer to the edge of the map than this
 const SOURCES := 192
 const BOSS_DEATH_TIME := 3.0
 
@@ -35,6 +43,9 @@ var slowed := PackedFloat32Array()  ## walks slowly until this time
 var frozen := PackedFloat32Array()  ## thaws at this time
 var hold := PackedFloat32Array()    ## a giant stands still for his blow until this time
 var rad := PackedFloat32Array()
+var lands := PackedFloat32Array()   ## when he who was thrown off his feet comes down again. Never 0 afterwards: nobody is thrown twice
+var fly_x := PackedFloat32Array()   ## how fast he flies until then
+var fly_z := PackedFloat32Array()
 var state := PackedByteArray()
 var clip := PackedByteArray()
 var uid := PackedInt32Array()       ## stable id for co-op
@@ -72,6 +83,7 @@ var deaths := PackedFloat32Array()  ## x, z, type, killer
 var attacks := PackedInt32Array()   ## player slot, type
 var throws := PackedFloat32Array()  ## x, z of casters letting go of a bolt, and the slot they aim at
 var kegs := PackedFloat32Array()    ## x, z where bombers reached somebody
+var thuds := PackedFloat32Array()   ## x, z, type of whoever just came down after a flight
 
 
 func _init(seed_value := 0) -> void:
@@ -82,7 +94,7 @@ func _init(seed_value := 0) -> void:
 	drawn.resize(Party.MAX_PLAYERS)
 	keen.resize(Party.MAX_PLAYERS)
 	giant.resize(Party.MAX_PLAYERS)
-	for a: PackedFloat32Array in [px, pz, kx, kz, hp, until, frozen, slowed, hold, rad]:
+	for a: PackedFloat32Array in [px, pz, kx, kz, hp, until, frozen, slowed, hold, rad, lands, fly_x, fly_z]:
 		a.resize(CAP)
 	state.resize(CAP)
 	clip.resize(CAP)
@@ -101,6 +113,8 @@ func _init(seed_value := 0) -> void:
 		clip_row.append(float(row))
 		clip_len.append(-float(c[1]) if c[2] else float(c[1]))
 		row += c[1]
+	clip_row.append(clip_row[THROWN] + 0.5)         # the same frames, and the half tells the shader that he is dead
+	clip_len.append(roundf((AIR + LIE) * CharacterRig.FPS))
 
 
 func spawn(t: int, at: Vector2, health: float) -> int:
@@ -119,6 +133,7 @@ func spawn(t: int, at: Vector2, health: float) -> int:
 	frozen[i] = 0.0
 	slowed[i] = 0.0
 	hold[i] = 0.0
+	lands[i] = 0.0
 	b[k + 14] = 0.0
 	b[k + 15] = 0.0
 	b[k + 19] = -10.0
@@ -192,9 +207,76 @@ func _start_dying(t: int, i: int) -> void:
 	state[i] = DYING
 	until[i] = now + (BOSS_DEATH_TIME if t == EnemyTypes.BOSS else DEATH_TIME)
 	buffers[t][(i - t * SEG) * STRIDE + 15] = 0.0
-	_set_clip(t, i, DIE, now)
+	if clip[i] == THROWN:                   # he flies on as he did, or does not get up any more
+		_fall_dead(t, i, maxf(buffers[t][(i - t * SEG) * STRIDE + 18], now - AIR))
+	else:
+		_set_clip(t, i, DIE, now)
 	alive -= 1
 	dying += 1
+
+
+func _fall_dead(t: int, i: int, start: float) -> void:
+	_set_clip(t, i, HURLED, start)
+	until[i] = start + HURL_TIME
+
+
+## Throws somebody off his feet, away from `from` and about `far` metres: he flies, lies there for a moment and gets up again.
+## Until then he does nothing, and nothing moves him. Whoever falls dead by the same blow flies as well. Nobody is thrown twice
+## in his life, the black knight and the kings never, and who is still climbing in stays where he is. True if he flies.
+func hurl(i: int, from: Vector2, far: float) -> bool:
+	var t := i / SEG
+	var here := Vector2(px[i], pz[i])
+	if EnemyTypes.THROW[t] <= 0.0 or lands[i] > 0.0 or terrain.edge(here) > -0.5:
+		return false
+	var way := here - from
+	way = way.normalized() if way.length_squared() > 0.01 else Exact.from_angle(float(uid[i] * 37 % 101) * 0.0622)
+	far *= EnemyTypes.THROW[t]
+	var free := 0.0                         # never over the edge: he comes down before it
+	while free < far and terrain.edge(here + way * (free + 1.0)) < -WALL_ROOM:
+		free += 1.0
+	free = minf(free, far)
+	lands[i] = now + AIR
+	fly_x[i] = way.x * free / AIR
+	fly_z[i] = way.y * free / AIR
+	kx[i] = 0.0
+	kz[i] = 0.0
+	var b := buffers[t]
+	var k := (i - t * SEG) * STRIDE
+	# He looks back at what hit him, more or less.
+	var look := (-way + way.orthogonal() * (float(uid[i] * 53 % 101) / 100.0 - 0.5) * 1.4).normalized() * EnemyTypes.SCALE[t]
+	b[k] = look.y
+	b[k + 2] = look.x
+	b[k + 8] = -look.x
+	b[k + 10] = look.y
+	if state[i] != ALIVE:
+		_fall_dead(t, i, now)
+		return true
+	_set_clip(t, i, THROWN, now)
+	if frozen[i] > now:
+		b[k + 14] = lands[i]                # ice holds him again once he is down
+	else:
+		b[k + 14] = 0.0
+		b[k + 15] = 0.0
+	return true
+
+
+## One step through the air. Rocks stand in the way as they do on the ground.
+func _fly(t: int, i: int, dt: float) -> void:
+	var x := px[i]
+	var z := pz[i]
+	var to := terrain.push(Vector2(clampf(x + fly_x[i] * dt, -LIMIT, LIMIT), clampf(z + fly_z[i] * dt, -LIMIT, LIMIT)), 0.36 * EnemyTypes.SCALE[t])
+	px[i] = to.x
+	pz[i] = to.y
+	kx[i] = 0.0
+	kz[i] = 0.0
+	var b := buffers[t]
+	var k := (i - t * SEG) * STRIDE
+	b[k + 3] = px[i]
+	b[k + 11] = pz[i]
+	b[k + 12] = x - px[i]
+	b[k + 13] = z - pz[i]
+	if now + dt > lands[i] + 0.01:
+		thuds.append_array([px[i], pz[i], float(t)])
 
 
 ## Nobody is left, not even a body.
@@ -223,10 +305,13 @@ func freeze_area(at: Vector2, radius: float, seconds: float) -> void:
 		for i in range(t * SEG, t * SEG + count[t]):
 			if state[i] != ALIVE or Vector2(px[i], pz[i]).distance_to(at) > radius + rad[i]:
 				continue
+			var k := (i - t * SEG) * STRIDE
+			if clip[i] != THROWN:
+				b[k + 14] = -1.0 if t == EnemyTypes.BOSS else now
+			elif frozen[i] <= now:
+				b[k + 14] = maxf(now, lands[i])             # nobody stops in the air: he comes down first
 			frozen[i] = now + seconds
 			until[i] = frozen[i] + EnemyTypes.WINDUP[t]     # a swing starts over after thawing
-			var k := (i - t * SEG) * STRIDE
-			b[k + 14] = -1.0 if t == EnemyTypes.BOSS else now
 			b[k + 15] = frozen[i]
 
 
@@ -337,6 +422,17 @@ func damage_ring(at: Vector2, inner: float, outer: float, amount: float, push: f
 		damage(j, amount, d.normalized() * push, by)
 
 
+## A wave that runs outwards from `at`: whoever it reaches between these two circles is hurt once and thrown off his feet, see hurl.
+func damage_wave(at: Vector2, inner: float, outer: float, amount: float, far: float, struck: PackedInt32Array, by: int) -> void:
+	for j in _around(at, outer):
+		var d := Vector2(px[j] - at.x, pz[j] - at.y).length()
+		if d > outer + rad[j] or d < inner - rad[j] or struck.has(uid[j]):
+			continue
+		struck.append(uid[j])
+		damage(j, amount, Vector2.ZERO, by)
+		hurl(j, at, far)
+
+
 ## The hook: everyone on the line is hurt, dragged to just before whoever threw it, and held there. The king does not budge.
 func reel(at: Vector2, dir: Vector2, length: float, half: float, amount: float, seconds: float, by: int) -> int:
 	var struck := 0
@@ -375,7 +471,7 @@ func dance_area(at: Vector2, radius: float, seconds: float) -> void:
 	for t in EnemyTypes.BOSS:
 		var b := buffers[t]
 		for i in range(t * SEG, t * SEG + count[t]):
-			if state[i] == ALIVE and frozen[i] <= now and Vector2(px[i], pz[i]).distance_to(at) < radius + rad[i]:
+			if state[i] == ALIVE and frozen[i] <= now and clip[i] != THROWN and Vector2(px[i], pz[i]).distance_to(at) < radius + rad[i]:
 				var k := (i - t * SEG) * STRIDE
 				b[k + 14] = -2.0                    # see horde.gdshader
 				b[k + 15] = now + seconds
@@ -497,6 +593,9 @@ func _remove_dead() -> void:
 					frozen[i] = frozen[last]
 					slowed[i] = slowed[last]
 					hold[i] = hold[last]
+					lands[i] = lands[last]
+					fly_x[i] = fly_x[last]
+					fly_z[i] = fly_z[last]
 					state[i] = state[last]
 					clip[i] = clip[last]
 					uid[i] = uid[last]
@@ -562,6 +661,9 @@ func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt
 		k += STRIDE
 		var x := lx[i]
 		var z := lz[i]
+		if cl[i] >= THROWN and now < lands[i] + 0.01:
+			_fly(t, i, dt)
+			continue
 		if st[i] != ALIVE:
 			b[k + 12] = 0.0
 			b[k + 13] = 0.0
@@ -572,6 +674,18 @@ func _move_type(t: int, dt: float, targets: PackedVector2Array, slots: PackedInt
 			b[k + 12] = 0.0
 			b[k + 13] = 0.0
 			continue
+		if cl[i] == THROWN:
+			if b[k + 14] > 0.0:             # out of the ice: what he was doing took that much longer
+				b[k + 18] += maxf(ice[i] - b[k + 14], 0.0)
+				b[k + 14] = 0.0
+				b[k + 15] = 0.0
+			if now < b[k + 18] + DOWN:
+				lkx[i] = 0.0
+				lkz[i] = 0.0
+				b[k + 12] = 0.0
+				b[k + 13] = 0.0
+				continue
+			_set_clip(t, i, WALK, now)
 		var slot := 0
 		var dx := targets[0].x - x
 		var dz := targets[0].y - z

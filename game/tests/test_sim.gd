@@ -2600,6 +2600,193 @@ func test_executioner_is_not_the_knight() -> void:
 	check(s.knights_done == 0, "and counts for nobody")
 
 
+## The Bell of Doom throws the horde off its feet (Horde.hurl): once in a life, and never a boss.
+func test_hurl() -> void:
+	var s := quiet_sim(2)
+	var h := s.horde
+	for p in s.players:
+		p.bolt_damage = 0.0
+		p.max_hp = 1e6
+		p.hp = 1e6
+		p.ranks[&"bell"] = 1
+	var kinds: Array[int] = [EnemyTypes.GRUNT, EnemyTypes.RUNNER, EnemyTypes.BRUTE, EnemyTypes.BOMBER, EnemyTypes.CASTER, EnemyTypes.ELITE, EnemyTypes.WARLORD]
+	var who: Array[int] = []
+	for n in kinds.size():
+		who.append(h.spawn(kinds[n], Exact.from_angle(n * 0.9) * (4.0 if kinds[n] != EnemyTypes.WARLORD else 9.0), 1e6))
+	s.spawn_budget = -1e6
+	h._build_grid()
+	var far := func() -> Array: return who.map(func(i: int) -> float: return Vector2(h.px[i], h.pz[i]).length())
+	var before: Array = far.call()
+	Peal.ring(s, 0)
+	var hurt := 0.0
+	for k in 75:
+		s.tick(idle(2))
+		hurt += s.hurt[0] + s.hurt[1]
+	var after: Array = far.call()
+	check(range(5).all(func(n: int) -> bool: return after[n] - before[n] > 4.0), "the bell throws the horde back %s -> %s" % [before, after])
+	check(after[1] > after[0] and after[0] > after[2] and after[2] > after[5] and after[5] > before[5] + 2.0, "the light ones fly furthest, an elite not far")
+	check(after[6] < before[6] and h.lands[who[6]] == 0.0, "the black knight walks on")
+	check(hurt == 0.0 and who.all(func(i: int) -> bool: return absf(1e6 - h.hp[i] - 260.0) < 1.0), "each of them is hurt once, and nobody strikes from the air")
+	var there: Array = far.call()
+	for k in 24:
+		for i in who:
+			h.damage(i, 0.0, Vector2(30, 0), 0)
+		s.tick(idle(2))
+	check(range(6).all(func(n: int) -> bool: return absf(there[n] - far.call()[n]) < 0.01 and h.clip[who[n]] == Horde.THROWN), "they lie where they fell, and nothing moves them")
+	for k in 84:
+		s.tick(idle(2))
+	check(range(6).all(func(n: int) -> bool: return h.clip[who[n]] != Horde.THROWN), "then they get up")
+	check(far.call()[0] < after[0] - 1.0, "and come back")
+	before = far.call()
+	Peal.ring(s, 1)                                 # a friend's bell is no first time either
+	for k in 60:
+		s.tick(idle(2))
+	after = far.call()
+	check(range(7).all(func(n: int) -> bool: return after[n] < before[n] + 0.1 and h.hp[who[n]] < 1e6 - 500.0), "nobody is thrown twice, but the second bell hurts as well %s -> %s" % [before, after])
+	check(tallied(s, 0, &"bell") > 1500.0 and tallied(s, 1, &"bell") > 1500.0, "each bell in the name of its owner")
+	# Two bells at the same moment are one flight.
+	s = quiet_sim(2)
+	h = s.horde
+	s.players[1].pos = Vector2(8, 0)
+	s.players[1].prev_pos = s.players[1].pos
+	for p in s.players:
+		p.ranks[&"bell"] = 1
+		p.bolt_damage = 0.0
+	var mid := h.spawn(EnemyTypes.GRUNT, Vector2(4, 1), 1e6)
+	h._build_grid()
+	Peal.ring(s, 0)
+	Peal.ring(s, 1)
+	for k in 60:
+		s.tick(idle(2))
+	check(absf(1e6 - h.hp[mid] - 520.0) < 1.0 and Vector2(h.px[mid], h.pz[mid]).distance_to(Vector2(4, 1)) < 9.6, "two bells at once hurt twice and throw once")
+
+
+func test_hurl_and_the_king() -> void:
+	var s := RunSim.new(4, [Hero.MAGE, Hero.PRIEST])
+	hush(s)
+	s._cross()
+	for p in s.players:
+		p.ranks[&"bell"] = 1
+		p.bolt_damage = 0.0
+		p.safe_left = 1e6
+	s.horde._build_grid()
+	var i := Boss.INDEX
+	s.players[0].pos = Vector2(s.horde.px[i], s.horde.pz[i]) + Vector2(3, 0)
+	s.horde.boss_shell = false
+	var at := Vector2(s.horde.px[i], s.horde.pz[i])
+	check(not s.horde.hurl(i, s.players[0].pos, 9.0) and s.horde.lands[i] == 0.0, "the king cannot be thrown")
+	s.horde.damage_wave(s.players[0].pos, 0.0, 9.0, 100.0, 9.0, PackedInt32Array(), 0)
+	check(s.horde.clip[i] != Horde.THROWN and Vector2(s.horde.px[i], s.horde.pz[i]) == at and s.horde.kx[i] == 0.0, "not by the wave either")
+	for map in Maps.LIST.size():
+		check(EnemyTypes.THROW[EnemyTypes.BOSS] == 0.0 and EnemyTypes.THROW[EnemyTypes.WARLORD] == 0.0, "no boss can")
+
+
+## The dead of the same blow fly too, and nothing is lost in the count.
+func test_hurl_the_dead() -> void:
+	var s := quiet_sim()
+	var h := s.horde
+	s.players[0].ranks[&"bell"] = Arsenal.EVOLVED
+	s.players[0].bolt_damage = 0.0
+	for k in 40:
+		h.spawn(EnemyTypes.GRUNT, Exact.from_angle(k * 0.7) * (3.0 + k * 0.2), 5.0)
+	s.spawn_budget = -1e6
+	var tough := h.spawn(EnemyTypes.BRUTE, Vector2(0, 5), 1e6)
+	h._build_grid()
+	var at := Vector2(h.px[3], h.pz[3])
+	Peal.ring(s, 0)
+	for k in 50:
+		s.tick(idle())
+		s.players[0].hp = 100.0
+	check(s.kills == 40 and h.dying == 40 and h.alive == 1, "the bell kills them (%d)" % s.kills)
+	check(Vector2(h.px[3], h.pz[3]).distance_to(at) > 5.0 and h.clip[3] == Horde.HURLED, "and they fly as they die")
+	check(s.gems.count >= 40, "what they leave lies there (%d)" % s.gems.count)
+	h.damage(tough, 1e7, Vector2.ZERO, 0)           # in the air, by something else
+	check(h.clip[tough] == Horde.HURLED and h.until[tough] > h.now + 0.5, "whoever dies in the air comes down dead")
+	var was := h.pz[tough]
+	s.tick(idle())
+	s.tick(idle())
+	check(h.pz[tough] > was, "he does not stop up there")
+	for k in 90:
+		s.tick(idle())
+		while s.phase == RunSim.Phase.CHOOSING:
+			s.choose(0, 0)
+	check(h.dying == 0 and h.count[EnemyTypes.GRUNT] == 0, "then they are gone")
+
+
+## Ice and flight: nobody stops in the air, and what he was doing goes on when he thaws.
+func test_hurl_and_ice() -> void:
+	var s := quiet_sim()
+	var h := s.horde
+	s.players[0].bolt_damage = 0.0
+	s.players[0].ranks[&"bell"] = 1
+	var first := h.spawn(EnemyTypes.GRUNT, Vector2(4, 0), 1e6)      # frozen in the air
+	var second := h.spawn(EnemyTypes.GRUNT, Vector2(0, 4), 1e6)     # frozen when the bell rings
+	h._build_grid()
+	h.freeze_area(Vector2(0, 4), 0.5, 3.0)
+	Peal.ring(s, 0)
+	for k in 30:
+		s.tick(idle())
+	h.freeze_area(Vector2(h.px[first], h.pz[first]), 0.5, 2.5)
+	for k in 42:
+		s.tick(idle())
+	check(h.px[first] > 10.0 and h.pz[second] > 10.0, "ice does not stop a flight (%.1f, %.1f)" % [h.px[first], h.pz[second]])
+	var at := Vector2(h.px[first], h.pz[second])
+	for k in 90:
+		s.tick(idle())
+	check(at == Vector2(h.px[first], h.pz[second]) and h.clip[first] == Horde.THROWN and h.clip[second] == Horde.THROWN, "but it holds them once they are down")
+	for k in 120:
+		s.tick(idle())
+	check(h.clip[first] == Horde.WALK and h.clip[second] == Horde.WALK and h.px[first] < at.x - 0.5 and h.pz[second] < at.y - 0.5, "until they have thawed and got up (%d %d)" % [h.clip[first], h.clip[second]])
+
+
+## On every map: nobody is thrown over the edge or into a rock, and a friend who comes back in the middle of it sees the same.
+func test_hurl_on_every_map() -> void:
+	for map in Maps.LIST.size():
+		var s := RunSim.new(8 + map, [Hero.MAGE, Hero.BARD], [], 0, map)
+		hush(s, true)
+		var h := s.horde
+		var off := 0
+		var flown := 0
+		for p in s.players:
+			p.ranks[&"bell"] = 1
+			p.bolt_damage = 0.0
+			p.max_hp = 1e9
+		var spots: Array[Vector2] = [Maps.HOMES[map], h.terrain.settle(Maps.HOMES[map] + Vector2(0, 38), 2.0), h.terrain.settle(Maps.HOMES[map] + Vector2(-50, 0), 2.0), h.terrain.settle(Maps.HOMES[map] + Vector2(40, -40), 2.0)]
+		for spot in spots:
+			h.clear()
+			for k in 150:
+				var at := spot + Exact.from_angle(k * 2.4) * (1.5 + k * 0.09)
+				if h.terrain.edge(at) < -1.0 and h.terrain.push(at, 0.8) == at:
+					h.spawn([EnemyTypes.GRUNT, EnemyTypes.RUNNER, EnemyTypes.BRUTE][k % 3], at, 1e6 if k % 4 else 10.0)
+			h._build_grid()
+			s.players[0].pos = spot
+			s.players[1].pos = spot
+			Peal.ring(s, 0)
+			for k in 110:
+				for p in s.players:
+					p.hp = 1e9
+					p.xp = 0                    # nobody stops to choose a card
+				s.tick(idle(2))
+				if k == 40 and spot == spots[1]:
+					var copy := RunSim.new(1, [Hero.MAGE, Hero.MAGE])
+					check(Snapshot.load_into(copy, Snapshot.save(s)), "a run is saved while they fly")
+					for n in 90:
+						for p in s.players + copy.players:
+							p.xp = 0
+						s.tick(idle(2))
+						copy.tick(idle(2))
+					check(s.phase == RunSim.Phase.PLAYING, "and the run goes on meanwhile")
+					check(Snapshot.fingerprint(copy) == Snapshot.fingerprint(s), "%s: both copies come down alike" % Maps.LIST[map]["name"])
+					break
+			for t in Horde.TYPES:
+				for i in range(t * Horde.SEG, t * Horde.SEG + h.count[t]):
+					if h.lands[i] > 0.0:
+						flown += 1
+						var here := Vector2(h.px[i], h.pz[i])
+						off += int(h.terrain.edge(here) > -0.4 or h.terrain.push(here, 0.2) != here)
+		check(flown > 150 and off == 0, "%s: %d were thrown, %d of them off the map or into a rock" % [Maps.LIST[map]["name"], flown, off])
+
+
 func tallied(s: RunSim, slot: int, id: StringName) -> float:
 	return s.horde.tally[slot * Horde.SOURCES + Arsenal.index(id)]
 

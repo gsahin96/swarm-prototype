@@ -14,7 +14,7 @@ static func tick(sim: RunSim) -> void:
 	var h := sim.horde
 	for t: int in [EnemyTypes.ELITE, EnemyTypes.WARLORD]:
 		for i in range(t * Horde.SEG, t * Horde.SEG + h.count[t]):
-			if h.state[i] != Horde.ALIVE or h.frozen[i] > h.now:
+			if h.state[i] != Horde.ALIVE or h.frozen[i] > h.now or h.clip[i] == Horde.THROWN:
 				continue
 			var next: float = sim.giants.get(h.uid[i], 0.0)
 			if next == 0.0:

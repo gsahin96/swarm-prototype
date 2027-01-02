@@ -75,6 +75,7 @@ var structure: Structure
 var pets: Array[Dictionary] = []    ## see Pets
 var riders: Array[Dictionary] = []  ## ghost cavalry under way, see Gear
 var echoes: Array[Dictionary] = []  ## rings of sound around the bards, see BardHero
+var peals: Array[Dictionary] = []   ## waves of the Bell of Doom, see Peal
 var guide := Vector2.ZERO           ## the commander walks the map and fights along
 var guide_was := Vector2.ZERO
 var guide_goal := Vector2(10, 0)
@@ -181,6 +182,7 @@ func tick(commands: Array[PlayerCommand]) -> void:
 	Gear.tick_world(self)
 	_tick_zones()
 	_tick_later()
+	Peal.tick(self)
 	TimeHero.remember(self)
 	BardHero.tick_echoes(self)
 	bolts.tick(TICK, horde, players)
@@ -355,7 +357,7 @@ func _tick_later() -> void:
 			&"hunter":
 				blast(l["by"], &"hunter", l["at"], 5.5, 70.0 * Waves.hp_scale(_wave_time()), 14.0)
 				bursts.append({"at": l["at"], "radius": 5.5, "kind": &"fire", "by": l["by"]})
-			&"bell": _ring_bell(l["by"])
+			&"bell": Peal.ring(self, l["by"])
 			&"quake": BarbarianHero.quake(self, l["by"], l["at"], l["size"])
 			&"thorn": DruidHero.thorn(self, l["by"], l["at"], l["damage"])
 			&"vines": DruidHero.grow(self, l["by"], l["at"], 0.85)
@@ -364,20 +366,6 @@ func _tick_later() -> void:
 			&"windfall":
 				blast(l["by"], &"windgate", l["at"], Structure.WIND_RADIUS, 55.0 * Waves.hp_scale(_wave_time()), 20.0)
 				bursts.append({"at": l["at"], "radius": Structure.WIND_RADIUS, "kind": &"gust", "by": RunSim.NOBODY})
-
-
-func _ring_bell(slot: int) -> void:
-	var p := players[slot]
-	var from := horde.deaths.size()
-	blast(slot, &"bell", p.pos, 23.0, Arsenal.stats(&"bell", p.rank(&"bell"))["damage"], 6.0)
-	bursts.append({"at": p.pos, "radius": 23.0, "kind": &"holy", "by": slot})
-	if not p.evolved(&"bell"):
-		return
-	for i in range(from, mini(horde.deaths.size(), from + 60), 4):
-		var at := Vector2(horde.deaths[i], horde.deaths[i + 1])
-		gems.drop(at, 5)
-		if i % 20 == 0:
-			loot.drop(self, Loot.COIN, at)
 
 
 # --- blows against the players ------------------------------------------------------------------
@@ -619,6 +607,7 @@ func _clear_events() -> void:
 	horde.attacks.clear()
 	horde.throws.clear()
 	horde.kegs.clear()
+	horde.thuds.clear()
 	bursts.clear()
 	warnings_bell.clear()
 	cracked.clear()
@@ -854,7 +843,7 @@ func _cross() -> void:
 	throne = true
 	horde.terrain = Terrain.new(map, [], true)
 	horde.clear()
-	for list: Array in [strikes, meteors, rains, zones, fuses, hammers, later, riders, echoes, loot.items]:
+	for list: Array in [strikes, meteors, rains, zones, fuses, hammers, later, riders, echoes, peals, loot.items]:
 		list.clear()
 	shots.count = 0
 	bolts.count = 0

@@ -40,6 +40,7 @@ var rush := 0.0                 ## how much happens, smoothed over two seconds, 
 ## The edge of what is left while a monster dissolves.
 const EMBERS: Array[Color] = [Color(1.0, 0.45, 0.12), Color(1.0, 0.45, 0.12), Color(0.35, 0.75, 1.0), Color(1.0, 0.3, 0.05), Color(0.6, 0.85, 1.0), Color(0.15, 0.9, 0.75), Color(0.6, 1.0, 0.25), Color(1.0, 0.6, 0.15), Color(0.75, 0.3, 1.0)]
 const MANNERS: Array[int] = [0, 1, 2, 3, 3, 1, 1, 0, 2]      ## how each king comes: out of the sky, the ground, thin air, or swooping in
+const HOP: Array[float] = [2.4, 2.9, 1.4, 2.0, 2.4, 0.8, 0.0, 0.0]       ## metres each type goes up when it is thrown off its feet
 const VEIL := 0.55              ## seconds it takes to get dark before the king's place, and light again there
 var crossed := INF              ## when we got there
 const HOME_EARLY := 1.0         ## seconds before I get up the camera is back with me
@@ -63,6 +64,8 @@ func _ready() -> void:
 			mat.set_shader_parameter("map_tint", Vector3(tint.r, tint.g, tint.b))
 		mat.set_shader_parameter("chill", 0.75 if t != EnemyTypes.BOSS else 0.3)
 		mat.set_shader_parameter("death_time", Horde.DEATH_TIME if t != EnemyTypes.BOSS else Horde.BOSS_DEATH_TIME)
+		mat.set_shader_parameter("hop", HOP[t])
+		mat.set_shader_parameter("tumble", 1.0 if t != EnemyTypes.BRUTE and t != EnemyTypes.ELITE else 0.0)
 		mat.set_shader_parameter("ember", EMBERS[sim.map] if t != EnemyTypes.CASTER and t != EnemyTypes.ELITE else Sides.FOE)
 		mat.set_shader_parameter("hit_flash", [1.0, 1.0, 0.8, 1.0, 1.0, 0.4, 0.3, 0.18][t])
 		if t == EnemyTypes.ELITE:

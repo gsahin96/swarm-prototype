@@ -45,6 +45,8 @@ var spike_born := PackedFloat32Array()
 var spike_place: Array[Transform3D] = []
 var bell: MeshInstance3D
 var bell_left := 0.0
+var peals: Array[MeshInstance3D] = []       ## the wave it sends out, on the ground
+var peal_walls: Array[MeshInstance3D] = []  ## and what that pushes ahead of itself
 var sides: Sides
 
 
@@ -109,6 +111,22 @@ func _ready() -> void:
 	bell.scale = Vector3(23, 1, 23)
 	bell.set_instance_shader_parameter("tint", Color(1.0, 0.85, 0.4))
 	bell.visible = false
+	var ring := CylinderMesh.new()
+	ring.top_radius = 1.04
+	ring.bottom_radius = 1.0
+	ring.height = 1.0
+	ring.radial_segments = 72
+	ring.rings = 0
+	ring.cap_top = false
+	ring.cap_bottom = false
+	for made: Array in [[peals, Models.flat(), 0.0], [peal_walls, ring, 1.0]]:
+		var glow := Models.shader("peal")
+		glow.set_shader_parameter("noise", load("res://assets/vfx/noise.png"))
+		glow.set_shader_parameter("upright", made[2])
+		for i in Party.MAX_PLAYERS:
+			var m := Models.place(self, made[1], glow, Vector3.ZERO, false)
+			m.visible = false
+			made[0].append(m)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(1, 1)
 	zaps = Models.crowd(self, quad, ZAPS, Models.shader("zap"), false, true)
@@ -232,6 +250,19 @@ func after_tick(sim: RunSim, effects: Effects) -> float:
 		var at: Vector2 = b["at"]
 		bell.position = Vector3(at.x, 0.1, at.y)
 		bell_left = 1.5
+	for w in sim.peals:
+		if sides.hides(w["by"]):
+			continue
+		var at: Vector2 = w["at"]
+		if float(w["was"]) == 0.0:
+			shake = 1.0
+			pillar(at, 1.8, Color(1.0, 0.85, 0.45), 0.8)
+		for n in 4 if Progress.rich else 1:             # dust off the ground, all along the front
+			var way := Vector2.from_angle(randf() * TAU)
+			var spot := at + way * float(w["r"])
+			if spot.distance_to(blasts.focus) < 17.0:
+				blasts.puff(Vector3(spot.x, 0.15, spot.y), Vector3(way.x * 7.0, randf_range(1.0, 2.6), way.y * 7.0), 0.16, randf_range(0.3, 0.55), randf_range(0.4, 0.65), _dust(sim), 24.0)
+	_thuds(sim)
 	for m in sim.miracles:
 		if sides.hides(m["by"]):
 			continue
@@ -242,6 +273,26 @@ func after_tick(sim: RunSim, effects: Effects) -> float:
 		shake = 0.6
 	_smoulder(sim)
 	return shake
+
+
+## What comes up where somebody hits the ground: snow in the vault, dust anywhere else.
+func _dust(sim: RunSim) -> int:
+	return Blasts.FROST if sim.map == Maps.VAULT else Blasts.DUST
+
+
+## Dozens come down in the same moment (Horde.hurl), so each raises only a little.
+func _thuds(sim: RunSim) -> void:
+	var some := 16 if Progress.rich else 5
+	var list := sim.horde.thuds
+	for i in range(0, list.size(), 3):
+		var at := Vector2(list[i], list[i + 1])
+		if some <= 0 or at.distance_to(blasts.focus) > 17.0:
+			continue
+		some -= 1
+		var big := EnemyTypes.SCALE[int(list[i + 2])]
+		for side: float in [-1.0, 1.0]:
+			var way := Vector2.from_angle(randf() * PI) * side
+			blasts.puff(Vector3(at.x, 0.12, at.y), Vector3(way.x * 2.4, randf_range(0.5, 1.1), way.y * 2.4), 0.14 * big, randf_range(0.3, 0.46) * big, randf_range(0.4, 0.6), _dust(sim), 24.0)
 
 
 ## Flames licking up from burning ground, bubbles from poison, and the fire that comes out of a mouth.
@@ -395,6 +446,20 @@ func render(sim: RunSim, heroes: Array[HeroView], fraction: float, time: float, 
 		bell_left -= dt
 		bell.set_instance_shader_parameter("progress", 1.0 - bell_left / 1.5)
 	bell.visible = bell_left > 0.0
+	for i in peals.size():
+		var w: Dictionary = sim.peals[i] if i < sim.peals.size() else {}
+		peals[i].visible = not w.is_empty() and not sides.hides(w["by"])
+		peal_walls[i].visible = peals[i].visible
+		if not peals[i].visible:
+			continue
+		var at: Vector2 = w["at"]
+		var r := maxf(lerpf(w["was"], w["r"], fraction), 0.3)
+		peals[i].transform = Transform3D(Basis.from_scale(Vector3(r * 1.12, 1, r * 1.12)), Vector3(at.x, 0.13 + 0.01 * i, at.y))
+		peal_walls[i].transform = Transform3D(Basis.from_scale(Vector3(r, 1.9, r)), Vector3(at.x, 0.95, at.y))
+		for m: MeshInstance3D in [peals[i], peal_walls[i]]:
+			m.set_instance_shader_parameter("metres", r)
+			m.set_instance_shader_parameter("fade", 1.0 - smoothstep(0.7, 1.0, r / Peal.RADIUS))
+			m.set_instance_shader_parameter("friend", 0.0 if int(w["by"]) == sides.eye else 1.0)
 	for mm: MultiMesh in counts:
 		mm.visible_instance_count = counts[mm]
 	_render_zones(sim, heroes, time)

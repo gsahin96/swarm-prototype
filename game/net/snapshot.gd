@@ -3,7 +3,7 @@ extends RefCounted
 ## A whole run as bytes: for players who come back, and to repair a computer that drifted off.
 ## Loading changes the existing RunSim in place, so whoever draws it can keep going.
 
-const HORDE_ARRAYS: Array[StringName] = [&"px", &"pz", &"kx", &"kz", &"hp", &"until", &"slowed", &"frozen", &"hold", &"state", &"clip", &"uid", &"next"]
+const HORDE_ARRAYS: Array[StringName] = [&"px", &"pz", &"kx", &"kz", &"hp", &"until", &"slowed", &"frozen", &"hold", &"lands", &"fly_x", &"fly_z", &"state", &"clip", &"uid", &"next"]
 
 
 static func save(sim: RunSim) -> PackedByteArray:

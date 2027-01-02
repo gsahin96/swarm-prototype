@@ -21,6 +21,9 @@ const XP: Array[int] = [1, 1, 4, 2, 2, 30, 80, 0]
 const WINDUP: Array[float] = [0.26, 0.18, 0.34, 0.3, 0.45, 0.4, 0.42, 0.45]
 ## How far a hit shoves this type.
 const PUSH: Array[float] = [1.0, 1.2, 0.35, 1.0, 0.8, 0.05, 0.02, 0.0]
+## How far a great blow throws this type off his feet (Horde.hurl), times what the blow says. 0 = never: the kings, and the
+## black knight, who has a bar of his own like them.
+const THROW: Array[float] = [1.0, 1.15, 0.6, 1.0, 0.9, 0.35, 0.0, 0.0]
 ## Stops this far from the player; 0 = close enough to touch.
 const STANDOFF: Array[float] = [0.0, 0.0, 0.0, 0.0, 8.5, 0.0, 0.0, 0.0]
 

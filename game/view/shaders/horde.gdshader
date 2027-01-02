@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode diffuse_lambert_wrap;
-// INSTANCE_CUSTOM = first animation row, frame count (negative = loop), clip start, last hit time.
+// INSTANCE_CUSTOM = first animation row (half a row more: the same frames, but he is dead), frame count (negative = loop), clip start, last hit time.
 // COLOR.xy = previous tick position minus current position, world xz.
 // COLOR.w = frozen until; COLOR.z = when the ice hit (pose stops there), -1 to only tint, -2 while a bard makes them dance.
 // The Y axis of a monster is a little longer or shorter than the others: that is how big and what shade it is.
@@ -10,6 +10,11 @@ global uniform float horde_alpha;
 #include "calm.gdshaderinc"
 uniform float death_row = 54.0;         // where the last of the three clips begins
 uniform float death_time = 0.95;
+uniform float thrown_row = 74.0;        // the clip after it, for those thrown off their feet
+uniform float hurl_time = 1.7;          // and how long the dead among them last
+uniform float air = 1.0;                // seconds they fly
+uniform float hop = 2.4;                // metres they go up
+uniform float tumble = 1.0;             // 0: too heavy to turn over in the air
 uniform vec3 ember : source_color = vec3(1.0, 0.45, 0.12);       // the edge of what is left while they dissolve
 uniform sampler2D bone_tex : filter_nearest, repeat_disable;
 uniform float rim = 0.0;
@@ -65,7 +70,9 @@ void vertex() {
 		}
 	}
 	spot = VERTEX;
-	gone = INSTANCE_CUSTOM.x > death_row - 0.5 ? smoothstep(0.62, 1.0, (horde_time - INSTANCE_CUSTOM.z) / death_time) : 0.0;
+	bool thrown = INSTANCE_CUSTOM.x > thrown_row - 0.25;
+	gone = thrown ? (fract(INSTANCE_CUSTOM.x) > 0.25 ? smoothstep(0.64, 1.0, (horde_time - INSTANCE_CUSTOM.z) / hurl_time) : 0.0)
+			: (INSTANCE_CUSTOM.x > death_row - 0.5 ? smoothstep(0.62, 1.0, (horde_time - INSTANCE_CUSTOM.z) / death_time) : 0.0);
 	vec4 p = vec4(VERTEX, 1.0);
 	VERTEX = vec3(dot(r0, p), dot(r1, p), dot(r2, p));
 	NORMAL = normalize(vec3(dot(r0.xyz, NORMAL), dot(r1.xyz, NORMAL), dot(r2.xyz, NORMAL)) + vec3(0.0, 1e-5, 0.0));
@@ -84,6 +91,22 @@ void vertex() {
 		VERTEX.x += VERTEX.y * 0.22 * side;
 		VERTEX.y *= 1.0 + 0.1 * abs(side);
 		VERTEX.y += 0.24 * abs(cos(beat));
+	}
+	if (thrown) {
+		// Some go over backwards once more, some turn like a top, some just sail. Nobody flies as high as the next one.
+		float s = clamp((clock - INSTANCE_CUSTOM.z) / air, 0.0, 1.0);
+		float style = floor(own * 2.99);
+		float a = smoothstep(0.02, 0.96, s) * 6.2832 * tumble;
+		if (style > 1.5) {
+			mat2 r = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
+			VERTEX.xz = r * VERTEX.xz;
+			NORMAL.xz = r * NORMAL.xz;
+		} else if (style > 0.5) {
+			mat2 r = mat2(vec2(cos(a), -sin(a)), vec2(sin(a), cos(a)));
+			VERTEX.yz = r * (VERTEX.yz - vec2(0.75, 0.0)) + vec2(0.75, 0.0);
+			NORMAL.yz = r * NORMAL.yz;
+		}
+		VERTEX.y += hop * mix(0.65, 1.35, fract(own * 7.3)) * 4.0 * s * (1.0 - s) / length(m[1]);
 	}
 	vec3 back = vec3(COLOR.x, 0.0, COLOR.y) * (1.0 - horde_alpha);
 	VERTEX += (transpose(m) * back) / dot(m[0], m[0]);
