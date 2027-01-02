@@ -505,6 +505,9 @@ func hiding_friends(main: Node) -> void:
 func hold_tab(main: Node, what: Callable) -> void:
 	key(KEY_TAB, true)
 	await ticks(2)
+	for k in 30:                            # with many programs at once a frame can come late
+		if not main.hud.details:
+			await ticks(1)
 	check(main.hud.details, "Tab is held")
 	await what.call()
 	key(KEY_TAB, false)

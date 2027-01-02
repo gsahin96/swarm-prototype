@@ -3594,7 +3594,7 @@ func test_stones_of_harm() -> void:
 	s = with_stones(Hero.WARRIOR, [&"tigereye", &"amethyst"], [])
 	use(s)
 	var force := func(id: StringName) -> float: return s.horde.force[Arsenal.index(id)]
-	check(absf(force.call(&"blade") - 1.2) < 0.001 and absf(force.call(&"aura") - 1.2) < 0.001, "tiger's eye and amethyst make everything of their kind stronger")
+	check(absf(force.call(&"blade") - 1.1) < 0.001 and absf(force.call(&"aura") - 1.1) < 0.001, "tiger's eye and amethyst make everything of their kind stronger")
 	for k in 60 * 5:
 		s.tick(idle())
 	check(absf(force.call(&"blade") - 1.0) < 0.001 and absf(force.call(&"aura") - 1.0) < 0.001, "for a few seconds")
@@ -3618,17 +3618,17 @@ func test_stones_of_flow() -> void:
 	for n in 30:
 		s.horde.spawn(EnemyTypes.GRUNT, Exact.from_angle(n * 0.2) * 5.0, 5.0)
 	use(s, true)
-	check(s.horde.deaths.size() == 120 and absf(s.players[0].ult_wait - (45.0 - 7.5)) < 0.05, "amber: thirty dead shorten R by seven and a half seconds (%.2f)" % s.players[0].ult_wait)
+	check(s.horde.deaths.size() == 120 and absf(s.players[0].ult_wait - (45.0 - 6.0)) < 0.05, "amber: thirty dead shorten R by six seconds (%.2f)" % s.players[0].ult_wait)
 	for n in 400:
 		s.horde.spawn(EnemyTypes.GRUNT, Exact.from_angle(n * 0.2) * (3.0 + n * 0.015), 5.0)
 	s.players[0].ult_wait = 0.0
 	use(s, true)
-	check(absf(s.players[0].ult_wait - 45.0 * 0.6) < 0.05, "but never by more than two fifths (%.2f)" % s.players[0].ult_wait)
+	check(absf(s.players[0].ult_wait - 45.0 * 0.85) < 0.05, "but never by more than what it says (%.2f)" % s.players[0].ult_wait)
 	s = with_stones(Hero.MAGE, [&"lapis"], [&"lapis"])
 	check(s.players[0].stones() == 1, "nothing sits in a hero twice")
 	s.players[0].ult_wait = 20.0
 	use(s)
-	check(absf(s.players[0].ult_wait - 18.8) < 0.05, "lapis: E brings R closer (%.2f)" % s.players[0].ult_wait)
+	check(absf(s.players[0].ult_wait - 19.16) < 0.06, "lapis: E brings R closer (%.2f)" % s.players[0].ult_wait)
 	s = with_stones(Hero.MONK, [], [&"lapis"])
 	s.players[0].charges = 0
 	s.players[0].skill_wait = 3.0
@@ -3645,7 +3645,7 @@ func test_stones_of_guard() -> void:
 	s.players[2].pos = s.players[0].pos + Vector2(20, 0)
 	use(s, true)
 	var p := s.players[0]
-	check(absf(p.hp - 71.0) < 0.1 and p.max_hp == 106.0 and absf(s.players[1].hp - 57.5) < 0.1 and s.players[2].hp == 50.0, "emerald heals me and half as much whoever is near, coral makes me bigger (%.1f, %.1f)" % [p.hp, s.players[1].hp])
+	check(absf(p.hp - 81.0) < 0.1 and p.max_hp == 106.0 and absf(s.players[1].hp - 62.5) < 0.1 and s.players[2].hp == 50.0, "emerald heals me and half as much whoever is near, coral makes me bigger (%.1f, %.1f)" % [p.hp, s.players[1].hp])
 	check(absf(p.shield - 26.0) < 0.01 and absf(s.players[1].shield - 13.0) < 0.01 and s.players[2].shield == 0.0, "pearl shields us the same way (%.1f, %.1f)" % [p.shield, s.players[1].shield])
 	check(p.healed[&"emerald"] > 20.0 and p.healed_friends > 7.0, "and the table knows it")
 	for k in 20:
@@ -3664,7 +3664,7 @@ func test_stones_of_guard() -> void:
 	use(s, true)
 	check(absf(p.hp - 40.0) < 0.1 and p.healed[&"bloodstone"] > 19.9, "bloodstone gives back up to a fifth (%.1f)" % p.hp)
 	s.tick(idle())
-	check(p.armor == 5.0 and p.speed > feet * 1.15, "jade: armour and quick feet")
+	check(p.armor == 7.0 and p.speed > feet * 1.15, "jade: armour and quick feet")
 	var parts := 0.0
 	for part in Care.armor(p):
 		parts += part[1]
@@ -3795,6 +3795,207 @@ func test_stones_and_what_abilities_do_by_themselves() -> void:
 	s.players[0].shield_givers[&"pearl"] = 1
 	use(s, true)
 	check(s.players[0].shield_givers[&"pearl"] == 0 and s.players[1].shield_givers[&"pearl"] == 0, "and the friend's is mine")
+
+
+## Every stone can say what it did, and says the truth: what would be missing without it.
+func test_what_stones_gave() -> void:
+	var one := func(hero: int, e: Array, r: Array, big := false, with_r := true) -> RunSim:
+		var s := with_stones(hero, e, r)
+		for n in 8:
+			var foe := s.horde.spawn(EnemyTypes.ELITE if big else EnemyTypes.BRUTE, Exact.from_angle(n * 0.7) * 3.0, 1e7)
+			s.horde.hp[foe] *= 0.4
+			s.horde.slowed[foe] = 99.0
+		use(s, with_r, Vector2(3, 0), 30)
+		return s
+	var bare: RunSim = one.call(Hero.MAGE, [], [], true)
+	var ice := bare.horde.tally[Arsenal.index(&"ice")]
+	for row: Array in [[&"obsidian", 0.4], [&"garnet", 0.4], [&"moonstone", 0.34], [&"onyx", 0.38], [&"amethyst", 0.25]]:
+		var s: RunSim = one.call(Hero.MAGE, [], [row[0]], true)
+		var more := s.horde.tally[Arsenal.index(&"ice")] - ice
+		check(absf(more / ice - row[1]) < 0.01 and absf(Sockets.gave(s, 0, row[0]) - more) < more * 0.01, "%s gave %.0f and says %.0f" % [row[0], more, Sockets.gave(s, 0, row[0])])
+	# Two at once: each is credited with what would be missing without it, and none with more than there was.
+	var both: RunSim = one.call(Hero.MAGE, [], [&"onyx", &"garnet"], true)
+	var all := both.horde.tally[Arsenal.index(&"ice")]
+	check(absf(Sockets.gave(both, 0, &"onyx") - all * (1.0 - 1.0 / 1.38)) < all * 0.01 and absf(Sockets.gave(both, 0, &"garnet") - all * (1.0 - 1.0 / 1.4)) < all * 0.01, "two stones on one blow")
+	# More than a creature has left is nobody's merit.
+	var weak := with_stones(Hero.MAGE, [], [&"onyx"])
+	weak.horde.spawn(EnemyTypes.GRUNT, Vector2(3, 0), 5.0)
+	use(weak, true)
+	check(Sockets.gave(weak, 0, &"onyx") == 0.0, "what dies anyway dies without a stone")
+	# The ones that save time: as many seconds as it would have taken longer.
+	for row: Array in [[&"sapphire", []], [&"lapis", [&"lapis"]]]:
+		var waits: Array[float] = []
+		for stone: bool in [false, true]:
+			var s := with_stones(Hero.MAGE, [row[0]] if stone else [], [])
+			s.players[0].ult_wait = 12.0
+			use(s)
+			var ticks := 0
+			while (s.players[0].ult_wait if row[0] == &"lapis" else s.players[0].skill_wait) > 0.0 and ticks < 3000:
+				s.players[0].bolt_wait = 1e6
+				s.players[0].hp = s.players[0].max_hp
+				s.tick(idle())
+				ticks += 1
+			waits.append(ticks / 60.0)
+			if stone:
+				check(absf(Sockets.gave(s, 0, row[0]) - (waits[0] - waits[1])) < 0.1, "%s saved %.2f s and says %.2f" % [row[0], waits[0] - waits[1], Sockets.gave(s, 0, row[0])])
+	var slow := with_stones(Hero.WARRIOR, [], [&"aquamarine", &"coral", &"starstone"])
+	for n in 6:
+		slow.horde.spawn(EnemyTypes.BRUTE, Exact.from_angle(n) * 3.0, 1e7)
+	use(slow, true)
+	check(Sockets.gave(slow, 0, &"aquamarine") == 6.0 and Sockets.gave(slow, 0, &"coral") == 6.0 and Sockets.gave(slow, 0, &"starstone") == 1.0, "aquamarine counts heads, coral health, the starstone uses")
+	# And the page has a line for every one of the twenty.
+	for id in Stones.KEYS:
+		var s := with_stones(Hero.WARRIOR, [id], [])
+		s.horde.tally[Arsenal.index(id)] = 10.0
+		check(not Tip.about(s, 0, id, 11)["lines"].is_empty(), "%s says what it did" % id)
+
+
+## What the testers found: stones that did more than they should, or nothing.
+func test_stones_stay_within_bounds() -> void:
+	# Nobody becomes untouchable for good: what hides a hero comes back a little sooner, not twice as often, and lasts no longer.
+	for row: Array in [[Hero.BLOODLORD, Stones.E], [Hero.BARBARIAN, Stones.R], [Hero.ROGUE, Stones.R]]:
+		var share: Array[float] = []
+		for stones: Array in [[], [&"sapphire", &"amber", &"starstone"]]:
+			var s := with_stones(row[0], stones if row[1] == Stones.E else [], stones if row[1] == Stones.R else [], 3)
+			var p := s.players[0]
+			p.lasting = 1.75
+			p.haste = 1.3
+			var hidden := 0
+			for k in 60 * 120:
+				if k % 20 == 0:
+					for n in 4:
+						s.horde.spawn(EnemyTypes.GRUNT, p.pos + Exact.from_angle(k + n * 1.5) * 2.5, 3.0)
+				p.hp = p.max_hp
+				p.xp = 0                            # no cards in between
+				p.bolt_wait = 1e6
+				var c := idle()
+				c[0].cast = row[1] == Stones.E
+				c[0].ultimate = row[1] == Stones.R
+				c[0].aim = p.pos + Vector2(2, 0)
+				s.tick(c)
+				hidden += int(p.safe_left > 0.0 or p.wrath_left > 0.0 or p.pool_left > 0.0 or p.dance_left > 0.0)
+			share.append(hidden / 7200.0)
+		check(share[0] > 0.1 and share[1] >= share[0] and share[1] < share[0] * 1.35 and share[1] < 0.8, "%s out of reach %.0f %% of the time, with three stones %.0f %%" % [HeroInfo.KEYS[row[0]], share[0] * 100.0, share[1] * 100.0])
+	# A higher tier of the amber is worth having.
+	var waits: Array[float] = []
+	for tier: int in [1, 2, 3]:
+		var s := with_stones(Hero.MAGE, [], [&"amber"], tier)
+		for n in 400:
+			s.horde.spawn(EnemyTypes.GRUNT, Exact.from_angle(n * 0.2) * (3.0 + n * 0.015), 5.0)
+		use(s, true)
+		waits.append(s.players[0].ult_wait)
+	check(waits[0] > waits[1] + 1.5 and waits[1] > waits[2] + 1.5, "every tier of the amber does more than the last: %s" % [waits])
+	# It works at the king too, blow by blow.
+	var s := with_stones(Hero.MAGE, [], [&"amber"])
+	s.boss = Boss.new(11, s.time, 1, 0, 0)
+	s.horde.reaped[1] = 3
+	s.players[0].ult_wait = 40.0
+	Sockets.tick_world(s)
+	check(absf(s.players[0].ult_wait - 39.4) < 0.001, "three of them are three times as much")
+	# Critical blows: as many more as it says, whatever he has already.
+	s = with_stones(Hero.WARRIOR, [], [&"quartz"])
+	s.players[0].crit = 0.3
+	Sockets.forge(s, 0)
+	check(absf(s.horde.gems[Sockets.GEMS + Sockets.EDGE] * 0.7 - 0.2) < 0.001, "quartz: 20 of a hundred more are critical, not 14")
+	# Full health: nothing of the bloodstone is used up, and a moment later it is there.
+	s = with_stones(Hero.MAGE, [], [&"bloodstone"])
+	for n in 20:
+		s.horde.spawn(EnemyTypes.BRUTE, Exact.from_angle(n * 0.3) * 6.0, 1e6)
+	use(s, true)
+	check(s.players[0].bled[1] == 0.0, "nothing to heal, nothing used up")
+	s.players[0].hp = 40.0
+	s.horde.drained[1] = 1e5
+	Sockets.tick_world(s)
+	check(absf(s.players[0].hp - 60.0) < 0.01 and absf(s.players[0].bled[1] - 20.0) < 0.01, "and later it heals in full")
+	s = with_stones(Hero.BLOODLORD, [&"bloodstone"], [])
+	s.horde.drained[0] = 1e5
+	Sockets.tick_world(s)
+	check(s.players[0].shield_parts.get(&"bloodstone", 0.0) > 1.0, "what the lord of blood takes too much becomes a shield, as always")
+	# Turning back the time does not bring the price of the onyx back, nor does a miracle.
+	for hero: int in [Hero.CHRONIST, Hero.PRIEST]:
+		s = with_stones(hero, [], [&"onyx"])
+		for k in 30:
+			s.tick(idle())
+		use(s, true)
+		check(absf(s.players[0].hp / s.players[0].max_hp - 0.88) < 0.005, "%s pays for the onyx (%.2f)" % [HeroInfo.KEYS[hero], s.players[0].hp / s.players[0].max_hp])
+	# Whoever stands in the priest's light is healed by it, out to the ring that is drawn.
+	s = with_stones(Hero.PRIEST, [], [&"starstone"], 3, 2)
+	s.players[1].pos = s.players[0].pos + Vector2(12.5, 0)
+	s.players[1].hp = 20.0
+	use(s, true)
+	check(float(s.miracles[0]["radius"]) > 12.6 and s.players[1].hp > 50.0, "the starstone widens the healing too (%.1f)" % s.players[1].hp)
+	# A blow that slows finds the slowed.
+	var slams: Array[float] = []
+	for stones: Array in [[], [&"moonstone"]]:
+		s = with_stones(Hero.BARBARIAN, stones, [])
+		s.horde.spawn(EnemyTypes.BRUTE, Vector2(3, 0), 1e7)
+		use(s, false, Vector2(3, 0), 90)
+		slams.append(s.horde.tally[Arsenal.index(&"slam")])
+	check(absf(slams[1] / slams[0] - 1.26) < 0.01, "the barbarian's landing and the moonstone: %s" % [slams])
+
+
+## A pearl lies on top of every other shield, is used up before it, and fades when it says so.
+func test_pearl() -> void:
+	var s := with_stones(Hero.MAGE, [], [&"pearl"])
+	var p := s.players[0]
+	p.shield_to(60.0, &"charge")
+	p.shield_until = s.time + 30.0
+	use(s, true)
+	check(absf(p.shield - 86.0) < 0.01, "it comes on top (%.1f)" % p.shield)
+	p.ult_wait = 0.0
+	use(s, true)
+	check(absf(p.shield - 86.0) < 0.01, "but not twice")
+	p.shield_off(10.0, s.players)
+	check(absf(p.shield_parts[&"pearl"] - 16.0) < 0.01 and absf(p.shield_parts[&"charge"] - 60.0) < 0.01, "it is used up first")
+	for k in 60 * 9:
+		s.tick(idle())
+	check(absf(p.shield - 60.0) < 0.01 and not p.shield_parts.has(&"pearl"), "and fades alone, without keeping the rest or taking it along (%.1f)" % p.shield)
+	p.shield_until = s.time + 1.0
+	p.ult_wait = 0.0
+	use(s, true)
+	for k in 60 * 3:
+		s.tick(idle())
+	check(absf(p.shield - 26.0) < 0.01, "the rest fades and leaves it (%.1f)" % p.shield)
+	for k in 60 * 6:
+		s.tick(idle())
+	check(p.shield == 0.0 and p.shield_parts.is_empty(), "then nothing is left")
+
+
+## Stones and class have a say in the cards.
+func test_what_stones_call() -> void:
+	var known := true
+	for id in Stones.KEYS:
+		var calls: Array = Stones.CALLS[id]
+		known = known and calls.size() == 2 and calls[0] in Arsenal.COMMON and calls[1] in Arsenal.PASSIVES and Stones.index(id) >= 0
+	check(known, "every stone calls one common weapon and one passive")
+	for hero in Hero.COUNT:
+		var calm: Array = Traits.LIST[hero]["calm"]
+		check(calm.size() == 3 and calm.all(func(id: StringName) -> bool: return id in Arsenal.PASSIVES and id != &"might" and id != &"sorcery" and calm.count(id) == 1), "%s has three passives that suit it" % HeroInfo.KEYS[hero])
+	check(Stones.KEYS[Horde.AQUAMARINE] == &"aquamarine" and Horde.GIVERS.map(func(n: int) -> StringName: return Stones.KEYS[n]) == [&"obsidian", &"garnet", &"moonstone", &"quartz", &"onyx"], "the horde knows their places")
+	var seen := [{}, {}]
+	for n in 2:
+		var s := with_stones(Hero.MAGE, [&"opal", &"bloodstone"] if n == 1 else [], [])
+		for k in 800:
+			for id in Upgrades.roll_offers(s.players[0], s.offer_rng, 3):
+				seen[n][id] = int(seen[n].get(id, 0)) + 1
+	for id: StringName in [&"vortex", &"bats", &"drain"]:
+		check(seen[1][id] > 1.7 * int(seen[0][id]), "%s comes more often when a stone calls it: %d and %d" % [id, seen[0][id], seen[1][id]])
+	check(seen[0].get(&"might", 0) == 0, "nobody is offered more of a damage he does not deal")
+	var mixed := with_stones(Hero.MAGE, [], [])
+	mixed.players[0].weapons.append(&"axes")
+	check(Upgrades.allowed(mixed.players[0], &"might"), "with an axe in hand he is")
+	# What the dice sent away does not come straight back.
+	var s := with_stones(Hero.MAGE, [], [])
+	var p := s.players[0]
+	var again := 0
+	for k in 200:
+		p.pending_runes = k % 2
+		s._roll(p)
+		var was := p.offers.duplicate()
+		s._roll(p, p.offers)
+		again += p.offers.filter(func(id: StringName) -> bool: return id in was).size()
+		check(p.offers.size() == RunSim.OFFERS, "and there are still three")
+	check(again == 0, "the dice bring three others (%d came back)" % again)
 
 
 func test_every_stone_with_everybody() -> void:

@@ -50,16 +50,17 @@ func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:
 
 static func shine(sim: RunSim, slot: int, at: Vector2) -> void:
 	var p := sim.players[slot]
+	var r := p.miracle_radius * Sockets.wide(p, Stones.R)
 	for i in sim.players.size():
 		var other := sim.players[i]
-		if other.gone or other.pos.distance_to(at) > p.miracle_radius:
+		if other.gone or other.pos.distance_to(at) > r:
 			continue
 		if not other.alive:
 			sim.get_up(i)
 		other.heal(other.max_hp * p.miracle_heal, &"miracle", p)
 		other.shelter(p.miracle_shield * Sockets.long(p, Stones.R), &"miracle", slot)
-	sim.blast(slot, &"miracle", at, p.miracle_radius * Sockets.wide(p, Stones.R), p.miracle_damage, 14.0)
-	sim.miracles.append({"at": at, "radius": p.miracle_radius * Sockets.wide(p, Stones.R), "by": slot})
+	sim.blast(slot, &"miracle", at, r, p.miracle_damage, 14.0)
+	sim.miracles.append({"at": at, "radius": r, "by": slot})
 
 
 func passive_share(p: PlayerState) -> float:

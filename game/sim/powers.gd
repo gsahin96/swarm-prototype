@@ -89,8 +89,6 @@ static func tick(sim: RunSim, slot: int, ran: float) -> void:
 		p.warp_left -= RunSim.TICK
 		haste += TimeHero.WARP_HASTE
 		feet += TimeHero.WARP_FEET
-	if p.star_left > 0.0:
-		area += p.star
 	var jade := p.jade_armor if p.jade_left > 0.0 else 0.0
 	armor += jade
 	p.t_jade = jade
@@ -102,6 +100,8 @@ static func tick(sim: RunSim, slot: int, ran: float) -> void:
 			extra += 4
 		&"gale": feet += 0.6
 		&"frenzy": haste += 1.0
+	if p.star_left > 0.0:                       # of everything else, whatever it comes from
+		area += (p.area - p.t_area + area) * p.star
 	p.might += might - p.t_might
 	p.haste += haste - p.t_haste
 	p.area += area - p.t_area

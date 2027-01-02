@@ -18,10 +18,19 @@ static func note(sim: RunSim, slot: int, names: Array) -> Dictionary:
 			dealt[str(part[1])] = roundi(part[0])
 		people.append({"name": str(names[i]) if i < names.size() else "", "hero": HeroInfo.KEYS[p.hero], "level": p.level, "kills": p.kills, "gold": int(p.gold), "felled": str(p.felled_by),
 				"ranks": _plain(p.ranks), "weapons": p.weapons.map(func(id: StringName) -> String: return str(id)), "passives": p.passives.map(func(id: StringName) -> String: return str(id)),
-				"dealt": dealt, "stones": p.sockets.map(func(id: StringName) -> String: return str(id)), "tiers": p.tiers.map(func(n: int) -> int: return n), "finds": p.finds.map(func(id: StringName) -> String: return str(id)),
+				"dealt": dealt, "stones": p.sockets.map(func(id: StringName) -> String: return str(id)), "tiers": p.tiers.map(func(n: int) -> int: return n), "finds": p.finds.map(func(id: StringName) -> String: return str(id)), "given": _given(sim, i),
 				"healed": _plain(p.healed), "warded": _plain(p.warded), "gave": [roundi(p.healed_friends), roundi(p.warded_friends)]})
 	return {"run": sim.spawn_rng.seed, "when": int(Time.get_unix_time_from_system()), "version": Wire.version(), "map": sim.map, "level": sim.level, "time": snappedf(sim.time, 0.1), "end": end,
 			"king": snappedf(king, 0.001), "slot": slot, "players": people}
+
+
+## What his stones gave, those that do not stand among the damage, the healing or the shields.
+static func _given(sim: RunSim, slot: int) -> Dictionary:
+	var out := {}
+	for id in sim.players[slot].sockets:
+		if id != &"" and not sim.players[slot].healed.has(id) and not sim.players[slot].warded.has(id) and Arsenal.type(id) == Arsenal.Type.NONE:
+			out[str(id)] = roundi(Sockets.gave(sim, slot, id))
+	return out
 
 
 static func _plain(book: Dictionary) -> Dictionary:
@@ -83,6 +92,11 @@ static func revive(run: Dictionary) -> RunSim:
 		p.passives.assign(_known(who.get("passives", []), false).filter(func(id: StringName) -> bool: return p.ranks.has(id)).slice(0, Arsenal.PASSIVE_SLOTS))
 		_sockets(p, who)
 		p.finds.assign(_known(who.get("finds", []), false).filter(func(id: StringName) -> bool: return Stones.DATA.has(id)))
+		for id in _known(who.get("given", {}), false):
+			if id == &"coral":
+				p.grown[0] = float(who["given"][str(id)])
+			else:
+				p.gave[id] = float(who["given"][str(id)])
 		for id in _known(who.get("dealt", {}), false):
 			sim.horde.tally[i * Horde.SOURCES + Arsenal.index(id)] = float(who["dealt"][str(id)])
 		for id in _known(who.get("healed", {}), true):

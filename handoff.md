@@ -56,11 +56,15 @@ Kaynak: kullanıcının verdiği oynanış videosu (oyun baştan sona), adresi C
 3. Yirmi taşın resmi Gemini'den (`art/gemini/stones.jpeg`, `python tools/cut_stones.py` keser).
 4. Savaş ekranı ve efektler (`634a4b6`): E ve R'nin altında takılı taşlar, düşen taş kartı, Tab, kartta hasar türü ve "Yatkın", "Bulduğun taşlar" ekranı (`curtain.show_finds`), sonuç ekranı, geçmiş; `view/stone_view.gd`, dört yeni ses. Resimlerine bakıldı.
 5. Bütün testler geçti (kurallar, hareket, shader, ağ, sayfalar, tuşlar, güncelleyici); taşlarla üç kişilik iki gerçek oda `repairs 0`, `somebody idle 0`.
-6. Denge (18 sınıf x 3 tur, 0,65): 0.20.0 %80, yeni ve taşsız %83, altı taş I. kademe %96 zafer. III. kademe ölçülüyor.
+6. Denge, eski taş sayılarıyla (18 sınıf x 3 tur, 0,65): 0.20.0 %80, yeni ve taşsız %83, altı taş I. kademe %96, III. kademe %94 zafer. 2-5 kişilik takım 0,35: taşsız %78, I. kademe %97.
 
 7. Hata incelemesi bitti (üç ajan buldu, üçü denetledi), on beş gerçek hata düzeltildi, her biri için sınama var. Kayıt: taşlar ayrı dosyada (`progress_stones.cfg`), son 12 turun altını ve taşı iki kez ödenmez, `-- open` ile denenen dizilim kaydı bozmaz; tur yarıda kalınca da odaya yeni taşlar bildirilir. Kurallar: yıldız taşı sonradan vuran E ve R'leri de genişletir (Barbar, Keşiş, Sürgün, tuzak, totem, kol, ordu...), akuamarin yeteneğin kısa yavaşlatmasına ezilmez, aytaşı kanca, kanat ve vebada işler, Deniz Kâhini'nin çağırdığı kollar E sayılır, kan taşı kralın kalkanında da can verir. Eskiden beri olan bir hata da çıktı: Barbar'ın inişi iki kez vuruyordu. Artık bir kez ama iki kat vurur (kart 65 yerine 130 yazar, güç aynı). Bütün testler yine geçti, üç kişilik gerçek oda `repairs 0`.
 
-**Kalan:** III. kademe ve 0,35'lik takımla denge, 1-5 kişi ajanlarla oyun, derleme, yayın, notlar.
+8. Beş ajan 1, 2, 3, 4 ve 5 kişilik turları elle oynadı, bulduklarını beş ajan denetliyor. Düzelen: Kehribar çok güçlüydü (R'nin beklemesini tek taşla %40 kısaltıyordu) ve Barbar, Suikastçı, Kan Lordu'nu üç taşla neredeyse hep dokunulmaz yapıyordu; artık tavanı %15/20/26, bu üç yetenekte hız taşları %40'ı kadar işler ve Yıldıztaşı süreyi uzatmaz (`Stones.SHELTERS`). Kantaşı dolu canda hakkını yakmaz; İnci öteki kalkanların üstüne biner, önce o harcanır, kendi süresinde söner; Oniks'in bedeli yetenekten sonra alınır (geri sarma ve Mucize geri vermez); Gül Kuvarsı yazdığı kadar ekler; Yıldıztaşı Rahip'in şifa alanını da büyütür; Kaplangözü ve Ametist çarpar ama payları küçüldü; Çakmaktaşı, Zümrüt, Yeşim güçlendi, taşların kendi hasarı seviyeyle daha çok büyür; Opal hasarını söyler.
+9. **Çeşitlilik:** taşlar da kartlara karışır (`Stones.CALLS`: her taş bir silahı ve bir pasifi üç kat sık getirir) ve her sınıfın üç "yatkın pasifi" var (`Traits` `calm`); ikisi de kahraman sayfasında yazar. Zarla geri yollanan kart hemen gelmez; kimsenin silahının vermediği türün pasifi önerilmez.
+10. Her taş ne kazandırdığını söyler: Tab'da ve sonuç ekranında imleç üstündeyken (`Sockets.gave`, `Stones.MEASURE`; geçmişte `given`).
+
+**Kalan:** yeni sayılarla denge, denetçilerin kalan kararları, gerçek oda denemeleri, derleme, yayın, notlar.
 **Dikkat:** `game/override.cfg` benim geçici dosyam (pencereyi ekran dışında, odaksız açar); commit'e girmez, derlemeden önce silinir.
 
 ## 3. Açık konular

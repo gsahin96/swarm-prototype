@@ -211,6 +211,7 @@ func _past(room: RoomScreen) -> void:
 				var b := again.players[i]
 				check(a.hero == b.hero and a.level == b.level and a.kills == b.kills and a.ranks == b.ranks and a.weapons == b.weapons and a.passives == b.passives and a.healed.size() == b.healed.size(), "%d of %d: the same hero with the same things" % [i, people])
 				check(a.sockets == b.sockets and a.tiers == b.tiers and a.finds == b.finds, "%d of %d: the same stones, carried and found" % [i, people])
+				check(a.sockets.all(func(id: StringName) -> bool: return id == &"" or absf(Sockets.gave(again, i, id) - Sockets.gave(sim, i, id)) < 1.0), "%d of %d: and what they gave" % [i, people])
 				check(absf(Report.total(again, i) - Report.total(sim, i)) < 20.0 and absf(Report.care_total(a.warded) - Report.care_total(b.warded)) < 20.0 and absf(Past.dealt(was["players"][i]) - Report.total(sim, i)) < 20.0, "%d of %d: the same damage and protection" % [i, people])
 			if people != 2:
 				check(Perils.verdict(again) == Perils.verdict(sim) or sim.phase == RunSim.Phase.WON, "and the king had as much health left")

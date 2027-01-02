@@ -73,6 +73,7 @@ var keen_left: Array[float] = [0.0, 0.0]
 var jade_armor := 0.0
 var jade_feet := 0.0
 var jade_left := 0.0
+var gave: Dictionary[StringName, float] = {}    ## what stones gave that is neither damage nor health, see Sockets.gave
 var used: Array[float] = [-1.0, -1.0]   ## when each was used last
 var casting := 0                ## the ability that is being used at this moment
 var star := 0.0                 ## starstone: an R that is going on reaches this much further
@@ -111,6 +112,7 @@ var boon := &""                 ## from the commander's tower
 var boon_left := 0.0
 var shield := 0.0               ## soaks up damage first, change it with shield_to()
 var shield_until := 0.0
+var pearl_until := 0.0          ## the part of it that a pearl gave (Sockets) has its own end
 var shield_icy := false         ## bursts into frost when it ends
 var shield_parts: Dictionary[StringName, float] = {}    ## which source gave how much of it
 var shield_givers: Dictionary[StringName, int] = {}     ## the slot of the friend it came from
@@ -437,10 +439,15 @@ func shield_to(amount: float, from: StringName, giver := -1) -> void:
 	shield = amount
 
 
-## Takes this much off the shield, the oldest part first. `players` to thank the friends it came from.
+## Takes this much off the shield, the oldest part first, but before all of them the pearl's: that one fades soonest.
+## `players` to thank the friends it came from.
 func shield_off(amount: float, players: Array[PlayerState]) -> void:
 	shield -= amount
-	for from: StringName in shield_parts.keys():
+	var parts := shield_parts.keys()
+	if shield_parts.has(&"pearl"):
+		parts.erase(&"pearl")
+		parts.push_front(&"pearl")
+	for from: StringName in parts:
 		var part := minf(shield_parts[from], amount)
 		var giver: int = shield_givers.get(from, -1)
 		ward(part, from, players[giver] if giver >= 0 and giver < players.size() else null)
@@ -463,6 +470,11 @@ func shelter(seconds: float, from: StringName, by: int) -> void:
 ## How much quicker than written E (Stones.E) or R (Stones.R) recovers.
 func recovery(part: int) -> float:
 	return haste * ready * (1.35 if ranks.has(&"echo") else 1.0) * (1.0 + quick[part - 1] + (rush if part == Stones.E and rush_left > 0.0 else 0.0))
+
+
+func thank(stone: StringName, amount: float) -> void:
+	if amount > 0.0:
+		gave[stone] = gave.get(stone, 0.0) + amount
 
 
 ## How many stones he carries.

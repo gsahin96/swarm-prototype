@@ -53,7 +53,7 @@ static func about(sim: RunSim, slot: int, id: StringName, rank: int, rows: Array
 	elif BuildPanel.SWITCH.has(id):
 		out.merge({"title": BuildPanel.SWITCH[id]["name"], "text": BuildPanel.SWITCH[id]["text"], "tone": Look.GREEN if id == &"fx_on" else Look.DIM}, true)
 	elif Stones.DATA.has(id):
-		_stone(out, id, rank / 10, rank % 10, p.hero if p else hero, p.level if p else 1)
+		_stone(out, id, rank / 10, rank % 10, p.hero if p else hero, p)
 	elif id != &"":
 		_learnt(out, p, id, rank)
 	if p and id != &"":
@@ -63,12 +63,16 @@ static func about(sim: RunSim, slot: int, id: StringName, rank: int, rows: Array
 
 
 ## A stone in E (1) or R (2) of this hero, or what it does in general (0).
-static func _stone(out: Dictionary, id: StringName, part: int, tier: int, hero: int, level: int) -> void:
+static func _stone(out: Dictionary, id: StringName, part: int, tier: int, hero: int, p: PlayerState) -> void:
 	var at := clampi(tier, 1, Stones.TIERS)
 	out.merge({"title": Arsenal.LIST[id]["name"], "kind": "%s taşı   ·   %s. kademe" % [Stones.GROUPS[Stones.DATA[id]["group"]], Stones.ROMAN[at]], "tone": Look.tone(id), "text": Arsenal.LIST[id]["text"]}, true)
 	if part > 0 and hero >= 0:
 		out["kind"] += "   ·   %s'de" % ("E" if part == Stones.E else "R")
-		out["text"] = Stones.says(id, part, at, hero, level)
+		out["text"] = Stones.says(id, part, at, hero, p.level, p.area, p.lasting) if p else Stones.says(id, part, at, hero)
+		var but := Stones.why_not(hero, part, id)
+		if but != "":
+			out["text"] += ". " + but
+	out["foot"] = "Kartlarda daha sık çıkarır: %s, %s" % Stones.CALLS[id].map(func(of: StringName) -> String: return Arsenal.LIST[of]["name"])
 
 
 ## A weapon, ability, passive or power as it is at `rank`; 0 = not learnt yet.
@@ -109,6 +113,11 @@ static func _done(lines: Array, sim: RunSim, slot: int, id: StringName) -> void:
 		if dealt >= 1.0:
 			lines.append(["Verdiği hasar", "%s   %s" % [Look.thousands(dealt), Report.percent(dealt / maxf(Report.total(sim, slot), 1.0))]])
 			lines.append(["Dakikada", Look.thousands(dealt / maxf(sim.time / 60.0, 0.1))])
+	if Stones.MEASURE.has(id):
+		if id in p.sockets:
+			var gave := Sockets.gave(sim, slot, id)
+			lines.append([Stones.MEASURE[id][0], (Look.thousands(gave) if gave >= 1.0 or gave == 0.0 else "0") + str(Stones.MEASURE[id][1])])
+		return
 	for part: Array in [["Yenilediği can", p.healed], ["Soğurduğu hasar", p.warded]]:
 		if float(part[1].get(id, 0.0)) >= 1.0:
 			lines.append([part[0], Look.thousands(part[1][id])])

@@ -211,7 +211,7 @@ func choose(slot: int, index: int) -> void:
 	if phase == Phase.CHOOSING and index == REROLL - 1 and p.rerolls > 0 and p.offers.size() == OFFERS:
 		p.rerolls -= 1
 		p.picks += 1                    # a new choice: the old key press must not count for it
-		_roll(p)
+		_roll(p, p.offers)
 		return
 	if phase != Phase.CHOOSING or index < 0 or index >= p.offers.size():
 		return
@@ -667,7 +667,8 @@ func _tick_player(slot: int, c: PlayerCommand) -> void:
 	horde.stand[slot] = p.pos
 	horde.keen[slot] = (0.35 if p.ranks.has(&"sniper") else 0.0) - (0.25 if p.ranks.has(&"brawler") else 0.0)
 	horde.giant[slot] = 0.3 if p.ranks.has(&"hunter") else 0.0
-	if p.shield > 0.0 and time >= p.shield_until:
+	_fade_pearl(slot)
+	if p.shield > 0.0 and time >= p.shield_until and p.shield_parts.get(&"pearl", 0.0) < p.shield:
 		_drop_shield(slot)
 	var busy := p.boon == &"juggernaut"
 	if not busy:
@@ -1077,10 +1078,22 @@ func _crack(slot: int) -> void:
 	bursts.append({"at": p.pos, "radius": r, "kind": &"winter", "by": slot})
 
 
+func _fade_pearl(slot: int) -> void:
+	var p := players[slot]
+	if p.shield_parts.has(&"pearl") and time >= p.pearl_until:
+		p.shield = maxf(p.shield - p.shield_parts[&"pearl"], 0.0)
+		p.shield_parts.erase(&"pearl")
+		if p.shield <= 0.0:
+			_drop_shield(slot)
+
+
+## What is left of a pearl stays until its own time is up.
 func _drop_shield(slot: int) -> void:
 	var p := players[slot]
-	p.shield = 0.0
-	p.shield_parts.clear()
+	p.shield = minf(p.shield_parts.get(&"pearl", 0.0), p.shield)
+	for from: StringName in p.shield_parts.keys():
+		if from != &"pearl" or p.shield <= 0.0:
+			p.shield_parts.erase(from)
 	if p.shield_icy:
 		p.shield_icy = false
 		_crack(slot)
@@ -1241,16 +1254,16 @@ func together() -> bool:
 	return true
 
 
-func _roll(p: PlayerState) -> void:
+func _roll(p: PlayerState, refused: Array[StringName] = []) -> void:
 	if p.pending_runes > 0:
 		p.offer_kind = &"rune"
-		p.offers = Upgrades.roll_runes(p, offer_rng, OFFERS, players.size() > 1)
+		p.offers = Upgrades.roll_runes(p, offer_rng, OFFERS, players.size() > 1, refused)
 	elif p.pending_chests > 0:
 		p.offer_kind = &"chest"
 		p.offers = Upgrades.roll_offers(p, offer_rng, OFFERS, true)
 	else:
 		p.offer_kind = &"level"
-		p.offers = Upgrades.roll_offers(p, offer_rng, OFFERS)
+		p.offers = Upgrades.roll_offers(p, offer_rng, OFFERS, false, refused)
 
 
 func _check_end() -> void:

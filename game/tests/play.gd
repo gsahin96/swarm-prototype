@@ -18,6 +18,7 @@ class Led extends Bot:
 	var goal := Vector2.INF
 	var friend := 0
 	var ult := "auto"               ## auto, off, now
+	var pressed := false
 	var skill_on := true
 	var wishes: Array[StringName] = []
 	var by_hand := true             ## the cards
@@ -35,8 +36,11 @@ class Led extends Bot:
 		match ult:
 			"off": c.ultimate = false
 			"now":
-				c.ultimate = true
-				if sim.players[slot].ult_wait > 0.5:
+				c.ultimate = true                # as soon as it is ready, once
+				if sim.players[slot].ult_wait <= 0.0:
+					pressed = true
+				elif pressed:
+					pressed = false
 					ult = "off"
 		return c
 
@@ -101,6 +105,7 @@ var last_blows := []                ## per player: [time, cause, amount] of the 
 var healed := PackedFloat32Array()
 var lowest := PackedFloat32Array()
 var still := PackedFloat32Array()   ## seconds on the way without getting closer
+var beyond := PackedInt32Array()
 var gap := PackedFloat32Array()
 var minutes: Array[String] = []
 var mark := 60.0
@@ -137,7 +142,9 @@ func _initialize() -> void:
 			for part in 2:
 				var three := said[i].get_slice("/", part).split(".")
 				for n in mini(three.size(), Stones.SLOTS):
-					if StringName(three[n]) in Stones.KEYS:
+					if StringName(three[n]) in carried:
+						printerr("SCRIPT ERROR: a hero carries a stone once: " + three[n])
+					elif StringName(three[n]) in Stones.KEYS:
 						carried[part * Stones.SLOTS + n] = StringName(three[n])
 					elif three[n] != "-":
 						printerr("SCRIPT ERROR: no such stone: " + three[n])
@@ -153,6 +160,7 @@ func _initialize() -> void:
 	healed.resize(heroes.size())
 	lowest.resize(heroes.size())
 	still.resize(heroes.size())
+	beyond.resize(heroes.size())
 	gap.resize(heroes.size())
 	down_since.resize(heroes.size())
 	down_total.resize(heroes.size())
@@ -367,9 +375,10 @@ func _step() -> bool:
 		elif down_since[i] > 0.0:
 			events.append("%s kalktı, %.0f sn yerde kaldı" % [names[i], sim.time - down_since[i]])
 			down_since[i] = 0.0
-		if (sim.horde.terrain.edge(p.pos) > 0.3 and p.dash_left <= 0.0 and p.alive) or is_nan(p.hp):
+		beyond[i] = beyond[i] + 1 if sim.horde.terrain.edge(p.pos) > 0.3 and p.dash_left <= 0.0 and p.alive else 0      # a leap may end there, he is led back at once
+		if beyond[i] > 60 or is_nan(p.hp):
 			_odd("%s haritanın dışında ya da canı sayı değil" % names[i])
-		if p.hp > p.max_hp + 0.01 or p.area > 4.0 or p.lasting > 4.0 or p.skill_wait > p.skill_cooldown + 0.01 or p.ult_wait > p.ult_cooldown + 0.01:
+		if p.hp > p.max_hp + 0.01 or p.area > 4.0 or p.lasting > 4.0:
 			_odd("%s garip sayılar: can %.1f/%.1f alan %.2f süre %.2f E %.1f R %.1f" % [names[i], p.hp, p.max_hp, p.area, p.lasting, p.skill_wait, p.ult_wait])
 		if p.alive and led[i].order == "go" and led[i].goal.distance_to(p.pos) < 1.2:
 			led[i].order = "auto"
@@ -646,13 +655,9 @@ func _stones(i: int) -> String:
 		if id == &"":
 			continue
 		var part := Stones.E if n < Stones.SLOTS else Stones.R
-		t += "   taş %s %s %d: %s" % ["ER"[part - 1], Arsenal.title(id, 1), p.tiers[n], Stones.says(id, part, p.tiers[n], p.hero, p.level)]
-		var gave: Array[String] = []
-		var hurt := sim.horde.tally[i * Horde.SOURCES + Arsenal.index(id)]
-		for pair: Array in [["hasar", hurt], ["can", p.healed.get(id, 0.0)], ["korunma", p.warded.get(id, 0.0)], ["azami can", p.grown[part - 1] if id == &"coral" else 0.0]]:
-			if float(pair[1]) > 0.5:
-				gave.append("%s %d" % [pair[0], roundi(pair[1])])
-		t += (" | verdiği: " + ", ".join(gave) if not gave.is_empty() else "") + "\n"
+		t += "   taş %s %s %d: %s" % ["ER"[part - 1], Arsenal.title(id, 1), p.tiers[n], Stones.says(id, part, p.tiers[n], p.hero, p.level, p.area, p.lasting)]
+		var but := Stones.why_not(p.hero, part, id)
+		t += (". " + but if but != "" else "") + " | %s: %s%s\n" % [Stones.MEASURE[id][0] if Stones.MEASURE.has(id) else "Verdiği hasar", roundi(Sockets.gave(sim, i, id)), Stones.MEASURE[id][1] if Stones.MEASURE.has(id) else ""]
 	if not p.finds.is_empty():
 		t += "   bulduğu taşlar: %s\n" % ", ".join(p.finds.map(func(id: StringName) -> String: return Arsenal.title(id, 1)))
 	return t

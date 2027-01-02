@@ -81,8 +81,11 @@ var giant := PackedFloat32Array()
 # each ability. Written by Sockets, only when something about it changes.
 var force := PackedFloat32Array()
 var part_of := PackedByteArray()    ## 1: this player's E, 2: his R, 0: anything else
-var forged := PackedFloat64Array()  ## what the table was made of: physical, ability damage, his sword is whole, strength of a critical. Exact, or it would be made again every tick
+const FORGED := 5
+var forged := PackedFloat64Array()  ## what the table was made of: physical, ability damage, his sword is whole, strength and chance of a critical. Exact, or it would be made again every tick
 var gems := PackedFloat32Array()    ## slot * 2 + ability, times Sockets.GEMS
+var lift := PackedFloat32Array()    ## what a tiger's eye or an amethyst multiplies this weapon's damage with at this moment: player slot * SOURCES + weapon
+var gifts := PackedFloat64Array()   ## damage that would not have been without a stone: player slot * number of stones + stone. Aquamarine: whom it slowed
 var armed := PackedInt32Array()     ## this ability was used and has not struck anybody yet
 var sparks := PackedFloat32Array()  ## x, z, slot, ability: now it has. Read and emptied by Sockets
 var drained := PackedFloat32Array() ## health each ability took this tick
@@ -108,7 +111,10 @@ func _init(seed_value := 0) -> void:
 	force.resize(Party.MAX_PLAYERS * SOURCES)
 	force.fill(1.0)
 	part_of.resize(Party.MAX_PLAYERS * SOURCES)
-	forged.resize(Party.MAX_PLAYERS * 4)
+	forged.resize(Party.MAX_PLAYERS * FORGED)
+	lift.resize(Party.MAX_PLAYERS * SOURCES)
+	lift.fill(1.0)
+	gifts.resize(Party.MAX_PLAYERS * Stones.KEYS.size())
 	gems.resize(Party.MAX_PLAYERS * 2 * Sockets.GEMS)
 	for a: PackedInt32Array in [armed, reaped]:
 		a.resize(Party.MAX_PLAYERS * 2)
@@ -186,21 +192,43 @@ func _set_clip(t: int, i: int, c: int, start: float) -> void:
 	b[k + 18] = start
 
 
-## What the stones of this ability make of a blow, see Sockets.
+## What the stones of this ability make of a blow, see Sockets. `_by` keeps what each of them multiplied it with, for _thank.
 func _gem(i: int, t: int, amount: float, by: int, part: int) -> float:
 	var g := (by * 2 + part - 1) * Sockets.GEMS
+	for k in 3:
+		_by[k] = 1.0
 	if gems[g + Sockets.LOW] > 0.0 and hp[i] < full[i] * 0.5:
-		amount *= 1.0 + gems[g + Sockets.LOW]
+		_by[Sockets.LOW] = 1.0 + gems[g + Sockets.LOW]
 	if t >= EnemyTypes.ELITE:
-		amount *= 1.0 + gems[g + Sockets.BIG]
+		_by[Sockets.BIG] = 1.0 + gems[g + Sockets.BIG]
 	if gems[g + Sockets.HELD] > 0.0 and (slowed[i] > now or frozen[i] > now or hold[i] > now):
-		amount *= 1.0 + gems[g + Sockets.HELD]
+		_by[Sockets.HELD] = 1.0 + gems[g + Sockets.HELD]
+	_by[Sockets.PRICE] = 1.0 + gems[g + Sockets.PRICE]              # the onyx is in `force` already
+	amount *= _by[Sockets.LOW] * _by[Sockets.BIG] * _by[Sockets.HELD]
 	if gems[g + Sockets.SLOW] > 0.0:
+		if slowed[i] <= now:
+			gifts[by * Stones.KEYS.size() + AQUAMARINE] += 1.0
 		slowed[i] = maxf(slowed[i], now + gems[g + Sockets.SLOW])
 	if armed[by * 2 + part - 1] == 1:
 		armed[by * 2 + part - 1] = 0
 		sparks.append_array([px[i], pz[i], float(by), float(part)])
 	return amount
+
+
+const AQUAMARINE := 17              ## places in Stones.KEYS
+const GIVERS: Array[int] = [4, 5, 6, 7, 8]      ## obsidian, garnet, moonstone, quartz, onyx: in the order of Sockets' LOW, BIG, HELD, EDGE, PRICE
+var _by := PackedFloat32Array([1, 1, 1, 1, 1])
+
+
+## Every stone that made this blow harder is credited with what would be missing without it. `left` is the health it met.
+func _thank(at: int, by: int, part: int, amount: float, left: float) -> void:
+	var k := by * Stones.KEYS.size()
+	if lift[at] > 1.0:
+		gifts[k + (2 if Arsenal.type_at(source) == Arsenal.Type.PHYSICAL else 3)] += minf(amount, left) - minf(amount / lift[at], left)
+	if part > 0:
+		for n in GIVERS.size():
+			if _by[n] > 1.0:
+				gifts[k + GIVERS[n]] += minf(amount, left) - minf(amount / _by[n], left)
 
 
 ## The only place enemies lose health.
@@ -215,10 +243,12 @@ func damage(i: int, amount: float, push: Vector2, by: int) -> void:
 	var part := part_of[at]
 	amount *= force[at]
 	if part > 0:
+		_by[Sockets.EDGE] = 1.0
 		var edge := gems[(by * 2 + part - 1) * Sockets.GEMS + Sockets.EDGE]
 		if edge > 0.0 and not hard and rng.randf() < edge:
 			hard = true
-			amount *= forged[by * 4 + 3]
+			_by[Sockets.EDGE] = forged[by * FORGED + 3]
+			amount *= forged[by * FORGED + 3]
 		amount = _gem(i, t, amount, by, part)
 	if hard:
 		crits[by] += 1
@@ -234,6 +264,9 @@ func damage(i: int, amount: float, push: Vector2, by: int) -> void:
 			drawn[by] += minf(amount, boss_guard)
 			if part > 0:
 				drained[by * 2 + part - 1] += minf(amount, boss_guard)
+				reaped[by * 2 + part - 1] += 1
+			if part > 0 or lift[at] > 1.0:
+				_thank(at, by, part, amount, boss_guard)
 			boss_guard = maxf(boss_guard - amount, 0.0)
 			buffers[t][(i - t * SEG) * STRIDE + 19] = now
 			hits.append_array([px[i], pz[i], amount, 1.0 if hard else 0.0, float(by)])
@@ -244,8 +277,10 @@ func damage(i: int, amount: float, push: Vector2, by: int) -> void:
 	drawn[by] += minf(amount, hp[i])
 	if part > 0:
 		drained[by * 2 + part - 1] += minf(amount, hp[i])
-		if amount >= hp[i]:
+		if amount >= hp[i] or t == EnemyTypes.BOSS:             # the king has no horde around him: every blow counts for the amber
 			reaped[by * 2 + part - 1] += 1
+	if part > 0 or lift[at] > 1.0:
+		_thank(at, by, part, amount, hp[i])
 	hp[i] -= amount
 	kx[i] += push.x * EnemyTypes.PUSH[t]
 	kz[i] += push.y * EnemyTypes.PUSH[t]

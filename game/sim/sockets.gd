@@ -7,7 +7,7 @@ const NEAR := 9.0                    ## friends this close get their share
 const FRIEND := 0.5
 const EVERY := 0.3                   ## the whirl of the opal
 ## What Horde keeps about the stones of each ability, in its `gems`.
-enum { LOW, BIG, HELD, EDGE, SLOW, GEMS }
+enum { LOW, BIG, HELD, EDGE, PRICE, SLOW, GEMS }
 
 
 ## The stones a player brings along, from what Perks packed: owned tiers and six sockets.
@@ -49,14 +49,13 @@ static func cast(sim: RunSim, slot: int, part: int, c: PlayerCommand) -> void:
 	p.ambered[part - 1] = 0.0
 	p.bled[part - 1] = 0.0
 	sim.horde.armed[b] = 1 if tier(p, part, &"ruby") + tier(p, part, &"opal") > 0 else 0
-	p.hp = maxf(p.hp - p.max_hp * value(p, part, &"onyx", "cost"), minf(p.hp, 1.0))
 	_sharpen(p, part)
 	forge(sim, slot)
 	var area := p.area
 	var lasting := p.lasting
 	var star := value(p, part, &"starstone", "share")
-	p.area += star
-	p.lasting += star
+	p.area *= 1.0 + star
+	p.lasting = long(p, part)
 	p.casting = part
 	p.used[part - 1] = sim.time
 	if part == Stones.E:
@@ -69,6 +68,10 @@ static func cast(sim: RunSim, slot: int, part: int, c: PlayerCommand) -> void:
 	if part == Stones.R and star > 0.0:         # a transformation reads the numbers as it goes on, its last blow as well
 		p.star = star
 		p.star_left = _running(p) + RunSim.TICK * 1.5 if _running(p) > 0.0 else 0.0
+	if star > 0.0:
+		p.thank(&"starstone", 1.0)
+	# The onyx is paid afterwards: turning back the time must not bring the price back.
+	p.hp = maxf(p.hp - p.max_hp * value(p, part, &"onyx", "cost"), minf(p.hp, 1.0))
 	_give(sim, slot, part)
 
 
@@ -77,12 +80,12 @@ static func cast(sim: RunSim, slot: int, part: int, c: PlayerCommand) -> void:
 static func wide(p: PlayerState, part: int) -> float:
 	if p.casting == part or (part == Stones.R and p.star_left > 0.0):
 		return p.area
-	return p.area + value(p, part, &"starstone", "share")
+	return p.area * (1.0 + value(p, part, &"starstone", "share"))
 
 
 ## The same for how long it lasts.
 static func long(p: PlayerState, part: int) -> float:
-	return p.lasting if p.casting == part else p.lasting + value(p, part, &"starstone", "share")
+	return p.lasting if p.casting == part or Stones.ability(p.hero, part) in Stones.SHELTERS else p.lasting * (1.0 + value(p, part, &"starstone", "share"))
 
 
 ## What an earlier use left burning does not set off the ruby and the opal of the last one: those wait for where that one
@@ -133,11 +136,11 @@ static func _give(sim: RunSim, slot: int, part: int) -> void:
 			if heal > 0.0:
 				other.heal(other.max_hp * heal * share, &"emerald", null if i == slot else p)
 			if shield > 0.0:
-				var most := other.max_hp * shield * share
-				# What is left of an older one counts, but the same pearl is not piled up with every use.
-				if other.shield < most or other.shield_parts.get(&"pearl", 0.0) <= 0.0:
-					other.shield_to(maxf(other.shield, minf(other.shield + most, maxf(most, other.max_hp * 0.5))), &"pearl", slot)
-				other.shield_until = maxf(other.shield_until, sim.time + value(p, part, &"pearl", "seconds"))
+				# It comes on top of every other shield, but the same pearl is made whole again and not piled up with every use.
+				var more: float = other.max_hp * shield * share - other.shield_parts.get(&"pearl", 0.0)
+				if more > 0.0:
+					other.shield_to(maxf(other.shield, minf(other.shield + more, other.max_hp)), &"pearl", slot)
+					other.pearl_until = sim.time + value(p, part, &"pearl", "seconds")
 			sim.gleams.append({"at": other.pos, "id": &"emerald" if heal > 0.0 else &"pearl", "by": slot, "slot": i})
 	if tier(p, part, &"jade") > 0:
 		p.jade_armor = maxf(value(p, part, &"jade", "armor"), p.jade_armor if p.jade_left > 0.0 else 0.0)
@@ -152,8 +155,11 @@ static func _give(sim: RunSim, slot: int, part: int) -> void:
 			p.heal(more, &"coral")
 	if tier(p, part, &"lapis") > 0:
 		if part == Stones.E:
-			p.ult_wait = maxf(p.ult_wait - value(p, part, &"lapis", "share") * float(Arsenal.stats(Arsenal.HERO_SKILL[p.hero], 1)["skill_cooldown"]), 0.0)
+			var sooner := minf(value(p, part, &"lapis", "share") * float(Arsenal.stats(Arsenal.HERO_SKILL[p.hero], 1)["skill_cooldown"]), p.ult_wait)
+			p.ult_wait -= sooner
+			p.thank(&"lapis", sooner / p.recovery(Stones.R))
 		else:
+			p.thank(&"lapis", p.skill_wait / p.recovery(Stones.E))
 			p.charges = p.charge_top
 			p.skill_wait = 0.0
 			p.rush = value(p, part, &"lapis", "share")
@@ -177,6 +183,17 @@ static func _scatter(sim: RunSim, slot: int, part: int) -> void:
 	sim.horde.loud = false
 
 
+## What a stone has given this player in this run, in its own measure: see Stones.MEASURE.
+static func gave(sim: RunSim, slot: int, id: StringName) -> float:
+	var p := sim.players[slot]
+	match id:
+		&"coral": return p.grown[0] + p.grown[1]
+		&"ruby", &"flint", &"opal": return sim.horde.tally[slot * Horde.SOURCES + Arsenal.index(id)]
+		&"emerald", &"bloodstone": return p.healed.get(id, 0.0)
+		&"pearl", &"jade": return p.warded.get(id, 0.0)
+	return sim.horde.gifts[slot * Stones.KEYS.size() + Stones.index(id)] + p.gave.get(id, 0.0)
+
+
 ## Every tick, before the player does anything: what the last uses left behind runs out.
 static func tick(sim: RunSim, slot: int) -> void:
 	var p := sim.players[slot]
@@ -185,6 +202,12 @@ static func tick(sim: RunSim, slot: int) -> void:
 	p.jade_left = maxf(p.jade_left - RunSim.TICK, 0.0)
 	p.star_left = maxf(p.star_left - RunSim.TICK, 0.0)
 	p.rush_left = maxf(p.rush_left - RunSim.TICK, 0.0)
+	# What a tick does on top of a plain one is waiting that somebody without the stone still has before him.
+	if p.skill_wait > 0.0:
+		p.thank(&"sapphire", RunSim.TICK * p.quick[0])
+		p.thank(&"lapis", RunSim.TICK * p.rush if p.rush_left > 0.0 else 0.0)
+	if p.ult_wait > 0.0:
+		p.thank(&"sapphire", RunSim.TICK * p.quick[1])
 	forge(sim, slot)
 
 
@@ -192,16 +215,19 @@ static func tick(sim: RunSim, slot: int) -> void:
 static func forge(sim: RunSim, slot: int) -> void:
 	var p := sim.players[slot]
 	var h := sim.horde
-	var steel := maxf(p.physical + (p.keen_share[0] if p.keen_left[0] > 0.0 else 0.0), 0.1)
-	var magic := maxf(p.sorcery + (p.keen_share[1] if p.keen_left[1] > 0.0 else 0.0), 0.1)
+	var tiger := 1.0 + (p.keen_share[0] if p.keen_left[0] > 0.0 else 0.0)
+	var violet := 1.0 + (p.keen_share[1] if p.keen_left[1] > 0.0 else 0.0)
+	var steel := maxf(p.physical, 0.1) * tiger
+	var magic := maxf(p.sorcery, 0.1) * violet
 	var blade := 1.0 if p.hero == Hero.EXILE and p.whole_left > 0.0 else 0.0
-	var k := slot * 4
-	if h.forged[k] == steel and h.forged[k + 1] == magic and h.forged[k + 2] == blade and h.forged[k + 3] == p.crit_power:
+	var k := slot * Horde.FORGED
+	if h.forged[k] == steel and h.forged[k + 1] == magic and h.forged[k + 2] == blade and h.forged[k + 3] == p.crit_power and h.forged[k + 4] == p.crit:
 		return
 	h.forged[k] = steel
 	h.forged[k + 1] = magic
 	h.forged[k + 2] = blade
 	h.forged[k + 3] = p.crit_power
+	h.forged[k + 4] = p.crit
 	var at := slot * Horde.SOURCES
 	var n := 0
 	for id: StringName in Arsenal.LIST:
@@ -209,6 +235,7 @@ static func forge(sim: RunSim, slot: int) -> void:
 		if Traits.fond(p.hero, id):
 			power *= Traits.FOND
 		h.force[at + n] = power
+		h.lift[at + n] = [1.0, tiger, violet][Arsenal.type(id)]
 		n += 1
 	h.part_of[at + Arsenal.index(Arsenal.HERO_SKILL[p.hero])] = Stones.E
 	h.part_of[at + Arsenal.index(Arsenal.HERO_ULT[p.hero])] = Stones.R
@@ -219,7 +246,8 @@ static func forge(sim: RunSim, slot: int) -> void:
 		h.gems[g + LOW] = value(p, part, &"obsidian", "share")
 		h.gems[g + BIG] = value(p, part, &"garnet", "share")
 		h.gems[g + HELD] = value(p, part, &"moonstone", "share")
-		h.gems[g + EDGE] = value(p, part, &"quartz", "share")
+		h.gems[g + PRICE] = value(p, part, &"onyx", "share")
+		h.gems[g + EDGE] = minf(value(p, part, &"quartz", "share") / maxf(1.0 - p.crit, 0.05), 1.0)      # of the blows that are not critical anyway
 		h.gems[g + SLOW] = value(p, part, &"aquamarine", "seconds")
 		var source := at + Arsenal.index(Stones.ability(p.hero, part))
 		h.force[source] *= 1.0 + value(p, part, &"onyx", "share")
@@ -245,9 +273,10 @@ static func tick_world(sim: RunSim) -> void:
 			if h.drained[b] > 0.0:
 				if p.alive and tier(p, part, &"bloodstone") > 0:
 					var gain := minf(h.drained[b] * value(p, part, &"bloodstone", "share"), p.max_hp * value(p, part, &"bloodstone", "top") - p.bled[part - 1])
-					if gain > 0.0:
-						p.bled[part - 1] += gain
-						p.steal(gain, &"bloodstone", sim.time)
+					if gain > 0.0:                          # only what he had room for counts towards the limit
+						var before := p.hp + p.shield
+						p.steal(gain, &"bloodstone", sim.time, BloodHero.BRIM if p.hero == Hero.BLOODLORD else 0.0)
+						p.bled[part - 1] += p.hp + p.shield - before
 				h.drained[b] = 0.0
 
 
@@ -261,6 +290,7 @@ static func _shorten(p: PlayerState, part: int, kills: int) -> void:
 	if gain <= 0.0:
 		return
 	p.ambered[part - 1] += gain
+	p.thank(&"amber", minf(gain, p.skill_wait if part == Stones.E else p.ult_wait) / p.recovery(part))
 	if part == Stones.E:
 		p.skill_wait = maxf(p.skill_wait - gain, 0.0)
 	else:

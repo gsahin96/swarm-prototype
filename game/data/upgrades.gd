@@ -35,13 +35,22 @@ static func allowed(p: PlayerState, id: StringName) -> bool:
 		Arsenal.Kind.ULT:
 			return p.level >= PlayerState.ULT_LEVEL
 		Arsenal.Kind.PASSIVE:
-			return have > 0 or p.passives.size() < p.passive_slots
+			return have > 0 or (p.passives.size() < p.passive_slots and useful(p, id))
 	return true
+
+
+## Nobody is offered more of a kind of damage that nothing of his deals.
+static func useful(p: PlayerState, id: StringName) -> bool:
+	if id != &"might" and id != &"sorcery":
+		return true
+	var type := Arsenal.Type.PHYSICAL if id == &"might" else Arsenal.Type.SORCERY
+	return Arsenal.HERO_TYPE[p.hero] == type or p.weapons.any(func(w: StringName) -> bool: return Arsenal.type(w) == type)
 
 
 ## What you already carry comes up more often than something new. However many weapons are unlocked, `fresh`
 ## of them, together they come up equally often: a bigger choice must not make every build thinner.
 ## What suits the class comes up more often, in hundredths: a mage and a warrior should not end up with the same weapons.
+## And what the stones in his sockets call for (Stones.CALLS): two mages should not either.
 static func weight(p: PlayerState, id: StringName, fresh := 10) -> int:
 	match Arsenal.kind(id):
 		Arsenal.Kind.WEAPON: return 5000 if p.rank(id) > 0 else 200 * leaning(p, id) / maxi(fresh, 10)
@@ -54,13 +63,21 @@ const OWN := 130
 const OTHER := 45
 const OWN_MIGHT := 170
 const OTHER_MIGHT := 20
+const CALM := 250
+const RESTLESS := 70
 
 
 static func leaning(p: PlayerState, id: StringName) -> int:
+	return _leaning(p, id) * (Stones.CALL if Stones.calling(p, id) > 0 else 1)
+
+
+static func _leaning(p: PlayerState, id: StringName) -> int:
 	var mine := Arsenal.HERO_TYPE[p.hero]
 	match id:
 		&"might": return OWN_MIGHT if mine == Arsenal.Type.PHYSICAL else OTHER_MIGHT
 		&"sorcery": return OWN_MIGHT if mine == Arsenal.Type.SORCERY else OTHER_MIGHT
+	if Arsenal.kind(id) == Arsenal.Kind.PASSIVE:
+		return CALM if Traits.calm(p.hero, id) else RESTLESS
 	if Arsenal.kind(id) != Arsenal.Kind.WEAPON or Arsenal.LIST[id].has("hero"):
 		return 100
 	return FOND if Traits.fond(p.hero, id) else (OWN if Arsenal.type(id) == mine else OTHER)
@@ -72,7 +89,8 @@ static func due(p: PlayerState) -> bool:
 
 
 ## Three cards for a level. A chest shows a single one: an evolution if one is due, and evolutions come from nowhere else.
-static func roll_offers(p: PlayerState, rng: RandomNumberGenerator, amount: int, chest := false) -> Array[StringName]:
+## `refused`: what was just sent away with the dice does not come back at once, as long as there is enough else.
+static func roll_offers(p: PlayerState, rng: RandomNumberGenerator, amount: int, chest := false, refused: Array[StringName] = []) -> Array[StringName]:
 	var out: Array[StringName] = []
 	var pool: Array[StringName] = []
 	for id: StringName in Arsenal.LIST:
@@ -82,6 +100,7 @@ static func roll_offers(p: PlayerState, rng: RandomNumberGenerator, amount: int,
 					out.append(id)
 			elif not chest or p.rank(id) > 0:
 				pool.append(id)
+	_send_away(pool, refused, amount)
 	if chest:
 		amount = 1
 		if out.is_empty() and pool.is_empty():
@@ -104,17 +123,24 @@ static func roll_offers(p: PlayerState, rng: RandomNumberGenerator, amount: int,
 
 
 ## The sage's stone gives one player two more picks, so with friends it stays away: they would only wait.
-static func roll_runes(p: PlayerState, rng: RandomNumberGenerator, amount: int, friends := false) -> Array[StringName]:
+static func roll_runes(p: PlayerState, rng: RandomNumberGenerator, amount: int, friends := false, refused: Array[StringName] = []) -> Array[StringName]:
 	var pool: Array[StringName] = []
 	for id: StringName in Arsenal.LIST:
 		if Arsenal.kind(id) == Arsenal.Kind.RUNE and p.rank(id) == 0 and not (friends and id == &"sage"):
 			pool.append(id)
+	_send_away(pool, refused, amount)
 	var out: Array[StringName] = []
 	while out.size() < amount and not pool.is_empty():
 		var at := rng.randi() % pool.size()
 		out.append(pool[at])
 		pool.remove_at(at)
 	return out
+
+
+static func _send_away(pool: Array[StringName], refused: Array[StringName], amount: int) -> void:
+	for id in refused:
+		if pool.size() > amount:
+			pool.erase(id)
 
 
 static func apply(p: PlayerState, id: StringName) -> void:

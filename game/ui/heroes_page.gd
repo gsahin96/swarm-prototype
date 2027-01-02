@@ -72,8 +72,8 @@ static func _who(s: RoomScreen, r: Rect2, hero: int) -> void:
 	var x := r.position.x
 	var y := r.position.y
 	var dark := Color(Stage.NIGHT, 0.62)                 # so that the words stand on any painting
-	s.draw_rect(Rect2(0, y + 150, x + r.size.x + 10, 414), dark)
-	s.shade(Rect2(x + r.size.x + 10, y + 150, 90, 414), dark, Color(Stage.NIGHT, 0.0))
+	s.draw_rect(Rect2(0, y + 150, x + r.size.x + 10, 490), dark)
+	s.shade(Rect2(x + r.size.x + 10, y + 150, 90, 490), dark, Color(Stage.NIGHT, 0.0))
 	s.say_in(r.size.x, Vector2(x, y + 62), who["name"], 60, who["tone"], HORIZONTAL_ALIGNMENT_LEFT, Look.title())
 	s.say_in(r.size.x, Vector2(x + 2, y + 96), who["role"], 22, Look.TEXT)
 	# In three words: how he strikes, from where, and how hard he is to play.
@@ -102,6 +102,19 @@ static func _who(s: RoomScreen, r: Rect2, hero: int) -> void:
 		s.draw_rect(box, Stage.LINE.darkened(0.2), false, 1.5)
 		s.draw_texture_rect(Look.icon(str(id)), Rect2(box.position + Vector2(8, 7), Vector2(38, 38)), false, Look.HARM[Arsenal.type(id)])
 		s.say_in(box.size.x - 64, box.position + Vector2(56, 33), Arsenal.LIST[id]["name"], 19, Look.TEXT, HORIZONTAL_ALIGNMENT_LEFT, Look.bold())
+	# And the three passives that suit it.
+	y += 100
+	s.say(Vector2(x, y + 22), "Yatkın pasifleri", 19, Look.GOLD, HORIZONTAL_ALIGNMENT_LEFT, Look.bold())
+	s.say(Vector2(x + r.size.x, y + 22), "daha sık çıkar", 17, Look.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	var third := (r.size.x - 16.0) / 3.0
+	for n in 3:
+		var id: StringName = trait_of["calm"][n]
+		var box := Rect2(x + n * (third + 8.0), y + 32, third, 38)
+		Look.note(s, box, id, 1)
+		s.draw_rect(box, Color(0.02, 0.035, 0.05, 0.8))
+		s.draw_rect(box, Stage.LINE.darkened(0.2), false, 1.5)
+		s.draw_texture_rect(Look.icon(str(id)), Rect2(box.position + Vector2(6, 7), Vector2(24, 24)), false, Look.tone(id))
+		s.say_in(box.size.x - 40, box.position + Vector2(35, 25), Arsenal.LIST[id]["name"], 17, Look.TEXT, HORIZONTAL_ALIGNMENT_LEFT, Look.bold())
 
 
 ## What he starts a run with, and in gold what the blacksmith has added.
@@ -349,7 +362,7 @@ static func _about(s: RoomScreen, r: Rect2, id: StringName, hero: int) -> void:
 	var copies := Progress.copies(id)
 	var tier := Stones.tier_of(copies)
 	var tone := Look.tone(id)
-	var box := Rect2(r.position, Vector2(r.size.x, maxf(r.size.y, 196.0)))
+	var box := Rect2(r.position, Vector2(r.size.x, 220.0))
 	s.draw_rect(box, Color(0.015, 0.024, 0.036, 0.95))
 	s.draw_rect(box, Color(tone, 0.55), false, 1.5)
 	s.draw_texture_rect(Look.picture(id), Rect2(box.position + Vector2(8, 6), Vector2(62, 62)), false, Color.WHITE if tier > 0 else Color(0.3, 0.32, 0.38))
@@ -369,8 +382,21 @@ static func _about(s: RoomScreen, r: Rect2, id: StringName, hero: int) -> void:
 		s.say(Vector2(box.position.x + 26, y + 26), "E" if part == Stones.E else "R", 21, Look.GOLD, HORIZONTAL_ALIGNMENT_CENTER, Look.title())
 		if good != 1:
 			s.draw_circle(Vector2(box.position.x + 26, y + 42), 4.0, GOOD if good == 2 else Color(0.5, 0.5, 0.55))
-		s.tell(Vector2(box.position.x + 50, y + 22), end - box.position.x - 50, Stones.says(id, part, maxi(tier, 1), hero), 18, Look.TEXT if good > 0 else Look.DIM, HORIZONTAL_ALIGNMENT_LEFT, 2)
+		var says := Stones.says(id, part, maxi(tier, 1), hero)
+		var but := Stones.why_not(hero, part, id)
+		s.tell(Vector2(box.position.x + 50, y + 22), end - box.position.x - 50, says + ("\n" + but if but != "" else ""), 18, Look.TEXT if good > 0 else Look.DIM, HORIZONTAL_ALIGNMENT_LEFT, 2)
 		y += 54.0
+	# What it brings along on the cards.
+	s.draw_line(Vector2(box.position.x + 12, y), Vector2(end, y), Stage.LINE.darkened(0.45), 1.0)
+	var x := box.position.x + 14.0
+	x += s.say(Vector2(x, y + 22), "Sık gelen kartlar", 17, Look.DIM) + 12.0
+	for of: StringName in Stones.CALLS[id]:
+		var words: String = Arsenal.LIST[of]["name"]
+		var wide := Look.bold().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		Look.note(s, Rect2(x, y + 4, wide + 28, 24), of, 1)
+		s.draw_texture_rect(Look.icon(str(of)), Rect2(x, y + 6, 20, 20), false, Look.tone(of))
+		s.say(Vector2(x + 26, y + 22), words, 17, Look.TEXT, HORIZONTAL_ALIGNMENT_LEFT, Look.bold())
+		x += wide + 42.0
 
 
 ## A full socket gives its stone back, an empty one waits for the next stone.

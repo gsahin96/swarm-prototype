@@ -1,31 +1,32 @@
 class_name Traits
 extends RefCounted
 ## What every class is good at and what it is bad at. `add` comes on top of what the class starts with (Hero.setup), `fond` are
-## the two common weapons it handles best: they come up more often and hit harder. The selection page shows all of it in
+## the two common weapons it handles best: they come up more often and hit harder. `calm` are the three passives that suit it,
+## beside the one for its kind of damage: they only come up more often. The selection page shows all of it in
 ## plus and minus, worked out from the real numbers, so it can not say anything else than the rules do.
 ## Running speed is the same for everybody and stays so.
 
 const FOND := 1.2                    ## how much harder the favourite weapons hit
 
 const LIST: Array[Dictionary] = [
-	{"far": true, "hard": 0, "fond": [&"lightning", &"breath"], "add": {"sorcery": 0.12, "physical": -0.25, "area": 0.1, "regen": -0.2}},
-	{"far": true, "hard": 1, "fond": [&"crossbow", &"daggers"], "add": {"physical": 0.1, "sorcery": -0.25, "pickup": 0.52}},
-	{"far": false, "hard": 0, "fond": [&"axes", &"golem"], "add": {"physical": 0.1, "sorcery": -0.25}},
-	{"far": true, "hard": 0, "fond": [&"aura", &"hammer"], "add": {"sorcery": 0.08, "physical": -0.25, "lasting": 0.12, "mercy": 0.15, "haste": -0.06}},
-	{"far": true, "hard": 2, "fond": [&"daggers", &"boomerang"], "add": {"physical": 0.08, "sorcery": -0.25, "haste": 0.07, "area": -0.08}},
-	{"far": false, "hard": 1, "fond": [&"axes", &"bats"], "add": {"physical": 0.15, "sorcery": -0.3, "pickup": -0.26}},
-	{"far": true, "hard": 1, "fond": [&"flask", &"bell"], "add": {"sorcery": 0.08, "physical": -0.25, "lasting": 0.1, "tamer": 0.12}},
-	{"far": true, "hard": 1, "fond": [&"lightning", &"vortex"], "add": {"sorcery": 0.1, "physical": -0.25, "lasting": 0.1, "haste": -0.05}},
-	{"far": true, "hard": 1, "fond": [&"fairy", &"trail"], "add": {"sorcery": 0.08, "physical": -0.25, "area": 0.08, "haste": -0.05}},
-	{"far": false, "hard": 0, "fond": [&"bouncer", &"golem"], "add": {"physical": 0.08, "sorcery": -0.2, "armor": 0.5, "haste": -0.05}},
-	{"far": false, "hard": 2, "fond": [&"crescent", &"raven"], "add": {"physical": 0.08, "sorcery": -0.25, "haste": 0.07, "area": -0.08}},
-	{"far": true, "hard": 1, "fond": [&"bell", &"fairy"], "add": {"sorcery": 0.1, "physical": -0.25, "lasting": 0.12, "pickup": 0.52}},
-	{"far": true, "hard": 2, "fond": [&"chalice", &"trail"], "add": {"sorcery": 0.1, "physical": -0.25, "leech": 0.006, "leech_top": 0.6}},
-	{"far": false, "hard": 2, "fond": [&"crescent", &"boomerang"], "add": {"physical": 0.08, "sorcery": -0.25, "pickup": -0.39}},
-	{"far": true, "hard": 1, "fond": [&"keg", &"bouncer"], "add": {"physical": 0.1, "sorcery": -0.25, "area": 0.1}},
-	{"far": false, "hard": 1, "fond": [&"raven", &"cavalry"], "add": {"physical": 0.06, "sorcery": -0.25, "haste": -0.05}},
-	{"far": true, "hard": 2, "fond": [&"vortex", &"frost"], "add": {"sorcery": 0.08, "physical": -0.25, "ready": 0.1, "lasting": 0.1}},
-	{"far": true, "hard": 1, "fond": [&"frost", &"icearmor"], "add": {"sorcery": 0.08, "physical": -0.25, "area": 0.08, "pickup": -0.39}}]
+	{"far": true, "hard": 0, "fond": [&"lightning", &"breath"], "calm": [&"haste", &"area", &"wisdom"], "add": {"sorcery": 0.12, "physical": -0.25, "area": 0.1, "regen": -0.2}},
+	{"far": true, "hard": 1, "fond": [&"crossbow", &"daggers"], "calm": [&"crit", &"count", &"speed"], "add": {"physical": 0.1, "sorcery": -0.25, "pickup": 0.52}},
+	{"far": false, "hard": 0, "fond": [&"axes", &"golem"], "calm": [&"max_hp", &"armor", &"speed"], "add": {"physical": 0.1, "sorcery": -0.25}},
+	{"far": true, "hard": 0, "fond": [&"aura", &"hammer"], "calm": [&"regen", &"area", &"lasting"], "add": {"sorcery": 0.08, "physical": -0.25, "lasting": 0.12, "mercy": 0.15, "haste": -0.06}},
+	{"far": true, "hard": 2, "fond": [&"daggers", &"boomerang"], "calm": [&"speed", &"crit", &"count"], "add": {"physical": 0.08, "sorcery": -0.25, "haste": 0.07, "area": -0.08}},
+	{"far": false, "hard": 1, "fond": [&"axes", &"bats"], "calm": [&"drain", &"speed", &"max_hp"], "add": {"physical": 0.15, "sorcery": -0.3, "pickup": -0.26}},
+	{"far": true, "hard": 1, "fond": [&"flask", &"bell"], "calm": [&"lasting", &"wisdom", &"pickup"], "add": {"sorcery": 0.08, "physical": -0.25, "lasting": 0.1, "tamer": 0.12}},
+	{"far": true, "hard": 1, "fond": [&"lightning", &"vortex"], "calm": [&"count", &"haste", &"lasting"], "add": {"sorcery": 0.1, "physical": -0.25, "lasting": 0.1, "haste": -0.05}},
+	{"far": true, "hard": 1, "fond": [&"fairy", &"trail"], "calm": [&"area", &"regen", &"pickup"], "add": {"sorcery": 0.08, "physical": -0.25, "area": 0.08, "haste": -0.05}},
+	{"far": false, "hard": 0, "fond": [&"bouncer", &"golem"], "calm": [&"armor", &"max_hp", &"count"], "add": {"physical": 0.08, "sorcery": -0.2, "armor": 0.5, "haste": -0.05}},
+	{"far": false, "hard": 2, "fond": [&"crescent", &"raven"], "calm": [&"crit", &"haste", &"drain"], "add": {"physical": 0.08, "sorcery": -0.25, "haste": 0.07, "area": -0.08}},
+	{"far": true, "hard": 1, "fond": [&"bell", &"fairy"], "calm": [&"wisdom", &"pickup", &"lasting"], "add": {"sorcery": 0.1, "physical": -0.25, "lasting": 0.12, "pickup": 0.52}},
+	{"far": true, "hard": 2, "fond": [&"chalice", &"trail"], "calm": [&"drain", &"max_hp", &"speed"], "add": {"sorcery": 0.1, "physical": -0.25, "leech": 0.006, "leech_top": 0.6}},
+	{"far": false, "hard": 2, "fond": [&"crescent", &"boomerang"], "calm": [&"lasting", &"crit", &"haste"], "add": {"physical": 0.08, "sorcery": -0.25, "pickup": -0.39}},
+	{"far": true, "hard": 1, "fond": [&"keg", &"bouncer"], "calm": [&"haste", &"count", &"area"], "add": {"physical": 0.1, "sorcery": -0.25, "area": 0.1}},
+	{"far": false, "hard": 1, "fond": [&"raven", &"cavalry"], "calm": [&"armor", &"wisdom", &"regen"], "add": {"physical": 0.06, "sorcery": -0.25, "haste": -0.05}},
+	{"far": true, "hard": 2, "fond": [&"vortex", &"frost"], "calm": [&"area", &"haste", &"lasting"], "add": {"sorcery": 0.08, "physical": -0.25, "ready": 0.1, "lasting": 0.1}},
+	{"far": true, "hard": 1, "fond": [&"frost", &"icearmor"], "calm": [&"armor", &"area", &"regen"], "add": {"sorcery": 0.08, "physical": -0.25, "area": 0.08, "pickup": -0.39}}]
 
 const HARD: Array[String] = ["Kolay", "Orta", "Zor"]
 
@@ -44,6 +45,10 @@ static func apply(p: PlayerState) -> void:
 
 static func fond(hero: int, id: StringName) -> bool:
 	return id in LIST[hero]["fond"]
+
+
+static func calm(hero: int, id: StringName) -> bool:
+	return id in LIST[hero]["calm"]
 
 
 ## [["+%12 yetenek hasarı", true], ...]: the good ones first. The favourite weapons are not among them.

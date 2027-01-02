@@ -416,7 +416,7 @@ const LIST := {
 	&"tax": {"kind": Kind.RUNE, "name": "Ölüm Vergisi", "text": "Ölen düşmanların bazıları patlar ve altın saçar"},
 	&"tide": {"kind": Kind.RUNE, "name": "Gelgit", "text": "Saldırı hızın sürekli değişir: %20 yavaş ile %60 hızlı arası"},
 	&"hunter": {"kind": Kind.RUNE, "name": "Dev Avcısı", "text": "Dev düşmanlara +%30 hasar. Ölünce dev bombaya dönüşürler"},
-	&"beast": {"kind": Kind.RUNE, "name": "Canavar Dostu", "text": "Golem, peri, kuzgun ve süvariler +%60 vurur"},
+	&"beast": {"kind": Kind.RUNE, "name": "Canavar Dostu", "text": "Yanında dövüşen her yaratık (golem, peri, kuzgun, süvari, yarasa, iskelet, totem) +%60 vurur"},
 	&"scholar": {"kind": Kind.RUNE, "name": "Kan Kokusu", "text": "+%8 deneyim (takımda bölüşülür). Topladığın her kristal kısa süre hasar ve koşma hızı verir"},
 	&"momentum": {"kind": Kind.RUNE, "name": "Yuvarlanan Kaya", "text": "Koşma hızın %12 azalır, ama her seviyede %2 artar"},
 	&"heavy": {"kind": Kind.RUNE, "name": "Ağır El", "text": "Hasarın +%45, saldırı hızın %22 azalır"},
@@ -463,7 +463,7 @@ const LIST := {
 	&"jade": {"kind": Kind.STONE, "name": "Yeşim", "text": "Kullanınca bir süre zırh ve koşma hızı verir"},
 	&"coral": {"kind": Kind.STONE, "name": "Mercan", "text": "Her kullanış bu turda azami canını büyütür"},
 	&"aquamarine": {"kind": Kind.STONE, "name": "Akuamarin", "text": "Vurduğu düşmanlar yavaşlar"},
-	&"opal": {"kind": Kind.STONE, "name": "Opal", "text": "İlk vurduğu yerde düşmanları çeken bir girdap açılır", "type": Type.SORCERY},
+	&"opal": {"kind": Kind.STONE, "name": "Opal", "text": "İlk vurduğu yerde düşmanları çeken ve yaralayan bir girdap açılır", "type": Type.SORCERY},
 	&"starstone": {"kind": Kind.STONE, "name": "Yıldıztaşı", "text": "Alanı ve süresi büyür"}}
 
 ## Which E, R and weapon each class starts with. Order = Hero ids.
@@ -580,6 +580,8 @@ static func changes(id: StringName, rank: int) -> Array:
 
 ## With its unit; a share is told in hundredths.
 static func measured(v: Variant, unit: String) -> String:
+	if unit == "% can":
+		return "%%%s can" % number(v)
 	return "%" + number(snappedf(float(v) * 100.0, 0.1)) if unit == "%" else number(v) + unit
 
 
@@ -589,6 +591,15 @@ static func number(v: Variant) -> String:
 
 
 static var _places := {}
+static var _types := PackedByteArray()
+
+
+## The kind of damage of what stands at this position in LIST.
+static func type_at(place: int) -> int:
+	if _types.is_empty():
+		for id: StringName in LIST:
+			_types.append(type(id))
+	return _types[place]
 
 
 ## Position in LIST, for tallying damage by weapon.
