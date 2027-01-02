@@ -10,6 +10,19 @@ Araç: `python tools/measure.py <küme>`. Kümeler: `classes`, `maps`, `levels`,
 
 **Çapa:** kullanıcının onayladığı 0.6.0, bot ile 0.65'te büyücüde ortanca 6:13 (12 turda 1 zafer), okçuda 6:48 (0 zafer), savaşçıda 9:18 (11'de 2).
 
+### Tek parça haritalar (0.20.0, 2 Ocak 2027)
+
+Eski (0.19.0 çizgileri) ve yeni haritalar, aynı kurallar, aynı tohumlar: `maps seeds=2 heroes=0+1+2+3+5+8 maps=1+...+8 assist=0.5 lag=0.5`, tek kişi, Macera, harita başına 12 tur. Avlu değişmedi, ölçülmedi.
+
+| | Çöl | Mahzen | Kale | Ada | Liman | Orman | Çarklar | Katedral | Hepsi |
+|---|---|---|---|---|---|---|---|---|---|
+| Zafer, eski | 10 | 7 | 6 | 10 | 8 | 6 | 7 | 4 | 58/96 |
+| Zafer, yeni | 9 | 8 | 7 | 7 | 7 | 6 | 9 | 7 | 60/96 |
+| Ortanca, eski | 12:05 | 11:51 | 10:20 | 12:10 | 11:44 | 10:47 | 11:00 | 7:55 | |
+| Ortanca, yeni | 11:57 | 12:20 | 11:55 | 11:33 | 11:42 | 10:42 | 12:09 | 11:42 | |
+
+Toplam zorluk aynı. Harita başına 12 tur az: tek tek farklar rastlantı olabilir. En belirgini Katedral (koridorlar kalkınca biraz kolay) ve Gök Adası (adalar arası kaçış kalkınca biraz zor); haritalar birbirine yaklaştı.
+
 ### Geri itme (0.20.0, 2 Ocak 2027)
 
 Aynı tohumlar, aynı botlar (`lag=0.3`), Macera, dokuz harita; birinci oyuncu tura 5. kademe çanla başlar, yani etkisi olabildiğince büyük. Eski çan (6 m kısa itme) ile yenisi (savurma):

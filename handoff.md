@@ -64,7 +64,9 @@ Kullanıcı uyumadan önce istedi ("En az 5 saat çalış, her şeye onay veriyo
 - Ölçüldü (0.19.0 haritaları): Çöl'de 5, Mahzen'de 4, Adalar'da 5, Liman'da 2, Orman'da 6, Çarklar'da 6, Katedral'de 4 delik var; yaratıklar 3 m'den geniş olanlardan da çıkıyordu. Avlu zaten temiz.
 - **Yapıldı:** yeni `Maps.SHAPES` (dokuzu da tek açık alan), `HOLE` desteği kalktı, Çark Kalesi'nin ortasına kadran (`Arena._dial`), gül avlusu ve bir can çeşmesi içeri alındı, "Gök Adaları" artık "Gök Adası", yazılar düzeldi, goblin akını da kenarın dışında başlar (`Terrain.beyond`). Yeni sınama `one_open_ground`: 24 m'lik top her yere yuvarlanmalı; eski Adalar'ı yakaladı. Resimlere bakıldı.
 - **Yapıldı:** bütün testler geçti; 4-8'in seçim resimleri yenilendi (`art/gemini/map_*_open.png`); commit atıldı; exe derlendi ve 0.19.0 kendini buna güncelledi; sürüm notu `game/build/0.20.0/surum-notu.md` (`@@BOYUT@@` yerine inen boyut yazılacak); 0.19.0 özeti gecmis.md'ye kopyalandı.
-- **Kaldı:** denge karşılaştırması (eski ve yeni haritalar), gerçek oda, son test turu, yayın, notlar.
+- **Yapıldı:** resim değişikliğinden sonra bütün testler yine geçti; oyun içinden Gök Adası, Çark Kalesi ve Katedral resimlerine bakıldı.
+- **Yapıldı:** denge eski ve yeni haritalarla karşılaştırıldı: 96 turda 58 ve 60 zafer, zorluk aynı (notlar/denge.md).
+- **Kaldı:** gerçek oda (`MAP=4, 7, 8`, 11:58'de başladı), yayın, notlar.
 
 **0.20.0 `main`'de ve derlendi, yayınlanmadı** (2 Ocak 2027). Yayını kullanıcı söyleyecek; GitHub'a da gönderilmedi. Yayın için üç dosya hazır: `game/build/SwarmPrototype.exe`, `version.json`, `pieces.bin`. Yayındaki 0.19.0 kendini bu dosyalara güncelledi (`tests/update.sh`, kendi sunucusuyla: `same file: yes`). 0.19.0 ile aynı odaya giremez.
 
