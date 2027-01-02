@@ -93,7 +93,7 @@ const HOURS: Array[Array] = [
 	[{}, {"sun": Color(1.0, 0.72, 0.56), "sun_energy": 1.15, "shade": Color(0.54, 0.44, 0.66), "shade_energy": 0.74, "haze": Color(0.24, 0.1, 0.12), "light": Vector3(-36, 60, 0), "fires": 1.5},
 		{"sun": Color(0.74, 0.7, 0.95), "sun_energy": 0.85, "shade": Color(0.46, 0.4, 0.66), "shade_energy": 0.78, "haze": Color(0.12, 0.07, 0.12), "light": Vector3(-50, -32, 0), "fires": 2.0}],
 	[{}, {"sun": Color(1.0, 0.76, 0.5), "sun_energy": 1.45, "shade": Color(0.62, 0.55, 0.86), "shade_energy": 0.62, "haze": Color(0.84, 0.62, 0.56), "light": Vector3(-34, 60, 0), "fires": 1.3},
-		{"sun": Color(0.66, 0.78, 1.0), "sun_energy": 0.9, "shade": Color(0.4, 0.46, 0.9), "shade_energy": 0.74, "haze": Color(0.13, 0.17, 0.36), "light": Vector3(-52, -30, 0), "fires": 2.2}],
+		{"sun": Color(0.8, 0.84, 1.0), "sun_energy": 0.9, "shade": Color(0.5, 0.52, 0.84), "shade_energy": 0.76, "haze": Color(0.13, 0.17, 0.36), "light": Vector3(-52, -30, 0), "fires": 2.2}],
 	[{}, {"sun": Color(1.0, 0.64, 0.42), "sun_energy": 1.35, "shade": Color(0.52, 0.48, 0.74), "shade_energy": 0.62, "haze": Color(0.46, 0.3, 0.32), "light": Vector3(-33, 64, 0), "fires": 1.4},
 		{"sun": Color(0.6, 0.76, 1.0), "sun_energy": 0.85, "shade": Color(0.36, 0.46, 0.8), "shade_energy": 0.74, "haze": Color(0.08, 0.15, 0.22), "light": Vector3(-50, -34, 0), "fires": 2.3}],
 	[{}, {"sun": Color(1.0, 0.78, 0.5), "sun_energy": 1.25, "shade": Color(0.5, 0.44, 0.72), "shade_energy": 0.68, "haze": Color(0.27, 0.19, 0.15), "light": Vector3(-36, 58, 0), "fires": 1.3},

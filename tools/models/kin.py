@@ -41,7 +41,7 @@ def winding_key(m, at, r, bone, tone=GOLD):
 
 def marble_guard():
     m = Model("grunt_isles", rig(**GRUNT))
-    stone, gold, blue = col("e9ecf4"), GILT, col("2f7fc0")
+    stone, gold, blue = col("f2e9dc"), GILT, col("c2402c")          # warm colours: the isles themselves are blue, at night all of it
     humanoid(m, stone, stone, stone, arm=(0.07, 0.058, 0.052), leg=(0.092, 0.072, 0.06), torso=(0.2, 0.2, 0.13), waist=(0.15, 0.12), tris=480)
     hd, c, h = m.at[HEAD], m.at[CHEST], m.at[HIPS]
     m.blob([ball(hd + (0, 0.15, 0), (0.17, 0.19, 0.18)), ball(hd + (0, 0.05, 0.06), (0.13, 0.1, 0.12))], stone, HEAD, k=0.05, voxel=0.018, tris=160)
@@ -62,7 +62,7 @@ def marble_guard():
 
 def harpyling():
     m = Model("runner_isles", rig(**RUNNER))
-    plume, beak, belly = col("2f86b8"), col("ffb43a"), col("f0f4f8")
+    plume, beak, belly = col("b4532c"), col("ffc24a"), col("f8ecd8")
     humanoid(m, plume, plume, belly, arm=(0.072, 0.06, 0.05), leg=(0.1, 0.06, 0.04), torso=(0.19, 0.18, 0.15), waist=(0.15, 0.14), shin=beak, tris=460)
     hd, c = m.at[HEAD], m.at[CHEST]
     m.blob([ball(hd + (0, 0.14, 0), (0.19, 0.18, 0.19), HEAD, plume), ball(hd + (0, 0.1, 0.06), (0.15, 0.13, 0.15), HEAD, belly)], plume, HEAD, k=0.03, voxel=0.018, tris=160)
@@ -70,14 +70,14 @@ def harpyling():
     m.solid(move(horn([(0, 0, 0), (0, -0.01, 0.13), (0, -0.09, 0.22)], 0.07, 6), hd + (0, 0.12, 0.13)), beak, HEAD, angle=50)
     eyes(m, hd + (0, 0.19, 0.155), col("ffe04a"), 0.085, 0.036)
     for i in range(4):
-        m.solid(move(blade([(0, 0, 0), (0, 0.12, -0.05), (0, 0.24 - 0.03 * i, -0.16)], [0.03, 0.045, 0.0], None, 0.016, (1, 0, 0)), hd + (0, 0.28 - 0.04 * i, -0.02 - 0.06 * i)), (col("bfe8ff"), plume)[i % 2], HEAD, angle=50)
+        m.solid(move(blade([(0, 0, 0), (0, 0.12, -0.05), (0, 0.24 - 0.03 * i, -0.16)], [0.03, 0.045, 0.0], None, 0.016, (1, 0, 0)), hd + (0, 0.28 - 0.04 * i, -0.02 - 0.06 * i)), (col("ffd08a"), plume)[i % 2], HEAD, angle=50)
     for a, f in ((R_ARM, R_FORE), (L_ARM, L_FORE)):        # feathers along the arms
         for i in range(4):
             p = m.at[f] + (0, 0.1 - 0.09 * i, -0.03)
-            m.solid(blade([p, p + (0, -0.05, -0.16), p + (0, -0.16, -0.3)], [0.03, 0.055, 0.0], None, 0.014, (1, 0, 0)), (plume, col("bfe8ff"))[i % 2], f, angle=60)
+            m.solid(blade([p, p + (0, -0.05, -0.16), p + (0, -0.16, -0.3)], [0.03, 0.055, 0.0], None, 0.014, (1, 0, 0)), (plume, col("ffd08a"))[i % 2], f, angle=60)
     for i in range(3):
         p = m.at[HIPS] + (0.06 * (i - 1), 0.0, -0.1)
-        m.solid(blade([p, p + (0.04 * (i - 1), -0.05, -0.22), p + (0.09 * (i - 1), -0.16, -0.42)], [0.03, 0.07, 0.0], None, 0.016, (0, 1, 0)), (col("bfe8ff"), plume, col("bfe8ff"))[i], HIPS, angle=60)
+        m.solid(blade([p, p + (0.04 * (i - 1), -0.05, -0.22), p + (0.09 * (i - 1), -0.16, -0.42)], [0.03, 0.07, 0.0], None, 0.016, (0, 1, 0)), (col("ffd08a"), plume, col("ffd08a"))[i], HIPS, angle=60)
     feet(m, beak, 0.05, 0.26, 40)
     fists(m, beak, 0.055, 40, False)
     for hand in (R_HAND, L_HAND):
@@ -88,7 +88,7 @@ def harpyling():
 def cloud_brute():
     def horns(m, hd):
         m.both(horn([hd + (-0.12, 0.22, 0), hd + (-0.3, 0.26, 0.0), hd + (-0.42, 0.4, 0.06), hd + (-0.4, 0.56, 0.14)], 0.075, 7), GILT, HEAD, HEAD, angle=60)
-        m.blob([ball(hd + (0, 0.3, -0.06), (0.17, 0.09, 0.16))], col("bcd8ee"), HEAD, k=0.03, voxel=0.02, tris=70)
+        m.blob([ball(hd + (0, 0.3, -0.06), (0.17, 0.09, 0.16))], col("f6e2c4"), HEAD, k=0.03, voxel=0.02, tris=70)
 
     def column(m, j):
         m.solid(tube([j + (0, 0, -0.18), j + (0, 0, 0.5)], [0.05, 0.06], 7), GILT, R_HAND, angle=50)
@@ -101,7 +101,7 @@ def cloud_brute():
         m.blob([ball(c + (0.15 * i, 0.27 - 0.03 * abs(i), -0.06), (0.16, 0.12, 0.17)) for i in range(-2, 3)] + [ball(c + (0, 0.14, -0.28), (0.24, 0.16, 0.1))], col("ffffff"), CHEST, k=0.05, voxel=0.03, tris=180)
         for side, *_ , foot in SIDES:
             m.blob([ball(m.at[foot] + (0, 0.06, 0), (0.16, 0.1, 0.17))], col("ffffff"), foot, k=0.03, voxel=0.03, tris=50)
-    return brute("brute_isles", col("8fa6d8"), col("d8e4f4"), col("3f5aa0"), GILT, col("f4f0e0"), col("ffe23a"), horns, column, fluff)
+    return brute("brute_isles", col("cf9a62"), col("f4e0c4"), col("7c3a6c"), GILT, col("f4f0e0"), col("ffe23a"), horns, column, fluff)
 
 
 def sky_bomber():
@@ -127,7 +127,7 @@ def storm_caster():
 def wind_elite():
     def wings(m):
         wing(m, m.at[CHEST] + (-0.14, 0.16, -0.2), 1.0, col("f6f8ff"), col("4fb4e8"), (R_WING, L_WING), n=6)
-    return elite("elite_isles", col("4f78c8"), col("f0d48a"), col("e6ecf6"), col("2a8fc0"), col("4ff0ff"), col("fff04a"), wings)
+    return elite("elite_isles", col("b04a6a"), col("f0d48a"), col("e6ecf6"), col("2a8fc0"), col("4ff0ff"), col("fff04a"), wings)
 
 
 def storm_knight():
