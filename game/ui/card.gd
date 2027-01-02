@@ -162,7 +162,7 @@ func _partners(mid: float) -> void:
 		draw_texture_rect(Look.icon(pair), Rect2(x - 12, y + 6, 24, 24), false, Color.WHITE if have else Look.DIM)
 		Look.words(self, Vector2(x + 24, y + 24), text, 18, Look.GREEN if have else Look.DIM, HORIZONTAL_ALIGNMENT_LEFT, Look.plain(), 0)
 	elif kind == Arsenal.Kind.PASSIVE:
-		var mine := p.weapons.filter(func(w: StringName) -> bool: return Arsenal.LIST[w]["pair"] == id)
+		var mine := p.weapons.filter(func(w: StringName) -> bool: return Arsenal.LIST[w]["pair"] == id and not p.evolved(w))
 		if mine.is_empty():
 			return
 		Look.words(self, Vector2(mid - 6, y + 24), "Evrimleştirir", 18, Look.GREEN, HORIZONTAL_ALIGNMENT_RIGHT if mine.size() > 0 else HORIZONTAL_ALIGNMENT_CENTER, Look.plain(), 0)

@@ -14,6 +14,7 @@ uniform vec3 ember : source_color = vec3(1.0, 0.45, 0.12);       // the edge of 
 uniform sampler2D bone_tex : filter_nearest, repeat_disable;
 uniform float rim = 0.0;
 uniform float hit_flash = 1.0;       // big enemies are hit all the time, so they flash less
+uniform float chill = 0.75;             // how blue the frozen turn; less for a king, who would lose his face
 uniform vec3 map_tint = vec3(1.0);     // everyone looks a little like the place they come from
 uniform vec3 rim_tint = vec3(0.8, 0.4, 1.0);
 uniform float arrived = -100.0;        // when the king came, and how: 0 out of the sky, 1 out of the sand, 2 out of thin air, 3 swooping in
@@ -136,12 +137,12 @@ void fragment() {
 			discard;
 		}
 	}
-	vec3 c = mix(tint, mix(vec3(0.25, 0.6, 0.95), vec3(0.16, 0.38, 0.62), fray.z), ice * 0.75);
+	vec3 c = mix(tint, mix(vec3(0.25, 0.6, 0.95), vec3(0.16, 0.38, 0.62), fray.z), ice * chill);
 	// A blow makes them flare up in their own colour instead of turning into white shapes.
 	ALBEDO = mix(c, vec3(1.0, 0.93, 0.82), flash * 0.3);
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 	EMISSION = (c * 0.45 + vec3(0.1, 0.075, 0.05) + vec3(0.5, 0.42, 0.3) * edge) * flash + c * shine * 2.2
-			+ rim_tint * edge * rim + vec3(0.1, 0.4, 0.8) * (edge + 0.25) * ice * mix(0.8, 0.3, fray.z)
+			+ rim_tint * edge * rim + vec3(0.1, 0.4, 0.8) * (edge + 0.25) * ice * chill * mix(1.07, 0.4, fray.z)
 			+ ember * mix(1.7, 0.7, fray.z) * smoothstep(0.11, 0.02, left);
 	ROUGHNESS = mix(0.8, 0.2, ice);
 	SPECULAR = 0.3;

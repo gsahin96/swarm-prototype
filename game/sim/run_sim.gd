@@ -506,12 +506,19 @@ func _raise_tower(family: int) -> void:
 
 ## Somewhere open, this far from a place.
 func free_spot(from: Vector2, near: float, far: float) -> Vector2:
-	var at := from
-	for attempt in 12:
-		at = from + Exact.from_angle(loot.rng.randf() * TAU) * loot.rng.randf_range(near, far)
-		if horde.terrain.edge(at) < -5.0 and structure.spots().all(func(spot: Vector2) -> bool: return spot.distance_to(at) > 7.5):
+	var best := from
+	var most := -INF
+	for attempt in 20:
+		var at := from + Exact.from_angle(loot.rng.randf() * TAU) * loot.rng.randf_range(near, far)
+		var room := minf(-5.0 - horde.terrain.edge(at), 0.0)         # how much is missing, 0 = a good place
+		for spot: Vector2 in structure.spots():
+			room += minf(spot.distance_to(at) - 7.5, 0.0)
+		if room > most:
+			most = room
+			best = at
+		if room >= 0.0:
 			break
-	return horde.terrain.settle(at, 3.4, 1.8)
+	return horde.terrain.settle(best, 3.4, 1.8)
 
 
 ## The commander walks from place to place and shoots what comes near him. The king is not his business.
@@ -983,8 +990,9 @@ func hurt_player(slot: int, amount: float, bare := false, cause := &"") -> void:
 		return
 	amount *= Difficulty.DAMAGE[level] * (1.0 if bare else Difficulty.BLOWS)
 	var lost := amount if bare else maxf(amount - p.armor, amount * 0.25)
-	if p.dash_left > 0.0 or p.safe_left > 0.0:
-		if p.dash_left > 0.0:
+	var dashing := p.dash_left > 0.0 and cause != &"rite"          # nobody gets out of a king's demand by leaping just then
+	if dashing or p.safe_left > 0.0:
+		if dashing:
 			p.ward(minf(lost, p.max_hp), Arsenal.HERO_SKILL[p.hero])
 		elif p.safe_from != &"":
 			p.ward(minf(lost, p.max_hp), p.safe_from, players[p.safe_by])

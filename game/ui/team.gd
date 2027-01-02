@@ -31,6 +31,7 @@ func _draw() -> void:
 		return
 	eye = view.eye()
 	taken = Hud.busy(sim, size, slot)
+	taken.append(Rect2(size.x * 0.5 - 90, size.y * 0.5 - 125, 180, 155))          # the hero in the middle, his name and his health
 	if news.has_area():
 		taken.append(news)
 	if eye != slot:
@@ -172,7 +173,7 @@ func _marker(i: int, p: PlayerState, tone: Color) -> void:
 	var wide := Look.bold().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	tip = free_place(tip, dir, wide, area, taken)
 	taken.append(_covered(tip, dir, wide))
-	draw_colored_polygon(PackedVector2Array([tip, tip - dir * 26 + dir.orthogonal() * 13, tip - dir * 26 - dir.orthogonal() * 13]), tone)
+	draw_colored_polygon(PackedVector2Array([tip, tip - dir * 31 + dir.orthogonal() * 12, tip - dir * 22, tip - dir * 31 - dir.orthogonal() * 12]), tone)
 	_text(_written(tip, dir, wide), line, 16, tone)
 
 

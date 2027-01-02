@@ -234,8 +234,8 @@ static func brazier() -> ArrayMesh:
 
 
 ## A flat arrowhead on the ground, pointing at +Z.
-static func chevron() -> ArrayMesh:
-	return merge([[CharacterRig._box(0.16, 0.03, 0.62), Vector3(0.18, 0, 0), Color.WHITE, Basis(Vector3.UP, -0.75)], [CharacterRig._box(0.16, 0.03, 0.62), Vector3(-0.18, 0, 0), Color.WHITE, Basis(Vector3.UP, 0.75)]])
+static func chevron(more := 0.0) -> ArrayMesh:
+	return merge([[CharacterRig._box(0.16 + more, 0.03, 0.62 + more), Vector3(0.18, 0, 0), Color.WHITE, Basis(Vector3.UP, -0.75)], [CharacterRig._box(0.16 + more, 0.03, 0.62 + more), Vector3(-0.18, 0, 0), Color.WHITE, Basis(Vector3.UP, 0.75)]])
 
 
 static func place(node: Node3D, mesh: Mesh, material: Material, at := Vector3.ZERO, shadow := true) -> MeshInstance3D:

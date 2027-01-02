@@ -56,8 +56,16 @@ Kullanıcı uyudu: "En az 5 saat çalış, her şeye onay veriyorum, bana bir ş
 - **Kral yeniden ölçüldü:** Macera'da 43/45 zafer, Zor'da yarı yarıya, Kâbus'ta neredeyse hiç (notlar/denge.md). Kralın yelpaze atışı dibinde duranı bir anda öldürüyordu; 0,4 sn içinde ikinci mermi yalnızca sıyırır (%20).
 - **Hız:** 0.18.0 ile aynı (notlar/gorsel.md). Ekran kilitli olduğu için pencereyle ölçülemedi.
 - **Gök Adaları'nın canavarları sıcak renk oldu:** gece mavi zeminde mavi canavarlar seçilmiyordu.
-- **İkinci ajan turu (08:05'te başladı):** ayrı bir kopyada beş ajan, 1-5 kişi, başka harita ve kahramanlarla düzeltmeleri sınıyor.
-- **Sırada:** ikinci turun bulguları, 0.19.0 derleme, güncelleme denemesi, yayın.
+- **İkinci ajan turu (bitti):** beş ajan başka harita ve kahramanlarla 5 tam tur ve 5 kral dövüşü oynadı (sekiz zafer; Katedral'de beş kişi 7:18'de, Çark Kalesi'nde tek kişi Zor'da kıyamette kaybetti). Betik hatası yok. Bulunup düzeltilenler:
+  - Kareler süre bitince doluysa şart tutmuş sayılır (iki ajan 4/4 ve 5/5 iken yandı). Ruh sayacı yakalananı ve gerekeni gösterir. Taş ayağının altında çıkarsa sayılmaz. Atılma şart bedelinden kurtarmaz. Tutmayan şarttan sonra 5 sn ara.
+  - Sersemleyen kralın ışınları, halkaları ve yerdeki uyarıları söner (`Boss._let_go`).
+  - Evre geçişinde şartın sonucu kralın kızma duyurusunun altında kalıyordu; artık önce sonuç, sonra duyuru (`Hud.toast_next`).
+  - Kule ve görevler dev yapının üstüne hiç konmaz (`free_spot` en iyi yeri tutar). Evrimleşmiş silah için "Evrimleştirir" yazmaz.
+  - Yol okları koyu kenarlı, şart kutusu yarı saydam, donan kral yüzünü kaybetmez, dev baltalar küçüldü, arkadaş oku kendi adının üstüne gelmez, ateş ve zehir düz çizgiyle kesilmez, limandaki beyaz köpük tabakları koyulaştı.
+  - Deniz Kâhini'nin silahı %15, R'si %20 güçlendi (üç ajanda da hasar payı %8-11'di). Yeniden ölçülmedi.
+  - Dokunulmayan izlenimler: Paladin'in Yemini çok güçlü; Macera'da krallar demircili takıma kolay; Kara Şövalye çevresi (6:00-7:10) üç kişilik takımın en zor yeri; Fener Bekçisi'nin hasar payı düşük.
+- **0.19.0 aday derlemesi** 0.18.0'dan kendini güncelledi (36 MB indi, 77 parça). Beş kişilik 400 saniyelik gerçek oda `repairs 0`, `somebody idle 0`.
+- **Sırada:** son derleme, güncelleme denemesi, yayın.
 
 ## 3. Açık konular
 

@@ -445,7 +445,7 @@ def harbour():
     for i in range(4):
         a = i * 2.4
         boulder(m, (0.9 * math.sin(a) * (i > 0), 0.2, 0.9 * math.cos(a) * (i > 0)), (1.3 - 0.2 * i, 1.7 - 0.35 * i, 1.1 - 0.15 * i), WET, 51 + i, WEED, 24, 0.6)
-    m.solid(move(lathe([(2.3, 0), (2.0, 0.09), (1.3, 0.14)], 18), (0, 0.02, 0)), col("dff4f0"), 0, ao=False)
+    m.solid(move(lathe([(2.3, 0), (2.0, 0.09), (1.3, 0.14)], 18), (0, 0.02, 0)), col("4f8f90"), 0, ao=False)
     out.append(m.finish(**DAMP))
     m = Model("far_harbour_1")                     # the ribs of a wreck
     for i in range(5):
@@ -500,7 +500,7 @@ def harbour():
             p = np.array(pts[q])
             for s in (-1, 1):
                 m.solid(move(lathe([(0.0, 0.09), (rad[q] * 0.2, 0.06), (rad[q] * 0.3, 0.0)], 7), p + (rad[q] * 0.42 * s, 0, rad[q] * 0.86), ALONG_Z), light(pale, 0.3), 0, ao=False)
-    m.solid(move(lathe([(4.9, 0), (4.3, 0.16), (2.8, 0.24)], 24, (1.15, 0.85)), (0, 0.02, 0.9)), col("dff4f0"), 0, ao=False)
+    m.solid(move(lathe([(4.9, 0), (4.3, 0.16), (2.8, 0.24)], 24, (1.15, 0.85)), (0, 0.02, 0.9)), col("4f8f90"), 0, ao=False)
     out.append(m.finish(noise=0.06, reach=1.2, tint=(0.5, 0.56, 0.8)))
 
     def add(name, make, **kw):

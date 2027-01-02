@@ -252,17 +252,17 @@ const LIST := {
 		"evo": {"rewind_damage": 430.0, "rewind_heal": 0.3}, "evo_name": "Sonsuz Döngü", "evo_text": "Döndüğün yerdeki herkes donar, E hemen dolar"},
 
 	&"tentacles": {"kind": Kind.WEAPON, "hero": Hero.SEER, "name": "Derinin Kolları", "text": "Düşmanın yanında bir dokunaç yükselir ve boylu boyunca iner, sana biraz can verir", "pair": &"might",
-		"base": {"bolt_damage": 23.0, "bolt_interval": 0.96, "bolt_count": 1, "lifesteal": 0.14},
-		"ranks": [{"bolt_damage": 31.0}, {"bolt_count": 2}, {"bolt_damage": 42.0, "bolt_interval": 0.86}, {"bolt_damage": 52.0, "lifesteal": 0.2}],
-		"evo": {"bolt_damage": 64.0, "bolt_count": 3}, "evo_name": "Kraken'in Elleri", "evo_text": "Dokunaçlar büyür, indiği yerdekileri yavaşlatır"},
+		"base": {"bolt_damage": 27.0, "bolt_interval": 0.96, "bolt_count": 1, "lifesteal": 0.14},
+		"ranks": [{"bolt_damage": 36.0}, {"bolt_count": 2}, {"bolt_damage": 48.0, "bolt_interval": 0.86}, {"bolt_damage": 60.0, "lifesteal": 0.2}],
+		"evo": {"bolt_damage": 74.0, "bolt_count": 3}, "evo_name": "Kraken'in Elleri", "evo_text": "Dokunaçlar büyür, indiği yerdekileri yavaşlatır"},
 	&"depths": {"kind": Kind.SKILL, "hero": Hero.SEER, "name": "Derinin Çağrısı", "text": "Fareye bir dokunaç diker, çevresini içine çeker. Bütün dokunaçların aynı anda vurur",
 		"base": {"tide_damage": 52.0, "skill_cooldown": 7.5},
 		"ranks": [{"tide_damage": 84.0}, {"skill_cooldown": 6.5}, {"tide_damage": 122.0}, {"tide_damage": 168.0, "skill_cooldown": 5.5}],
 		"evo": {"tide_damage": 185.0}, "evo_name": "Kabaran Derinlik", "evo_text": "Üç dokunaç birden yükselir"},
 	&"kraken": {"kind": Kind.ULT, "hero": Hero.SEER, "name": "Kraken Uyanıyor", "text": "Putu yere indirir: çevrende kendi başına vuran dokunaçlar yükselir, her isabet can verir",
-		"base": {"kraken_damage": 30.0, "kraken_radius": 5.0, "kraken_arms": 4, "kraken_seconds": 7.0, "ult_cooldown": 48.0},
-		"ranks": [{"kraken_damage": 46.0}, {"kraken_arms": 5}, {"kraken_seconds": 8.5, "ult_cooldown": 40.0}, {"kraken_damage": 72.0}],
-		"evo": {"kraken_damage": 88.0, "kraken_arms": 7, "kraken_radius": 6.0}, "evo_name": "Dipsiz Öfke", "evo_text": "Yedi dev dokunaç yükselir, indikleri yerdekileri yavaşlatır"},
+		"base": {"kraken_damage": 36.0, "kraken_radius": 5.0, "kraken_arms": 4, "kraken_seconds": 7.0, "ult_cooldown": 48.0},
+		"ranks": [{"kraken_damage": 55.0}, {"kraken_arms": 5}, {"kraken_seconds": 8.5, "ult_cooldown": 40.0}, {"kraken_damage": 86.0}],
+		"evo": {"kraken_damage": 105.0, "kraken_arms": 7, "kraken_radius": 6.0}, "evo_name": "Dipsiz Öfke", "evo_text": "Yedi dev dokunaç yükselir, indikleri yerdekileri yavaşlatır"},
 
 	# --- weapons for everyone ------------------------------------------------------------------
 	&"axes": {"kind": Kind.WEAPON, "name": "Dönen Baltalar", "text": "Çevrende dönen baltalar", "pair": &"speed",

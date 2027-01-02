@@ -2995,6 +2995,62 @@ func test_rites_are_fair() -> void:
 	for k in 90:
 		s.tick(idle(3))
 	check(s.boss.rite != null and s.rites_done == 0, "and nobody is free before he moved")
+	# Everybody in his square when the time is up is enough, even if somebody has just stepped in.
+	s = rite_begun(Rite.SQUARES, 2, [Vector2(0, 8), Vector2(-9, 9)])
+	for k in 60 * 9:
+		if s.boss.rite == null:
+			break
+		var last: bool = s.boss.rite.until - s.time < 0.3
+		for i in 2:
+			s.players[i].pos = s.boss.rite.places[i] if last or i == 0 else s.boss.rite.places[i] + Vector2(0, 3)
+		s.tick(idle(2))
+	check(s.rites_done == 1, "the squares: all of them taken when the time is up is enough")
+	# Three souls of five are too few, and four are enough.
+	for caught: int in [3, 4]:
+		s = rite_begun(Rite.ORBS, 1, [Vector2(0, 30)])
+		for k in 60 * 15:
+			if s.boss.rite == null:
+				break
+			s.players[0].pos = Vector2(0, 30)
+			for m: Dictionary in s.boss.rite.movers:
+				if not m["done"] and s.time > m["from"] and int(s.boss.rite.progress) < caught:
+					s.players[0].pos = m["at"]
+			s.tick(idle())
+		check((s.rites_done == 1) == (caught == 4), "the souls: %d of 5 caught" % caught)
+	# A leap does not spare anybody the price.
+	s = rite_begun(Rite.SQUARES, 1, [Vector2(0, 8)])
+	s.players[0].hp = s.players[0].max_hp
+	s.players[0].dash_left = 1.0
+	s.hurt_player(0, 50.0, true, &"rite")
+	check(s.players[0].hp < s.players[0].max_hp, "nobody leaps out of the price of a demand")
+	# Towers keep away from what the map has built, wherever the hero stands.
+	s = RunSim.new(5, [Hero.MAGE], [], 0, Maps.ISLES)
+	var close := 0
+	for spot: Vector2 in s.structure.spots():
+		for k in 40:
+			var at := s.free_spot(spot + Vector2(k % 5 - 2, k % 7 - 3) * 2.0, 11.0, 17.0)
+			if s.structure.spots().any(func(o: Vector2) -> bool: return o.distance_to(at) < 5.5):
+				close += 1
+	check(close == 0, "%d towers of %d stand on top of a wind gate" % [close, s.structure.spots().size() * 40])
+	# Stunned by a seal or by a demand that was met, he lets go of everything he was about to do.
+	for met: bool in [true, false]:
+		s = rite_begun(Rite.SQUARES, 1, [Vector2(0, 8)]) if met else king_sim(Maps.COURT, 1)
+		for k in 60 * 20:
+			if s.boss and s.time < s.boss.stunned_until:
+				break
+			if s.boss and not met and s.time > s.boss.born + Boss.INTRO + 3.0:
+				s.boss.seal = s.players[0].pos
+				s.boss.seal_until = INF
+				Hazards.beam(s, s.boss.here(s), 0.0, 1.0, 20.0, 1.0, 10.0, 0.0, 9.0)
+			if s.boss and s.boss.rite:
+				s.players[0].pos = s.boss.rite.places[0]
+			s.players[0].hp = s.players[0].max_hp
+			s.tick(idle())
+		var busy := 0
+		while s.time < s.boss.stunned_until - 0.1:
+			busy += s.beams.size() + s.hoops.size() + s.strikes.filter(func(x: Dictionary) -> bool: return x["boss"]).size()
+			s.tick(idle())
+		check(busy == 0 and s.boss.stunned_until > 0.0, "stunned by %s he does nothing (%d)" % ["a demand" if met else "a seal", busy])
 	# The nearest square is mine.
 	s = rite_begun(Rite.SQUARES, 3, [Vector2(0, 6), Vector2(1, 6), Vector2(2, 6)])
 	for i in 3:

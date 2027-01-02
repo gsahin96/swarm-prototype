@@ -7,13 +7,13 @@ extends RefCounted
 enum { SQUARES, COLOURS, SHARE, SPREAD, HIDE, ORBS, EYE, RUNES, SHELL, STILL, CHAINS }
 
 const NAMES: Array[String] = ["MÜHÜR KARELERİ", "KENDİ RENGİN", "YÜKÜ PAYLAŞIN", "DAĞILIN", "SİPERE GİR", "RUHLARI YAKALA", "FIRTINANIN GÖZÜ", "SIRAYLA BAS", "KALKANI KIR", "KIPIRDAMA", "ZİNCİRİ KOPAR"]
-const TEXTS: Array[String] = ["Her karede biri dursun, yoksa herkes yanar", "Başının üstündeki renkte olan kareye gir", "Hepiniz altın çemberin içine girin", "Çemberini arkadaşlarından uzağa taşı, sonra içinden kaç",
-		"Bir sütunun arkasına saklan, öfkesi seni bulmasın", "Krala varmadan ruhlara dokun", "Gezen çemberin içinde kal", "Taşlara 1'den başlayıp sırayla bas", "Süre bitmeden kalkanını parçala",
+const TEXTS: Array[String] = ["Her karede biri dursun, biri boş kalırsa herkes yanar", "Başının üstündeki renkte olan kareye gir, biri boş kalırsa herkes yanar", "Hepiniz altın çemberin içine girin", "Çemberini arkadaşlarından uzağa taşı, sonra içinden kaç",
+		"Bir sütunun arkasına saklan, öfkesi seni bulmasın", "Krala varmadan ruhlara dokun", "Gezen çemberin içinde kal", "Taşlara 1'den başlayıp sırayla bas, yanlış taş baştan başlatır", "Süre bitmeden kalkanını parçala",
 		"Göz açılınca olduğun yerde dur", "Zincirin öbür ucundan uzaklaş"]
 ## Said afterwards when it went wrong. %s: who it was; without one it was nobody in particular.
-const WHY: Array[String] = ["Karelerden biri boş kaldı", "%s kendi karesinde değildi", "%s altın çembere gelmedi", "%s bir çemberin içinde kaldı", "%s sütunun arkasında değildi", "Ruhların çoğu krala ulaştı", "Gezen çemberin dışında çok kalındı",
+const WHY: Array[String] = ["Karelerin hepsi aynı anda dolu kalmadı", "%s kendi karesinde değildi", "%s altın çembere gelmedi", "%s bir çemberin içinde kaldı", "%s sütunun arkasında değildi", "Krala çok fazla ruh ulaştı", "Gezen çemberin dışında çok kalındı",
 		"Taşlara sırayla basılmadı", "Kalkan zamanında kırılmadı", "%s göz açıkken kıpırdadı", "%s zincirini koparamadı"]
-const WHY_ME: Array[String] = ["Karenin içinde yeterince durmadın", "Kendi kareni kaçırdın", "Altın çembere yetişemedin", "Çemberin içinde kaldın", "Sütunun arkasında değildin", "Ruhların çoğu krala ulaştı", "Çemberin dışında çok kaldın",
+const WHY_ME: Array[String] = ["Karenin içinde yeterince durmadın", "Kendi kareni kaçırdın", "Altın çembere yetişemedin", "Çemberin içinde kaldın", "Sütunun arkasında değildin", "Krala çok fazla ruh ulaştı", "Çemberin dışında çok kaldın",
 		"Taşlara sırayla basmadın", "Kalkan zamanında kırılmadı", "Göz açıkken kıpırdadın", "Zincirini koparamadın"]
 ## With nobody else around some of them read differently.
 const ALONE: Dictionary[int, String] = {SQUARES: "Süre bitmeden karenin içinde dur", SHARE: "Altın çemberin içine gir, yükü karşıla", SPREAD: "Çemberin durunca içinden kaç"}
@@ -137,6 +137,9 @@ func start(sim: RunSim, rng: RandomNumberGenerator, where: Vector2) -> void:
 				var was := places[n]
 				places[n] = places[with]
 				places[with] = was
+			for slot in sim.players.size():             # a stone that rises under somebody's feet does not count as a step
+				if _on(sim.players[slot].pos, RUNE) >= 0:
+					caught |= 1 << slot
 		SHELL: goal = 1.0
 		STILL: goal = GAZES
 		CHAINS:
@@ -181,7 +184,7 @@ func tick(sim: RunSim) -> int:
 			progress = _covered(sim, here)
 			hold = hold + RunSim.TICK if progress >= need else 0.0
 			goal = need
-			if hold >= TILE_HOLD:
+			if hold >= TILE_HOLD or (over and progress >= need):      # everybody there when the time is up is enough
 				return 1
 			if over:
 				if kind == COLOURS:
@@ -336,7 +339,12 @@ func _souls(sim: RunSim, here: Array[int]) -> int:
 			_all(sim, here, 0.1)
 	if open > 0:
 		return 0
-	return 1 if missed * 4 <= movers.size() else -1
+	return 1 if int(progress) >= wanted() else -1
+
+
+## Of the souls so many have to be caught; one in four may get away.
+func wanted() -> int:
+	return movers.size() - movers.size() / 4
 
 
 ## How many squares are taken; nobody counts for two.

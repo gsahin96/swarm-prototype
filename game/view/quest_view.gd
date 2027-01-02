@@ -19,6 +19,7 @@ var balls: MultiMesh
 var sacks: MultiMesh
 var fairies: MultiMesh
 var trail: MultiMesh
+var trail_edge: MultiMesh
 var chain: MultiMesh
 var blasts: Blasts
 var tower_of: Quest                         ## the tower that stands, and for how long: it grows out of the ground
@@ -52,6 +53,10 @@ func _ready() -> void:
 	lit.albedo_color = Color(1.0, 0.8, 0.35, 0.9)
 	lit.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	trail = Models.crowd(self, Models.chevron(), STEPS, lit, false)
+	var dark := StandardMaterial3D.new()             # so the arrows are seen on golden ground and in golden light too
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = Color(0.1, 0.06, 0.03)
+	trail_edge = Models.crowd(self, Models.chevron(0.16), STEPS, dark, false)
 	balls = Models.crowd(self, Models.boulder(), Quest.BALLS, paint)
 	sacks = Models.crowd(self, Models.sack(), 24, paint)
 	fairies = Models.crowd(self, Models.fairy(), Quest.FAIRY_COUNT, Models.painted(0.6, 0.0, Color(0.8, 0.78, 1.0)))
@@ -257,6 +262,8 @@ func _lead(me: Vector3, goal: Vector2, time: float) -> void:
 			var d := 2.0 + (i + fposmod(time * 1.4, 1.0)) * 1.15
 			if d > far - 1.5:
 				break
-			trail.set_instance_transform(i, Transform3D(turn, Vector3(me.x + way.x * d, 0.12, me.z + way.y * d)))
+			trail.set_instance_transform(i, Transform3D(turn, Vector3(me.x + way.x * d, 0.15, me.z + way.y * d)))
+			trail_edge.set_instance_transform(i, Transform3D(turn, Vector3(me.x + way.x * d, 0.11, me.z + way.y * d)))
 			shown += 1
 	trail.visible_instance_count = shown
+	trail_edge.visible_instance_count = shown

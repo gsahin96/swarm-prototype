@@ -60,6 +60,7 @@ var shown_boss: Dictionary[int, float] = {}     ## uid (0 = the king) -> where t
 var shown_xp := 0.0
 var toast := ["", ""]
 var toast_left := 0.0
+var toast_next: Array = []     ## what is said after this one, when two things happen at once
 var rite_age := 0.0             ## seconds since a king began to demand something
 var lost_line := false          ## nothing has come from the host for a while
 var vignette := ColorRect.new()
@@ -113,6 +114,8 @@ func _process(dt: float) -> void:
 	shown_xp = lerpf(shown_xp, xp, 1.0 - exp(-12.0 * dt)) if xp >= shown_xp else xp
 	hurt = move_toward(hurt, 0.0, dt * 1.6)
 	toast_left = maxf(toast_left - dt, 0.0)
+	if toast_left <= 0.0 and not toast_next.is_empty():
+		_tell(toast_next[0], toast_next[1])
 	rite_age += dt
 	_find_place(p, dt)
 	if toast_left <= 0.0 and legend != sim and Glory.evolved(p) == 3:
@@ -510,9 +513,11 @@ func _rite(w: float, y: float) -> void:
 	var tone := Look.GOLD if r.kind != Rite.SPREAD and r.kind != Rite.STILL else Color(1.0, 0.6, 0.35)
 	var pop := 1.0 + 0.35 * clampf(1.0 - rite_age / 0.3, 0.0, 1.0)
 	var line := r.text(Rite.living(sim).size())
+	if r.kind == Rite.EYE:
+		line += " (dışarıda %s sn hakkın%s var)" % [Arsenal.number(snappedf(maxf(Rite.EYE_ALLOWS * Rite.living(sim).size() - r.burnt, 0.0), 0.1)), "" if Rite.living(sim).size() == 1 else "ız"]
 	var wide := maxf(Look.plain().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 120.0, 520.0)
 	var box := Rect2(w * 0.5 - wide * 0.5, y, wide, 104)
-	Look.panel(self, box, 14.0, Color(0.05, 0.035, 0.06, 0.92), tone)
+	Look.panel(self, box, 14.0, Color(0.05, 0.035, 0.06, 0.74), tone)          # the king may stand behind it
 	Look.words(self, Vector2(w * 0.5, y + 40), r.name(Rite.living(sim).size()), int(32 * pop), tone, HORIZONTAL_ALIGNMENT_CENTER, Look.title(), 8)
 	_text(Vector2(w * 0.5, y + 70), line, 24, TEXT)
 	var left := r.left(sim.time)
@@ -522,9 +527,8 @@ func _rite(w: float, y: float) -> void:
 	var said := ""
 	match r.kind:
 		Rite.SQUARES, Rite.COLOURS, Rite.SHARE, Rite.HIDE: said = "%d/%d" % [int(r.progress), int(r.goal)]
-		Rite.ORBS: said = "%d/%d" % [int(r.progress) + r.missed, int(r.goal)]
+		Rite.ORBS: said = "%d/%d" % [int(r.progress), r.wanted()]
 		Rite.RUNES, Rite.CHAINS: said = "%d/%d" % [int(r.progress), int(r.goal)]
-		Rite.EYE: said = "%s sn" % Arsenal.number(snappedf(maxf(Rite.EYE_ALLOWS * Rite.living(sim).size() - r.burnt, 0.0), 0.1))
 		Rite.SHELL: said = "%%%d" % int(r.share() * 100.0)
 	_text(box.position + Vector2(32, 94), said, 21, DIM)
 
@@ -722,6 +726,7 @@ func announce(news: Array[StringName]) -> void:
 		talk(n)
 		if n == &"rite":
 			toast_left = 0.0             # his demand stands below his bar, _rite
+			toast_next = []
 			rite_age = 0.0
 		if n == &"boon":
 			_tell(Boons.LIST[sim.players[slot].boon]["name"], Boons.LIST[sim.players[slot].boon]["text"])
@@ -737,7 +742,11 @@ func announce(news: Array[StringName]) -> void:
 		elif n == &"rite_failed" and sim.boss:
 			_tell(NEWS[n][0], _why(sim.boss.failed, sim.boss.failed_by))
 		elif n in NEWS:
-			_tell(str(NEWS[n][0]).replace("%w", str(Waves.number(sim.time))).replace("%s", Maps.LIST[sim.map]["boss"]).replace("%p", Maps.LIST[sim.map]["pack"]), str(NEWS[n][1]).replace("%k", Kings.of(sim.map)["place"]))
+			var said := [str(NEWS[n][0]).replace("%w", str(Waves.number(sim.time))).replace("%s", Maps.LIST[sim.map]["boss"]).replace("%p", Maps.LIST[sim.map]["pack"]), str(NEWS[n][1]).replace("%k", Kings.of(sim.map)["place"])]
+			if n in [&"boss_angry", &"boss_furious", &"flood"] and (&"rite_failed" in news or &"rite_done" in news):
+				toast_next = said            # first how his demand went
+			else:
+				_tell(said[0], said[1])
 
 
 ## What went wrong with his demand, and because of whom.
@@ -755,6 +764,7 @@ func _why(what: int, whom: int) -> String:
 func _tell(head: String, line: String) -> void:
 	toast = [head, line]
 	toast_left = TOAST_SECONDS
+	toast_next = []
 
 
 func say(line: String) -> void:

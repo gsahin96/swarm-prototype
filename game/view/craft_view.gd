@@ -259,7 +259,7 @@ func _arms(sim: RunSim, now: float) -> void:
 func _arm(n: int, at: Vector2, yaw: float, size: float, bend: float, out: float, seed_: float, evolved: bool, by: int) -> void:
 	if n >= ARMS:
 		return
-	arms.set_instance_transform(n, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size * (1.0 if by == sides.eye else 0.85)), Vector3(at.x, 0, at.y)))
+	arms.set_instance_transform(n, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size * (1.0 if by == sides.eye else 0.72)), Vector3(at.x, 0, at.y)))
 	arms.set_instance_custom_data(n, Color(bend, out, fposmod(seed_, 1.0), float(evolved) + 2.0 * float(by != sides.eye)))
 
 

@@ -165,11 +165,7 @@ func _credit(sim: RunSim) -> void:
 func _demand(sim: RunSim, what: int, gate: bool) -> void:
 	at_gate = gate
 	rites_seen += 0 if gate else 1
-	planned.clear()
-	for i in range(sim.strikes.size() - 1, -1, -1):
-		if sim.strikes[i]["boss"]:
-			sim.cancelled.append(sim.strikes[i])
-			sim.strikes.remove_at(i)
+	_let_go(sim)
 	Hazards.clear(sim)
 	seal = Vector2.INF
 	if gate or what == Rite.HIDE or what == Rite.ORBS:
@@ -207,6 +203,7 @@ func _tick_rite(sim: RunSim) -> void:
 		sim.news.append(&"rite_done")
 		stunned_until = sim.time + RITE_STUN
 		weak_until = stunned_until
+		_let_go(sim)
 		sim.zaps.append({"from": Vector2.INF, "at": here(sim), "evolved": true, "by": RunSim.NOBODY})
 		for p in sim.players:
 			if p.alive:
@@ -219,7 +216,7 @@ func _tick_rite(sim: RunSim) -> void:
 	rite = null
 	next_move = maxf(stunned_until + 0.4, sim.time + 0.9)
 	next_rite = sim.time + RITE_EVERY
-	rest_until = sim.time + RITE_REST
+	rest_until = sim.time + (RITE_REST if state > 0 else RITE_REST * 2.0)        # time to get well after a price was paid
 	next_seal = maxf(next_seal, sim.time + 9.0)
 	if at_gate:
 		at_gate = false
@@ -230,6 +227,17 @@ func _tick_rite(sim: RunSim) -> void:
 			sim.closing = 25.0
 			sim.closing_to = Kings.of(kind)["closes"]
 			sim.news.append(&"flood")
+
+
+## Whatever he was about to do does not come: he is stunned, or demands something. Only what lies on the ground stays.
+func _let_go(sim: RunSim) -> void:
+	planned.clear()
+	for i in range(sim.strikes.size() - 1, -1, -1):
+		if sim.strikes[i]["boss"]:
+			sim.cancelled.append(sim.strikes[i])
+			sim.strikes.remove_at(i)
+	sim.beams.clear()
+	sim.hoops.clear()
 
 
 func _tick_seal(sim: RunSim) -> void:
@@ -257,9 +265,9 @@ func _tick_seal(sim: RunSim) -> void:
 		seal = Vector2.INF
 		stunned_until = sim.time + SEAL_STUN
 		next_move = stunned_until + 0.5
-		planned.clear()
 		buried_until = 0.0
 		sim.horde.boss_shell = false
+		_let_go(sim)
 		sim.news.append(&"seal_broken")
 		sim.seals_done += 1
 		sim.horde.source = Arsenal.index(&"seal")

@@ -314,7 +314,7 @@ func render(sim: RunSim, heroes: Array[HeroView], fraction: float, time: float, 
 				mm = sheer[mm]
 			for k in Gear.axe_count(p, s):
 				var off := Gear.axe_offset(p, s, k, time)
-				var size: float = float(s["size"]) * p.area * 1.5
+				var size := minf(float(s["size"]) * p.area, 1.2) * (1.5 if slot == sides.eye else 1.1)       # bigger ones hide who throws them
 				_put(mm, counts, Transform3D(Basis(Vector3.UP, time * 9.0 + k).scaled(Vector3.ONE * size), here + Vector3(off.x, 0.95, off.y)))
 		if p.rank(&"raven") > 0:
 			var evolved := p.evolved(&"raven")

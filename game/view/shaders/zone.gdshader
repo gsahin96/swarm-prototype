@@ -61,6 +61,7 @@ void fragment() {
 	} else if (kind > 8.5) {
 		// Thick and dark, a bright skin where it folds, ripples running outwards, an edge that is never a circle.
 		float edge = 1.0 - wobble - (texture(clouds, at * 0.14 + t * 0.02).r - 0.5) * 0.4;
+		edge = min(edge, 1.0 - r);           // the sheet ends there, and its straight sides must not show
 		float fold = texture(clouds, at * 0.11 + vec2(texture(clouds, at * 0.06 - t * 0.03).r * 0.4, t * 0.05)).r;
 		float ripple = smoothstep(0.86, 0.98, sin(r * 19.0 - t * 6.0)) * (1.0 - r);
 		c = mix(vec3(0.05, 0.005, 0.2), vec3(0.17, 0.018, 0.55), smoothstep(0.46, 0.54, fold));
@@ -100,6 +101,7 @@ void fragment() {
 		float gone = length(fract(at * 1.4) - vec2(0.3) - 0.4 * vec2(hash(cell + 3.0), hash(cell + 9.0)));
 		float bubble = smoothstep(0.05, 0.02, abs(gone - turn * 0.26)) * step(hash(cell + floor(t * 0.9 + hash(cell))), 0.45) * (1.0 - turn);
 		float edge = 1.0 - wobble - (texture(clouds, at * 0.16 + 0.3).r - 0.5) * 0.3;
+		edge = min(edge, 1.0 - r);           // the sheet ends there, and its straight sides must not show
 		c = mix(vec3(0.012, 0.075, 0.01), vec3(0.05, 0.24, 0.015), smoothstep(0.5, 0.56, n));
 		c = mix(c, vec3(0.09, 0.34, 0.02), smoothstep(0.86, 0.9, n));
 		c += vec3(0.28, 0.8, 0.06) * (bubble * 0.8 + smoothstep(0.075, 0.03, edge) * 0.5);
@@ -109,6 +111,7 @@ void fragment() {
 		// Burning ground: soot with golden flames running over it in three clean colours, open towards the rim. Never red, see Sides.
 		float n = texture(clouds, at * 0.12 + vec2(t * 0.03, t * 0.09)).r * 0.6 + texture(clouds, at * 0.26 + vec2(-t * 0.04, t * 0.15)).r * 0.4;
 		float edge = 1.0 - wobble - (texture(clouds, at * 0.16).r - 0.5) * 0.35;
+		edge = min(edge, 1.0 - r);           // the sheet ends there, and its straight sides must not show
 		float hot = n + min(edge, 0.45) * 0.35 - 0.1;
 		c = mix(vec3(0.07, 0.05, 0.02), vec3(0.8, 0.3, 0.0), smoothstep(0.44, 0.48, hot));
 		c = mix(c, vec3(1.3, 0.66, 0.0), smoothstep(0.6, 0.68, hot));

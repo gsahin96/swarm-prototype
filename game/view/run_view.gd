@@ -61,6 +61,7 @@ func _ready() -> void:
 		if t < EnemyTypes.BOSS:
 			var tint: Color = Color.WHITE.lerp(Maps.LIST[sim.map]["tint"], 0.12)
 			mat.set_shader_parameter("map_tint", Vector3(tint.r, tint.g, tint.b))
+		mat.set_shader_parameter("chill", 0.75 if t != EnemyTypes.BOSS else 0.3)
 		mat.set_shader_parameter("death_time", Horde.DEATH_TIME if t != EnemyTypes.BOSS else Horde.BOSS_DEATH_TIME)
 		mat.set_shader_parameter("ember", EMBERS[sim.map] if t != EnemyTypes.CASTER and t != EnemyTypes.ELITE else Sides.FOE)
 		mat.set_shader_parameter("hit_flash", [1.0, 1.0, 0.8, 1.0, 1.0, 0.4, 0.3, 0.18][t])
