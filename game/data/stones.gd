@@ -80,6 +80,8 @@ const NO_BITE: Array[StringName] = [&"rewind", &"miracle", &"step", &"pool"]
 ## starstone does not draw them out, or he would never be in danger again.
 const SHELTERS: Array[StringName] = [&"pool", &"wrath", &"dance", &"miracle"]
 const SHELTERED := 0.4
+## Abilities that do a good part of all the hero's damage (measured, notlar/denge.md): what sharpens one of them pays best here.
+const BITES: Array[StringName] = [&"warp", &"vines", &"slam", &"wrath", &"spear", &"army", &"meteor", &"ice", &"resound", &"chompers", &"leap", &"rain", &"reforge", &"plague"]
 ## An R that changes the hero himself for a while: a starstone in it widens everything he does until it ends.
 const CHANGES: Array[StringName] = [&"dance", &"wrath", &"storm", &"bear", &"wyrm", &"finale", &"reforge"]
 ## Classes whose own shield stands most of the time.
@@ -200,19 +202,20 @@ static func fit(hero: int, part: int, id: StringName) -> int:
 		&"flint": return 2 if steel else 1
 		&"tigereye": return 2 if steel else 0
 		&"amethyst": return 0 if steel else 2
-		&"obsidian", &"garnet", &"quartz", &"onyx": return 0 if a in NO_BITE else 1
+		&"obsidian", &"garnet", &"quartz", &"onyx": return 0 if a in NO_BITE else (2 if a in BITES else 1)
 		&"moonstone": return (2 if a in HOLDS else 1) if not a in NO_BITE or a in HOLDS else 0
 		&"starstone": return 0 if a in NO_ROOM else 1
 		&"aquamarine": return 0 if a in HOLDS else 1
 		&"emerald": return 0 if a == &"miracle" else 1
-		&"opal": return 2 if Traits.LIST[hero]["far"] == false else 1
+		&"opal": return 2 if Traits.LIST[hero]["far"] == false and not hero in SHIELDED else 1
 		&"pearl": return 2 if Traits.LIST[hero]["far"] == false and not hero in SHIELDED else 1
 		&"jade": return 2 if Traits.LIST[hero]["far"] == false else 1
 	return 1
 
 
 ## Six stones that go well with this hero, out of those with a tier in `tiers`: what fits best, then what has come furthest,
-## and in one ability rather three different things than three times the same.
+## and in one ability rather three different things than three times the same. What calls the class's own favourite weapon or
+## passive comes first, so that every class is offered a set of its own.
 static func suggest(hero: int, tiers: Dictionary) -> Array[StringName]:
 	var out: Array[StringName] = [&"", &"", &"", &"", &"", &""]
 	for place: int in [0, 3, 1, 4, 2, 5]:
@@ -223,7 +226,7 @@ static func suggest(hero: int, tiers: Dictionary) -> Array[StringName]:
 			var id := KEYS[i]
 			if int(tiers.get(id, 0)) == 0 or id in out:
 				continue
-			var worth := fit(hero, part, id) * 3.0 + int(tiers[id]) * 1.5 + float((i * 7 + hero * 3 + part) % KEYS.size()) * 0.05
+			var worth := fit(hero, part, id) * 3.0 + int(tiers[id]) * 1.5 + _kin(hero, id) + float((i * 7 + hero * 3 + part) % KEYS.size()) * 0.05
 			for n in range((part - 1) * SLOTS, part * SLOTS):
 				if out[n] != &"" and DATA[out[n]]["group"] == DATA[id]["group"]:
 					worth -= 2.0
@@ -232,6 +235,15 @@ static func suggest(hero: int, tiers: Dictionary) -> Array[StringName]:
 				chosen = id
 		out[place] = chosen
 	return out
+
+
+static func _kin(hero: int, id: StringName) -> float:
+	var out := 0.0
+	if Traits.fond(hero, CALLS[id][0]):
+		out += 2.5
+	elif Arsenal.type(CALLS[id][0]) != Arsenal.HERO_TYPE[hero]:
+		out -= 1.0
+	return out + (1.5 if Traits.calm(hero, CALLS[id][1]) else 0.0)
 
 
 ## Which one falls for this player: rather one he does not have yet, or not often.

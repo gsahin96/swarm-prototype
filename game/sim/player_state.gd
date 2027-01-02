@@ -467,7 +467,7 @@ func pearl_to(whole: float, until: float, giver: int) -> void:
 			for one: int in by:
 				if by[one] > by.get(pearl_rest_by, 0.0):
 					pearl_rest_by = one
-		shield_to(maxf(shield, minf(shield + whole - now, max_hp)), &"pearl", giver)
+		shield_to(shield + whole - now, &"pearl", giver)
 		pearl_until = until
 	elif whole > now - 0.001:
 		pearl_until = maxf(pearl_until, until)

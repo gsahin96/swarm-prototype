@@ -3973,6 +3973,12 @@ func test_pearl() -> void:
 	for k in 60 * 6:
 		s.tick(idle())
 	check(p.shield == 0.0 and p.shield_parts.is_empty(), "then nothing is left")
+	# However strong the shield below it is.
+	s = with_stones(Hero.MAGE, [], [&"pearl"])
+	s.players[0].shield_to(150.0, &"aegis")
+	s.players[0].shield_until = 99.0
+	use(s, true)
+	check(absf(s.players[0].shield - 176.0) < 0.01, "on top of the great shield too (%.1f)" % s.players[0].shield)
 	# Two friends with a pearl each: both are thanked, each for his own.
 	s = with_stones(Hero.MAGE, [], [], 1, 3)
 	s.players[0].shield_to(5.0, &"pearl", 1)
@@ -4126,6 +4132,24 @@ func test_stones_fall() -> void:
 		var many := Stones.suggest(hero, all)
 		if few.count(&"") != 2 or many.count(&"") != 0 or many.any(func(id: StringName) -> bool: return many.count(id) > 1):
 			check(false, "suggestions for %d: %s %s" % [hero, few, many])
+	# Every class is offered a set of its own, and every stone is somebody's.
+	var sets := []
+	var somebody := {}
+	for hero in Hero.COUNT:
+		var all := {}
+		for id in Stones.KEYS:
+			all[id] = 1
+		sets.append(Stones.suggest(hero, all))
+		for id: StringName in sets[hero]:
+			somebody[id] = true
+	var alike := 0
+	var pairs := 0
+	for a in Hero.COUNT:
+		for b in range(a + 1, Hero.COUNT):
+			if Arsenal.HERO_TYPE[a] == Arsenal.HERO_TYPE[b]:
+				pairs += 1
+				alike += sets[a].filter(func(id: StringName) -> bool: return id in sets[b]).size()
+	check(somebody.size() == Stones.KEYS.size() and alike < pairs * 3.5, "the suggestions differ: %d stones are somebody's, two classes of a kind share %.1f" % [somebody.size(), float(alike) / pairs])
 
 
 func test_stones_travel() -> void:
