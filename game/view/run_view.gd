@@ -228,6 +228,8 @@ func after_tick() -> void:
 			heroes[i].unarmed = _flies(i)
 		heroes[i].hushed = sides.hides(i)
 		heroes[i].after_tick(sim.players[i], sim.hurt[i])
+		if heroes[i].motion.hold > 0.0 and heroes[i].motion.shot == 0.0:
+			heroes[i].motion.bites = _bites(i)
 	blasts.begin(sim.horde.now, sim.players[eye()].pos)
 	for i in sim.players.size():                      # dust, or snow, off their heels
 		var p := sim.players[i]
@@ -292,6 +294,15 @@ func _whose(buffer: PackedFloat32Array) -> PackedFloat32Array:
 				if sides.hides(sim.bolts.by[i]):
 					buffer[i * 16 + 15] = -9.0
 	return buffer
+
+
+## Did he hit anybody near him in this tick? A weapon that went through the air does not stand still in it.
+func _bites(slot: int) -> bool:
+	var h := sim.horde.hits
+	for k in range(0, h.size(), 5):
+		if int(h[k + 4]) == slot and Vector2(h[k], h[k + 1]).distance_to(sim.players[slot].pos) < 8.0:
+			return true
+	return false
 
 
 ## Is the shield of this paladin on its way?

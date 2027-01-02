@@ -13,6 +13,16 @@ enum { HIPS, SPINE, CHEST, HEAD, R_ARM, R_FORE, L_ARM, L_FORE, R_LEG, R_SHIN, L_
 
 static var library: MotionClips
 
+# What his body weighs. Whoever leaves these alone moves as everybody did before 0.21.90.
+var turn := 18.0                        ## how soon he faces another way, per second
+var hold := 0.0                         ## seconds his weapon stands still in what it hit
+var spring := Vector2.ZERO              ## the upper body swings towards its pose: x = swings per second, y = 1 settles at once, less goes past it and comes back
+var steps := 1.0                        ## how many he takes for the same way: fewer are longer ones
+var tread := 1.0                        ## how deep he sinks into each of them
+const CREEP := 0.12                     ## what is left of the movement while the weapon stands still
+const HOLD_SHARE := 0.1                 ## never more of the time between two blows than this
+const ON_TIME := 18.0                   ## a blow goes where the rules send it, however slowly he turns otherwise
+
 ## Prefix of the idle and running clips this class uses.
 var gait := ""
 ## A long robe: short steps and a narrow stance, or the legs come through the cloth.
@@ -29,6 +39,7 @@ var shot := 99.0
 var skill := 99.0
 var ult := 99.0
 var shots := 0
+var bites := true                       ## the last blow hit somebody; only then does the weapon stand still
 var flinch := 0.0                       ## 1 when a blow has just landed on him
 var won := false                        ## the king has fallen: weapons up
 var _wait := 0.0
@@ -37,6 +48,7 @@ var _ult_wait := 0.0
 var _a: Array[Quaternion] = []
 var _b: Array[Quaternion] = []
 var _legs: Array[Quaternion] = []
+var _speed: PackedVector3Array = []     ## of the upper body's bones, while it has a spring
 
 
 static func of(hero: int) -> HeroMotion:
@@ -67,6 +79,7 @@ func _init() -> void:
 	for list: Array[Quaternion] in [pose, _a, _b, _legs]:
 		list.resize(CharacterRig.BONES)
 		list.fill(Quaternion.IDENTITY)
+	_speed.resize(UPPER.size())
 
 
 ## Call after every tick: a cooldown that jumped up means something was just used.
@@ -95,6 +108,7 @@ func update(p: PlayerState, yaw: float, ready: bool, dt: float) -> void:
 		died += dt
 		var fallen := library.sample(&"death", died * 1.5, false, _a)
 		_settle(_a, fallen, 1.0 - exp(-14.0 * dt))
+		_speed.fill(Vector3.ZERO)
 		return
 	died = 0.0
 	_run(p, yaw, dt)
@@ -115,8 +129,54 @@ func update(p: PlayerState, yaw: float, ready: bool, dt: float) -> void:
 	_help = move_toward(_help, 1.0 if helping and effort < 0.25 else 0.0, dt * 4.0)
 	if _help > 0.0:
 		sink = _kneel(target, sink, smoothstep(0.0, 1.0, _help))
-	_settle(target, sink, 1.0 - exp(-32.0 * dt))
+	_settle(target, sink, 1.0 - exp(-32.0 * dt), spring == Vector2.ZERO)
+	if spring != Vector2.ZERO:
+		_swing(target, dt)
 	_bend_knees()
+
+
+## How long the weapon stands still in what it hit this time.
+func stuck(p: PlayerState) -> float:
+	return minf(hold, p.bolt_interval / Hero.of(p.hero).pace(p) * HOLD_SHARE) if bites and shots > 0 else 0.0
+
+
+## Seconds since the blow as the arms feel them: nearly none while the weapon stands still, and caught up when the
+## follow-through ends. The next blow is never late.
+func _felt(p: PlayerState, follow: float) -> float:
+	var still := minf(stuck(p), follow * 0.5)
+	if shot >= follow or still <= 0.0:
+		return shot
+	return shot * CREEP if shot < still else lerpf(still * CREEP, follow, (shot - still) / (follow - still))
+
+
+## How fast he turns right now.
+func turning(p: PlayerState) -> float:
+	return maxf(turn, ON_TIME) if shot < 0.12 or p.bolt_wait < 0.2 else turn
+
+
+## The upper body on springs: a heavy one comes late and stays, a wild one is carried past its aim.
+func _swing(target: Array[Quaternion], dt: float) -> void:
+	var w := TAU * spring.x
+	var parts := ceili(dt * w / 0.6)
+	var h := dt / parts
+	for n in UPPER.size():
+		var b := UPPER[n]
+		var v := _speed[n]
+		var q := pose[b]
+		for k in parts:
+			var off := target[b] * q.inverse()
+			if off.w < 0.0:
+				off = -off
+			var way := Vector3(off.x, off.y, off.z)
+			var long := way.length()
+			if long > 0.00001:
+				way *= 2.0 * atan2(long, off.w) / long
+			v += (way * w * w - v * 2.0 * spring.y * w) * h
+			var a := v.length() * h
+			if a > 0.00001:
+				q = (Quaternion(v.normalized(), a) * q).normalized()
+		_speed[n] = v
+		pose[b] = q
 
 
 ## Whoever crouches bends his knees: legs that would reach into the ground fold until the foot stands on it.
@@ -150,7 +210,7 @@ func _run(p: PlayerState, yaw: float, dt: float) -> void:
 	if want.length() > 0.3:
 		drive = drive.lerp(want.normalized(), 1.0 - exp(-14.0 * dt))
 	var pace := clampf(want.length() / CLIP_SPEED, 0.6, 1.7)
-	stride = fposmod(stride + dt * pace / 0.7, 1.0)
+	stride = fposmod(stride + dt * pace * steps / 0.7, 1.0)
 	# Two neighbouring directions are enough at any moment.
 	var ahead := StringName(gait + ("run" if drive.y >= 0.0 else "run_back"))
 	var side := StringName(gait + ("run_left" if drive.x >= 0.0 else "run_right"))
@@ -160,11 +220,28 @@ func _run(p: PlayerState, yaw: float, dt: float) -> void:
 	for i in CharacterRig.BONES:
 		_legs[i] = _a[i].slerp(_b[i], share)
 	hip_run = h1.lerp(h2, share)
+	if tread != 1.0:
+		hip_run.y += (tread - 1.0) * (hip_run.y - lerpf(_level(ahead), _level(side), share))
+	if steps != 1.0:                        # the same way with fewer steps takes longer ones
+		for b: int in [R_LEG, R_SHIN, L_LEG, L_SHIN]:
+			_legs[b] = _legs[HIPS] * Quaternion.IDENTITY.slerp(_legs[HIPS].inverse() * _legs[b], 1.0 / steps)
 	if effort < 0.99:
 		var h3 := library.sample(StringName(gait + "idle"), idle_time(dt), true, _a)
 		for i in CharacterRig.BONES:
 			_legs[i] = _a[i].slerp(_legs[i], effort)
 		hip_run = h3.lerp(hip_run, effort)
+
+
+static var _levels: Dictionary[StringName, float] = {}
+## How high the hips are on average in a clip.
+static func _level(clip: StringName) -> float:
+	if not _levels.has(clip):
+		var sum := 0.0
+		var hips: PackedVector3Array = library.clips[clip]["hip"]
+		for h in hips:
+			sum += h.y
+		_levels[clip] = sum / hips.size()
+	return _levels[clip]
 
 
 var _idle := 0.0
@@ -182,9 +259,10 @@ func _overlay(target: Array[Quaternion], sink: Vector3, clip: StringName, time: 
 	return sink.lerp(Vector3(0, h.y, 0), planted)
 
 
-func _settle(target: Array[Quaternion], sink: Vector3, share: float) -> void:
+func _settle(target: Array[Quaternion], sink: Vector3, share: float, arms := true) -> void:
 	for i in CharacterRig.BONES:
-		pose[i] = pose[i].slerp(target[i], share)
+		if arms or not i in UPPER:
+			pose[i] = pose[i].slerp(target[i], share)
 	hip = hip.lerp(sink, share)
 
 
@@ -250,6 +328,16 @@ static func _lean(target: Array[Quaternion], ahead: float, side := 0.0) -> void:
 	for b in UPPER:
 		var much := 0.45 if b == SPINE else (0.3 if b == HEAD else 1.0)
 		target[b] = rx(ahead * much) * rz(side * much) * target[b]
+
+
+## Feet apart for whoever stands: `wide` to the sides, `deep` the left one ahead and the right one back.
+func _plant(target: Array[Quaternion], wide: float, deep: float, share := 1.0) -> void:
+	share *= 1.0 - effort
+	for right: bool in [true, false]:
+		var side := -1.0 if right else 1.0
+		pull(target, R_LEG if right else L_LEG, rz(wide * side) * rx(-deep * side), share)
+		pull(target, R_SHIN if right else L_SHIN, rz(wide * 0.7 * side) * rx(-deep * side + absf(deep) * 0.5), share)
+		pull(target, R_FOOT if right else L_FOOT, ry(wide * 1.4 * side), share)
 
 
 ## Turns the whole figure on the spot.

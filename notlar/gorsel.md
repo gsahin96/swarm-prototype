@@ -95,3 +95,12 @@ Kahraman 3000-4100, sıradan düşman 1500-2150, dev 2750-3000, kral 1900-4100 �
 
 - Kullanıcının ayrıntılı oynayış izlenimi: hangi silahlar zayıf ya da baskın, ekran fazla kalabalık mı, görevler anlaşılıyor mu, sesler rahatsız ediyor mu.
 - Bağlantı sorunu çıkarsa Steam; daha zengin müzik ya da seslendirme.
+
+## Ağırlık, donma, duruş (0.21.90, `vurus-hissi` dalında deneme)
+
+Paladin, Barbar ve Suikastçı'da. Yalnızca görüntü: saldırı hızı, hasar ve koşma hızı aynı (`test_motion`: aynı dövüş donmayla ve donmasız aynı gider).
+
+- **Sınıfın ağırlığı** `HeroMotion` alanlarında, `_init` içinde verilir; vermeyen sınıf eskisi gibi oynar. `turn` dönüş hızı (Paladin 8, Barbar 12, Suikastçı 30; vuruş anında en az 18, yoksa savurma yanlış yere bakar), `spring` üst gövdenin yayı (x saniyedeki salınım, y 1 ise hemen oturur, küçükse hedefi aşıp döner), `steps` adım sayısı (azsa adım uzar, ayak kaymaz), `tread` basarken çökme, `hold` silahın saplandığı süre. Yay geç kalır: savurma `EARLY` kadar erken başlar.
+- **Kahramanın donması:** `_felt()` vuruştan sonra geçen süreyi kola yavaş gösterir, `follow` bitince yetişir; sonraki vuruş gecikmez. İki vuruş arasının onda birini geçmez. Kimseye değmeyen vuruş donmaz (`bites`). Bacaklar koşmaya devam eder, bıçak izi de bekler.
+- **Canavarın donması:** süre `Arsenal.HEFT` (1/60 sn). Canavarın 20 sayısı dolu olduğu için 17. sayının (klip uzunluğu) **kesrinde** taşınır: `Horde._feel` yazar, `horde.gdshader` okur. 17. sayıyı okuyan yeni kod `floor` almalı. Aynı canavar 0,3 sn içinde ikinci kez donmaz; devler ve krallar en çok 2 kare, yoksa hamleleri geç görünür.
+- Yapılmadı: vurulan yöne göre eğilme ve düşme, yeni ses, kamera sarsıntısı, öteki on beş sınıf.

@@ -70,6 +70,10 @@ var haste := 1.0                    ## speed multiplier, grows during a run
 var next_uid := 1
 var dealt := 0.0                    ## health removed this tick, overkill not counted
 var loud := false                   ## the damage being dealt right now is critical
+static var heft := PackedByteArray()        ## how heavy every weapon's blow looks, see Arsenal.HEFT
+const HEFT_PART := 0.0625           ## it travels as what is left of the frame count: sixteenths, each a sixtieth of a second
+const HEFT_GIANT := 2               ## giants and kings hardly stop, or their blows would be seen later than they fall
+const HEFT_AGAIN := 0.3             ## seconds before the same one can be stopped again
 var source := 0                     ## and comes from this weapon (Arsenal.index)
 var tally := PackedFloat64Array()   ## health removed so far: player slot * SOURCES + weapon
 var terrain := Terrain.new()
@@ -102,6 +106,8 @@ var thuds := PackedFloat32Array()   ## x, z, type of whoever just came down afte
 
 func _init(seed_value := 0) -> void:
 	rng.seed = seed_value
+	if heft.is_empty():
+		heft = Arsenal.hefts()
 	tally.resize(Party.MAX_PLAYERS * SOURCES)
 	stand.resize(Party.MAX_PLAYERS)
 	crits.resize(Party.MAX_PLAYERS)
@@ -188,7 +194,12 @@ func _set_clip(t: int, i: int, c: int, start: float) -> void:
 	var b := buffers[t]
 	var k := (i - t * SEG) * STRIDE
 	b[k + 16] = clip_row[c]
-	b[k + 17] = clip_len[c]
+	var long := clip_len[c]
+	if c < DIE:                             # whoever stands still in a blow goes on doing so
+		var rest := absf(b[k + 17])
+		rest -= floorf(rest)
+		long += rest if long > 0.0 else -rest
+	b[k + 17] = long
 	b[k + 18] = start
 
 
@@ -269,7 +280,7 @@ func damage(i: int, amount: float, push: Vector2, by: int) -> void:
 			if part > 0 or lift[at] > 1.0:
 				_thank(at, by, part, amount, boss_guard)
 			boss_guard = maxf(boss_guard - amount, 0.0)
-			buffers[t][(i - t * SEG) * STRIDE + 19] = now
+			_feel(t, i)
 			hits.append_array([px[i], pz[i], amount, 1.0 if hard else 0.0, float(by)])
 			return
 		boss_tally[by] += minf(amount, hp[i])
@@ -285,11 +296,29 @@ func damage(i: int, amount: float, push: Vector2, by: int) -> void:
 	hp[i] -= amount
 	kx[i] += push.x * EnemyTypes.PUSH[t]
 	kz[i] += push.y * EnemyTypes.PUSH[t]
-	buffers[t][(i - t * SEG) * STRIDE + 19] = now
 	hits.append_array([px[i], pz[i], amount, 1.0 if hard else 0.0, float(by)])
 	if hp[i] <= 0.0:
 		_start_dying(t, i)
 		deaths.append_array([px[i], pz[i], float(t), float(by)])
+	_feel(t, i)
+
+
+## What the eye gets of a blow: when it came and, in what is left of the frame count, how long it stands still in him.
+func _feel(t: int, i: int) -> void:
+	var b := buffers[t]
+	var k := (i - t * SEG) * STRIDE
+	var heavy := float(mini(heft[source], HEFT_GIANT if t >= EnemyTypes.ELITE else 15)) * HEFT_PART
+	var was := absf(b[k + 17]) - floorf(absf(b[k + 17]))
+	var ago := now - b[k + 19]
+	if was > 0.0:
+		if ago < was * 16.0 / 30.0:             # he still stands in the last one, or catches up with himself
+			return
+		if ago < HEFT_AGAIN:
+			heavy = 0.0
+	b[k + 19] = now
+	if clip[i] < THROWN and (heavy > 0.0 or was > 0.0):
+		var long := clip_len[clip[i]]
+		b[k + 17] = long + (heavy if long > 0.0 else -heavy)
 
 
 func _start_dying(t: int, i: int) -> void:

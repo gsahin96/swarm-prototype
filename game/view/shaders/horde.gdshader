@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode diffuse_lambert_wrap;
-// INSTANCE_CUSTOM = first animation row (half a row more: the same frames, but he is dead), frame count (negative = loop), clip start, last hit time.
+// INSTANCE_CUSTOM = first animation row (half a row more: the same frames, but he is dead), frame count (negative = loop; the fraction is how long the last blow stands still in him, see Horde._feel), clip start, last hit time.
 // COLOR.xy = previous tick position minus current position, world xz.
 // COLOR.w = frozen until; COLOR.z = when the ice hit (pose stops there), -1 to only tint, -2 while a bard makes them dance.
 // The Y axis of a monster is a little longer or shorter than the others: that is how big and what shade it is.
@@ -26,6 +26,7 @@ uniform float arrived = -100.0;        // when the king came, and how: 0 out of 
 uniform int manner = -1;
 uniform sampler2D shape : filter_linear, repeat_disable;       // Outline.shape: metres beyond the edge
 uniform vec3 crossing = vec3(0.0);     // how they come in: a leap over the wall this high, out of a depth this deep, past this brim
+const float HEFT = 16.0 / 60.0;        // seconds a whole fraction would be
 varying float ice;
 varying float flash;
 varying float shine;
@@ -45,11 +46,14 @@ float lump(vec3 p) {
 }
 
 void vertex() {
-	float len = abs(INSTANCE_CUSTOM.y);
+	float len = floor(abs(INSTANCE_CUSTOM.y));
+	float held = fract(abs(INSTANCE_CUSTOM.y)) * HEFT;
+	float since = horde_time - INSTANCE_CUSTOM.w;
+	float lag = max(held - abs(since - held), 0.0);        // he stops, and then catches up with himself
 	bool looped = INSTANCE_CUSTOM.y < 0.0;
 	bool dancing = COLOR.z < -1.5 && horde_time < COLOR.w;
 	ice = dancing ? 0.0 : smoothstep(0.0, 0.25, COLOR.w - horde_time);
-	float clock = (horde_time < COLOR.w && COLOR.z >= 0.0) ? min(COLOR.z, horde_time) : horde_time;
+	float clock = (horde_time < COLOR.w && COLOR.z >= 0.0) ? min(COLOR.z, horde_time) : horde_time - lag;
 	float f = max(clock - INSTANCE_CUSTOM.z, 0.0) * 30.0;
 	f = looped ? mod(f, len) : min(f, len - 1.0);
 	int first = int(INSTANCE_CUSTOM.x);
@@ -108,7 +112,8 @@ void vertex() {
 		}
 		VERTEX.y += hop * mix(0.65, 1.35, fract(own * 7.3)) * 4.0 * s * (1.0 - s) / length(m[1]);
 	}
-	vec3 back = vec3(COLOR.x, 0.0, COLOR.y) * (1.0 - horde_alpha);
+	vec3 back = vec3(COLOR.x, 0.0, COLOR.y) * (1.0 - horde_alpha + 30.0 * lag);
+	back.x += (fract(since * 30.0) < 0.5 ? 0.05 : -0.05) * step(0.03, held) * step(since, held);      // and shivers in it
 	VERTEX += (transpose(m) * back) / dot(m[0], m[0]);
 	if (manner >= 0 && horde_time - arrived < 1.3) {
 		float came = max(horde_time - arrived, 0.0);
@@ -138,9 +143,10 @@ void vertex() {
 		VERTEX.y += lift / length(m[1]);
 	}
 	flash = clamp(1.0 - (horde_time - INSTANCE_CUSTOM.w) * 7.0, 0.0, 1.0) * hit_flash;
-	// A blow bends them back and squeezes them a little.
-	float jolt = flash * step(INSTANCE_CUSTOM.x, death_row - 0.5);
-	VERTEX.z -= VERTEX.y * 0.24 * jolt;
+	// A blow bends them back and squeezes them a little: a heavy one further and longer, and whoever dies of it bends before he falls.
+	bool alive = INSTANCE_CUSTOM.x < death_row - 0.5;
+	float jolt = clamp(1.0 - max(since - held, 0.0) * (alive ? 7.0 : 11.0), 0.0, 1.0) * hit_flash * (alive || (held > 0.0 && !thrown) ? 1.0 : 0.0);
+	VERTEX.z -= VERTEX.y * (0.24 + 2.6 * held) * jolt;
 	VERTEX.y *= 1.0 - 0.09 * jolt;
 	VERTEX.xz *= 1.0 + 0.05 * jolt;
 	// No two of a kind have quite the same colour: dark and cool to light and warm.

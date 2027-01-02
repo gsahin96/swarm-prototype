@@ -13,6 +13,7 @@ var strings: Array[MeshInstance3D] = []
 var help: MeshInstance3D        ## where friends must stand to lift this one up
 var guard: MeshInstance3D       ## shell of the challenge, a miracle or the first moments back on one's feet
 
+var shown: PlayerState          ## whom this shows, since the last tick
 var hushed := false             ## a friend whose effects I do not want to see: the hero stays, his glow goes
 var bear: BearView              ## the druid's other shape
 var unarmed := false            ## the paladin's shield is flying about
@@ -74,6 +75,7 @@ func _ready() -> void:
 
 
 func after_tick(p: PlayerState, hurt: float) -> void:
+	shown = p
 	if hurt > 0.0:
 		hurt_glow = 1.0
 		motion.flinch = maxf(motion.flinch, clampf(hurt / p.max_hp * 9.0, 0.0, 1.0))
@@ -84,7 +86,7 @@ func after_tick(p: PlayerState, hurt: float) -> void:
 func render(p: PlayerState, alpha: float, ready: bool, dt: float) -> void:
 	var at := p.prev_pos.lerp(p.pos, alpha)
 	position = Vector3(at.x, 0, at.y)
-	rig.rotation.y = lerp_angle(rig.rotation.y, p.facing, 1.0 - exp(-18.0 * dt))
+	rig.rotation.y = lerp_angle(rig.rotation.y, p.facing, 1.0 - exp(-motion.turning(p) * dt))
 	if p.dance_left > 0.0:
 		rig.rotation.y += dt * 24.0
 	elif p.wrath_left > 0.0:

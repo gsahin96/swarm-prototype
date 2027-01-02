@@ -602,6 +602,18 @@ static func type_at(place: int) -> int:
 	return _types[place]
 
 
+## How long a blow of this weapon stands still in whoever it hits, in sixtieths of a second. For the eye only: the rules go on.
+## A trial with three classes (0.21.90); every other blow goes through as before.
+const HEFT := {&"mace": 4, &"discus": 2, &"cleave": 4, &"slam": 6, &"wrath": 2, &"knives": 1, &"step": 2}
+
+
+static func hefts() -> PackedByteArray:
+	var out := PackedByteArray()
+	for id: StringName in LIST:
+		out.append(HEFT.get(id, 0))
+	return out
+
+
 ## Position in LIST, for tallying damage by weapon.
 static func index(id: StringName) -> int:
 	if _places.is_empty():

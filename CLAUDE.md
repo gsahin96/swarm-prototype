@@ -120,6 +120,7 @@ Godot PATH'te değil:
 | Yeni sınıfların E ve R'si, sade ve evrimli (pencereyle) | `--windowed --resolution 1280x900 --script res://tools/preview_class.gd -- <klasör> [map=0] paladin` |
 | Taşların efektleri ve düşüşü (pencereyle) | `--windowed --resolution 1280x900 --script res://tools/preview_stones.gd -- <klasör> [hero=mage] [part=r] [fall king throne crowd ruby opal ...]` |
 | Kıyamet Çanı'nın sürüyü savurması (pencereyle) | `--windowed --resolution 1280x720 --script res://tools/preview_hurl.gd -- <resim.png> [map=0] [dead] [twice] [near] [people=2]` |
+| Bir kahramanın tek vuruşu kare kare, oyunun kamerasıyla: ağırlık, donma, duruş (pencereyle) | `--windowed --resolution 1280x720 --script res://tools/preview_weight.gd -- <klasör> [run] [every=2] [haste=1] [film] paladin barbarian rogue` |
 | Canavarların ölümü (pencereyle) | `--script res://tools/preview_deaths.gd -- <resim.png> grunt brute` |
 | Kral dövüşü, her şart ve hamle (pencereyle) | `--windowed --resolution 1600x900 --script res://tools/preview_throne.gd -- <klasör> map=4 [people=3] [here rite0 move3 done cross]` |
 | Yeni haritaların dev yapıları ve kenardan gelen sürü (pencereyle) | `--script res://tools/preview_structures.gd -- <klasör> [4 5 6 7 8]` |

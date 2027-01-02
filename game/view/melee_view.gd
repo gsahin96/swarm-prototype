@@ -53,7 +53,9 @@ func render(heroes: Array[HeroView], dt: float) -> void:
 		var m: MeshInstance3D = t["node"]
 		if not m.visible:
 			continue
-		t["age"] = float(t["age"]) + dt
+		var whose := heroes[t["slot"]]
+		var waits := whose.shown != null and whose.motion.shot < whose.motion.stuck(whose.shown)
+		t["age"] = float(t["age"]) + dt * (HeroMotion.CREEP if waits else 1.0)         # with the blade
 		m.position = heroes[t["slot"]].position + Vector3(0, 1.0, 0)
 		m.set_instance_shader_parameter("progress", float(t["age"]) / SECONDS)
 		m.visible = float(t["age"]) < SECONDS

@@ -17,6 +17,10 @@ func check(ok: bool, what: String) -> void:
 func _initialize() -> void:
 	archer_cycle()
 	warrior_blow()
+	heavy_blows()
+	every_body_has_its_weight()
+	a_blow_stands_still()
+	nobody_reckons_with_it()
 	mage_meteor()
 	monsters_stay_where_they_are()
 	monsters_can_be_drawn()
@@ -250,6 +254,126 @@ func warrior_blow() -> void:
 				when = k
 		good += 1 if absi(when - at) <= 9 else 0
 	check(moments.size() >= 4 and good >= moments.size() - 1, "the sword is at full speed when the blow counts (%d of %d)" % [good, moments.size()])
+
+
+## Mace and axes drop fast, arrive when the rules say so, stand still in whom they hit and do not when they hit nobody.
+func heavy_blows() -> void:
+	for hero: int in [Hero.PALADIN, Hero.BARBARIAN]:
+		for quick: float in [1.0, 2.2]:
+			for hits: bool in [true, false]:
+				var s := start(hero)
+				var sim: RunSim = s[0]
+				var m: HeroMotion = s[1]
+				sim.players[0].haste = quick
+				var c := PlayerCommand.new()
+				c.auto_aim = false
+				c.aim = Vector2(0, 20)
+				var paths: Array = [[], []]
+				var moments: Array = []
+				play(sim, m, c, 5.0, func(shot: bool) -> void:
+					m.bites = hits
+					if shot and m.shots > 2:
+						moments.append([paths[0].size(), 0 if hero == Hero.PALADIN or m.shots % 2 == 0 else 1])
+					for n in 2:
+						paths[n].append(m.bone_frame(12 + n) * Vector3(0, 0, 0.7)))
+				var good := 0
+				var still := 0.0
+				var top := 0.0
+				var half := int(sim.players[0].bolt_interval / Hero.of(hero).pace(sim.players[0]) * 30.0)
+				for at: Array in moments:
+					var path: Array = paths[at[1]]
+					var when := 0
+					var peak := 0.0
+					for k in range(maxi(at[0] - half, 1), mini(at[0] + half, path.size())):
+						var fast: float = (path[k] as Vector3).distance_to(path[k - 1])
+						if fast > peak:
+							peak = fast
+							when = k
+					good += 1 if absi(when - at[0]) <= 7 else 0
+					top += peak
+					if at[0] + 5 < path.size():
+						still += (path[at[0] + 4] as Vector3).distance_to(path[at[0] + 3])
+				var who := "%s at %.1f, %s" % [CharacterRig.HEROES[hero], quick, "hitting" if hits else "missing"]
+				check(moments.size() >= 3 and good >= moments.size() - 1, "%s: the weapon is fastest at the blow (%d of %d)" % [who, good, moments.size()])
+				if hits and quick == 1.0:
+					check(still < top * 0.35, "%s: and then it stands still (%.2f of %.2f m)" % [who, still, top])
+				check(m.stuck(sim.players[0]) <= (HeroMotion.HOLD_SHARE * half / 30.0 + 0.01 if hits else 0.0), "%s: never longer than its share" % who)
+
+
+## Three classes try it; the others move as they did.
+func every_body_has_its_weight() -> void:
+	var plain := HeroMotion.new()
+	for hero in Hero.COUNT:
+		var m := HeroMotion.of(hero)
+		var same := m.turn == plain.turn and m.hold == 0.0 and m.spring == Vector2.ZERO and m.steps == 1.0 and m.tread == 1.0
+		check(same != (hero in [Hero.PALADIN, Hero.BARBARIAN, Hero.ROGUE]), "%s has the weight he should" % CharacterRig.HEROES[hero])
+	check(HeroMotion.of(Hero.PALADIN).turn < HeroMotion.of(Hero.BARBARIAN).turn and HeroMotion.of(Hero.BARBARIAN).turn < HeroMotion.of(Hero.ROGUE).turn, "the heavy one turns last")
+
+
+## What the eye is told of a blow, and that the shader reads it as it was written.
+func a_blow_stands_still() -> void:
+	var code := FileAccess.get_file_as_string("res://view/shaders/horde.gdshader")
+	check(code.contains("const float HEFT = 16.0 / 60.0;") and Horde.HEFT_PART * 16.0 == 1.0, "rules and shader measure it alike")
+	for id: StringName in Arsenal.HEFT:
+		check(id in Arsenal.LIST and Arsenal.HEFT[id] < 16, "%s is a weapon, and its weight fits" % id)
+	var h := Horde.new()
+	h.now = 10.0
+	var told := func(i: int) -> float:
+		var long := absf(h.buffers[i / Horde.SEG][(i % Horde.SEG) * Horde.STRIDE + 17])
+		return (long - floorf(long)) * 16.0
+	var strike := func(i: int, id: StringName, amount: float) -> void:
+		h.source = Arsenal.index(id)
+		h.damage(i, amount, Vector2.ZERO, 0)
+	var a := h.spawn(0, Vector2(5, 5), 100.0)
+	strike.call(a, &"missiles", 1.0)
+	check(told.call(a) == 0.0, "a light blow goes through")
+	strike.call(a, &"mace", 1.0)
+	check(told.call(a) == 4.0 and floorf(absf(h.buffers[0][17])) == absf(h.clip_len[h.clip[a]]), "a mace stops him, and his clip is as long as before")
+	h.now += 0.05
+	strike.call(a, &"missiles", 1.0)
+	check(told.call(a) == 4.0 and is_equal_approx(h.buffers[0][19], 10.0), "what comes meanwhile does not free him")
+	h.now += 0.15
+	strike.call(a, &"mace", 1.0)
+	check(told.call(a) == 0.0, "nor does the next one stop him again at once")
+	h.now += 0.5
+	strike.call(a, &"mace", 1000.0)
+	check(h.clip[a] == Horde.DIE and told.call(a) == 4.0 and is_equal_approx(h.buffers[0][19], 10.7), "the last blow stops whom it kills")
+	var big := h.spawn(EnemyTypes.ELITE, Vector2(9, 9), 1e6)
+	strike.call(big, &"slam", 1.0)
+	check(told.call(big) == float(Horde.HEFT_GIANT), "a giant hardly stops")
+
+
+## The same fight with and without it: nothing in the rules may depend on what only the eye is told.
+func nobody_reckons_with_it() -> void:
+	var runs: Array[RunSim] = []
+	var bots: Array = []
+	for n in 2:
+		runs.append(RunSim.new(8, [Hero.PALADIN, Hero.BARBARIAN, Hero.ROGUE]))
+		bots.append([Bot.new(1), Bot.new(2), Bot.new(3)])
+	var heavy := Horde.heft
+	var none := PackedByteArray()
+	none.resize(heavy.size())
+	var same := true
+	var marked := 0
+	for k in 60 * 45:
+		for n in 2:
+			var sim := runs[n]
+			Horde.heft = heavy if n == 0 else none
+			var all: Array[PlayerCommand] = []
+			for slot in 3:
+				all.append((bots[n][slot] as Bot).decide(sim, slot))
+			sim.tick(all)
+			for slot in 3:
+				if sim.phase == RunSim.Phase.CHOOSING:
+					sim.choose(slot, 0)
+		if k % 30 == 0:
+			same = same and Snapshot.fingerprint(runs[0]) == Snapshot.fingerprint(runs[1])
+			for t in Horde.TYPES:
+				for i in runs[0].horde.count[t]:
+					var long := runs[0].horde.buffers[t][i * Horde.STRIDE + 17]
+					marked += 1 if long != roundf(long) else 0
+	Horde.heft = heavy
+	check(same and runs[0].kills > 20 and marked > 10, "the fight goes the same way without it (%d kills, %d seen standing)" % [runs[0].kills, marked])
 
 
 func mage_meteor() -> void:
