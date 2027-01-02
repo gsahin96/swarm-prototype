@@ -129,7 +129,19 @@ func _initialize() -> void:
 		var tiers := {}
 		for id in Stones.KEYS:
 			tiers[id] = int(a.get("stones", "0"))
-		perks.append(Perks.pack(ranks, Array(Perks.LOCKS) if a.get("new", "0") == "0" else [], tiers, Stones.suggest(heroes[i], tiers)))
+		# builds=ruby.onyx.-/opal.pearl.garnet+...: three for E, three for R, hero by hero; without it what "Öner" would take.
+		var carried := Stones.suggest(heroes[i], tiers)
+		var said := str(a.get("builds", "")).split("+")
+		if i < said.size() and said[i] != "":
+			carried.fill(&"")
+			for part in 2:
+				var three := said[i].get_slice("/", part).split(".")
+				for n in mini(three.size(), Stones.SLOTS):
+					if StringName(three[n]) in Stones.KEYS:
+						carried[part * Stones.SLOTS + n] = StringName(three[n])
+					elif three[n] != "-":
+						printerr("SCRIPT ERROR: no such stone: " + three[n])
+		perks.append(Perks.pack(ranks, Array(Perks.LOCKS) if a.get("new", "0") == "0" else [], tiers, carried))
 		led.append(Led.new(int(a["seed"]) + i * 101, 2.0))
 		led[i].lag = float(a.get("lag", "0.35"))
 		led[i].heeds = a.get("rites", "bot") != "hand"
@@ -170,6 +182,9 @@ func _initialize() -> void:
 		out += "%s: %s\n" % [names[i], HeroInfo.LIST[heroes[i]]["passive"]]
 		for id: StringName in [Arsenal.HERO_WEAPON[heroes[i]], Arsenal.HERO_SKILL[heroes[i]], Arsenal.HERO_ULT[heroes[i]]]:
 			out += "   %s: %s\n" % [Arsenal.title(id, 1), Tip.total(Arsenal.words(id, 1), 1)]
+		for line: Array in Traits.lines(heroes[i]):
+			out += "   %s: %s\n" % ["artısı" if line[1] else "eksisi", line[0]]
+		out += _stones(i)
 	_tell()
 	_listen()
 
@@ -354,6 +369,8 @@ func _step() -> bool:
 			down_since[i] = 0.0
 		if (sim.horde.terrain.edge(p.pos) > 0.3 and p.dash_left <= 0.0 and p.alive) or is_nan(p.hp):
 			_odd("%s haritanın dışında ya da canı sayı değil" % names[i])
+		if p.hp > p.max_hp + 0.01 or p.area > 4.0 or p.lasting > 4.0 or p.skill_wait > p.skill_cooldown + 0.01 or p.ult_wait > p.ult_cooldown + 0.01:
+			_odd("%s garip sayılar: can %.1f/%.1f alan %.2f süre %.2f E %.1f R %.1f" % [names[i], p.hp, p.max_hp, p.area, p.lasting, p.skill_wait, p.ult_wait])
 		if p.alive and led[i].order == "go" and led[i].goal.distance_to(p.pos) < 1.2:
 			led[i].order = "auto"
 			events.append("%s hedefine vardı" % names[i])
@@ -615,8 +632,29 @@ func _info(w: Array) -> String:
 			t += "\n"
 	if w.is_empty():
 		for i in led.size():
-			t += "%s: %s\n" % [names[i], _build(sim.players[i])]
+			t += "%s: %s\n%s" % [names[i], _build(sim.players[i]), _stones(i)]
 		t += "seçim ekranı %d kez, kimsenin yakınında düşman olmayan süre %.0f sn\n" % [cards_seen, quiet]
+	return t
+
+
+## What he carries in E and R and what it says there, and what it has given so far.
+func _stones(i: int) -> String:
+	var p := sim.players[i]
+	var t := ""
+	for n in p.sockets.size():
+		var id := p.sockets[n]
+		if id == &"":
+			continue
+		var part := Stones.E if n < Stones.SLOTS else Stones.R
+		t += "   taş %s %s %d: %s" % ["ER"[part - 1], Arsenal.title(id, 1), p.tiers[n], Stones.says(id, part, p.tiers[n], p.hero, p.level)]
+		var gave: Array[String] = []
+		var hurt := sim.horde.tally[i * Horde.SOURCES + Arsenal.index(id)]
+		for pair: Array in [["hasar", hurt], ["can", p.healed.get(id, 0.0)], ["korunma", p.warded.get(id, 0.0)], ["azami can", p.grown[part - 1] if id == &"coral" else 0.0]]:
+			if float(pair[1]) > 0.5:
+				gave.append("%s %d" % [pair[0], roundi(pair[1])])
+		t += (" | verdiği: " + ", ".join(gave) if not gave.is_empty() else "") + "\n"
+	if not p.finds.is_empty():
+		t += "   bulduğu taşlar: %s\n" % ", ".join(p.finds.map(func(id: StringName) -> String: return Arsenal.title(id, 1)))
 	return t
 
 
@@ -637,6 +675,7 @@ func _end() -> String:
 		t += "  hasar %d: %s\n" % [all, ", ".join(Report.sources(sim, i).slice(0, 8).map(func(s: Array) -> String: return "%s %s" % [Arsenal.title(s[1], p.rank(s[1])), Report.percent(s[0] / maxf(all, 1.0))]))]
 		t += "  ona vuranlar: %s\n" % _sums(lost_all[i])
 		t += "  iyileşme %d: %s\n  korunma %d: %s\n" % [Report.care_total(p.healed), _book(p.healed), Report.care_total(p.warded), _book(p.warded)]
+		t += _stones(i)
 	t += "OLMAMASI GEREKENLER: %s\n" % ("; ".join(odd) if not odd.is_empty() else "yok")
 	t += "(look 1 sonuç ekranını çizer, quit kapatır)\n"
 	return t
