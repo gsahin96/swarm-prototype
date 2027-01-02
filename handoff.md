@@ -63,8 +63,11 @@ Kullanıcı uyumadan önce istedi ("En az 5 saat çalış, her şeye onay veriyo
 **Geri itme denemesi** (2 Ocak 2027, `geri-itme` dalı; ana oyunda yok, yayınlanmadı). Kullanıcının isteği: "oyuna knock back (geri itme) özelliği eklemek istiyorum. Bunu ayrı bir dalda deneyelim, beğenirsem ana oyuna ekleriz. Önce hayalet çanı yeteneğinde deneyelim." Şartları: (1) geri itilen düşman bir daha itilemesin, (2) boss'lar geri itilemesin. Videoları: <https://www.youtube.com/watch?v=d8KC9ET57KE>, <https://www.youtube.com/watch?v=T6SSiotMF6c> (Gandalf'ın dalgası: ortadan yayılan halka, herkes havaya savrulur, orta boşalır).
 
 - **Yapıldı:** Kıyamet Çanı (oyunda "Hayalet Çanı" yok, tek çan bu) dışarı doğru yayılan bir dalga oldu: `sim/peal.gd`, savurma `Horde.hurl()`. Uçan 1 sn havada, 0,4 sn yerde yatar, 0,5 sn'de kalkar; o arada vurmaz. Her yaratık ömründe bir kez (`lands`). `EnemyTypes.THROW`: krallar ve Kara Şövalye / Cellat 0, seçkin 0,35. Çandan ölen de uçar. Öteki silahların eski küçük itmeleri aynı.
-- **Denendi:** `test_sim only=hurl`, `test_motion`, ekran dışında resimler (`tools/preview_hurl.gd`, `preview_deaths.gd -- <resim> thrown grunt`).
-- **Kaldı:** bütün testler, gerçek oda, denge (geri itme gizli zırhtır), sürüm 0.19.90, `build/geri-itme/` içine derleme, dalda commit.
+- **Denendi:** bütün testler (0 hata); gerçek odada 4 kişi, herkeste 7 saniyede bir çalan çanla (`repairs 0`, `somebody idle 0`); kare süresi eskisiyle aynı (ortanca 4,4 ms); denge (notlar/denge.md, "Geri itme denemesi"): tek kişide fark yok, üç kişide ölçümün oynamasından küçük bir kolaylaşma. Derlenen oyun ekran dışında açılıp bakıldı.
+- **Derleme:** `game/build/geri-itme/SwarmPrototype.exe`, sürüm 0.19.90 (0.19.0 ile aynı odaya giremez; sonraki sürüm 0.20.0 olursa kendini ona günceller). Yayındaki 0.19.0'ın dosyalarına dokunulmadı.
+- **Denenmedi:** gerçek oyuncularla; sesler yalnızca var olanlardan seçildi (`quake`, `thud`), kulakla dinlenmedi.
+- **Kullanıcıya sorulacak:** çan doğru yetenek mi, uçuş mesafesi ve yerde kalma süresi nasıl, "bir kez" ömür boyu mu olsun (şimdi öyle), ölenler de uçsun mu (şimdi uçuyor).
+- **Beğenirse:** `main` ile birleştir, sürümü normal sıraya al, CLAUDE.md'ye iki kural ekle: yerinden eden büyük vuruş `Horde.hurl` ile olur; uçan (`THROWN`) yaratığa vuruş yaptırma. Sonra öteki yeteneklere ver. Beğenmezse dal bırakılır, `main` değişmedi.
 
 ## 3. Açık konular
 
