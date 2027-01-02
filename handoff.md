@@ -63,8 +63,10 @@ Kaynak: kullanıcının verdiği oynanış videosu (oyun baştan sona), adresi C
 8. Beş ajan 1, 2, 3, 4 ve 5 kişilik turları elle oynadı, bulduklarını beş ajan denetliyor. Düzelen: Kehribar çok güçlüydü (R'nin beklemesini tek taşla %40 kısaltıyordu) ve Barbar, Suikastçı, Kan Lordu'nu üç taşla neredeyse hep dokunulmaz yapıyordu; artık tavanı %15/20/26, bu üç yetenekte hız taşları %40'ı kadar işler ve Yıldıztaşı süreyi uzatmaz (`Stones.SHELTERS`). Kantaşı dolu canda hakkını yakmaz; İnci öteki kalkanların üstüne biner, önce o harcanır, kendi süresinde söner; Oniks'in bedeli yetenekten sonra alınır (geri sarma ve Mucize geri vermez); Gül Kuvarsı yazdığı kadar ekler; Yıldıztaşı Rahip'in şifa alanını da büyütür; Kaplangözü ve Ametist çarpar ama payları küçüldü; Çakmaktaşı, Zümrüt, Yeşim güçlendi, taşların kendi hasarı seviyeyle daha çok büyür; Opal hasarını söyler.
 9. **Çeşitlilik:** taşlar da kartlara karışır (`Stones.CALLS`: her taş bir silahı ve bir pasifi üç kat sık getirir) ve her sınıfın üç "yatkın pasifi" var (`Traits` `calm`); ikisi de kahraman sayfasında yazar. Zarla geri yollanan kart hemen gelmez; kimsenin silahının vermediği türün pasifi önerilmez.
 10. Her taş ne kazandırdığını söyler: Tab'da ve sonuç ekranında imleç üstündeyken (`Sockets.gave`, `Stones.MEASURE`; geçmişte `given`).
+11. Denetçilerin kalan kararları ve ikinci kod incelemesi uygulandı: hasar görmemiş inci yeniden kullanınca yenilenir, iki inciden küçüğü uzun sürüyorsa büyüğün yerini alır (`PlayerState.pearl_to`), kalkanı veren doğru yazılır, Kan Sınaması ilk öldürmeden sayar, Rahip'in Mucize'si de `SHELTERS` içinde. Fener Bekçisi 12 turda %33'te kalıyordu; özellikleri düzeldi (+%12 fiziksel, +%12 süre), %58.
+12. Yeni sayılarla denge (tek kişi, Macera, 0,65): taşsız %85, I. kademe %98, III. kademe %94. İkinci ajan turu (1-5 kişi) ve takım ölçümü sürüyor.
 
-**Kalan:** yeni sayılarla denge, denetçilerin kalan kararları, gerçek oda denemeleri, derleme, yayın, notlar.
+**Kalan:** takım ve Zor ölçümü, ikinci ajan turunun sonucu, gerçek oda denemeleri, derleme, yayın (notun taslağı hazır), notlar.
 **Dikkat:** `game/override.cfg` benim geçici dosyam (pencereyi ekran dışında, odaksız açar); commit'e girmez, derlemeden önce silinir.
 
 ## 3. Açık konular
