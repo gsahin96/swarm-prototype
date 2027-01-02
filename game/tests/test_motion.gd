@@ -23,6 +23,7 @@ func _initialize() -> void:
 	monsters_fly_as_the_rules_say()
 	red_is_for_enemies()
 	everything_has_an_owner()
+	every_burst_has_a_tone()
 	await the_picture_only_reads()
 	for hero in Hero.COUNT:
 		sane_poses(hero)
@@ -44,6 +45,11 @@ func the_picture_only_reads() -> void:
 			p.hp = 1e6
 			for id: StringName in [&"axes", &"lightning", &"keg", &"crescent", &"hammer"]:
 				p.ranks[id] = Arsenal.EVOLVED
+			# Nearly all stones are somewhere among the three of them, and R comes often.
+			p.level = PlayerState.ULT_LEVEL
+			for k in p.sockets.size():
+				p.sockets[k] = Stones.KEYS[(sim.players.find(p) * p.sockets.size() + k) % Stones.KEYS.size()]
+				p.tiers[k] = 2
 		runs.append(sim)
 	for slot in 3:
 		bots.append(Bot.new(slot + 1, 2.0))
@@ -55,28 +61,40 @@ func the_picture_only_reads() -> void:
 	var same := true
 	var hidden := 0
 	var seen := 0
+	var shards := 0
+	var moments := [0, 0]
 	for k in 60 * 12:
 		var c: Array[PlayerCommand] = []
 		for slot in 3:
 			c.append(bots[slot].decide(runs[1], slot))
 		for s in runs:
+			for p in s.players:
+				p.ult_wait = minf(p.ult_wait, 2.0)
 			s.tick(c)
+			if k == 60 * 3:                       # a king's worth of them for everybody
+				s.drop_stones(s.players[0].pos + Vector2(3, 0), Stones.KING[2])
 		if k == 60 * 6:                           # from here on I do not want to see what the second one does
 			view.sides.turn(1)
 		view.after_tick()
 		var drawn := view.missiles[0].buffer
+		moments[0] = maxi(moments[0], view.stones.falling.size())
+		moments[1] += runs[0].gleams.size()
 		for i in runs[0].bolts.count:
 			if runs[0].bolts.by[i] == 1:
 				hidden += int(drawn[i * 16 + 15] < 0.0)
 				seen += int(drawn[i * 16 + 15] >= 0.0 and k >= 60 * 6)
 			elif drawn[i * 16 + 15] < 0.0:
 				seen += 1000000
+			if runs[0].bolts.by[i] == 0 and runs[0].bolts.from[i] == Arsenal.index(&"flint"):
+				shards += 1 if int(drawn[i * 16 + 15]) == StoneView.FLINT else -1000000
 		if k % 3 == 0:
 			view.render(1.0, 0.05)
 		if k % 60 == 59:
 			same = same and Snapshot.fingerprint(runs[0]) == Snapshot.fingerprint(runs[1])
 	check(same and runs[0].horde.alive > 20, "looking changes nothing in the run (%d creatures)" % runs[0].horde.alive)
 	check(hidden > 20 and seen == 0, "a friend whose effects I turned off shoots, but not on my screen, and only he (%d hidden, %d not)" % [hidden, seen])
+	check(shards > 20, "what flies off a flint is grey, not an exile's green splinter (%d)" % shards)
+	check(moments[1] > 5 and moments[0] >= Stones.KING[2] and view.stones.falling.is_empty(), "stones help (%d times), fall and are gone again (%d)" % [moments[1], moments[0]])
 	check(runs[0].horde.hits == runs[1].horde.hits and runs[0].bolts.buffer == runs[1].bolts.buffer, "nor in what it hands over to be drawn")
 	view.queue_free()
 	await process_frame
@@ -104,7 +122,9 @@ func red_is_for_enemies() -> void:
 	_side(Sides.FOE, true, "the enemies' circles")
 	for stuff in BossView.STUFF:
 		_side(stuff[2], true, "what glows at the foot of a king's spikes")
-	for file: String in ["zone", "wave", "arrow", "rain_arrow", "held_arrow", "flame_cone", "zap", "echo", "jingle", "dome", "slash", "guard", "pillar", "frost", "missile", "wings", "foot_ring", "strand", "tentacle", "lightwall", "peal"]:
+	for id in Stones.KEYS:
+		_side(StoneView.light_of(id), false, "the light of a %s" % id)
+	for file: String in ["mote", "stonering", "jade", "sheen", "stone", "zone", "wave", "arrow", "rain_arrow", "held_arrow", "flame_cone", "zap", "echo", "jingle", "dome", "slash", "guard", "pillar", "frost", "missile", "wings", "foot_ring", "strand", "tentacle", "lightwall", "peal"]:
 		for found in list.search_all(FileAccess.get_file_as_string("res://view/shaders/%s.gdshader" % file)):
 			if float(found.get_string(1)) <= 3.0:
 				_side(_shown(found), false, "%s: %s" % [file, found.get_string()])
@@ -113,7 +133,7 @@ func red_is_for_enemies() -> void:
 ## Whatever the rules hand over to be drawn says whose doing it was: without it an enemy's blow would not be red, and a friend's
 ## could not be hidden.
 func everything_has_an_owner() -> void:
-	var event := RegEx.create_from_string("(bursts|zaps|impacts|warnings|novas|leaps|roars|miracles|warnings_bell|cracked|thorns|threads|slams|peals)\\.append\\(")
+	var event := RegEx.create_from_string("(bursts|gleams|zaps|impacts|warnings|novas|leaps|roars|miracles|warnings_bell|cracked|thorns|threads|slams|peals)\\.append\\(")
 	var found := 0
 	for file in DirAccess.get_files_at("res://sim"):
 		if file.get_extension() != "gd":
@@ -123,6 +143,22 @@ func everything_has_an_owner() -> void:
 				found += 1
 				check("\"by\": " in line, "%s: %s names its owner" % [file, line.strip_edges().left(90)])
 	check(found > 40, "%d places where something happens" % found)
+
+
+## A burst the picture knows nothing of would be drawn as an ordinary blow.
+func every_burst_has_a_tone() -> void:
+	var name := RegEx.create_from_string("&\"([a-z_]+)\"")
+	var kinds := {}
+	for file in DirAccess.get_files_at("res://sim"):
+		if file.get_extension() != "gd":
+			continue
+		for line in FileAccess.get_file_as_string("res://sim/" + file).split("\n"):
+			if "bursts.append(" in line:
+				for found in name.search_all(line.get_slice("\"kind\":", 1).get_slice("\"by\":", 0)):
+					kinds[StringName(found.get_string(1))] = line.strip_edges().left(90)
+	for kind: StringName in kinds:
+		check(kind == &"foe" or GearView.BURST_KIND.has(kind), "the burst %s has a tone: %s" % [kind, kinds[kind]])
+	check(kinds.size() > 20 and kinds.has(&"ruby"), "%d kinds of bursts" % kinds.size())
 
 
 func red_missiles(view: RunView) -> void:

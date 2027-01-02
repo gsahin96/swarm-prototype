@@ -127,13 +127,13 @@ func _initialize() -> void:
 		await _cooldowns()
 	if _my_turn():
 		await _clock()
+	room.hide()                     # its texts must not be counted among those of the run
 	if _my_turn():
 		await _cards()
 	if _my_turn():
 		await _finds()
 	if _my_turn():
 		await _curtain()
-	room.hide()                     # its texts must not be counted among those of the run
 	if _my_turn():
 		await _fallen()
 	if _my_turn():

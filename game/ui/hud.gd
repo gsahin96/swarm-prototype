@@ -63,6 +63,9 @@ var toast_left := 0.0
 var toast_next: Array = []     ## what is said after this one, when two things happen at once
 var rite_age := 0.0             ## seconds since a king began to demand something
 var lost_line := false          ## nothing has come from the host for a while
+var finds: Array[Dictionary] = []           ## stones that fell for me: id, fresh, age (below 0: still to come), place from below
+var friend_finds: Array[Dictionary] = []    ## and for friends: slot, ids, age, place
+static var pocket := Rect2()    ## where those cards lie at the moment, see busy()
 var vignette := ColorRect.new()
 var vignette_mat := ShaderMaterial.new()
 var age := 0.0
@@ -117,6 +120,7 @@ func _process(dt: float) -> void:
 	if toast_left <= 0.0 and not toast_next.is_empty():
 		_tell(toast_next[0], toast_next[1])
 	rite_age += dt
+	_age_finds(dt)
 	_find_place(p, dt)
 	if toast_left <= 0.0 and legend != sim and Glory.evolved(p) == 3:
 		legend = sim
@@ -180,6 +184,7 @@ func _draw() -> void:
 	_banner(w)
 	_place_name(w)
 	_speech(h)
+	_finds(w, h)
 	if lost_line:
 		_text(Vector2(w * 0.5, 210), "Bağlantı bekleniyor...", 30, Color(1.0, 0.6, 0.4))
 	if sim.time < HINT_SECONDS and not details:
@@ -216,6 +221,8 @@ static func busy(run: RunSim, size: Vector2, mine := -1) -> Array[Rect2]:
 		out.append(Rect2(w * 0.5 - 400, 174, 800, 104))
 	if mine >= 0:
 		var p := run.players[mine]
+		if pocket.has_area():
+			out.append(pocket)
 		if p.boon != &"" or Upgrades.due(p):
 			out.append(Rect2(w * 0.5 - 246, size.y - 236, 310, 60))
 		if p.carrying != &"" or p.sacks > 0:
@@ -593,11 +600,13 @@ func _hero_panel(foot: Vector2, p: PlayerState) -> void:
 	draw_circle(face + Vector2(0, 54), 21, Color(0.03, 0.03, 0.05))
 	draw_arc(face + Vector2(0, 54), 21, 0, TAU, 24, Look.EDGE, 2.5, true)
 	_text(face + Vector2(0, 62), str(p.level), 24, GOLD)
-	# E, R and the weapons.
-	var y := box.position.y + 14
+	# E and R with their stones, and the weapons.
+	var y := box.position.y + 7
 	_ability(Rect2(left + 128, y, 58, 58), "E", Arsenal.HERO_SKILL[p.hero], p, p.skill_wait, p.skill_cooldown, true)
 	_ability(Rect2(left + 196, y, 58, 58), "R", Arsenal.HERO_ULT[p.hero], p, p.ult_wait, p.ult_cooldown, p.level >= PlayerState.ULT_LEVEL)
-	draw_line(Vector2(left + 270, y + 6), Vector2(left + 270, y + 52), Look.EDGE, 2.0)
+	_gems(Rect2(left + 128, y, 58, 58), Stones.E, p)
+	_gems(Rect2(left + 196, y, 58, 58), Stones.R, p)
+	draw_line(Vector2(left + 270, y + 6), Vector2(left + 270, y + 58), Look.EDGE, 2.0)
 	for i in Arsenal.WEAPON_SLOTS:
 		var r := Rect2(left + 286 + i * 66.0, y, 58, 58)
 		if i < p.weapons.size():
@@ -641,6 +650,142 @@ func _ability(r: Rect2, key: String, id: StringName, p: PlayerState, wait: float
 	else:
 		draw_rect(r, Color(GOLD, 0.6 + 0.4 * sin(age * 5.0)), false, 3.0)
 	_text(r.position + Vector2(11, 17), key, 17, TEXT if open else DIM)
+
+
+## The stones of E or R along the lower edge of its box. One whose gift still runs glows.
+func _gems(r: Rect2, part: int, p: PlayerState) -> void:
+	var from := (part - 1) * Stones.SLOTS
+	if p.sockets.slice(from, from + Stones.SLOTS).count(&"") == Stones.SLOTS:
+		return
+	for i in Stones.SLOTS:
+		var id := p.sockets[from + i]
+		var mid := Vector2(r.get_center().x + (i - 1) * 19.5, r.end.y + 6.5)
+		if id == &"":
+			draw_circle(mid, 3.5, Color(0, 0, 0, 0.55))
+			draw_arc(mid, 3.5, 0, TAU, 14, Color(Look.EDGE, 0.45), 1.0, true)
+			continue
+		var runs := stone_runs(p, id)
+		if runs:
+			for n in 3:
+				draw_circle(mid, 10.0 + n * 2.0, Color(Look.tone(id), 0.2 + 0.06 * sin(age * 3.5)))
+		Look.socket(self, mid, 8.5, id, p.tiers[from + i], part, -1, 1.0 if runs else 0.0, false)
+
+
+## What a stone gave with the last use of E or R has not run out yet.
+static func stone_runs(p: PlayerState, id: StringName) -> bool:
+	match id:
+		&"tigereye": return p.keen_left[0] > 0.0
+		&"amethyst": return p.keen_left[1] > 0.0
+		&"jade": return p.jade_left > 0.0
+		&"lapis": return p.rush_left > 0.0
+		&"starstone": return p.star_left > 0.0
+	return false
+
+
+const FIND_SECONDS := 4.2
+const FIND_APART := 0.35            ## several that fall at once come one after the other
+const FINDS_SEEN := 3               ## the others wait until there is room
+const FIND := Vector2(322, 78)
+var _finds_of: RunSim
+
+
+## Stones lie in `stones_fell` for one tick only. Called after every one of them, by announce().
+func _gather_finds() -> void:
+	for d in sim.stones_fell:
+		var id: StringName = d["id"]
+		var who := sim.players[d["slot"]]
+		if d["slot"] == slot:
+			var fresh := Stones.index(id) < who.owned.size() and who.owned[Stones.index(id)] == 0 and who.finds.count(id) == 1
+			finds.append({"id": id, "fresh": fresh, "age": 0.0 if finds.is_empty() else minf(float(finds[-1]["age"]) - FIND_APART, 0.0), "place": float(mini(finds.size(), FINDS_SEEN - 1))})
+			continue
+		var with := friend_finds.filter(func(f: Dictionary) -> bool: return f["slot"] == d["slot"] and float(f["age"]) < 0.6)
+		if with.is_empty():
+			friend_finds.append({"slot": d["slot"], "ids": [id], "age": 0.0, "place": float(friend_finds.size())})
+		else:
+			with[0]["ids"].append(id)
+
+
+## They wait while cards are chosen or Tab covers their corner: a find is only news once.
+func _age_finds(dt: float) -> void:
+	if _finds_of != sim:
+		_finds_of = sim
+		finds.clear()
+		friend_finds.clear()
+	if details or sim.phase == RunSim.Phase.CHOOSING:
+		return
+	for list: Array[Dictionary] in [finds, friend_finds]:
+		for i in list.size():
+			if i < (FINDS_SEEN if list == finds else Party.MAX_PLAYERS):
+				list[i]["age"] += dt
+				list[i]["place"] = lerpf(list[i]["place"], i, 1.0 - exp(-9.0 * dt))
+			else:
+				list[i]["age"] = maxf(list[i]["age"], -FIND_APART * (i - FINDS_SEEN + 1))       # then it will not be long
+		while not list.is_empty() and float(list[0]["age"]) >= FIND_SECONDS:
+			list.pop_front()
+
+
+## What fell for me beside my own panel, the first one lowest, and above it a line for every friend who found something.
+func _finds(w: float, h: float) -> void:
+	pocket = Rect2()
+	if (finds.is_empty() and friend_finds.is_empty()) or details or sim.phase == RunSim.Phase.CHOOSING:
+		return
+	var foot := Vector2(maxf(w * 0.5 - 390.0 - FIND.x, 12.0), h - 22.0)
+	var above := 0.0
+	for f in finds:
+		if float(f["age"]) <= 0.0:
+			continue
+		var a := _shown(f["age"])
+		var r := Rect2(foot - Vector2(40.0 * (1.0 - minf(float(f["age"]) * 5.0, 1.0)), FIND.y + float(f["place"]) * (FIND.y + 8.0)), FIND)
+		above = maxf(above, foot.y - r.position.y + 8.0)
+		_find(r, f, a)
+		pocket = r if not pocket.has_area() else pocket.merge(r)
+	for f in friend_finds:
+		var r := Rect2(foot - Vector2(0, above + 30.0 + float(f["place"]) * 34.0), Vector2(FIND.x, 30))
+		_friend_find(r, f, _shown(f["age"]))
+		pocket = r if not pocket.has_area() else pocket.merge(r)
+
+
+static func _shown(seconds: float) -> float:
+	return clampf(seconds * 5.0, 0.0, 1.0) * clampf((FIND_SECONDS - seconds) * 2.5, 0.0, 1.0)
+
+
+func _find(r: Rect2, f: Dictionary, a: float) -> void:
+	var id: StringName = f["id"]
+	var tone := Look.tone(id)
+	Look.panel(self, r, 12.0, Color(0.03, 0.03, 0.055, 0.92 * a), Color(tone.darkened(0.2), a))
+	var mid := r.position + Vector2(44, r.size.y * 0.5)
+	draw_texture_rect(Curtain.glow(), Rect2(mid - Vector2(58, 58), Vector2(116, 116)).intersection(r.grow(-3)), false, Color(tone, 0.5 * a))
+	var px := 31.0 * (1.0 + 0.5 * exp(-float(f["age"]) * 8.0))
+	draw_texture_rect(Look.picture(id), Rect2(mid - Vector2(px, px), Vector2(px, px) * 2.0), false, Color(1, 1, 1, a))
+	Look.words(self, r.position + Vector2(90, 30), "Yeni taş düştü" if f["fresh"] else "Taş düştü", 18, Color(tone.lightened(0.25), a), HORIZONTAL_ALIGNMENT_LEFT, Look.plain())
+	var called: String = Arsenal.LIST[id]["name"]
+	Look.words(self, r.position + Vector2(90, 59), called, _fitting(called, 25, r.size.x - 104.0), Color(TEXT, a), HORIZONTAL_ALIGNMENT_LEFT, Look.title())
+
+
+func _friend_find(r: Rect2, f: Dictionary, a: float) -> void:
+	var ids: Array = f["ids"]
+	var called: String = str(names[f["slot"]]) if int(f["slot"]) < names.size() else "Oyuncu %d" % (int(f["slot"]) + 1)
+	var what: String = Arsenal.LIST[ids[0]]["name"] if ids.size() == 1 else ""
+	var px := 17
+	while px > 12 and Look.plain().get_string_size(called + what, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > r.size.x - 46.0 - ids.size() * 26.0:
+		px -= 1
+	r.size.x = 30.0 + ids.size() * 26.0 + Look.plain().get_string_size(called, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + (Look.plain().get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 4.0 if what != "" else 0.0)
+	draw_rect(r, Color(0.03, 0.03, 0.055, 0.78 * a))
+	draw_rect(Rect2(r.position, Vector2(3, r.size.y)), Color(HeroInfo.LIST[sim.players[f["slot"]].hero]["tone"], a))
+	var x := r.position.x + 12.0
+	x += Look.words(self, Vector2(x, r.position.y + 21), called, px, Color(HeroInfo.LIST[sim.players[f["slot"]].hero]["tone"], a), HORIZONTAL_ALIGNMENT_LEFT, Look.plain()) + 10.0
+	for id: StringName in ids:
+		draw_texture_rect(Look.picture(id), Rect2(x, r.position.y + 3, 24, 24), false, Color(1, 1, 1, a))
+		x += 26.0
+	if what != "":
+		Look.words(self, Vector2(x + 4, r.position.y + 21), what, px, Color(TEXT, a), HORIZONTAL_ALIGNMENT_LEFT, Look.plain())
+
+
+## The size at which a line in the title font fits into this room.
+static func _fitting(what: String, px: int, room: float) -> int:
+	while px > 14 and Look.title().get_string_size(Look.caps(what), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
+		px -= 1
+	return px
 
 
 ## The arena from above: friends, giants, loot, fountains, quest.
@@ -718,6 +863,7 @@ func _map(r: Rect2) -> void:
 
 ## Big short messages in the upper half of the screen.
 func announce(news: Array[StringName]) -> void:
+	_gather_finds()
 	for n in news:
 		if n == &"friend_down" and not sim.players[slot].alive:
 			continue                     # the team display already says so, bigger

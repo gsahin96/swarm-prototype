@@ -1,7 +1,7 @@
 class_name Card
 extends Button
 ## One choice after a level, a chest or a quest. Weapons have cut corners, passives are arched;
-## evolutions and ancient powers shimmer.
+## evolutions and ancient powers shimmer. Whatever strikes says which kind of damage it deals.
 
 const SIZE := Vector2(330, 452)
 
@@ -10,6 +10,7 @@ var rank := 0                       ## before taking it
 var number := 1
 var p: PlayerState
 var kind := 0
+var type := 0                       ## of its damage, for the two passives of the one they add to; Arsenal.Type
 var evolves := false
 var rare := false
 var age := 0.0
@@ -22,6 +23,7 @@ func _init(player: PlayerState, card: StringName, at: int) -> void:
 	number = at + 1
 	rank = p.rank(id)
 	kind = Arsenal.kind(id)
+	type = Arsenal.TYPE_ICONS.find(id) if kind == Arsenal.Kind.PASSIVE else Arsenal.type(id)
 	evolves = rank == Arsenal.TOP and Arsenal.top(id) == Arsenal.EVOLVED
 	rare = evolves or kind == Arsenal.Kind.RUNE
 	custom_minimum_size = SIZE
@@ -49,6 +51,9 @@ func _draw() -> void:
 	var tones := Look.TONES[kind]
 	var bright: Color = Look.GOLD if evolves else tones[1]
 	var dark: Color = Color(0.2, 0.12, 0.02) if evolves else tones[0]
+	if kind == Arsenal.Kind.PASSIVE and type > 0:
+		bright = Look.HARM[type]
+		dark = bright.darkened(0.83)
 	var r := Rect2(Vector2.ZERO, SIZE)
 	var shape := _shape(r)
 	if rare or lift > 0.0:
@@ -135,18 +140,72 @@ func _words(bright: Color) -> void:
 	Look.words(self, Vector2(mid, 256), called, px, Look.TEXT, HORIZONTAL_ALIGNMENT_CENTER, Look.title())
 	var changes := Arsenal.changes(id, rank)
 	var y := 286.0
+	if type > 0 and kind != Arsenal.Kind.PASSIVE:
+		_harm(mid, 281.0)
+		y = 311.0
 	if changes.is_empty() or evolves:
-		draw_multiline_string(Look.plain(), Vector2(22, y), Arsenal.words(id, after), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 44, 21, 4, Look.TEXT)
-		y += 27.0 * ceilf(Look.plain().get_multiline_string_size(Arsenal.words(id, after), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 44, 21).y / 26.0) + 6.0
+		y += _several(Arsenal.words(id, after), y) + 6.0
 	if kind == Arsenal.Kind.PASSIVE and after > 1:
 		Look.words(self, Vector2(mid, y + 8.0), "Kademeler toplanır: şimdi %d katı" % after, 18, Look.GREEN, HORIZONTAL_ALIGNMENT_CENTER, Look.plain(), 0)
-	for i in mini(changes.size(), 2 if evolves else 4):
+	if kind == Arsenal.Kind.PASSIVE and type > 0:
+		_helped(mid)
+	changes = changes.slice(0, 2 if evolves else 4)
+	var axis := mid + 2.0                       # between what it is called and how much it is, to the left for long numbers
+	for c: Array in changes:
+		axis = minf(axis, SIZE.x - 16.0 - Look.plain().get_string_size(c[1] + "  ›  ", HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x - Look.bold().get_string_size(c[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x)
+	for i in changes.size():
 		var c: Array = changes[i]
-		Look.words(self, Vector2(mid - 12, y + i * 27.0), c[0], 20, Look.DIM, HORIZONTAL_ALIGNMENT_RIGHT, Look.plain(), 0)
-		var wide := Look.words(self, Vector2(mid + 2, y + i * 27.0), c[1] + "  ›  ", 20, Look.TEXT, HORIZONTAL_ALIGNMENT_LEFT, Look.plain(), 0)
-		Look.words(self, Vector2(mid + 2 + wide, y + i * 27.0), c[2], 21, Look.GREEN, HORIZONTAL_ALIGNMENT_LEFT, Look.bold(), 0)
+		Look.words(self, Vector2(axis - 14, y + i * 27.0), c[0], 20, Look.DIM, HORIZONTAL_ALIGNMENT_RIGHT, Look.plain(), 0)
+		var wide := Look.words(self, Vector2(axis, y + i * 27.0), c[1] + "  ›  ", 20, Look.TEXT, HORIZONTAL_ALIGNMENT_LEFT, Look.plain(), 0)
+		Look.words(self, Vector2(axis + wide, y + i * 27.0), c[2], 21, Look.GREEN, HORIZONTAL_ALIGNMENT_LEFT, Look.bold(), 0)
 	_partners(mid)
 	Look.words(self, Vector2(SIZE.x - 22, SIZE.y - 16), str(number), 20, Color(bright, 0.8))
+
+
+## Might and sorcery: whatever of mine deals their kind of damage, in front E and R.
+func _helped(mid: float) -> void:
+	var mine: Array = ([Arsenal.HERO_SKILL[p.hero], Arsenal.HERO_ULT[p.hero]] + p.weapons).filter(func(w: StringName) -> bool: return Arsenal.type(w) == type)
+	if mine.is_empty():
+		Look.words(self, Vector2(mid, 356), "Silahlarından hiçbiri bu türden değil", 17, Look.RED.lightened(0.2), HORIZONTAL_ALIGNMENT_CENTER, Look.plain(), 0)
+		return
+	Look.words(self, Vector2(mid, 348), "Güçlendirdiklerin", 17, Look.HARM[type], HORIZONTAL_ALIGNMENT_CENTER, Look.plain(), 0)
+	for i in mine.size():
+		var r := Rect2(mid + (i - mine.size() * 0.5) * 34.0 + 2.0, 355, 30, 30)
+		draw_rect(r, Color(0, 0, 0, 0.45))
+		draw_texture_rect(Look.picture(mine[i], p.rank(mine[i])), r.grow(-3), false, Look.HARM[type].lightened(0.3))
+		draw_rect(r, Color(Look.HARM[type], 0.45), false, 1.0)
+
+
+## Which of the two kinds of damage it deals, and whether this class handles it better than others do.
+func _harm(mid: float, y: float) -> void:
+	var what := "Fiziksel hasar" if type == Arsenal.Type.PHYSICAL else "Yetenek hasarı"
+	var more := "Yatkın +%%%d" % roundi((Traits.FOND - 1.0) * 100.0) if Traits.fond(p.hero, id) else ""
+	var wide := 22.0 + Look.plain().get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	var mark := 30.0 + Look.bold().get_string_size(more, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var x := mid - (wide + (mark + 12.0 if more != "" else 0.0)) * 0.5
+	draw_texture_rect(Look.icon(Arsenal.TYPE_ICONS[type]), Rect2(x - 2, y - 16, 20, 20), false, Look.HARM[type])
+	Look.words(self, Vector2(x + 22, y), what, 18, Look.HARM[type], HORIZONTAL_ALIGNMENT_LEFT, Look.plain(), 0)
+	if more != "":
+		var chip := Rect2(x + wide + 12.0, y - 17, mark, 23)
+		draw_rect(chip, Color(Look.GREEN, 0.13))
+		draw_rect(chip, Color(Look.GREEN, 0.55), false, 1.0)
+		var up := chip.position + Vector2(13, 11.5)
+		draw_colored_polygon(PackedVector2Array([up + Vector2(0, -5.5), up + Vector2(5.5, 1), up + Vector2(2, 1), up + Vector2(2, 5.5), up + Vector2(-2, 5.5), up + Vector2(-2, 1), up + Vector2(-5.5, 1)]), Look.GREEN)
+		Look.words(self, Vector2(chip.position.x + 23, y), more, 16, Look.GREEN, HORIZONTAL_ALIGNMENT_LEFT, null, 0)
+
+
+## Lines in the middle of the card, smaller when there are many. Returns how high they are.
+func _several(what: String, y: float) -> float:
+	var room := SIZE.x - 44.0
+	var font := Look.plain()
+	var px := 21
+	while px > 18 and font.get_multiline_string_size(what, HORIZONTAL_ALIGNMENT_CENTER, room, px).y > 80.0:
+		px -= 1
+	var tall := font.get_multiline_string_size(what, HORIZONTAL_ALIGNMENT_CENTER, room, px).y
+	draw_multiline_string(font, Vector2(22, y), what, HORIZONTAL_ALIGNMENT_CENTER, room, px, -1, Look.TEXT)
+	if Look.written != null:
+		Look.written.append([Rect2(22, y - px * 0.72, room, tall - px * 0.4), what, self])
+	return tall
 
 
 ## A weapon names the passive that evolves it; a passive shows whom of mine it helps.

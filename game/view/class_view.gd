@@ -93,11 +93,12 @@ func after_tick(sim: RunSim) -> void:
 	for z in sim.zones:
 		if z["kind"] == &"whirl" and not sides.hides(z["by"]) and (z["at"] as Vector2).distance_to(blasts.focus) < 20.0:
 			# A column of dust that turns: every puff starts on the rim and is thrown along it.
-			for n in 2:
-				var up := randf()
+			var milky: bool = z["source"] == &"opal"          # the one that comes out of a stone is lower and thinner
+			for n in 1 if milky else 2:
+				var up := randf() * (0.55 if milky else 1.0)
 				var rim := Vector2.from_angle(sim.time * 13.0 + n * PI + up * 3.0) * float(z["radius"]) * (0.18 + 0.42 * up)
 				var along := rim.orthogonal().normalized() * -5.5
-				blasts.puff(Vector3(z["at"].x + rim.x, 0.2 + 2.6 * up, z["at"].y + rim.y), Vector3(along.x, 1.6, along.y), 0.2 + 0.2 * up, 0.3 + 0.25 * up, 0.34, Blasts.SPIRIT, 11.0)
+				blasts.puff(Vector3(z["at"].x + rim.x, 0.2 + 2.6 * up, z["at"].y + rim.y), Vector3(along.x, 1.6, along.y), (0.2 + 0.2 * up) * (0.6 if milky else 1.0), (0.3 + 0.25 * up) * (0.6 if milky else 1.0), 0.34, Blasts.FROST if milky and sim.step % 2 == 0 else Blasts.SPIRIT, 11.0)
 
 
 ## The dragon rises and dips like a swimmer.

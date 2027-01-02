@@ -5,9 +5,10 @@ extends Node3D
 const ZONES := 110
 const ZAPS := 96
 const KINDS := {&"poison": 0.0, &"fire": 1.0, &"ward": 2.0, &"shadow": 3.0, &"trail": 5.0, &"vines": 6.0, &"fort": 7.0, &"whirl": 8.0, &"pool": 9.0, &"blood": 9.0, &"plague": 10.0, &"walls": 11.0, &"warp": 12.0}
+const OPAL := 13.0                   ## a whirl that comes out of a stone
 ## Tones of Blasts. None of them is FOE: what an enemy bursts is red whatever its kind, see after_tick.
 const BURST_KIND := {&"fire": 1.0, &"fury": 1.0, &"quake": 3.0, &"holy": 5.0, &"shadow": 6.0, &"frost": 4.0, &"winter": 4.0, &"claw": 0.0,
-		&"spirit": 8.0, &"thorns": 2.0, &"dragon": 1.0, &"sun": 5.0, &"smite": 5.0, &"beat": 10.0, &"applause": 10.0, &"blood": 11.0, &"rune": 8.0, &"gust": 2.0, &"firework": 1.0, &"clock": 5.0, &"splash": 4.0, &"fairies": 2.0}
+		&"spirit": 8.0, &"thorns": 2.0, &"dragon": 1.0, &"sun": 5.0, &"smite": 5.0, &"beat": 10.0, &"applause": 10.0, &"blood": 11.0, &"rune": 8.0, &"gust": 2.0, &"firework": 1.0, &"clock": 5.0, &"splash": 4.0, &"fairies": 2.0, &"ruby": 1.0}
 const ZAPS_PER_SECOND := 5.0         ## more lightning than that is only white
 const ZAPS_SAVED := 4.0
 const SPIKES := 260
@@ -532,7 +533,7 @@ func _render_zones(sim: RunSim, heroes: Array[HeroView], time: float) -> void:
 			var at: Vector2 = z["at"]
 			var r: float = z["radius"]
 			m.transform = Transform3D(Basis.from_scale(Vector3(r, 1, r)), Vector3(at.x, 0.055 + 0.002 * (int(z["id"]) % 12), at.y))
-			m.set_instance_shader_parameter("kind", KINDS.get(z["kind"], 0.0))
+			m.set_instance_shader_parameter("kind", OPAL if z["source"] == &"opal" else KINDS.get(z["kind"], 0.0))
 			m.set_instance_shader_parameter("evolved", 1.0 if z["evolved"] else 0.0)
 			m.visible = true
 		m.set_instance_shader_parameter("friend", 0.0 if int(z["by"]) == sides.eye or (z["kind"] == &"ward" and not sides.hides(z["by"])) else 1.0)

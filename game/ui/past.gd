@@ -18,7 +18,8 @@ static func note(sim: RunSim, slot: int, names: Array) -> Dictionary:
 			dealt[str(part[1])] = roundi(part[0])
 		people.append({"name": str(names[i]) if i < names.size() else "", "hero": HeroInfo.KEYS[p.hero], "level": p.level, "kills": p.kills, "gold": int(p.gold), "felled": str(p.felled_by),
 				"ranks": _plain(p.ranks), "weapons": p.weapons.map(func(id: StringName) -> String: return str(id)), "passives": p.passives.map(func(id: StringName) -> String: return str(id)),
-				"dealt": dealt, "healed": _plain(p.healed), "warded": _plain(p.warded), "gave": [roundi(p.healed_friends), roundi(p.warded_friends)]})
+				"dealt": dealt, "stones": p.sockets.map(func(id: StringName) -> String: return str(id)), "tiers": p.tiers.map(func(n: int) -> int: return n), "finds": p.finds.map(func(id: StringName) -> String: return str(id)),
+				"healed": _plain(p.healed), "warded": _plain(p.warded), "gave": [roundi(p.healed_friends), roundi(p.warded_friends)]})
 	return {"run": sim.spawn_rng.seed, "when": int(Time.get_unix_time_from_system()), "version": Wire.version(), "map": sim.map, "level": sim.level, "time": snappedf(sim.time, 0.1), "end": end,
 			"king": snappedf(king, 0.001), "slot": slot, "players": people}
 
@@ -80,6 +81,8 @@ static func revive(run: Dictionary) -> RunSim:
 			p.ranks[id] = clampi(int(who["ranks"][str(id)]), 1, Arsenal.top(id))
 		p.weapons.assign(_known(who.get("weapons", []), false).filter(func(id: StringName) -> bool: return p.ranks.has(id)).slice(0, Arsenal.WEAPON_SLOTS))
 		p.passives.assign(_known(who.get("passives", []), false).filter(func(id: StringName) -> bool: return p.ranks.has(id)).slice(0, Arsenal.PASSIVE_SLOTS))
+		_sockets(p, who)
+		p.finds.assign(_known(who.get("finds", []), false).filter(func(id: StringName) -> bool: return Stones.DATA.has(id)))
 		for id in _known(who.get("dealt", {}), false):
 			sim.horde.tally[i * Horde.SOURCES + Arsenal.index(id)] = float(who["dealt"][str(id)])
 		for id in _known(who.get("healed", {}), true):
@@ -90,6 +93,19 @@ static func revive(run: Dictionary) -> RunSim:
 		p.healed_friends = float(gave[0])
 		p.warded_friends = float(gave[1])
 	return sim
+
+
+## Six names, "" for an empty socket, and their tiers. Runs from before the stones have neither.
+static func _sockets(p: PlayerState, who: Dictionary) -> void:
+	var stones: Variant = who.get("stones", [])
+	var tiers: Variant = who.get("tiers", [])
+	if not stones is Array or not tiers is Array:
+		return
+	for i in mini(p.sockets.size(), stones.size()):
+		var id := StringName(str(stones[i]))
+		if Stones.DATA.has(id):
+			p.sockets[i] = id
+			p.tiers[i] = clampi(int(tiers[i]), 1, Stones.TIERS) if i < tiers.size() and (tiers[i] is int or tiers[i] is float) else 1
 
 
 ## The names this version still has something to say about.

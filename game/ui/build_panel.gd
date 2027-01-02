@@ -1,12 +1,22 @@
 class_name BuildPanel
 extends RefCounted
-## What Tab shows: which passive evolves which weapon, my numbers, and what the friends carry.
+## What Tab shows: which passive evolves which weapon, my numbers and my stones, and what the friends carry.
+
+const LEFT := Vector2(24, 96)       ## the column at the left: evolutions, numbers, stones
+const WIDE := 364.0
+const ROW := 43.0                   ## a passive and the weapons it evolves
+const LIST_TALL := 54.0 + 14 * ROW
+const NUMBERS_TALL := 166.0
+const STONES_TALL := 66.0
+const GAP := 8.0
+const FRIEND := Vector2(396, 171)
 
 
 static func draw(c: Control, sim: RunSim, slot: int, names: Array, sides: Sides) -> void:
 	var p := sim.players[slot]
-	_evolutions(c, Vector2(24, 96), p)
-	_numbers(c, Vector2(24, 96 + 13 * 50 + 64), p, sim)
+	_evolutions(c, LEFT, p)
+	_numbers(c, Rect2(LEFT + Vector2(0, LIST_TALL + GAP), Vector2(WIDE, NUMBERS_TALL)), p)
+	_stones(c, Rect2(LEFT + Vector2(0, LIST_TALL + NUMBERS_TALL + GAP * 2.0), Vector2(WIDE, STONES_TALL)), p)
 	_powers(c, _powers_box(sim, slot, c.size), p)
 	var at := 0
 	for i in sim.players.size():
@@ -19,13 +29,13 @@ static func draw(c: Control, sim: RunSim, slot: int, names: Array, sides: Sides)
 
 
 static func _friend_box(size: Vector2, n: int) -> Rect2:
-	return Rect2(size.x - 420, 100 + n * 142.0, 396, 132)
+	return Rect2(Vector2(size.x - 420, 100 + n * (FRIEND.y + GAP)), FRIEND)
 
 
 ## Where the effects of the n-th friend are switched off and on again.
 static func switch_box(size: Vector2, n: int) -> Rect2:
 	var box := _friend_box(size, n)
-	return Rect2(box.end - Vector2(174, 41), Vector2(162, 33))
+	return Rect2(box.end - Vector2(174, 38), Vector2(162, 30))
 
 
 ## The friend whose switch lies here, or -1.
@@ -59,31 +69,31 @@ static func powers(p: PlayerState) -> Array:
 
 ## What all this covers, for whoever else writes on the screen.
 static func covers(sim: RunSim, slot: int, size: Vector2) -> Array[Rect2]:
-	var out: Array[Rect2] = [Rect2(24, 96, 364, 826), _powers_box(sim, slot, size)]
+	var out: Array[Rect2] = [Rect2(LEFT, Vector2(WIDE, LIST_TALL + NUMBERS_TALL + STONES_TALL + GAP * 2.0)), _powers_box(sim, slot, size)]
 	for n in sim.players.filter(func(p: PlayerState) -> bool: return not p.gone).size() - 1:
 		out.append(_friend_box(size, n))
 	return out
 
 
 static func _evolutions(c: Control, at: Vector2, p: PlayerState) -> void:
-	var box := Rect2(at, Vector2(364, 13 * 50 + 6))
+	var box := Rect2(at, Vector2(WIDE, LIST_TALL))
 	Look.panel(c, box, 14.0, Color(Look.PANEL, 0.94))
 	Look.words(c, at + Vector2(182, 34), "Evrimler", 25, Look.GOLD, HORIZONTAL_ALIGNMENT_CENTER, Look.title())
 	for n in Arsenal.PASSIVES.size():
 		var id := Arsenal.PASSIVES[n]
-		var y := at.y + 50 + n * 46.0
+		var y := at.y + 48 + n * ROW
 		var own := p.rank(id)
-		var r := Rect2(at.x + 14, y, 42, 42)
-		Look.note(c, Rect2(at.x + 14, y, 190, 42), id, own)
-		c.draw_circle(r.get_center(), 21, Look.TONES[3][0] if own > 0 else Color(0.06, 0.06, 0.08))
-		c.draw_arc(r.get_center(), 21, 0, TAU, 28, Look.TONES[3][1] if own > 0 else Color(0.3, 0.3, 0.34), 2.0, true)
+		var r := Rect2(at.x + 14, y, 40, 40)
+		Look.note(c, Rect2(at.x + 14, y, 190, 40), id, own)
+		c.draw_circle(r.get_center(), 20, Look.TONES[3][0] if own > 0 else Color(0.06, 0.06, 0.08))
+		c.draw_arc(r.get_center(), 20, 0, TAU, 28, Look.TONES[3][1] if own > 0 else Color(0.3, 0.3, 0.34), 2.0, true)
 		c.draw_texture_rect(Look.icon(id), r.grow(-8), false, Color.WHITE if own > 0 else Color(0.5, 0.5, 0.55))
-		Look.words(c, Vector2(at.x + 66, y + 28), Arsenal.LIST[id]["name"], 18, Look.TEXT if own > 0 else Look.DIM, HORIZONTAL_ALIGNMENT_LEFT, Look.plain())
+		Look.words(c, Vector2(at.x + 66, y + 26), Arsenal.LIST[id]["name"], 18, Look.TEXT if own > 0 else Look.DIM, HORIZONTAL_ALIGNMENT_LEFT, Look.plain())
 		var x := at.x + 208.0
 		for w: StringName in [Arsenal.HERO_WEAPON[p.hero]] + Arsenal.COMMON:
 			if Arsenal.LIST[w]["pair"] == id:
 				var rank := p.rank(w)
-				var spot := Rect2(x, y, 42, 42)
+				var spot := Rect2(x, y, 40, 40)
 				if rank > 0:
 					Look.slot(c, spot, w, rank)
 				else:
@@ -111,7 +121,8 @@ static func _powers(c: Control, box: Rect2, p: PlayerState) -> void:
 
 ## What my numbers mean, for the cursor. Same order as the rows below.
 const NUMBERS := {
-	&"n_might": {"name": "Hasar", "text": "Verdiğin bütün hasar bununla çarpılır. %100 başlangıç değeridir"},
+	&"n_physical": {"name": "Fiziksel hasar", "text": "Çelikle vuran silahların ve yeteneklerin bununla çarpılır: balta, hançer, ok, fıçı, golem... Kudret bunu artırır. Kartın üstünde hangi türden vurduğu yazar. %100 sıradan bir kahramanınkidir"},
+	&"n_sorcery": {"name": "Yetenek hasarı", "text": "Büyüyle vuran silahların ve yeteneklerin bununla çarpılır: şimşek, buz, ateş, zehir, ışık... Büyü Gücü bunu artırır. Kartın üstünde hangi türden vurduğu yazar. %100 sıradan bir kahramanınkidir"},
 	&"n_haste": {"name": "Saldırı hızı", "text": "Silahların ne kadar sık vurur, E ve R ne kadar çabuk dolar. %150 ise aynı sürede bir buçuk kat saldırırsın. Koşma hızını değiştirmez"},
 	&"n_crit": {"name": "Kritik", "text": "Bir vuruşun iki kat vurma şansı (Kılıç Ustası ile üç kat)"},
 	&"n_area": {"name": "Alan", "text": "Patlamaların, halkaların ve savurmaların büyüklüğü"},
@@ -121,27 +132,55 @@ const NUMBERS := {
 	&"n_feet": {"name": "Koşma hızı", "text": "Saniyede kaç metre koştuğun"}}
 
 
-static func _numbers(c: Control, at: Vector2, p: PlayerState, sim: RunSim) -> void:
-	var rows := [["Hasar", "%%%d" % roundi(p.might * 100.0)], ["Saldırı hızı", "%%%d" % roundi(p.haste * 100.0)], ["Kritik", "%%%d" % roundi(p.crit * 100.0)], ["Alan", "%%%d" % roundi(p.area * 100.0)],
-			["Süre", "%%%d" % roundi(p.lasting * 100.0)], ["Ek mermi", "+%d" % p.extra], ["Zırh", Arsenal.number(snappedf(p.armor, 0.1))], ["Koşma", "%s m/sn" % Arsenal.number(snappedf(Hero.of(p.hero).run_speed(p), 0.1))]]
-	Look.panel(c, Rect2(at + Vector2(0, -44), Vector2(364, 156)), 14.0, Color(Look.PANEL, 0.94))
+## What one kind of damage is multiplied with right now, a running tiger's eye or amethyst included (see Sockets.forge).
+static func power(p: PlayerState, type: int) -> float:
+	var n := type - 1
+	return p.might * maxf((p.physical if type == Arsenal.Type.PHYSICAL else p.sorcery) + (p.keen_share[n] if p.keen_left[n] > 0.0 else 0.0), 0.1)
+
+
+static func _numbers(c: Control, box: Rect2, p: PlayerState) -> void:
+	var rows := [["Fiziksel hasar", "%%%d" % roundi(power(p, Arsenal.Type.PHYSICAL) * 100.0)], ["Yetenek hasarı", "%%%d" % roundi(power(p, Arsenal.Type.SORCERY) * 100.0)], ["Saldırı hızı", "%%%d" % roundi(p.haste * 100.0)], ["Kritik", "%%%d" % roundi(p.crit * 100.0)], ["Alan", "%%%d" % roundi(p.area * 100.0)],
+			["Süre", "%%%d" % roundi(p.lasting * 100.0)], ["Ek mermi", "+%d" % p.extra], ["Zırh", Arsenal.number(snappedf(p.armor, 0.1))], ["Koşma hızı", "%s m/sn" % Arsenal.number(snappedf(Hero.of(p.hero).run_speed(p), 0.1))]]
+	Look.panel(c, box, 14.0, Color(Look.PANEL, 0.94))
 	for i in rows.size():
-		var x := at.x + 20 + (i % 2) * 176.0
-		var y := at.y - 14 + (i / 2) * 34.0
-		Look.note(c, Rect2(x - 8, y - 23, 166, 32), NUMBERS.keys()[i], 0)
-		Look.words(c, Vector2(x, y), rows[i][0], 19, Look.DIM, HORIZONTAL_ALIGNMENT_LEFT, Look.plain())
-		Look.words(c, Vector2(x + 150, y), rows[i][1], 20, Look.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+		var x := box.position.x + 16 + (i % 2) * 174.0
+		var y := box.position.y + 29 + (i / 2) * 31.0
+		var harm := i + 1 if i < 2 else 0           # the two kinds of damage come first, in their colours
+		Look.note(c, Rect2(x - 6, y - 21, 170, 29), NUMBERS.keys()[i], 0)
+		Look.words(c, Vector2(x, y), rows[i][0], 18, Look.HARM[harm], HORIZONTAL_ALIGNMENT_LEFT, Look.plain())
+		Look.words(c, Vector2(x + 158, y), rows[i][1], 19, Look.GREEN if harm > 0 and p.keen_left[harm - 1] > 0.0 else Look.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
-## A friend: E and R in front, then the weapons, and the passives below.
+## My stones: three for E, three for R.
+static func _stones(c: Control, box: Rect2, p: PlayerState) -> void:
+	Look.panel(c, box, 12.0, Color(Look.PANEL, 0.94))
+	for part: int in [Stones.E, Stones.R]:
+		socket_row(c, Vector2(box.position.x + 24 + (part - 1) * 174.0, box.position.y + 30), p, part, 18.0, 22)
+
+
+## The letter of an ability and its three sockets in a row, from `at` on: the middle of the letter.
+static func socket_row(c: CanvasItem, at: Vector2, p: PlayerState, part: int, radius: float, px: int, sparks := true) -> void:
+	Look.words(c, at + Vector2(0, px * 0.36), "E" if part == Stones.E else "R", px, Look.DIM)
+	for i in Stones.SLOTS:
+		var n := (part - 1) * Stones.SLOTS + i
+		Look.socket(c, at + Vector2(px * 0.75 + radius + i * (radius * 2.0 + maxf(radius * 0.3, 3.0)), 0), radius, p.sockets[n], p.tiers[n], part, -1, 0.0, sparks)
+
+
+## A friend: E and R in front and their stones below them, then the weapons, and the passives below those.
 static func _friend(c: Control, box: Rect2, p: PlayerState, called: String) -> void:
 	var at := box.position
 	Look.panel(c, box, 12.0, Color(Look.PANEL, 0.94))
-	Look.words(c, at + Vector2(16, 28), "%s  ·  %s  ·  Sv %d" % [called, HeroInfo.LIST[p.hero]["name"], p.level], 18, HeroInfo.LIST[p.hero]["tone"], HORIZONTAL_ALIGNMENT_LEFT)
+	var head := "%s  ·  %s  ·  Sv %d" % [called, HeroInfo.LIST[p.hero]["name"], p.level]
+	var px := 18
+	while px > 12 and Look.bold().get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > box.size.x - 32.0:
+		px -= 1
+	Look.words(c, at + Vector2(16, 28), head, px, HeroInfo.LIST[p.hero]["tone"], HORIZONTAL_ALIGNMENT_LEFT)
 	_skill(c, Rect2(at + Vector2(16, 40), Vector2(44, 44)), "E", Arsenal.HERO_SKILL[p.hero], p, p.skill_wait if p.charges == 0 or p.charge_top == 1 else 0.0, p.skill_cooldown, true)
 	_skill(c, Rect2(at + Vector2(66, 40), Vector2(44, 44)), "R", Arsenal.HERO_ULT[p.hero], p, p.ult_wait, p.ult_cooldown, p.level >= PlayerState.ULT_LEVEL)
-	c.draw_line(at + Vector2(118, 44), at + Vector2(118, 80), Look.EDGE, 2.0)
-	kit(c, at + Vector2(126, 40), p, 44.0, false, -110.0)
+	for part: int in [Stones.E, Stones.R]:
+		socket_row(c, at + Vector2(22, 103 + (part - 1) * 30.0), p, part, 11.0, 15)
+	c.draw_line(at + Vector2(118, 44), at + Vector2(118, 146), Look.EDGE, 2.0)
+	kit(c, at + Vector2(126, 40), p, 44.0)
 
 
 ## What the cursor says about the switch.
@@ -156,8 +195,8 @@ static func _switch(c: Control, r: Rect2, n: int, on: bool) -> void:
 	c.draw_rect(r, Color(0.05, 0.12, 0.08, 0.95) if on else Color(0.07, 0.07, 0.09, 0.95))
 	c.draw_rect(r, Color(tone, 0.8), false, 1.5)
 	eye(c, r.position + Vector2(20, r.size.y * 0.5), 10.0, tone, on)
-	Look.words(c, r.position + Vector2(37, 22), "Efektler açık" if on else "Efektler kapalı", 15, Look.TEXT if on else Look.DIM, HORIZONTAL_ALIGNMENT_LEFT, Look.plain())
-	Look.words(c, r.position + Vector2(r.size.x - 11, 22), str(n + 1), 15, tone)
+	Look.words(c, r.position + Vector2(37, 20), "Efektler açık" if on else "Efektler kapalı", 15, Look.TEXT if on else Look.DIM, HORIZONTAL_ALIGNMENT_LEFT, Look.plain())
+	Look.words(c, r.position + Vector2(r.size.x - 11, 20), str(n + 1), 15, tone)
 
 
 ## An open eye, or one with a stroke through it.
@@ -181,12 +220,12 @@ static func _skill(c: Control, r: Rect2, key: String, id: StringName, p: PlayerS
 	Look.words(c, r.position + Vector2(9, 14), key, 15, Look.TEXT if open else Look.DIM)
 
 
-## Weapons and passives in two rows, or side by side. `below` moves the second row.
+## Weapons and passives in two rows, or side by side. `below` moves the passives: to the side, or up and down.
 static func kit(c: Control, at: Vector2, p: PlayerState, px: float, one_row := false, below := 0.0) -> void:
 	for i in Arsenal.WEAPON_SLOTS:
 		var r := Rect2(at + Vector2(i * (px + 6.0), 0), Vector2(px, px))
 		Look.slot(c, r, p.weapons[i] if i < p.weapons.size() else &"", p.rank(p.weapons[i]) if i < p.weapons.size() else 0)
-	var from := at + (Vector2(5 * (px + 6.0) + 14.0, px * 0.12) if one_row else Vector2(below, px + 8.0))
+	var from := at + (Vector2(5 * (px + 6.0) + 14.0, px * 0.12 + below) if one_row else Vector2(below, px + 8.0))
 	var small := px * 0.76
 	for i in Arsenal.PASSIVE_SLOTS:
 		var r := Rect2(from + Vector2(i * (small + 5.0), 0), Vector2(small, small))

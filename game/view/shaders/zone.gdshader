@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, shadows_disabled, depth_draw_never;
 // Areas on the ground. kind: 0 poison, 1 fire, 2 holy ground, 3 shadow, 4 halo around a player, 5 the plague trail, 6 vines,
 // 7 the floor of the fortress of light, 8 a whirlwind, 9 a pool of blood (violet, it is ours), 10 the blood plague,
-// 11 the floor between the keeper's walls, 12 the dial where time runs differently.
+// 11 the floor between the keeper's walls, 12 the dial where time runs differently, 13 the whirl of an opal.
 global uniform float horde_time;
 #include "calm.gdshaderinc"
 instance uniform float kind = 0.0;
@@ -26,7 +26,17 @@ void fragment() {
 	float wobble = r + (noise(vec2(a * 2.0, t * 0.7)) - 0.5) * 0.16;
 	vec3 c = vec3(1.0);
 	float alpha = 0.0;
-	if (kind > 11.5) {
+	if (kind > 12.5) {
+		// Milk with every pale colour in it, drawn inwards in thin bright threads.
+		float turn = a + 3.4 * log(r + 0.12) + t * 6.5;
+		float n = texture(clouds, vec2(a / 6.2832 * 2.0 + r * 0.5 + t * 0.4, r * 0.6 + t * 0.3)).r;
+		float arm = 0.5 + 0.5 * sin(turn * 3.0);
+		float thread = smoothstep(0.86, 0.97, 0.5 + 0.5 * sin(turn * 3.0 + 1.3 + n * 2.5));
+		vec3 play = vec3(0.68, 0.9, 0.84) + vec3(0.2, 0.1, 0.16) * cos(6.2832 * (r * 0.9 + a / 6.2832 * 2.0 - t * 0.35 + vec3(0.0, 0.33, 0.67)));
+		c = mix(play * 0.8, vec3(0.95, 1.2, 1.12), thread);
+		float rim = smoothstep(0.05, 0.015, abs(r - 0.94));
+		alpha = (smoothstep(0.35, 0.95, arm * 0.75 + n * 0.45) * 0.5 + thread * 0.6) * smoothstep(1.0, 0.8, r) * smoothstep(0.0, 0.16, r) + rim * 0.55;
+	} else if (kind > 11.5) {
 		// A dial: rings, twelve marks, two hands that run the wrong way round and leave a wake of light.
 		float ring = smoothstep(0.03, 0.012, abs(r - 0.95)) + smoothstep(0.014, 0.005, abs(r - 0.86)) + smoothstep(0.012, 0.004, abs(r - 0.34));
 		float s = abs(fract(a / 6.2832 * 12.0 + 0.5) - 0.5) / 12.0 * 6.2832 * r;

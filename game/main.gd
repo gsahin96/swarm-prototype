@@ -818,7 +818,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.details = event.is_pressed()
 	for i in 9:
 		if event.is_action_pressed("pick_%d" % (i + 1)):
-			if curtain.visible and curtain.mode in ["unlock", "finds"]:
+			if curtain.waiting():
 				curtain.next()
 			elif room.visible:
 				room.key(i)

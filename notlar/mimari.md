@@ -35,6 +35,19 @@ Ana fikir: **kurallar görüntüden tamamen ayrı.** `RunSim.tick(commands)` san
 | `tools/` | `make_sounds.py`: bütün sesleri ve müziği sıfırdan üretir (numpy ve ffmpeg gerekir) |
 | `perf-test/` | İşi bitmiş hız ölçümü. Üstüne bir şey kurulmaz |
 
+**0.21.0'da gelen dosyalar:**
+
+| Dosya | Ne yapar |
+|---|---|
+| `data/stones.gd` | yirmi taş: sayıları, yazıları, nereden düştüğü, kime yakıştığı (`fit`, `suggest`) |
+| `data/traits.gd` | sınıfların artıları, eksileri, yatkın silahları |
+| `sim/sockets.gd` | takılı taşların kuralları; E ya da R kullanılınca, vurunca, öldürünce çağrılır |
+| `ui/heroes_page.gd` | kahraman sayfası ve taş envanteri |
+| `view/stone_view.gd`, `tools/preview_stones.gd` | taşların efektleri ve resimleri |
+| `tools/cut_stones.py` | Gemini'nin boyadığı sayfayı yirmi resme keser |
+
+Takılı taşlar ağda `Perks.pack` dizisinin sonunda gider (kademeler ve altı yuva), `Perks` gelen sayıları denetler. Kayıtta `stones` (ad → kaç tane), `builds` (kahraman adı → üç dizilim), `counted` (aynı tur iki kez sayılmasın).
+
 **0.19.0'da gelen dosyalar:**
 
 | Dosya | Ne yapar |

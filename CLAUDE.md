@@ -41,6 +41,9 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - Sesler `tools/make_sounds.py` ile üretilir, elle ses dosyası koyma. Hangi olayın hangi sesi çaldığı `view/sounds.gd`.
 - Hasar veren yeni bir şey `RunSim.tick` içinde `_collect_deaths`'ten önce çalışmalı, yoksa öldürdükleri sayılmaz. Kartların değiştirmediği başlangıç değerleri `sim/player_state.gd` ve `sim/*_hero.gd` içinde.
 - **Geri itme** (0.20.0, kullanıcı beğendi): düşmanı yerinden savuran büyük vuruş `Horde.hurl()` ile olur (halka için `damage_wave()`). Kullanıcının kuralı: her düşman ömründe bir kez savrulur, boss'lar hiç (`EnemyTypes.THROW` 0). Uçan ya da yatan düşman (`clip == Horde.THROWN`) vurmaz ve itilmez; devlere yeni bir hamle yazarken bunu da denetle.
+- **İki hasar türü** (0.21.0, kullanıcı istedi): her silahın, E'nin ve R'nin türü `Arsenal.type()`; oyuncunun hasarı `p.force(tür)` ile çarpılır. Yeni silah ya da sınıf türsüz kalmaz; rengi `Look.HARM`, yazısı `Arsenal.TYPES`.
+- **Artılar ve eksiler** `data/traits.gd` içinde; seçim ekranındaki satırlar `Traits.lines` ile gerçek sayılardan çıkar, elle yazılmaz. Koşma hızı herkeste aynıdır.
+- **Taşlar** (`data/stones.gd`, `sim/sockets.gd`): kalıcıdır, E'ye 3, R'ye 3 takılır. Kayıtta adla, ağda `KEYS` içindeki sırayla durur: sıra değişmez, yeni taş sona eklenir. Etkisi E ya da R'nin hasarına bağlı yeni bir yetenek `Sockets`'a haber vermeli, yoksa taşlar onda işlemez (`every_stone_with_everybody`). Herkese kendi taşı düşer; oyuncudan oyuncuya fark eden bir düşme ekleme.
 - **Bekleme süresi resmin üstünde yazar** (kullanıcı istedi): savaştaki silah kutusu `Look.weapon()`, kararma ve saniye `Look.cooling()`. E ve R'nin dolma hızı `p.recovery()`'dir, yalnızca `p.haste` değil. Yeni silahın `every` değeri 2 saniyeden uzunsa kendiliğinden sayı gösterir.
 - Oyuncunun verdiği hasar `RunSim.blast()` ya da `blow()` üzerinden geçer (kudret, kritik, hasar dökümü). Oyunculara vuran alan saldırısı `add_strike()` ya da `add_line()` ile önce yerde gösterilir.
 - Oyuncuya vuran her şey `hurt_player(oyuncu, miktar, bare, sebep)` üzerinden geçer ve sebebini söyler; sebebin adı `data/perils.gd` içinde olmalı ("Seni düşüren: ..."). Zırhın işe yaramadığı hasarda `bare` verilir, zırh elle eklenmez. Yaratıkların genel gücü `data/difficulty.gd` içinde: `HEALTH` ve `BLOWS` (`bare` hasara işlemez). Testte tam bir sayı vurdurmak için `struck()`.
@@ -93,7 +96,7 @@ Godot PATH'te değil:
 | Tuşlar, menüler | `--script res://tests/test_input.gd` |
 | Hareket ile kural uyumu | `--script res://tests/test_motion.gd` |
 | Ağ, kötü hatta 5 oyuncu (üç parçada, 17 sn) | `sh tests/test_net.sh` |
-| Lobi sayfalarında yazılar taşıyor mu (penceresiz) | `--script res://tests/test_layout.gd` |
+| Lobi sayfalarında yazılar taşıyor mu (penceresiz, altı parçada, 50 sn) | `sh tests/test_layout.sh` |
 | Oda dağılmadan iki tur, kodsuz giriş (`repairs 0`, herkeste aynı `might of all`) | `sh tests/rounds.sh [kişi] [saniye]` |
 | Shader'lar (`SHADER ERROR` ara) | `--script res://tests/compile_shaders.gd` |
 | Gerçek oda, ayrı programlar (`repairs 0` ve `somebody idle 0` olmalı; sınamalar 2:35 ve 5:10'da gelir, kart seçimleri araya girdiği için ikisini de görmek 450 saniye ister) | `[HEROES="mage priest" MAP=0 SEED=4 PORT=24700] sh tests/room.sh [saniye] [kişi] [gecikme] [kayıp]` |
@@ -102,7 +105,7 @@ Godot PATH'te değil:
 | Elle oynanan tur: emir ver, gör, yine emir ver (1-5 kişi, alt ajanlar için de) | `sh tests/play.sh <klasör> start heroes=mage+priest seed=5 map=0 [nowindow]`, sonra `sh tests/play.sh <klasör> "1 3; 2 follow 1; run 20"`, `look 1`, `quit` |
 | Tek bir kral dövüşü, geç fark eden botlarla: süre, kim ne kadar vuruldu, hangi şart tuttu | `--script res://tests/king.gd -- <harita> <kahraman> <lag 0.5> <tohum> [kişi] [zorluk]` |
 | Kral dövüşü gerçek odada, herkes kralın başında başlar (`repairs 0`) | `sh tests/kings.sh [harita 0-8] [saniye] [kişi] [seviye]` |
-| Denge taraması (kökten) | `python tools/measure.py classes seeds=8` (ayrıca `maps`, `levels`, `kings`, `smith`, `party`; `maps=0+4`, `lag=0.5`) |
+| Denge taraması (kökten) | `python tools/measure.py classes seeds=8` (ayrıca `maps`, `levels`, `kings`, `smith`, `party`; `maps=0+4`, `lag=0.5`, `stones=1-3` taşlarla) |
 | Tek tur ya da boss | `--script res://tests/balance.gd -- seed=2 skill=2 assist=0.65 hero=1 map=0 level=0 boss_level=40` |
 | Derleme | `--export-release Windows build/SwarmPrototype.exe` |
 | Yayın dosyaları (her derlemeden sonra yeniden) | `--script res://tools/make_release.gd -- build/SwarmPrototype.exe` |

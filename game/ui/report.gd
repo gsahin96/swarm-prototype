@@ -1,13 +1,14 @@
 class_name Report
 extends RefCounted
-## After a run: the whole party in a table, below it what every weapon and ability of everybody did, what kept them
-## alive, or the objectives.
+## After a run: the whole party in a table with the stones they carried, below it what every weapon and ability of everybody
+## did and which stones fell for them, what kept them alive, or the objectives.
 ## The room stays as it is behind this page.
 
 const ROW := 74.0
 const BAR := 44.0                   ## a line of the damage table; closer together when there are many
 const TIGHT := 29.0
 const TABS: Array[Array] = [[&"damage", "Hasar dökümü"], [&"guard", "Savunma dökümü"], [&"goals", "Hedefler"]]
+const FINDS := 38.0                 ## the line with the stones that fell, at the foot of a player's damage
 const BESIDE := 640.0               ## a player's box this wide shows health and protection side by side
 
 
@@ -73,7 +74,13 @@ static func draw(s: RoomScreen, main: Rect2) -> void:
 		s.say(tab.get_center() + Vector2(0, 8), TABS[i][1], 23, Look.GOLD if on else Look.DIM.lerp(Look.TEXT, lit), HORIZONTAL_ALIGNMENT_CENTER, Look.bold())
 		if on:
 			s.draw_rect(Rect2(tab.position.x, tab.end.y - 1, tab.size.x, 3), Look.GOLD)
-	s.say(Vector2(main.end.x - 40, y + 41), "Bir yeteneğin üstüne gel, ne yaptığını oku", 18, Look.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	var hint := s.say(Vector2(main.end.x - 40, y + 41), "Bir yeteneğin üstüne gel, ne yaptığını oku", 18, Look.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	if s.report["tab"] == &"damage":
+		var x := main.end.x - 40.0 - hint - 34.0        # what the dots on the pictures mean
+		for type: int in [Arsenal.Type.SORCERY, Arsenal.Type.PHYSICAL]:
+			x -= s.say(Vector2(x, y + 41), Arsenal.TYPES[type], 18, Look.HARM[type], HORIZONTAL_ALIGNMENT_RIGHT) + 12.0
+			_dot(s, Vector2(x, y + 35), type)
+			x -= 24.0
 	var rest := Rect2(38, y + 68, main.size.x - 76, main.end.y - 124 - (y + 68))
 	match s.report["tab"]:
 		&"damage": _damage(s, rest, sim)
@@ -88,6 +95,7 @@ static func _party(s: RoomScreen, main: Rect2, y: float, sim: RunSim) -> float:
 	var all := 0.0
 	for i in sim.players.size():
 		all += total(sim, i)
+	var gems := sim.players.any(func(p: PlayerState) -> bool: return p.stones() > 0)
 	for head: Array in [[512.0, "Hasar"], [352.0, "Yenileme"], [246.0, "Soğurma"], [142.0, "Öldürme"], [48.0, "Altın"]]:
 		s.say(Vector2(end - head[0], y + 22), head[1], 18, Look.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	y += 32
@@ -105,7 +113,10 @@ static func _party(s: RoomScreen, main: Rect2, y: float, sim: RunSim) -> float:
 		s.say_in(186.0, Vector2(r.position.x + 232, y + 32), str(s.report["names"][i]) if i < s.report["names"].size() else "", 22, Look.GOLD if mine else Look.TEXT, HORIZONTAL_ALIGNMENT_LEFT, Look.bold())
 		s.say(Vector2(r.position.x + 232, y + 56), who["name"], 18, who["tone"])
 		Look.whose = i
-		BuildPanel.kit(s, Vector2(r.position.x + 424, y + 14), p, 40.0, true)
+		BuildPanel.kit(s, Vector2(r.position.x + 424, y + 14), p, 40.0, true, -15.0 if gems else 0.0)
+		if gems:                             # below the passives, which move up for them
+			for part: int in [Stones.E, Stones.R]:
+				BuildPanel.socket_row(s, Vector2(r.position.x + 676 + (part - 1) * 109.0, y + 52), p, part, 11.0, 14, false)
 		var dealt := total(sim, i)
 		for part: Array in [[512.0, dealt, Look.TEXT], [352.0, care_total(p.healed), Look.GREEN], [246.0, care_total(p.warded), Look.SHIELD], [142.0, p.kills, Look.TEXT], [48.0, p.gold, Look.GOLD]]:
 			s.say(Vector2(end - part[0], y + 34), Look.thousands(part[1]), 23, part[2], HORIZONTAL_ALIGNMENT_CENTER, Look.bold())
@@ -122,8 +133,9 @@ static func _damage(s: RoomScreen, r: Rect2, sim: RunSim) -> void:
 	var most := 1
 	for i in n:
 		most = maxi(most, sources(sim, i).size())
-	var bar := clampf((r.size.y - 60.0) / most, TIGHT, BAR)
-	var fit := int((r.size.y - 60.0) / bar)
+	var foot := FINDS if sim.players.any(func(p: PlayerState) -> bool: return not p.finds.is_empty()) else 0.0
+	var bar := clampf((r.size.y - 60.0 - foot) / most, TIGHT, BAR)
+	var fit := int((r.size.y - 60.0 - foot) / bar)
 	for one in _boxes(s, r, sim):
 		var i: int = one[0]
 		var box: Rect2 = one[1]
@@ -133,6 +145,36 @@ static func _damage(s: RoomScreen, r: Rect2, sim: RunSim) -> void:
 		_bars(s, Rect2(box.position + Vector2(12, 54), Vector2(box.size.x - 24, 0)), sim.players[i], sources(sim, i), sum, bar, fit)
 		if sources(sim, i).is_empty():
 			s.say(box.position + Vector2(20, 84), "Hiç hasar vermedi", 19, Look.DIM)
+		if not sim.players[i].finds.is_empty():
+			_fallen(s, Rect2(box.position.x, box.end.y - FINDS, box.size.x, FINDS), sim.players[i])
+
+
+## The stones that fell for somebody in this run, every kind once.
+static func _fallen(s: RoomScreen, r: Rect2, p: PlayerState) -> void:
+	s.draw_rect(Rect2(r.position.x + 12, r.position.y, r.size.x - 24, 1), Stage.LINE.darkened(0.2))
+	var x := r.position.x + 14.0
+	x += s.say(Vector2(x, r.position.y + 25), "Düşen taşlar" if r.size.x > 320.0 else "Taşlar", 17, Look.DIM) + 12.0
+	var kinds: Array[StringName] = []
+	for id in p.finds:
+		if not id in kinds:
+			kinds.append(id)
+	for n in kinds.size():
+		var amount := p.finds.count(kinds[n])
+		var times := "×%d" % amount if amount > 1 else ""
+		var wide := 30.0 + (Look.bold().get_string_size(times, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 4.0 if amount > 1 else 0.0)
+		if x + wide > r.end.x - (12.0 if n == kinds.size() - 1 else 44.0):
+			s.say(Vector2(x, r.position.y + 25), "+%d" % (kinds.size() - n), 17, Look.TEXT)
+			return
+		Look.socket(s, Vector2(x + 13, r.position.y + 19), 12.5, kinds[n], 1, 0, p.hero, 0.0, false)
+		if amount > 1:
+			s.say(Vector2(x + 28, r.position.y + 25), times, 15, Look.TEXT, HORIZONTAL_ALIGNMENT_LEFT, Look.bold())
+		x += wide
+
+
+## The colour of one of the two kinds of damage.
+static func _dot(c: CanvasItem, at: Vector2, type: int) -> void:
+	c.draw_circle(at, 6.0, Color(0.01, 0.015, 0.03))
+	c.draw_circle(at, 4.2, Look.HARM[type])
 
 
 ## The same columns again: where health came from, and what kept damage away.
@@ -216,11 +258,17 @@ static func _bars(s: RoomScreen, r: Rect2, p: PlayerState, all: Array[Array], su
 				amount += all[rest][0]
 				rows.append([_look(p, all[rest][1])[0], Look.thousands(all[rest][0])])
 		var place := Rect2(r.position.x, y, r.size.x, bar - 5)
-		Look.note(s, place, id, maxi(p.rank(id), 1), rows)
+		Look.note(s, place, id, _rank(p, id), rows)
 		if place.has_point(s.cursor()):
 			s.draw_rect(place.grow_individual(4, 2, 4, 2), Color(1, 1, 1, 0.05))
 		_bar(s, place, p, id, amount, amount / maxf(sum, 1.0), float(all[0][0]) / maxf(sum, 1.0))
 		y += bar
+
+
+## What the cursor has to know about it beside its name: how far it was learnt, or where a stone sat and its tier (see Look.socket).
+static func _rank(p: PlayerState, id: StringName) -> int:
+	var place := p.sockets.find(id) if id != &"" else -1
+	return (place / Stones.SLOTS + 1) * 10 + p.tiers[place] if place >= 0 else maxi(p.rank(id), 1)
 
 
 ## Name, icon and colour of whatever did something for or against somebody.
@@ -243,8 +291,11 @@ static func _bar(s: RoomScreen, r: Rect2, p: PlayerState, id: StringName, amount
 	var pic := Rect2(r.position, Vector2(r.size.y, r.size.y))
 	if seen[1]:
 		s.draw_rect(pic, tone.darkened(0.8))
-		s.draw_texture_rect(seen[1], pic.grow(-4), false, tone.lightened(0.25))
+		var gem := Stones.DATA.has(id)               # painted, not drawn in one colour
+		s.draw_texture_rect(seen[1], pic.grow(-1 if gem else -4), false, Color.WHITE if gem else tone.lightened(0.25))
 		s.draw_rect(pic, tone.darkened(0.3), false, 1.5)
+		if s.report["tab"] == &"damage" and id != &"" and Arsenal.LIST.has(id) and Arsenal.type(id) > 0:
+			_dot(s, Vector2(pic.end.x - 1.0, pic.position.y + 2.0), Arsenal.type(id))
 	var x := pic.end.x + 9
 	var wide := r.end.x - x
 	var right := "%s   %s" % [Look.thousands(amount), percent(share)]

@@ -40,6 +40,17 @@
 | Haritaların dışından gelen sürü | Canavarlar harita çizgisinin dışında doğar, duvardan atlar ya da dış kenardan tırmanır; her harita tek açık alan, ortadan kimse çıkmaz | 0.19.0, 0.20.0 |
 | 9 karakter: 2'si açık başlar, 7'si silah kademesi, harita ve Zor hedefleriyle açılır | 9 sınıf, aynı merdiven; üstüne üç kendi sınıfımız (Paladin, Keşiş, Ozan) | 0.9.0, 0.13.0 |
 
+## Shape of Dreams'ten alınanlar (0.21.0)
+
+Kullanıcının verdiği video (<https://www.youtube.com/watch?v=InrwbwqMMz4>) ve sayfa (<https://shapeofdreams.web.app/>). Yalnızca fikirler alındı; adlar, metinler, resimler ve sayılar bizim.
+
+| Orada | Bizde |
+|---|---|
+| Özler ("essence"): yeteneklerin yuvalarına takılır, aynısı birleşince güçlenir | 20 taş, E'ye 3, R'ye 3; 1, 3, 6 kopyada kademe atlar |
+| Öz turun içinde bulunur ve tur bitince gider | Taş kalıcıdır, genel envantere girer, tura başlamadan takılır (kullanıcının fikri) |
+| Gezgin seçim ekranı: büyük resim, zorluk, artılar yeşil, eksiler kırmızı, yetenek kartları | Kahraman sayfası: aynı düzen; sayılar, canlı sahne ve taş envanteri eklendi |
+| Saldırı gücü ve yetenek gücü | Fiziksel hasar ve yetenek hasarı |
+
 ## Swarm dışından alınanlar (0.19.0)
 
 Kullanıcının verdiği iki video: Path of Exile 2'nin bütün boss'ları (<https://www.youtube.com/watch?v=oyRD2S-QBec>) ve LoL'ün bütün karakterleri (<https://www.youtube.com/watch?v=GWtQVvEYWp0>). Yalnızca mekanik fikirler alındı; ad, görünüş, ses ve metin bizim.

@@ -55,9 +55,31 @@ Toplanan sayılar (`Progress.TOTALS`) turdan tura birikir, kaybedilen turlar da 
 
 Hareket hızı hepsinde 5,6 m/sn. Seviye için gereken XP: `5 + 4l + 0,6l²`.
 
+### İki hasar türü, artılar ve eksiler (0.21.0)
+
+Kullanıcı istedi: "yetenek hasarı ve fiziksel hasar iki ayrı kategori olsun, karakterlere ona göre kasılsın."
+
+- Her silahın, E'nin ve R'nin türü sabittir (`Arsenal.type()`, yazısı `TYPES`, rengi `Look.HARM`: fiziksel turuncu, yetenek mavi). Fiziksel kahramanlar: Okçu, Savaşçı, Suikastçı, Barbar, Paladin, Keşiş, Sürgün, Fişekçi, Fener Bekçisi. Yetenek: Büyücü, Rahip, Nekromant, Şaman, Druid, Ozan, Kan Lordu, Zaman Ustası, Deniz Kâhini.
+- `Kudret` pasifi yalnızca fiziksel, yeni **Büyü Gücü** (`sorcery`) yalnızca yetenek hasarını artırır. Demirci'nin kudreti, kadim güçler ve Komutan ikisine de işler (`p.might`). Hasar `p.force(tür)` ile çarpılır.
+- Kartlar kahramanın türüne ve yatkın olduğu iki silaha daha sık çıkar; yatkın silah %20 sert vurur (`Traits.FOND`).
+- Her sınıfın artısı ve eksisi `data/traits.gd` içinde. Seçim ekranındaki satırlar elle yazılmaz, gerçek sayılardan hesaplanır (`Traits.lines`). Koşma hızına dokunulmadı.
+
+### Taşlar (0.21.0, [game/data/stones.gd](../game/data/stones.gd), [game/sim/sockets.gd](../game/sim/sockets.gd))
+
+- **Nereden gelir:** Kara Şövalye 1, kralın her faz geçişi 1, kralın ölümü 1/2/3 (Macera, Zor, Kâbus), öteki devler %14-24 ihtimalle. Düşen taş yerden toplanmaz, **herkese kendi taşı** verilir; az olan ve hiç olmayan daha sık gelir (`Stones.draw`). Turu kaybeden ya da yarıda bırakan da bulduğunu alır.
+- **Başlangıç:** herkes Yakut, Çakmaktaşı ve Zümrüt ile başlar. Eski kayıtlar, kazanılmış haritalara göre birkaç taş daha alır (`Progress._thank`, bir kez).
+- **Kademe:** aynı taştan 1, 3, 6 tane olunca I, II, III. kademe (x1, x1,35, x1,7). Fazlası 60 altındır.
+- **Takma:** E'ye 3, R'ye 3; kahraman başına üç dizilim. Aynı taş bir kahramanda bir kez. R'deki etki E'dekinden güçlüdür; sık kullanılan E her seferinde daha az verir (`Stones.beat`).
+
+| Hasar | Dolum | Koruma | Denetim |
+|---|---|---|---|
+| Yakut (alev), Çakmaktaşı (kıymık), Kaplangözü (fiziksel), Ametist (yetenek), Obsidyen (yarı candan azına), Lal (devlere), Aytaşı (yavaşlamışa), Gül Kuvarsı (kritik), Oniks (can karşılığı) | Safir (dolma), Kehribar (öldürdükçe), Lacivert Taşı (E ve R birbirini doldurur) | Zümrüt (can), İnci (kalkan), Kantaşı (can çalma), Yeşim (zırh ve koşma), Mercan (azami can) | Akuamarin (yavaşlatma), Opal (girdap), Yıldıztaşı (alan ve süre) |
+
+Taşın ne yaptığı yazısı `Stones.says(taş, E/R, kademe, kahraman)`: sayılar o kahramana göredir. Yeni taş `KEYS`'in **sonuna** eklenir; resmi `assets/art/stones/<id>.webp`.
+
 ### Güçlenme ([game/data/arsenal.gd](../game/data/arsenal.gd), kart seçimi [game/data/upgrades.gd](../game/data/upgrades.gd))
 
-- **5 silah yuvası** (ilki sınıfın kendi silahı) ve **6 pasif yuvası** (son ikisi kilitli başlar). Herkese açık 23 silah, 13 pasif. 10 silah baştan açık, 11 silah ve Bilgelik pasifi hedeflerle açılır.
+- **5 silah yuvası** (ilki sınıfın kendi silahı) ve **6 pasif yuvası** (son ikisi kilitli başlar). Herkese açık 23 silah, 14 pasif. 10 silah baştan açık, 11 silah ve Bilgelik pasifi hedeflerle açılır.
 - Silah, E ve R 5 kademedir. **Evrim** altıncı adımdır: silah için eşi olan pasif de gerekir (kartta ve Tab'da yazar), E ve R için gerekmez. **Evrim yalnızca sandıktan çıkar**; hazır olan varsa ekranda "EVRİM HAZIR" yazar.
 - **Sandık** (seçkin, Kara Şövalye, sınama ödülü) tek kart gösterir ve yerde bekler.
 - Yeni silahların toplam çıkma şansı, kaç silah açık olursa olsun aynıdır (`Upgrades.weight`). Yoksa havuz büyüdükçe bütün kurulumlar zayıflıyor; ölçüldü.

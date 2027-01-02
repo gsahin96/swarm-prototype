@@ -134,6 +134,8 @@ func after_tick(sim: RunSim) -> void:
 			continue
 		var evolved := pops[i + 3] >= 20.0
 		var tone: float = POPS[int(pops[i + 3]) % 20][1 if evolved else 0]
+		if int(pops[i + 3]) % 20 == Bolts.SPLINTER and sim.players[int(pops[i + 4])].hero != Hero.EXILE:
+			tone = float(Blasts.DUST)                # nobody else has splinters but those of a flint
 		flash(pops[i], pops[i + 1], maxf(pops[i + 2], 0.6) * 1.25, 0.32 if evolved else 0.24, tone, 0.9, now)
 		if sparkling > 0 and Vector2(pops[i], pops[i + 1]).distance_to(blasts.focus) < Blasts.SEEN:
 			sparkling -= 1

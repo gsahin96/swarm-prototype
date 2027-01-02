@@ -232,6 +232,30 @@ def victory(): return room(over(*[(horn(hz(n), d), s, .4) for n, s, d in (("D4",
 @fx
 def defeat(): return room(over(*[(bowed(hz(n), d), s, .4) for n, s, d in (("D3", 0, 1.2), ("A3", 0, 1.2), ("F4", 0, 1.2), ("C#3", 1.0, 1.2), ("G3", 1.0, 1.2), ("E4", 1.0, 1.2), ("D2", 2.0, 2.2), ("D3", 2.0, 2.2), ("A3", 2.0, 2.2), ("D4", 2.0, 2.2))], (bell()[:int(SR * 2.4)], 2.0, .4)), 1.2, .35)
 
+def apart(f):
+    """For later additions: dice of their own, so that the ones above and the music still come out as they were when all of it is made again."""
+    def made():
+        global rng
+        was, rng = rng, np.random.default_rng(21)
+        try: return f()
+        finally: rng = was
+    FX[f.__name__] = made; return f
+def crystal(f, seconds, rate=5.0):
+    """A struck glass: partials that are no multiples of each other, the high ones die first."""
+    return ring([f, f * 2.76, f * 5.4], seconds, rate, [1, .34, .12]) + ring([f * 1.003], seconds, rate, [.5])
+
+@apart
+def stone():
+    up = [(crystal(hz(n), d, r), s, g) for n, s, d, r, g in (("D5", 0, .9, 5, .5), ("A5", .09, .9, 5, .5), ("D6", .18, 1.0, 4.5, .55), ("F#6", .29, 1.6, 2.6, .6), ("D6", .29, 1.6, 2.6, .35), ("A6", .41, 1.5, 3, .3))]
+    dust = [(crystal(hz(n), .5, 9), .5 + .075 * i, .13 - .012 * i) for i, n in enumerate(("D7", "A6", "F#7", "D7", "E7", "A7", "F#7"))]
+    return room(over((crystal(hz("D4"), .8, 7), 0, .45), (sweep(300, 1250, .3, .7) * decay(.3, 9), 0, .16), (horn(hz("D4"), .9), .26, .16), (horn(hz("A4"), .9), .28, .13), *up, *dust), 1.1, .42, 700, 9000)
+@apart
+def socket(): return room(over((clap(.035, 1400, 6500, 110), 0, .75), (sweep(420, 190, .05) * decay(.05, 60), 0, .5), (crystal(hz("A5"), .5, 9), .012, .5), (crystal(hz("E6"), .55, 8), .045, .38)), .45, .28, 1200, 9000)
+@apart
+def unsocket(): return room(over((clap(.03, 900, 4200, 110), 0, .45), (crystal(hz("E5"), .32, 15), .01, .42), (crystal(hz("A4"), .34, 14), .06, .34)), .35, .25, 800, 6000)
+@apart
+def shimmer(): return room(over(*[(crystal(hz(n), .7, 7), .055 * i, .4 - .03 * i) for i, n in enumerate(("A6", "E6", "C#7", "A6", "E7"))]), .9, .5, 1800, 10000)
+
 # ---- music: everything on a grid of sixteenths, the tail folded back so it loops without a seam
 class Song:
     def __init__(self, bpm, bars):

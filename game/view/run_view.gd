@@ -23,6 +23,7 @@ var quests := QuestView.new()
 var guide := GuideView.new()
 var hazards := HazardView.new()
 var rites := RiteView.new()
+var stones := StoneView.new()
 var sides := Sides.new()        ## whose effects I do not want to see
 var arena: Arena
 var lead := Vector2.ZERO        ## how far ahead of the rules my own character is drawn (co-op)
@@ -35,6 +36,7 @@ var local_slot := 0
 var watched := -1               ## the friend I look at while I am down, -1 = my own body
 var down_for := 0.0             ## seconds
 var _eye := 0                   ## whose surroundings were on the screen last
+var _flint := Arsenal.index(&"flint")
 var _slip := Vector3.ZERO       ## what is left of the camera's way from one to the other
 var rush := 0.0                 ## how much happens, smoothed over two seconds, see _listen
 ## The edge of what is left while a monster dissolves.
@@ -108,17 +110,18 @@ func _ready() -> void:
 	_missile(Bolts.SPLINTER, Models.crescent(), {"size": 1.5, "size_evolved": 2.3, "dark": Color(0.1, 0.75, 0.4), "light": Color(0.75, 1.0, 0.85), "dark_evolved": Color(0.05, 0.8, 0.62), "light_evolved": Color(0.9, 1.0, 0.8)})
 	_missile(Bolts.BULLET, comet, {"comet": 0.0, "size": 0.72, "tail": 2.6, "size_evolved": 0.9, "tail_evolved": 3.2, "dark": Color(1.0, 0.74, 0.1), "light": Color(1.0, 0.97, 0.75), "dark_evolved": Color(1.0, 0.72, 0.05), "light_evolved": Color(0.85, 1.0, 1.0)})
 	_missile(Bolts.ROCKET, CharacterRig.model("toad_rocket"), {"glow": 0.0, "size": 1.0, "size_evolved": 1.25, "dark_evolved": Color(1.0, 0.72, 0.12), "light_evolved": Color(1.0, 0.97, 0.7)})
+	_missile(StoneView.FLINT, StoneView.shard(), {"glow": 0.55, "size": 1.5, "size_evolved": 1.9, "dark": Color(0.2, 0.205, 0.23), "light": Color(0.58, 0.6, 0.66), "dark_evolved": Color(0.22, 0.225, 0.25), "light_evolved": Color(0.62, 0.64, 0.7)})
 	for n in 3:
-		var stones := Multi.make(self, CharacterRig.model("gem_%d" % n), Gems.CAP, true, false, "gem")
-		(stones.get_meta("material") as ShaderMaterial).set_shader_parameter("tier", n * 0.5)
-		gems.append(stones)
+		var crystals := Multi.make(self, CharacterRig.model("gem_%d" % n), Gems.CAP, true, false, "gem")
+		(crystals.get_meta("material") as ShaderMaterial).set_shader_parameter("tier", n * 0.5)
+		gems.append(crystals)
 	for p in sim.players:
 		var m := HeroView.new(p.hero)
 		add_child(m)
 		heroes.append(m)
-	for one: Node in [effects, gear, melee, ice, boss_view, classes, crafts, quests, hazards, rites]:
+	for one: Node in [effects, gear, melee, ice, boss_view, classes, crafts, quests, hazards, rites, stones]:
 		one.set("blasts", blasts)
-	for one: Node in [effects, gear, melee, ice, rain, classes, crafts]:
+	for one: Node in [effects, gear, melee, ice, rain, classes, crafts, stones]:
 		one.set("sides", sides)
 	add_child(blasts)
 	add_child(effects)
@@ -136,6 +139,7 @@ func _ready() -> void:
 	loot.furnish(sim)
 	add_child(quests)
 	add_child(guide)
+	add_child(stones)
 	camera.fov = 45.0
 	add_child(camera)
 	var torus := TorusMesh.new()
@@ -242,6 +246,8 @@ func after_tick() -> void:
 	effects.shake = maxf(effects.shake, maxf(boss_view.after_tick(sim), ice.after_tick(sim)))
 	hazards.after_tick(sim)
 	rites.after_tick(sim)
+	stones.local_slot = local_slot
+	stones.after_tick(sim)
 	blasts.flush()
 	if sim.news.has(&"boss_here"):
 		var king: ShaderMaterial = horde[EnemyTypes.BOSS].get_meta("material")
@@ -269,10 +275,16 @@ func loud() -> float:
 
 
 ## Marks the missiles of friends in what the cards draw, so that my own stand out. Those I do not want to see get a kind
-## that no mesh draws.
+## that no mesh draws, and the shards of a flint one of their own.
 func _whose(buffer: PackedFloat32Array) -> PackedFloat32Array:
-	if sim.players.size() > 1:
+	var flint := sim.bolts.from.find(_flint) >= 0           # also what flew last time, which costs nothing but the look
+	if sim.players.size() > 1 or flint:
 		buffer = buffer.duplicate()             # packed arrays are handed over as they are, and the rules go on using this one
+	if flint:
+		for i in sim.bolts.count:
+			if sim.bolts.from[i] == _flint:
+				buffer[i * 16 + 15] = StoneView.FLINT
+	if sim.players.size() > 1:
 		var me := eye()
 		for i in sim.bolts.count:
 			if sim.bolts.by[i] != me:
@@ -395,6 +407,7 @@ func render(fraction: float, dt: float) -> void:
 	for i in heroes.size():                  # and he shines a little more than the others
 		heroes[i].material.set_shader_parameter("rim", 0.75 + (0.75 * loud() if i == seen else 0.0))
 		heroes[i].material.set_shader_parameter("shine", 0.16 + (0.3 * loud() if i == seen else 0.0))
+	stones.render(sim, heroes, time)
 
 
 ## Tells every effect where my own hero stands on the screen and how much is going on, see calm.gdshaderinc.
