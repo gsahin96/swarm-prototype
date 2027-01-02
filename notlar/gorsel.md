@@ -30,6 +30,8 @@ Eskiden handoff.md'deydi. Görsel iş yapmadan önce oku.
 | Buz Mahzeni | 3,7 ms | 7,0 ms | 9,6 ms | 2,6 ms | 2,99 |
 | Kül Kalesi | 3,8 ms | 6,8 ms | 9,1 ms | 2,8 ms | 3,86 |
 
+**0.19.0 ile 0.18.0 karşılaştırması** (ekran kilitliyken: 1920x1080 bir `SubViewport`'a çizip geri okuma süresi, 8:40): Avlu'da ikisi de 7,20 ms (üçgen 5,74 → 5,93 milyon); yeni haritalar Gök Adaları 7,24 ms, Kızıl Katedral 7,44 ms. Yavaşlama yok. Pencereyle, ekran açıkken ölçülmedi.
+
 0.9.1'de ortanca 3,4 ms, ekran kartı 1,6 ms idi. Harita ve hareketlerin tur başında hazırlanması 0,12 sn.
 
 Kahraman 3000-4100, sıradan düşman 1500-2150, dev 2750-3000, kral 1900-4100 üçgen.

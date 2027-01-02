@@ -53,7 +53,11 @@ Kullanıcı uyudu: "En az 5 saat çalış, her şeye onay veriyorum, bana bir ş
   - Şartlar: Kıpırdama'da 0,35 sn, Dağılın'da 1,65 sn pay; Yükü Paylaşın'da gelmeyen de öder; Fırtınanın Gözü kralın üstünde kilitlenmez ve hakkın sayacı var; ayrı duranlar direğe zincirlenir; ok en yakın kareyi gösterir; evre şartı sersemlik bitmeden başlamaz, iki şart arası 2,5 sn; Buz Zırhı şart bedelini yutmaz; her kralın dövüş içinde iki ayrı şartı var; tutmayınca kimin yüzünden olduğu yazar; ruhların hepsi küçük haritada.
   - Rüzgâr Kapısı yalnızca üstünde duranı atar; kule ve görevler yapılara çarpmaz; yapılar ilk 20 sn uyanmaz; Kan Lordu başka düşman yoksa kraldan birden çok kez içer.
   - Kral dövüşünde efektler sakinleşir, arkadaşın dev çekiç ve baltaları seyrelir, üst üste binen adlar ayrılır, duyurunun üstüne ok yazısı gelmez; metin düzeltmeleri (koşma hızı, yelkovan, yüzde, Kanlı Ziyafet).
-- **Sırada:** ajanların bulgularını düzelt; kare süresi; 0.19.0 derleme, güncelleme denemesi, yayın.
+- **Kral yeniden ölçüldü:** Macera'da 43/45 zafer, Zor'da yarı yarıya, Kâbus'ta neredeyse hiç (notlar/denge.md). Kralın yelpaze atışı dibinde duranı bir anda öldürüyordu; 0,4 sn içinde ikinci mermi yalnızca sıyırır (%20).
+- **Hız:** 0.18.0 ile aynı (notlar/gorsel.md). Ekran kilitli olduğu için pencereyle ölçülemedi.
+- **Gök Adaları'nın canavarları sıcak renk oldu:** gece mavi zeminde mavi canavarlar seçilmiyordu.
+- **İkinci ajan turu (08:05'te başladı):** ayrı bir kopyada beş ajan, 1-5 kişi, başka harita ve kahramanlarla düzeltmeleri sınıyor.
+- **Sırada:** ikinci turun bulguları, 0.19.0 derleme, güncelleme denemesi, yayın.
 
 ## 3. Açık konular
 

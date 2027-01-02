@@ -76,7 +76,7 @@ Hareket hızı hepsinde 5,6 m/sn. Seviye için gereken XP: `5 + 4l + 0,6l²`.
 | Kızıl Çöl | iç içe geçmiş kum çanakları | Mancınık: fıçıyı taşı, taş yağar | Kum Devi |
 | Buz Mahzeni | köşeleri yarık altıgen | iki Buz Rünü: sürüyü dondurur | Karakış Lichi |
 | Kül Kalesi | dört sivri köşeli yıldız | yok | Ejder Lordu |
-| Gök Adaları | köprülerle bağlı altı ada | Rüzgâr Kapısı: seni başka adaya fırlatır | Fırtına Ankası |
+| Gök Adaları | köprülerle bağlı altı ada | Rüzgâr Kapısı: üstünde durursan seni başka adaya fırlatır, koşanı atmaz | Fırtına Ankası |
 | Batık Liman | hilal ve rıhtımlar | Deniz Feneri: dönen ışık yakar | Derinlik Anası |
 | Mantar Ormanı | patikalı yedi açıklık | Peri Halkası: sürü dans eder | Köklerin Kraliçesi |
 | Çark Kalesi | ortası delik dev çark | Kurma Kolu: yelkovan döner, biçer | Çarkların Efendisi |
@@ -85,7 +85,7 @@ Hareket hızı hepsinde 5,6 m/sn. Seviye için gereken XP: `5 + 4l + 0,6l²`.
 - Sıradan düşman ve devlerin canı haritaya göre değişir (`Maps.TOUGH`).
 - **Son bölüm (0.19.0):** 10:00'da sürü biter, perde iner, takım kralın kendi meydanına geçer (`RunSim._cross`, `Maps.THRONES`). Orada yaratık doğmaz; herkes kalkar, silahlar krala döner.
 - **Krallar** ([game/data/kings.gd](../game/data/kings.gd), [game/sim/boss.gd](../game/sim/boss.gd)): üçer faz, 22 hamle arasından her fazda başka bir küme. Can 320.000 (krala göre 1-1,15 kat, kişiye göre `Party.KING_HEALTH`). 240 sn'de çıldırır, 75 sn sonra kıyamet. Arada **kadim mühür**: mavi çemberde 3 sn durmak %5 hasar ve 4 sn sersemletme.
-- **Şartlar** ([game/sim/rite.gd](../game/sim/rite.gd)): faz geçişinde ve her 27 saniyede bir kral bir şey ister. Yapılırsa kral sersemler, takım biraz iyileşir; yapılmazsa canın büyük payı gider. Mühür Kareleri (herkese bir kare), Kendi Rengin, Yükü Paylaşın, Dağılın, Sipere Gir, Ruhları Yakala, Fırtınanın Gözü, Sırayla Bas, Kalkanı Kır, Kıpırdama, Zinciri Kopar. Kaç kişi olursa olsun yapılabilir; düşen oyuncu sayılmaz.
+- **Şartlar** ([game/sim/rite.gd](../game/sim/rite.gd)): faz geçişinde ve her 27 saniyede bir kral bir şey ister. Yapılırsa kral sersemler, takım biraz iyileşir; yapılmazsa canın büyük payı gider. Mühür Kareleri (herkese bir kare), Kendi Rengin, Yükü Paylaşın, Dağılın, Sipere Gir, Ruhları Yakala, Fırtınanın Gözü, Sırayla Bas, Kalkanı Kır, Kıpırdama, Zinciri Kopar. Kaç kişi olursa olsun yapılabilir; düşen oyuncu sayılmaz. Paylar (ajanların denemesinden sonra, 0.19.0): göz açılınca 0,35 sn, Dağılın'da çember bitişe 1,65 sn kala durur, üç ve daha çok kişide Kıpırdama bir kişinin hatasını bağışlar, Yükü Paylaşın'da gelmeyen de öder, Fırtınanın Gözü'nde dışarıda 1,4 sn hakkın var, 7 m'den uzak duranlar birbirine değil kendi direğine zincirlenir. Her kralın dövüş içinde iki ayrı şartı var; iki şart arasında en az 2,5 sn. Tutmayınca kimin yüzünden olduğu yazar (`Rite.blame`).
 - Engeller: haritaların anıtları (`Maps.SITES`) ve rastgele kayalar ([game/sim/terrain.gd](../game/sim/terrain.gd)); ızgaranın her karesi kendine en yakın engeli bilir. Kimse içinden geçemez, düşman kenarından kayar, mermiler üstünden uçar.
 - **On dalga**, her biri bir dakika: 51 sn dövüş, 9 sn nefes. Nefeste yenisi doğmaz, kalanlar dövüşmeye devam eder.
 - Zaman çizelgesi [game/data/waves.gd](../game/data/waves.gd): 10 kule (`TOWERS`), seçkinler 1:30'dan sonra her dakika, Kara Şövalye 5:30, çember ve goblin akınları.

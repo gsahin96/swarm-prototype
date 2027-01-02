@@ -24,6 +24,18 @@ Demirci boş, Macera. **Kral dövüşü** (`tests/king.gd`, 45. seviyeden başla
 
 Ondan sonra iki kişinin kral canı 1,8 → 1,7, Kan Kontesi 1,15 → 1,08 indi; yeniden ölçülmedi. Eski kral botla 1-2 dakikada ölüyordu. Kusursuz bot (`lag=0`) kralda hiç vurulmaz, ölçüye yaramaz.
 
+**Ajanların bulduklarından sonra yeniden ölçüldü** (şartların payları uzadı, her kralın dövüş içinde iki şartı oldu, kralın yelpazesi dibinde tam sayılmaz), aynı botlar, `lag=0.5`, her kişi sayısı 9 dövüş:
+
+| Kişi | Macera | Zor (`lag=0.35`) | Kâbus (`lag=0.35`) |
+|---|---|---|---|
+| 1 | 9/9 | 2/8 | 0/8 |
+| 2 | 7/9 | | |
+| 3 | 9/9 | 4/8 | 1/8 |
+| 4 | 9/9 | | |
+| 5 | 9/9 | | |
+
+Kazanılanların ortancası 169-210 sn. Yani kral Macera'da kolay, Zor'da çekişmeli, Kâbus'ta demirci yükseltmesi olmadan neredeyse geçilmez. Kan Lordu tek başına kralda öteki yeni kahramanlarla aynı düzeyde (2/3).
+
 **Tam turlar:**
 
 | Ne | Sonuç |
@@ -32,7 +44,7 @@ Ondan sonra iki kişinin kral canı 1,8 → 1,7, Kan Kontesi 1,15 → 1,08 indi;
 | Haritalar, sekiz sınıf tek, 0,5, geç fark eden bot, 8'er tur | Çöl %100, Avlu ve Liman %75, Adalar, Orman ve Çarklar %62, Mahzen ve Katedral %50, Kale %25 |
 | Takım, 0,35, 4'er tur | 2 kişi %50, 3 kişi %75, 4 kişi %25, 5 kişi %75 |
 
-Takımların kaybettiği turların çoğu krala varmadan bitti; sürü bölümünün sayılarına dokunulmadı (kullanıcı onaylamıştı). 4-8 turluk sonuçlar yalnızca kaba bir fikir verir. Zor ve Kâbus ölçülmedi.
+Takımların kaybettiği turların çoğu krala varmadan bitti; sürü bölümünün sayılarına dokunulmadı (kullanıcı onaylamıştı). 4-8 turluk sonuçlar yalnızca kaba bir fikir verir. Tam turlarda Zor ve Kâbus ölçülmedi.
 
 ### 0.17.0 sonuçları (1 Ocak 2027)
 
