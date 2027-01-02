@@ -27,7 +27,9 @@ def play(jobs, workers, limit):
         except subprocess.TimeoutExpired:
             return ["TIMEOUT " + job]
         bad = [l for l in (r.stdout + r.stderr).splitlines() if "SCRIPT ERROR" in l]
-        return [l for l in r.stdout.splitlines() if l.startswith("R|")] + bad[:2]
+        done = [l for l in r.stdout.splitlines() if l.startswith("R|")]
+        if not done: bad.append("NOTHING came of %s, exit code %s: %s" % (job, r.returncode, (r.stderr or r.stdout)[-300:].replace("\n", " / ")))
+        return done + bad[:2]
     with ThreadPoolExecutor(workers) as pool:
         return [l for out in pool.map(one, jobs) for l in out]
 
