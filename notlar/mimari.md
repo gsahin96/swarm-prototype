@@ -46,7 +46,7 @@ Ana fikir: **kurallar görüntüden tamamen ayrı.** `RunSim.tick(commands)` san
 | `view/stone_view.gd`, `tools/preview_stones.gd` | taşların efektleri ve resimleri |
 | `tools/cut_stones.py` | Gemini'nin boyadığı sayfayı yirmi resme keser |
 
-Takılı taşlar ağda `Perks.pack` dizisinin sonunda gider (kademeler ve altı yuva), `Perks` gelen sayıları denetler. Kayıtta `stones` (ad → kaç tane), `builds` (kahraman adı → üç dizilim), `counted` (aynı tur iki kez sayılmasın).
+Takılı taşlar ağda `Perks.pack` dizisinin sonunda gider (kademeler ve altı yuva), `Perks` gelen sayıları denetler. Kayıt **ayrı dosyadadır** (`Progress.stones_path()`, `progress_stones.cfg`): 0.20.0 ve öncesi ana kaydı baştan yazarken bilmediği alanları atardı, sürümü geri dönen biri taşlarını yitirirdi. İçinde `stones` (ad → kaç tane), `builds` (kahraman adı → üç dizilim), `booked` (son 12 turun tohumu → ödenen taş ve altın; yarıda bırakıp dönen iki kez ödenmez), `thanked`, `new`. `-- open` ile denenen dizilim ayrı tutulur, kaydedilmez. Bulunan taşlar `main.finds_due` içinde bekler ve bir kez gösterilir.
 
 **0.19.0'da gelen dosyalar:**
 

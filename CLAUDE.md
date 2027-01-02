@@ -99,12 +99,12 @@ Godot PATH'te değil:
 | Lobi sayfalarında yazılar taşıyor mu (penceresiz, altı parçada, 50 sn) | `sh tests/test_layout.sh` |
 | Oda dağılmadan iki tur, kodsuz giriş (`repairs 0`, herkeste aynı `might of all`) | `sh tests/rounds.sh [kişi] [saniye]` |
 | Shader'lar (`SHADER ERROR` ara) | `--script res://tests/compile_shaders.gd` |
-| Gerçek oda, ayrı programlar (`repairs 0` ve `somebody idle 0` olmalı; sınamalar 2:35 ve 5:10'da gelir, kart seçimleri araya girdiği için ikisini de görmek 450 saniye ister) | `[HEROES="mage priest" MAP=0 SEED=4 PORT=24700] sh tests/room.sh [saniye] [kişi] [gecikme] [kayıp]` |
+| Gerçek oda, ayrı programlar (`repairs 0` ve `somebody idle 0` olmalı; sınamalar 2:35 ve 5:10'da gelir, kart seçimleri araya girdiği için ikisini de görmek 450 saniye ister) | `[HEROES="mage priest" STONES=2 MAP=0 SEED=4 PORT=24700] sh tests/room.sh [saniye] [kişi] [gecikme] [kayıp]` |
 | Güncelleyici, kendi küçük sunucusuyla (17 sn) | `--script res://tests/test_update.gd` |
 | Gerçek bir exe'nin kendini güncellemesi (`same file: yes`, `left over: 0`, `asked again: yes`) | `sh tests/update.sh <eski exe> <yeni exe'nin klasörü>` |
-| Elle oynanan tur: emir ver, gör, yine emir ver (1-5 kişi, alt ajanlar için de) | `sh tests/play.sh <klasör> start heroes=mage+priest seed=5 map=0 [nowindow]`, sonra `sh tests/play.sh <klasör> "1 3; 2 follow 1; run 20"`, `look 1`, `quit` |
+| Elle oynanan tur: emir ver, gör, yine emir ver (1-5 kişi, alt ajanlar için de) | `sh tests/play.sh <klasör> start heroes=mage+priest seed=5 map=0 [stones=2 builds=ruby.onyx.-/opal.pearl.garnet+...] [nowindow]`, sonra `sh tests/play.sh <klasör> "1 3; 2 follow 1; run 20"`, `look 1`, `quit` |
 | Tek bir kral dövüşü, geç fark eden botlarla: süre, kim ne kadar vuruldu, hangi şart tuttu | `--script res://tests/king.gd -- <harita> <kahraman> <lag 0.5> <tohum> [kişi] [zorluk]` |
-| Kral dövüşü gerçek odada, herkes kralın başında başlar (`repairs 0`) | `sh tests/kings.sh [harita 0-8] [saniye] [kişi] [seviye]` |
+| Kral dövüşü gerçek odada, herkes kralın başında başlar (`repairs 0`) | `[STONES=3] sh tests/kings.sh [harita 0-8] [saniye] [kişi] [seviye]` |
 | Denge taraması (kökten) | `python tools/measure.py classes seeds=8` (ayrıca `maps`, `levels`, `kings`, `smith`, `party`; `maps=0+4`, `lag=0.5`, `stones=1-3` taşlarla) |
 | Tek tur ya da boss | `--script res://tests/balance.gd -- seed=2 skill=2 assist=0.65 hero=1 map=0 level=0 boss_level=40` |
 | Derleme | `--export-release Windows build/SwarmPrototype.exe` |
@@ -116,6 +116,7 @@ Godot PATH'te değil:
 | Efektlere bakma (pencereyle) | `--windowed --resolution 1280x960 --script res://tools/preview_fx.gd -- <klasör> [map=0] [fire meteor ...]` |
 | Bir kahramanın bütün hareketleri (pencereyle) | `--script res://tools/preview_motion.gd -- <klasör> [back] monk bard` |
 | Yeni sınıfların E ve R'si, sade ve evrimli (pencereyle) | `--windowed --resolution 1280x900 --script res://tools/preview_class.gd -- <klasör> [map=0] paladin` |
+| Taşların efektleri ve düşüşü (pencereyle) | `--windowed --resolution 1280x900 --script res://tools/preview_stones.gd -- <klasör> [hero=mage] [part=r] [fall king throne crowd ruby opal ...]` |
 | Kıyamet Çanı'nın sürüyü savurması (pencereyle) | `--windowed --resolution 1280x720 --script res://tools/preview_hurl.gd -- <resim.png> [map=0] [dead] [twice] [near] [people=2]` |
 | Canavarların ölümü (pencereyle) | `--script res://tools/preview_deaths.gd -- <resim.png> grunt brute` |
 | Kral dövüşü, her şart ve hamle (pencereyle) | `--windowed --resolution 1600x900 --script res://tools/preview_throne.gd -- <klasör> map=4 [people=3] [here rite0 move3 done cross]` |
