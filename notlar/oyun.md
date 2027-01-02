@@ -61,7 +61,8 @@ Kullanıcı istedi: "yetenek hasarı ve fiziksel hasar iki ayrı kategori olsun,
 
 - Her silahın, E'nin ve R'nin türü sabittir (`Arsenal.type()`, yazısı `TYPES`, rengi `Look.HARM`: fiziksel turuncu, yetenek mavi). Fiziksel kahramanlar: Okçu, Savaşçı, Suikastçı, Barbar, Paladin, Keşiş, Sürgün, Fişekçi, Fener Bekçisi. Yetenek: Büyücü, Rahip, Nekromant, Şaman, Druid, Ozan, Kan Lordu, Zaman Ustası, Deniz Kâhini.
 - `Kudret` pasifi yalnızca fiziksel, yeni **Büyü Gücü** (`sorcery`) yalnızca yetenek hasarını artırır. Demirci'nin kudreti, kadim güçler ve Komutan ikisine de işler (`p.might`). Hasar `p.force(tür)` ile çarpılır.
-- Kartlar kahramanın türüne ve yatkın olduğu iki silaha daha sık çıkar; yatkın silah %20 sert vurur (`Traits.FOND`).
+- Kartlar kahramanın türüne ve yatkın olduğu iki silaha daha sık çıkar; yatkın silah %20 sert vurur (`Traits.FOND`). Her sınıfın üç **yatkın pasifi** de var (`Traits` `calm`, `Upgrades.CALM`): daha sık çıkar, güçleri aynıdır.
+- Kudret ve Büyü Gücü yalnızca kahramanda o türden vuran bir şey varsa önerilir (`Upgrades.useful`). Zarla geri yollanan üç kart hemen geri gelmez.
 - Her sınıfın artısı ve eksisi `data/traits.gd` içinde. Seçim ekranındaki satırlar elle yazılmaz, gerçek sayılardan hesaplanır (`Traits.lines`). Koşma hızına dokunulmadı.
 
 ### Taşlar (0.21.0, [game/data/stones.gd](../game/data/stones.gd), [game/sim/sockets.gd](../game/sim/sockets.gd))
@@ -74,6 +75,12 @@ Kullanıcı istedi: "yetenek hasarı ve fiziksel hasar iki ayrı kategori olsun,
 | Hasar | Dolum | Koruma | Denetim |
 |---|---|---|---|
 | Yakut (alev), Çakmaktaşı (kıymık), Kaplangözü (fiziksel), Ametist (yetenek), Obsidyen (yarı candan azına), Lal (devlere), Aytaşı (yavaşlamışa), Gül Kuvarsı (kritik), Oniks (can karşılığı) | Safir (dolma), Kehribar (öldürdükçe), Lacivert Taşı (E ve R birbirini doldurur) | Zümrüt (can), İnci (kalkan), Kantaşı (can çalma), Yeşim (zırh ve koşma), Mercan (azami can) | Akuamarin (yavaşlatma), Opal (girdap), Yıldıztaşı (alan ve süre) |
+
+- **Kartlara etkisi:** her taş bir silahı ve bir pasifi dört kat sık getirir (`Stones.CALLS`, `CALL`; "Sık gelen kartlar" diye yazar). İki başka dizilimle aynı sınıf artık neredeyse iki ayrı sınıf kadar farklı silah alır; ölçümü denge.md'de.
+- **Dokunulmaz yapan yetenekler** (`Stones.SHELTERS`: Kan Lordu E, Barbar, Suikastçı ve Rahip R): Safir, Kehribar ve Lacivert onlarda %40'ı kadar işler, Yıldıztaşı süreyi uzatmaz. Yoksa kahraman ölmez oluyordu (ölçüldü: %90-100 dokunulmaz).
+- **İnci** öteki kalkanların üstünde durur (`PlayerState.bare()` onsuz kalkandır): önce o harcanır, kendi süresinde söner (`pearl_until`), üst üste birikmez. Kalkan veren yeni bir yetenek `p.shield` değil `p.bare()` üzerinden hesaplar. Kalkanı birkaç dost verdiyse her birine kendi payı yazılır.
+- **Ne kazandırdığı** Tab'da, sonuç ekranında ve geçmişte, imleç taşın üstündeyken yazar: `Sockets.gave`, ölçüsü `Stones.MEASURE`. Hasarı çarpan taşta bu, o taş olmasaydı eksik kalacak hasardır (`Horde._thank`).
+- Gri noktalı taş o yetenekte az işe yarar, nedeni altında yazar (`Stones.why_not`).
 
 Taşın ne yaptığı yazısı `Stones.says(taş, E/R, kademe, kahraman)`: sayılar o kahramana göredir. Yeni taş `KEYS`'in **sonuna** eklenir; resmi `assets/art/stones/<id>.webp`.
 

@@ -28,7 +28,7 @@ static func note(sim: RunSim, slot: int, names: Array) -> Dictionary:
 static func _given(sim: RunSim, slot: int) -> Dictionary:
 	var out := {}
 	for id in sim.players[slot].sockets:
-		if id != &"" and not sim.players[slot].healed.has(id) and not sim.players[slot].warded.has(id) and Arsenal.type(id) == Arsenal.Type.NONE:
+		if id == &"coral" or id != &"" and not sim.players[slot].healed.has(id) and not sim.players[slot].warded.has(id) and Arsenal.type(id) == Arsenal.Type.NONE:
 			out[str(id)] = roundi(Sockets.gave(sim, slot, id))
 	return out
 

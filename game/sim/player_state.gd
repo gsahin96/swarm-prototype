@@ -113,6 +113,9 @@ var boon_left := 0.0
 var shield := 0.0               ## soaks up damage first, change it with shield_to()
 var shield_until := 0.0
 var pearl_until := 0.0          ## the part of it that a pearl gave (Sockets) has its own end
+var pearl_rest := 0.0           ## a smaller pearl that lasts longer: so much is left when the bigger one ends, until then and from him
+var pearl_rest_until := 0.0
+var pearl_rest_by := -1
 var shield_icy := false         ## bursts into frost when it ends
 var shield_parts: Dictionary[StringName, float] = {}    ## which source gave how much of it
 var shield_givers: Dictionary[StringName, Dictionary] = {}      ## the slots of those it came from and how much each gave
@@ -432,8 +435,10 @@ static func _split(book: Dictionary[StringName, float], amount: float, parts: Ar
 func shield_to(amount: float, from: StringName, giver := -1) -> void:
 	var pearl: float = shield_parts.get(&"pearl", 0.0) if from != &"pearl" else 0.0
 	amount += pearl
+	if absf(amount - shield) < 0.001:          # as strong as it was: taking the pearl off and putting it back rounds
+		return
 	if giver >= 0 and amount > shield:
-		if shield_parts.get(from, 0.0) <= 0.0:
+		if shield_parts.get(from, 0.0) <= 0.0 or not shield_givers.has(from):
 			shield_givers[from] = {}
 		shield_givers[from][giver] = shield_givers[from].get(giver, 0.0) + amount - shield
 	if amount < shield:
@@ -441,10 +446,50 @@ func shield_to(amount: float, from: StringName, giver := -1) -> void:
 		shield_parts[from] = amount - pearl
 		if pearl > 0.0:
 			shield_parts[&"pearl"] = pearl
-		shield_givers[from] = {giver: amount} if giver >= 0 else {}
+		shield_givers[from] = {giver: amount - pearl} if giver >= 0 else {}
 	elif amount > shield:
 		note(shield_parts, from, amount - shield)
 	shield = amount
+
+
+## A pearl comes on top of every other shield, but the same one is made whole again and not piled up with every use. Of two
+## different ones the bigger counts, and the smaller takes over if it lasts longer.
+func pearl_to(whole: float, until: float, giver: int) -> void:
+	var now: float = shield_parts.get(&"pearl", 0.0)
+	if now <= 0.0:
+		pearl_rest = 0.0
+	if whole > now + 0.001:
+		if now > 0.0 and pearl_until > until:
+			var by: Dictionary = shield_givers.get(&"pearl", {})
+			pearl_rest = now
+			pearl_rest_until = pearl_until
+			pearl_rest_by = giver
+			for one: int in by:
+				if by[one] > by.get(pearl_rest_by, 0.0):
+					pearl_rest_by = one
+		shield_to(maxf(shield, minf(shield + whole - now, max_hp)), &"pearl", giver)
+		pearl_until = until
+	elif whole > now - 0.001:
+		pearl_until = maxf(pearl_until, until)
+	elif until > pearl_until:
+		pearl_rest = whole
+		pearl_rest_until = until
+		pearl_rest_by = giver
+
+
+## Its time is up: true when nothing of it is left.
+func pearl_ends(now: float) -> bool:
+	var part: float = shield_parts[&"pearl"]
+	var left := minf(part, pearl_rest) if now < pearl_rest_until else 0.0
+	pearl_rest = 0.0
+	shield = maxf(shield - part + left, 0.0)
+	if left <= 0.0:
+		shield_parts.erase(&"pearl")
+		return true
+	shield_parts[&"pearl"] = left
+	shield_givers[&"pearl"] = {pearl_rest_by: left}
+	pearl_until = pearl_rest_until
+	return false
 
 
 func bare() -> float:
@@ -463,12 +508,14 @@ func shield_off(amount: float, players: Array[PlayerState]) -> void:
 		var part := minf(shield_parts[from], amount)
 		var by: Dictionary = shield_givers.get(from, {})
 		var share := part / maxf(shield_parts[from], 0.0001)
+		var own := part
 		for giver: int in by:
 			var his: float = by[giver] * share
 			by[giver] -= his
+			own -= his
 			ward(his, from, players[giver] if giver < players.size() else null)
-		if by.is_empty():
-			ward(part, from)
+		if own > 0.001:
+			ward(own, from)
 		amount -= part
 		shield_parts[from] -= part
 		if shield_parts[from] <= 0.0:

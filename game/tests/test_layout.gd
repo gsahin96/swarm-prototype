@@ -120,6 +120,7 @@ func _initialize() -> void:
 	if _my_turn():
 		await _tips(room)
 	if _my_turn():
+		_stone_texts()
 		await _past(room)
 	if _my_turn():
 		await _tab()
@@ -185,6 +186,27 @@ func _point(room: RoomScreen, page: int, called: String, least: int) -> void:
 		var with := await _paint(room, SCREENS[0], page, "%s, cursor at %s" % [called, at])
 		check(with != without, "%s: something appears at %s" % [called, at])
 	room.pointed = Vector2(-1, -1)
+
+
+## What a stone does is written in two lines on the hero page, whoever wears it.
+func _stone_texts() -> void:
+	var worst := ""
+	for hero in Hero.COUNT:
+		for id in Stones.KEYS:
+			for part: int in [Stones.E, Stones.R]:
+				for tier: int in [1, 3]:
+					var says := Stones.says(id, part, tier, hero)
+					if Look.plain().get_multiline_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, 424.0, 18).y > Look.plain().get_height(18) * 2.5:
+						worst = says
+	check(worst == "", "fits into two lines: %s" % worst)
+	# The coral heals too, and is remembered all the same.
+	var heroes: Array[int] = [Hero.MAGE]
+	var sim := RunSim.new(5, heroes)
+	sim.players[0].sockets[0] = &"coral"
+	sim.players[0].tiers[0] = 2
+	sim.players[0].grown[0] = 7.0
+	sim.players[0].heal(7.0, &"coral")
+	check(Sockets.gave(Past.revive(Past.note(sim, 0, ["A"])), 0, &"coral") == 7.0, "an old run knows what the coral gave")
 
 
 ## Old runs: kept, written to a file and read again they show the very same numbers; the list and the pages hold them.

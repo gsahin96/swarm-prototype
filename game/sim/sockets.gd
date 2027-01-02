@@ -136,11 +136,7 @@ static func _give(sim: RunSim, slot: int, part: int) -> void:
 			if heal > 0.0:
 				other.heal(other.max_hp * heal * share, &"emerald", null if i == slot else p)
 			if shield > 0.0:
-				# It comes on top of every other shield, but the same pearl is made whole again and not piled up with every use.
-				var more: float = other.max_hp * shield * share - other.shield_parts.get(&"pearl", 0.0)
-				if more > 0.0:
-					other.shield_to(maxf(other.shield, minf(other.shield + more, other.max_hp)), &"pearl", slot)
-					other.pearl_until = sim.time + value(p, part, &"pearl", "seconds")
+				other.pearl_to(other.max_hp * shield * share, sim.time + value(p, part, &"pearl", "seconds"), slot)
 			sim.gleams.append({"at": other.pos, "id": &"emerald" if heal > 0.0 else &"pearl", "by": slot, "slot": i})
 	if tier(p, part, &"jade") > 0:
 		p.jade_armor = maxf(value(p, part, &"jade", "armor"), p.jade_armor if p.jade_left > 0.0 else 0.0)
@@ -159,7 +155,7 @@ static func _give(sim: RunSim, slot: int, part: int) -> void:
 			p.ult_wait -= sooner
 			p.thank(&"lapis", sooner / p.recovery(Stones.R))
 		else:
-			p.thank(&"lapis", p.skill_wait / p.recovery(Stones.E))
+			p.thank(&"lapis", (p.skill_wait + p.skill_cooldown * maxi(p.charge_top - p.charges - 1, 0) * int(p.charge_top > 1)) / p.recovery(Stones.E))
 			p.charges = p.charge_top
 			p.skill_wait = 0.0
 			p.rush = value(p, part, &"lapis", "share")

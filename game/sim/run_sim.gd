@@ -1081,9 +1081,7 @@ func _crack(slot: int) -> void:
 func _fade_pearl(slot: int) -> void:
 	var p := players[slot]
 	if p.shield_parts.has(&"pearl") and time >= p.pearl_until:
-		p.shield = maxf(p.shield - p.shield_parts[&"pearl"], 0.0)
-		p.shield_parts.erase(&"pearl")
-		if p.shield <= 0.0:
+		if p.pearl_ends(time) and p.shield <= 0.0:
 			_drop_shield(slot)
 
 

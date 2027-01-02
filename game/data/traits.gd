@@ -24,7 +24,7 @@ const LIST: Array[Dictionary] = [
 	{"far": true, "hard": 2, "fond": [&"chalice", &"trail"], "calm": [&"drain", &"max_hp", &"speed"], "add": {"sorcery": 0.1, "physical": -0.25, "leech": 0.006, "leech_top": 0.6}},
 	{"far": false, "hard": 2, "fond": [&"crescent", &"boomerang"], "calm": [&"lasting", &"crit", &"haste"], "add": {"physical": 0.08, "sorcery": -0.25, "pickup": -0.39}},
 	{"far": true, "hard": 1, "fond": [&"keg", &"bouncer"], "calm": [&"haste", &"count", &"area"], "add": {"physical": 0.1, "sorcery": -0.25, "area": 0.1}},
-	{"far": false, "hard": 1, "fond": [&"raven", &"cavalry"], "calm": [&"armor", &"wisdom", &"regen"], "add": {"physical": 0.06, "sorcery": -0.25, "haste": -0.05}},
+	{"far": false, "hard": 1, "fond": [&"raven", &"cavalry"], "calm": [&"armor", &"wisdom", &"regen"], "add": {"physical": 0.12, "sorcery": -0.25, "lasting": 0.12, "pickup": -0.26}},
 	{"far": true, "hard": 2, "fond": [&"vortex", &"frost"], "calm": [&"area", &"haste", &"lasting"], "add": {"sorcery": 0.08, "physical": -0.25, "ready": 0.1, "lasting": 0.1}},
 	{"far": true, "hard": 1, "fond": [&"frost", &"icearmor"], "calm": [&"armor", &"area", &"regen"], "add": {"sorcery": 0.08, "physical": -0.25, "area": 0.08, "pickup": -0.39}}]
 

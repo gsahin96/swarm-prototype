@@ -3838,6 +3838,12 @@ func test_what_stones_gave() -> void:
 			waits.append(ticks / 60.0)
 			if stone:
 				check(absf(Sockets.gave(s, 0, row[0]) - (waits[0] - waits[1])) < 0.1, "%s saved %.2f s and says %.2f" % [row[0], waits[0] - waits[1], Sockets.gave(s, 0, row[0])])
+	# Somebody who saves up uses gets all of them back, and hears of all of them.
+	var exile := with_stones(Hero.EXILE, [], [&"lapis"])
+	exile.players[0].charges = 0
+	exile.players[0].skill_wait = exile.players[0].skill_cooldown
+	use(exile, true, Vector2(3, 0), 1)
+	check(absf(Sockets.gave(exile, 0, &"lapis") - exile.players[0].charge_top * exile.players[0].skill_cooldown / exile.players[0].haste) < 0.1, "three uses: %.2f s" % Sockets.gave(exile, 0, &"lapis"))
 	var slow := with_stones(Hero.WARRIOR, [], [&"aquamarine", &"coral", &"starstone"])
 	for n in 6:
 		slow.horde.spawn(EnemyTypes.BRUTE, Exact.from_angle(n) * 3.0, 1e7)
@@ -3970,6 +3976,53 @@ func test_pearl() -> void:
 	check(absf(s.players[1].warded[&"pearl"] - 2.5) < 0.01 and absf(s.players[2].warded[&"pearl"] - 4.5) < 0.01, "both are thanked")
 	s.players[0].shield_off(7.0, s.players)
 	check(absf(s.players[1].warded_friends - 5.0) < 0.01 and absf(s.players[2].warded_friends - 9.0) < 0.01, "to the last point")
+	# Nobody has touched it: using it again still starts its time anew.
+	s = with_stones(Hero.MAGE, [], [&"pearl"])
+	p = s.players[0]
+	use(s, true)
+	for k in 60 * 7:
+		s.tick(idle())
+	p.ult_wait = 0.0
+	p.hp = p.max_hp
+	use(s, true)
+	check(p.pearl_until > s.time + 7.9 and absf(p.shield - 26.0) < 0.01, "a whole pearl is renewed (%.1f s)" % (p.pearl_until - s.time))
+	# A friend's smaller one lasts longer than mine: his is what is left of it, and he is thanked for it.
+	p.pearl_to(13.0, p.pearl_until + 3.0, 0)
+	s.time = p.pearl_until
+	s._fade_pearl(0)
+	check(absf(p.shield - 13.0) < 0.01 and absf(p.shield_parts[&"pearl"] - 13.0) < 0.01, "the smaller one takes over (%.1f)" % p.shield)
+	s.time = p.pearl_until
+	s._fade_pearl(0)
+	check(p.shield == 0.0 and p.shield_parts.is_empty(), "and ends in its turn")
+	# A bigger one that ends sooner leaves the smaller one behind.
+	s = with_stones(Hero.MAGE, [], [], 1, 2)
+	p = s.players[0]
+	p.pearl_to(10.0, 9.0, 1)
+	p.pearl_to(25.0, 4.0, 0)
+	s.time = 4.0
+	s._fade_pearl(0)
+	p.shield_off(10.0, s.players)
+	check(p.shield == 0.0 and absf(s.players[1].warded_friends - 10.0) < 0.01, "the friend's ten points were his")
+	# A shield that is put on again as strong as it was does not change hands, however the sum rounds.
+	s = with_stones(Hero.PALADIN, [], [])
+	p = s.players[0]
+	var moved := 0
+	for n in 400:
+		p.shield = 0.0
+		p.shield_parts.clear()
+		p.shield_to(19.437 + n * 0.371, &"passive", 0)
+		p.pearl_to(9.3672 + n * 0.0137, 5.0, 0)
+		p.shield_off(1.733, s.players)
+		p.shield_to(maxf(p.bare(), 1.0), &"trail")
+		moved += int(p.shield_parts.has(&"trail"))
+	check(moved == 0, "nobody takes over another's shield (%d)" % moved)
+	# Mine and a friend's under one name: the friend gets his part, I get mine.
+	s = with_stones(Hero.PALADIN, [], [], 1, 2)
+	p = s.players[0]
+	p.shield_to(10.0, &"passive")
+	p.shield_to(30.0, &"passive", 1)
+	p.shield_off(30.0, s.players)
+	check(absf(p.warded[&"passive"] - 10.0) < 0.01 and absf(s.players[1].warded[&"passive"] - 20.0) < 0.01, "ten for me, twenty for him")
 
 
 ## Stones and class have a say in the cards.

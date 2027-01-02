@@ -68,7 +68,7 @@ const DATA := {
 	&"aquamarine": {"group": Group.HOLD, "tone": Color(0.4, 0.92, 0.95), "e": {"seconds": 1.4}, "r": {"seconds": 2.6}, "grow": ["seconds"],
 		"says": "Vurduğu düşmanlar {seconds} sn yavaşlar"},
 	&"opal": {"group": Group.HOLD, "tone": Color(0.72, 1.0, 0.86), "e": {"damage": 4.0, "size": 2.1, "seconds": 1.2}, "r": {"damage": 7.0, "size": 3.4, "seconds": 2.8}, "grow": ["damage"], "beat": ["seconds"],
-		"says": "İlk vurduğu yerde {seconds} sn süren {size} m'lik girdap çevresindekileri içine çeker, 0,3 sn arayla {damage} yetenek hasarı verir"},
+		"says": "İlk vurduğu yerde {seconds} sn süren {size} m'lik girdap sürüyü içine çeker, 0,3 sn arayla {damage} yetenek hasarı verir"},
 	&"starstone": {"group": Group.HOLD, "tone": Color(1.0, 0.93, 0.55), "e": {"share": 0.12}, "r": {"share": 0.16}, "grow": ["share"],
 		"says": "Alanı ve süresi {share%} artar"}}
 
@@ -161,6 +161,8 @@ static func says(id: StringName, part: int, tier: int, hero: int, level := 1, ar
 
 ## What the starstone does is not the same for every ability.
 static func _stretched(a: StringName) -> String:
+	if a == &"walls":                    # only a third of it reaches them
+		return "Süresi {share%} artar, duvarlar biraz daha uzağa dikilir"
 	if a in CHANGES:
 		return ("" if a in SHELTERS else "Süresi {share%} artar. ") + "O sürerken bütün etki alanların {share%} büyür"
 	return "Alanı {share%} artar" if a in SHELTERS else "Alanı ve süresi {share%} artar"
