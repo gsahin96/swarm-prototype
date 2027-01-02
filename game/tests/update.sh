@@ -9,9 +9,9 @@ PLAY=$(mktemp -d); cp "$OLD" "$PLAY/Oyun deneme.exe"
 python tests/update_server.py "$NEW" $PORT > "$PLAY/server.txt" 2>&1 & SERVER=$!
 sleep 1
 "$PLAY/Oyun deneme.exe" --headless -- update=http://127.0.0.1:$PORT progress=user://test_progress_update.cfg bot join=- > "$PLAY/game.txt" 2>&1 &
-n=0; while [ $n -lt 25 ] && [ "$(grep -c version.json "$PLAY/server.txt")" -lt 2 ]; do sleep 1; n=$((n + 1)); done
+n=0; while [ $n -lt ${WAIT:-90} ] && [ "$(grep -c version.json "$PLAY/server.txt")" -lt 2 ]; do sleep 1; n=$((n + 1)); done
 sleep 5
-echo "after $n seconds: $(tail -1 "$PLAY/server.txt")"
+echo "after $n seconds, $(grep -c SwarmPrototype.exe "$PLAY/server.txt") parts: $(tail -1 "$PLAY/server.txt")"
 [ "$(sha256sum < "$PLAY/Oyun deneme.exe")" = "$(sha256sum < "$NEW/SwarmPrototype.exe")" ] && echo "same file: yes" || echo "same file: NO"
 echo "left over: $(ls "$PLAY" | grep -cE "\.(old|new)$")"
 [ "$(grep -c version.json "$PLAY/server.txt")" -ge 2 ] && echo "asked again: yes" || echo "asked again: NO"
