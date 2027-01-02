@@ -246,10 +246,52 @@ func _initialize() -> void:
 	await green_numbers(main)
 	await sure_to_leave(main)
 	await shopping_in_a_room(main)
+	await finding_stones(main)
 	for file: String in [Progress.path, Progress.path + ".bak", Progress.past_path(), Progress.past_path() + ".bak", Progress.stones_path(), Progress.stones_path() + ".bak"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	print("%d failed" % failed)
 	quit(1 if failed else 0)
+
+
+## The black knight falls, what he drops is shown once: after a run that was left and after one that ended.
+func finding_stones(main: Node) -> void:
+	Progress.all_open = false
+	Progress.stones = {}
+	for left: bool in [true, false]:
+		main._to_lobby()
+		await create_timer(0.3).timeout
+		await tap(KEY_ENTER)
+		var s: RunSim = main.sim
+		s.time = 200.0
+		s.horde.spawn(EnemyTypes.WARLORD, s.players[0].pos + Vector2(4, 0), 1.0)
+		s.horde.source = 0
+		s.horde.damage(EnemyTypes.WARLORD * Horde.SEG, 5.0, Vector2.ZERO, 0)
+		s._collect_deaths()
+		await ticks(6)
+		var found := s.players[0].finds.size()
+		var before := 0
+		for n: int in Progress.stones.values():
+			before += n
+		if left:
+			main._break_off()
+		else:
+			s.phase = RunSim.Phase.WON
+			await create_timer(3.2).timeout
+		await ticks(3)
+		var after := 0
+		for n: int in Progress.stones.values():
+			after += n
+		check(found == 1 and after == before + 1 and main.curtain.waiting() and main.curtain.mode == "stones", "a stone of %s run comes home and is shown (%d found, %d and now %d)" % ["a broken off" if left else "a finished", found, before, after])
+		await create_timer(0.5).timeout
+		for k in 8:
+			if main.curtain.waiting():
+				await tap(KEY_ENTER if k % 2 == 0 else KEY_ESCAPE)
+				await create_timer(0.5).timeout
+		check(not main.curtain.waiting() and main.finds_due.is_empty(), "once")
+		main._to_lobby()
+		await ticks(3)
+		check(not main.curtain.waiting() and after == Progress.stones.values().reduce(func(a: int, b: int) -> int: return a + b, 0), "and not again in the lobby")
+	Progress.all_open = true
 
 
 ## The list of old runs, and one of them opened again.

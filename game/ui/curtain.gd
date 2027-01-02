@@ -112,7 +112,13 @@ func _process(dt: float) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and mode in WAITS and total - left > 0.35:
+	if event is InputEventMouseButton and event.pressed:
+		on()
+
+
+## The page has been read. Not in its first moment: that click was meant for something else.
+func on() -> void:
+	if waiting() and total - left > 0.35:
 		next()
 
 

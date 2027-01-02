@@ -790,6 +790,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.is_action_pressed("confirm"):
 			ask.agree()
 		return
+	if curtain.waiting() and (event.is_action_pressed("pause") or event.is_action_pressed("confirm")):
+		curtain.on()
+		return
 	if event.is_action_pressed("pause") and room.visible:
 		room.back()
 	elif event.is_action_pressed("pause") and not ended and sim.phase == RunSim.Phase.PLAYING:
@@ -820,7 +823,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	for i in 9:
 		if event.is_action_pressed("pick_%d" % (i + 1)):
 			if curtain.waiting():
-				curtain.next()
+				curtain.on()
 			elif room.visible:
 				room.key(i)
 			elif hud.details and sim.phase == RunSim.Phase.PLAYING:       # Tab and the number on a friend's switch
