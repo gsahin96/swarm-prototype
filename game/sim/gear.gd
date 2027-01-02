@@ -218,7 +218,7 @@ static func _use(sim: RunSim, slot: int, id: StringName, s: Dictionary, evolved:
 
 ## Creatures hit harder for the friend of beasts.
 static func pet(p: PlayerState) -> float:
-	return 1.6 if p.ranks.has(&"beast") else 1.0
+	return (1.6 if p.ranks.has(&"beast") else 1.0) * p.tamer
 
 
 static func _trail(sim: RunSim, slot: int, s: Dictionary) -> void:

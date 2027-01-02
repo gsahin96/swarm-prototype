@@ -2,7 +2,7 @@ class_name Bot
 extends RefCounted
 ## A simple player for balance runs and unattended screenshots: runs from crowds, fetches crystals.
 
-const LIKES: Array[StringName] = [&"count", &"might", &"haste", &"area", &"armor", &"regen", &"max_hp", &"crit", &"lasting", &"speed", &"wisdom", &"pickup",
+const LIKES: Array[StringName] = [&"count", &"might", &"sorcery", &"haste", &"area", &"armor", &"regen", &"max_hp", &"crit", &"lasting", &"speed", &"wisdom", &"pickup",
 		&"phoenix", &"giant", &"bulwark", &"vampire", &"master", &"wind", &"flurry", &"echo", &"sage", &"thorns", &"midas", &"glass",
 		&"wheel", &"nomad", &"feast", &"collector", &"plates", &"timeless", &"hunter", &"beast", &"tide", &"scholar", &"small", &"bloom", &"sniper", &"heavy",
 		&"picnic", &"tonic", &"vacuum", &"mania", &"momentum", &"sprinter", &"brawler", &"tax", &"overdrive", &"statue"]
@@ -478,12 +478,12 @@ static func _wish(p: PlayerState, id: StringName) -> int:
 		Arsenal.Kind.WEAPON:
 			if rank == Arsenal.TOP:
 				return 0
-			return 2 if rank > 0 else (4 if p.weapons.size() < 4 else 9)
+			return 2 if rank > 0 else (4 if p.weapons.size() < 4 and Upgrades.leaning(p, id) >= 100 else 9)
 		Arsenal.Kind.SKILL, Arsenal.Kind.ULT:
 			return 1 if rank == Arsenal.TOP else 7
 		Arsenal.Kind.PASSIVE:
 			for w in p.weapons:
 				if rank == 0 and Arsenal.LIST[w]["pair"] == id:
 					return 3
-			return 10 + LIKES.find(id)
+			return 10 + LIKES.find(id) if Upgrades.leaning(p, id) >= 100 else 70
 	return 10 + LIKES.find(id)

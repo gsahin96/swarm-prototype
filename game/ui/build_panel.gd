@@ -177,7 +177,7 @@ static func _skill(c: Control, r: Rect2, key: String, id: StringName, p: PlayerS
 		c.draw_rect(r, Color(0, 0, 0, 0.75))
 		c.draw_texture_rect(Look.icon("locked"), r.grow(-13), false, Look.DIM)
 	elif wait > 0.0:
-		Look.cooling(c, r, wait / cooldown, wait / p.recovery(), 21, 0.6)
+		Look.cooling(c, r, wait / cooldown, wait / p.recovery(Stones.E if key == "E" else Stones.R), 21, 0.6)
 	Look.words(c, r.position + Vector2(9, 14), key, 15, Look.TEXT if open else Look.DIM)
 
 

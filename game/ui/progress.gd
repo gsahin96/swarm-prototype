@@ -62,6 +62,11 @@ static var winners: Array = []      ## heroes that have won
 static var total_kills := 0
 static var best_time := 0.0
 static var past: Array[Dictionary] = []     ## the last runs, newest first, see Past
+static var stones := {}            ## name of a stone -> how many of it, see Stones
+static var builds := {}            ## name of a hero -> {"at": which of the three is in use, "sets": [six names each]}
+static var thanked := false        ## the first stones were handed out
+static var _counted := [0, 0]      ## the run that brought the last stones, and how many of them: nobody gets them twice
+static var found: Array[Dictionary] = []        ## what the last run brought: id, tier, was, gold
 static var volume := 0.7
 static var music := 0.5
 static var rich := true             ## pictures with everything, or light ones for a weak graphics card (Quality)
@@ -91,6 +96,13 @@ static func load_all() -> void:
 	winners = f.get_value("run", "winners", [])
 	total_kills = int(f.get_value("run", "total_kills", 0))
 	best_time = float(f.get_value("run", "best_time", 0.0))
+	stones = _dictionary(f.get_value("run", "stones", {}))
+	builds = _dictionary(f.get_value("run", "builds", {}))
+	var last: Variant = f.get_value("run", "counted", [0, 0])
+	_counted = last if last is Array and last.size() == 2 else [0, 0]
+	thanked = bool(f.get_value("run", "thanked", false))
+	if not thanked:
+		_thank()
 	volume = clampf(float(f.get_value("sound", "volume", 0.7)), 0.0, 1.0)
 	music = clampf(float(f.get_value("sound", "music", 0.5)), 0.0, 1.0)
 	# Whoever has not chosen yet: light where the graphics are part of the processor, rich everywhere else.
@@ -134,9 +146,10 @@ static func save_all() -> void:
 	var ranks := {}
 	for i in Perks.LIST.size():
 		ranks[str(Perks.LIST[i]["id"])] = perks[i]
-	for key: String in ["gold", "perks", "opened", "level", "maps", "map", "deeds", "best", "winners", "total_kills", "best_time", "ranks"]:
+	for key: String in ["gold", "perks", "opened", "level", "maps", "map", "deeds", "best", "winners", "total_kills", "best_time", "ranks", "stones", "builds", "counted", "thanked"]:
 		f.set_value("run", key, {"gold": gold, "perks": perks, "ranks": ranks, "opened": opened, "level": level, "maps": maps, "map": map, "deeds": deeds,
-				"best": best, "winners": winners, "total_kills": total_kills, "best_time": best_time}[key])
+				"best": best, "winners": winners, "total_kills": total_kills, "best_time": best_time,
+				"stones": stones, "builds": builds, "counted": _counted, "thanked": thanked}[key])
 	f.set_value("sound", "volume", volume)
 	f.set_value("sound", "music", music)
 	f.set_value("picture", "rich", rich)
@@ -186,9 +199,110 @@ static func prize(id: StringName) -> Dictionary:
 	return {"icon": "collector", "tone": Look.GOLD, "name": OPENED[id], "full": OPENED[id]}
 
 
-## What this player brings into a run: ranks and unlocks, as they travel to the others.
-static func loadout() -> Array[int]:
-	return Perks.pack(perks, unlocked())
+## What this player brings into a run with this hero: ranks, unlocks and stones, as they travel to the others.
+static func loadout(hero: int) -> Array[int]:
+	return Perks.pack(perks, unlocked(), tiers(), build(hero))
+
+
+# --- stones -------------------------------------------------------------------------------------
+
+static func _dictionary(saved: Variant) -> Dictionary:
+	return saved if saved is Dictionary else {}
+
+
+## Three to begin with, and for those who have played before one for every map they have won and one for the black knight.
+static func _thank() -> void:
+	thanked = true
+	var gifts: Array[StringName] = Stones.FIRST.duplicate()
+	var earned := 1 if "knight" in deeds else 0
+	for m in Maps.LIST.size():
+		earned += 1 if int(best.get("win%d" % m, 0)) > 0 else 0
+	gifts.append_array(Stones.THANKS.slice(0, earned))
+	for id in gifts:
+		stones[str(id)] = int(stones.get(str(id), 0)) + 1
+
+
+static func copies(id: StringName) -> int:
+	return maxi(int(stones.get(str(id), 0)), 0) if not all_open else Stones.NEED[-1]
+
+
+## Stone -> tier, only those he has.
+static func tiers() -> Dictionary:
+	var out := {}
+	for id in Stones.KEYS:
+		if copies(id) > 0:
+			out[id] = Stones.tier_of(copies(id))
+	return out
+
+
+const TABS := 3
+
+## A hero's three sets of six, whatever the file says.
+static func _sets(hero: int) -> Dictionary:
+	var key: String = HeroInfo.KEYS[hero]
+	if not (builds.get(key) is Dictionary and builds[key].get("sets") is Array):
+		builds[key] = {"at": 0, "sets": []}
+	var b: Dictionary = builds[key]
+	while b["sets"].size() < TABS:
+		b["sets"].append([])
+	for n in TABS:
+		if not b["sets"][n] is Array:
+			b["sets"][n] = []
+		while b["sets"][n].size() < Stones.SLOTS * 2:
+			b["sets"][n].append("")
+	return b
+
+
+static func tab(hero: int) -> int:
+	return clampi(int(_sets(hero).get("at", 0)), 0, TABS - 1)
+
+
+static func set_tab(hero: int, n: int) -> void:
+	_sets(hero)["at"] = clampi(n, 0, TABS - 1)
+	save_all()
+
+
+## The six stones in use: three for E, three for R, &"" for an empty socket. Nothing he does not own, nothing twice.
+static func build(hero: int) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var saved: Array = _sets(hero)["sets"][tab(hero)]
+	for i in Stones.SLOTS * 2:
+		var id := StringName(str(saved[i]))
+		out.append(id if id in Stones.KEYS and copies(id) > 0 and not id in out else &"")
+	return out
+
+
+## Puts a stone into a socket, or takes out what is there (&""). One that sits somewhere else in this hero moves, and what was
+## here goes there.
+static func socket(hero: int, place: int, id: StringName) -> void:
+	var now := build(hero)
+	var before := now.find(id) if id != &"" else -1
+	if before >= 0:
+		now[before] = now[place]
+	now[place] = id
+	set_build(hero, now)
+
+
+static func set_build(hero: int, ids: Array[StringName]) -> void:
+	_sets(hero)["sets"][tab(hero)] = ids.map(func(id: StringName) -> String: return str(id))
+	save_all()
+
+
+## Books what a run brought. Whoever leaves a run and comes back to it is not paid for the same stones again.
+static func take_stones(sim: RunSim, slot: int) -> void:
+	var all := sim.players[slot].finds
+	var run := sim.spawn_rng.seed
+	var from := int(_counted[1]) if _counted[0] == run else 0
+	_counted = [run, maxi(all.size(), from)]
+	found.clear()
+	for id in all.slice(from):
+		var was := Stones.tier_of(copies(id))
+		if was == Stones.TIERS:
+			gold += Stones.SPARE_GOLD
+			found.append({"id": id, "tier": was, "was": was, "gold": Stones.SPARE_GOLD})
+			continue
+		stones[str(id)] = copies(id) + 1
+		found.append({"id": id, "tier": Stones.tier_of(copies(id)), "was": was, "gold": 0})
 
 
 ## How far this run got in every stat an objective may ask for.
@@ -227,6 +341,7 @@ static func finish(sim: RunSim, slot: int) -> Array[Dictionary]:
 			gold += int(d["gold"])
 			fresh.append(d)
 	gold += int(p.gold)
+	take_stones(sim, slot)
 	best_time = maxf(best_time, sim.time)
 	if won:
 		opened = maxi(opened, mini(sim.level + 1, Difficulty.NAMES.size() - 1))

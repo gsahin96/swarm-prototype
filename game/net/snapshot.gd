@@ -3,7 +3,7 @@ extends RefCounted
 ## A whole run as bytes: for players who come back, and to repair a computer that drifted off.
 ## Loading changes the existing RunSim in place, so whoever draws it can keep going.
 
-const HORDE_ARRAYS: Array[StringName] = [&"px", &"pz", &"kx", &"kz", &"hp", &"until", &"slowed", &"frozen", &"hold", &"lands", &"fly_x", &"fly_z", &"state", &"clip", &"uid", &"next"]
+const HORDE_ARRAYS: Array[StringName] = [&"px", &"pz", &"kx", &"kz", &"hp", &"until", &"slowed", &"frozen", &"hold", &"lands", &"fly_x", &"fly_z", &"full", &"state", &"clip", &"uid", &"next"]
 
 
 static func save(sim: RunSim) -> PackedByteArray:
@@ -32,7 +32,7 @@ static func load_into(sim: RunSim, bytes: PackedByteArray) -> bool:
 ## The same number on every computer as long as they agree.
 static func fingerprint(sim: RunSim) -> int:
 	var h := sim.horde
-	var parts := [sim.step, sim.phase, sim.kills, h.next_uid, sim.spawn_rng.state, sim.offer_rng.state, sim.fight_rng.state, h.rng.state,
+	var parts := [sim.step, sim.phase, sim.kills, h.next_uid, sim.spawn_rng.state, sim.offer_rng.state, sim.fight_rng.state, sim.stone_rng.state, h.rng.state,
 			sim.loot.rng.state, sim.loot.items.size(), sim.shots.count, sim.strikes.size(), sim.zones.size(), sim.last_id, sim.quests_done,
 			sim.quest.progress + sim.quest.hold if sim.quest else -1.0, sim.throne, sim.hoops.size(), sim.beams.size(), sim.pools.size(),
 			sim.boss.stage * 10.0 + sim.boss.next_move + (sim.boss.rite.progress if sim.boss.rite else 0.0) if sim.boss else -1.0, sim.guide, sim.pets.size(), sim.riders.size(), sim.bolts.count, sim.bolts.pos.slice(0, sim.bolts.count), sim.gems.count, sim.gems.pos.slice(0, sim.gems.count)]
@@ -41,7 +41,7 @@ static func fingerprint(sim: RunSim) -> int:
 		var b := a + h.count[t]
 		parts.append_array([h.count[t], h.px.slice(a, b), h.pz.slice(a, b), h.hp.slice(a, b), h.state.slice(a, b)])
 	for p in sim.players:
-		parts.append_array([p.pos, p.hp, p.xp, p.level, p.alive, p.bolt_wait, p.skill_wait, p.ult_wait, p.returns_in, p.picks, p.gold, p.ranks.size(), p.shield, p.rerolls, p.might, p.speed])
+		parts.append_array([p.pos, p.hp, p.xp, p.level, p.alive, p.bolt_wait, p.skill_wait, p.ult_wait, p.returns_in, p.picks, p.gold, p.ranks.size(), p.shield, p.rerolls, p.might, p.speed, p.finds.size()])
 	return hash(parts)
 
 

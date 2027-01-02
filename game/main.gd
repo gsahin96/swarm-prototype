@@ -246,6 +246,7 @@ func _bank() -> void:
 		if sim.time >= Past.LEAST:
 			Progress.remember(Past.note(sim, seat, show_names))
 		Progress.gold += int(me().gold)
+		Progress.take_stones(sim, seat)
 		Progress.save_all()
 	booked = true
 
@@ -347,7 +348,7 @@ func start_run() -> void:
 	mode = Mode.SOLO
 	seat = 0
 	var seed_value := int(args["seed"]) if "seed" in args else int(Time.get_unix_time_from_system())
-	sim = RunSim.new(seed_value, [hero], [Progress.loadout()] if bot == null else [], Progress.level, Progress.map)
+	sim = RunSim.new(seed_value, [hero], [_loadout()] if bot == null or "stones" in args else [], Progress.level, Progress.map)
 	if bot and not ("host" in args or "join" in args):
 		for i in int(float(args.get("skip", "0")) * 60.0):
 			_protect()
@@ -516,7 +517,12 @@ func _on_called(found: Dictionary) -> void:
 
 
 func _loadout() -> Array[int]:
-	var mine := Progress.loadout()
+	var mine := Progress.loadout(hero)
+	if bot and "stones" in args:                # a bot with every stone of this tier
+		var tiers := {}
+		for id in Stones.KEYS:
+			tiers[id] = clampi(int(args["stones"]), 0, Stones.TIERS)
+		mine = Perks.pack(Progress.perks, Array(Perks.LOCKS), tiers, Stones.suggest(hero, tiers))
 	if bot and "wise" in args:
 		mine[Perks.LIST.find_custom(func(perk: Dictionary) -> bool: return perk["id"] == &"wisdom")] = clampi(int(args["wise"]), 0, 5)
 	return mine
@@ -729,6 +735,7 @@ func _on_hero(index: int) -> void:
 		host.set_hero(index)
 	elif mode == Mode.FRIEND and not friend.list.is_empty():
 		friend.set_hero(index, friend.state)
+	_send_perks()                               # every hero has stones of his own
 	_save_settings()
 	_update_room()
 

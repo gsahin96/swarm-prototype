@@ -25,10 +25,13 @@ const LIST: Array[Dictionary] = [
 const LOCKS: Array[StringName] = [&"boomerang", &"bouncer", &"cavalry", &"breath", &"icearmor", &"crescent", &"trail", &"golem", &"bell", &"vortex", &"fairy",
 		&"wisdom", &"slot5", &"slot6"]
 const LOCK_BYTES := 2
+## Behind them: how far every stone has come, two bits each, and what sits in the six sockets of the hero chosen.
+const STONE_BYTES := Stones.SEATS / 4
+const SOCKET_BYTES := Stones.SLOTS * 2
 
 
 static func size() -> int:
-	return LIST.size() + LOCK_BYTES
+	return LIST.size() + LOCK_BYTES + STONE_BYTES + SOCKET_BYTES
 
 
 static func price(index: int, rank: int) -> int:
@@ -51,8 +54,9 @@ static func gain(index: int, rank: int) -> String:
 	return "+%%%d" % roundi(sum * 100.0)
 
 
-## Ranks and locks as they travel: one number per perk, then the opened things as bits.
-static func pack(ranks: Array, opened: Array) -> Array[int]:
+## Ranks and locks as they travel: one number per perk, then the opened things as bits, then the stones: `tiers` by name,
+## `sockets` the names in E and R, &"" for an empty one.
+static func pack(ranks: Array, opened: Array, tiers := {}, sockets: Array = []) -> Array[int]:
 	var bits := 0
 	for i in LOCKS.size():
 		if LOCKS[i] in opened:
@@ -60,6 +64,32 @@ static func pack(ranks: Array, opened: Array) -> Array[int]:
 	var out := clean(ranks)
 	out[LIST.size()] = bits & 255
 	out[LIST.size() + 1] = bits >> 8
+	var from := LIST.size() + LOCK_BYTES
+	for i in Stones.KEYS.size():
+		out[from + i / 4] |= clampi(int(tiers.get(Stones.KEYS[i], 0)), 0, Stones.TIERS) << (i % 4) * 2
+	for i in mini(sockets.size(), SOCKET_BYTES):
+		out[from + STONE_BYTES + i] = Stones.index(sockets[i]) + 1
+	return clean(out)
+
+
+static func _tier(ranks: Array[int], stone: int) -> int:
+	return (ranks[LIST.size() + LOCK_BYTES + stone / 4] >> (stone % 4) * 2) & 3
+
+
+## The stones in the sockets, by name.
+static func sockets(ranks: Array[int]) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for i in SOCKET_BYTES:
+		var n := ranks[LIST.size() + LOCK_BYTES + STONE_BYTES + i]
+		out.append(Stones.KEYS[n - 1] if n > 0 else &"")
+	return out
+
+
+## The tier of every stone, in the order of Stones.KEYS.
+static func owned(ranks: Array[int]) -> PackedByteArray:
+	var out := PackedByteArray()
+	for i in Stones.KEYS.size():
+		out.append(_tier(ranks, i))
 	return out
 
 
@@ -69,6 +99,13 @@ static func clean(ranks: Array) -> Array[int]:
 	for i in size():
 		var top: int = LIST[i]["top"] if i < LIST.size() else 255
 		out.append(clampi(int(ranks[i]) if i < ranks.size() else 0, 0, top))
+	var seen := {}                          # only what he owns, and nothing twice in one hero
+	for i in range(size() - SOCKET_BYTES, size()):
+		var n := out[i]
+		if n > Stones.KEYS.size() or seen.has(n) or (n > 0 and _tier(out, n - 1) == 0):
+			out[i] = 0
+		elif n > 0:
+			seen[n] = true
 	return out
 
 
@@ -91,3 +128,4 @@ static func apply(p: PlayerState, ranks: Array) -> void:
 			p.passive_slots -= 1
 		else:
 			p.locked.append(LOCKS[i])
+	Sockets.fit(p, owned(safe), sockets(safe))

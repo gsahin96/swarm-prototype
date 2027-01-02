@@ -126,7 +126,10 @@ func _initialize() -> void:
 		var ranks := []
 		for perk in Perks.LIST:
 			ranks.append([0, mini(perk["top"], 10) / 2, mini(perk["top"], 10)][int(a.get("smith", "1"))])
-		perks.append(Perks.pack(ranks, Array(Perks.LOCKS) if a.get("new", "0") == "0" else []))
+		var tiers := {}
+		for id in Stones.KEYS:
+			tiers[id] = int(a.get("stones", "0"))
+		perks.append(Perks.pack(ranks, Array(Perks.LOCKS) if a.get("new", "0") == "0" else [], tiers, Stones.suggest(heroes[i], tiers)))
 		led.append(Led.new(int(a["seed"]) + i * 101, 2.0))
 		led[i].lag = float(a.get("lag", "0.35"))
 		led[i].heeds = a.get("rites", "bot") != "hand"

@@ -2,7 +2,8 @@
 
     python tools/measure.py classes            all classes, first map
     python tools/measure.py maps|levels|kings|party|smith
-    python tools/measure.py classes seeds=6 assist=0 workers=10 out=file.txt
+    python tools/measure.py classes seeds=6 assist=0 workers=10 out=file.txt stones=2
+    GAME=<another copy>/game python tools/measure.py ...     to compare with an older version
 
 Raw lines are kept in the file given by out=, so tables can be made again with  python tools/measure.py show out=file.txt
 """
@@ -11,7 +12,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 GODOT = os.environ.get("GODOT", "C:/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe")
-GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game")
+GAME = os.environ.get("GAME", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game"))
 HEROES = ["Büyücü", "Okçu", "Savaşçı", "Rahip", "Suikastçı", "Barbar", "Nekromant", "Şaman", "Druid", "Paladin", "Keşiş", "Ozan",
           "Kan Lordu", "Sürgün", "Fişekçi", "Fener Bekçisi", "Zaman Ustası", "Deniz Kâhini"]
 MAPS = ["Avlu", "Çöl", "Mahzen", "Kale", "Adalar", "Liman", "Orman", "Çarklar", "Katedral"]
@@ -86,7 +87,8 @@ def main():
     what = sys.argv[1]; opt = dict(a.split("=") for a in sys.argv[2:])
     seeds = range(int(opt.get("first", 1)), int(opt.get("first", 1)) + int(opt.get("seeds", 4))); assist = opt.get("assist", "0.65"); lag = opt.get("lag", "0")
     heroes = [int(h) for h in opt["heroes"].split("+")] if "heroes" in opt else range(len(HEROES))
-    job = lambda h, s, m=0, l=0, p=1, k=0, b=0: f"{h}:{s}:{m}:{l}:{assist}:{p}:{k}:{b}:{lag}"
+    stones = ":" + opt["stones"] if "stones" in opt else ""          # 0 to 3: every stone of that tier, the ones Stones.suggest picks
+    job = lambda h, s, m=0, l=0, p=1, k=0, b=0: f"{h}:{s}:{m}:{l}:{assist}:{p}:{k}:{b}:{lag}{stones}"
     m = int(opt.get("map", 0)); l = int(opt.get("level", 0)); k = int(opt.get("perks", 0))
     which = [int(x) for x in opt["maps"].split("+")] if "maps" in opt else range(len(MAPS))
     sets = {

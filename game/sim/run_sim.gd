@@ -58,6 +58,7 @@ var strikes: Array[Dictionary] = []
 var giants: Dictionary[int, float] = {}     ## see Giants
 var shots := EnemyShots.new()
 var loot: Loot
+var stone_rng := RandomNumberGenerator.new()    ## who finds which stone
 var quest: Quest                    ## the tower that stands now, or null
 var tasks_left: Array[int] = []
 var trials_left: Array[int] = []
@@ -113,6 +114,8 @@ var cracked: Array[Dictionary] = []     ## ice armour or its shield bursting: at
 var thorns: Array[Dictionary] = []     ## druid: at, radius, evolved, by
 var threads: Array[Dictionary] = []    ## from, at, by, kind: blood on its way to whoever draws it, the warden's hook, time turned back
 var slams: Array[Dictionary] = []      ## at, dir, length, by, evolved: an arm of the deep comes down
+var gleams: Array[Dictionary] = []      ## at, id, by, slot: a stone helps this player
+var stones_fell: Array[Dictionary] = []         ## at, id, slot: a stone for this player fell here
 var taken: Array[Dictionary] = []       ## loot picked up: kind, at, slot, amount
 var news: Array[StringName] = []        ## things to tell the player
 var hurt := PackedFloat32Array()        ## damage taken per player slot
@@ -126,6 +129,7 @@ func _init(seed_value := 0, heroes: Array[int] = [Hero.MAGE], perk_ranks: Array 
 	spawn_rng.seed = seed_value
 	offer_rng.seed = seed_value + 1
 	fight_rng.seed = seed_value + 3
+	stone_rng.seed = seed_value + 5
 	horde = Horde.new(seed_value + 2)
 	structure = Structure.new(map)
 	horde.terrain = Terrain.new(map, Maps.WELLS[map] + structure.spots())
@@ -141,6 +145,7 @@ func _init(seed_value := 0, heroes: Array[int] = [Hero.MAGE], perk_ranks: Array 
 		var p := PlayerState.new()
 		p.hero = heroes[i]
 		Hero.of(p.hero).setup(p)
+		Traits.apply(p)
 		p.born_regen = p.regen
 		p.born_armor = p.armor
 		Upgrades.starter(p)
@@ -149,6 +154,7 @@ func _init(seed_value := 0, heroes: Array[int] = [Hero.MAGE], perk_ranks: Array 
 		p.pos = home + Vector2(i * 1.5, 0.0)
 		p.prev_pos = p.pos
 		players.append(p)
+		Sockets.forge(self, i)
 
 
 func tick(commands: Array[PlayerCommand]) -> void:
@@ -190,6 +196,7 @@ func tick(commands: Array[PlayerCommand]) -> void:
 	loot.tick(self)
 	structure.tick(self)
 	_tick_guide()
+	Sockets.tick_world(self)
 	_collect_deaths()                   # after everything that can kill, or a death would go unnoticed
 	_drink()
 	_tick_quest()
@@ -339,7 +346,7 @@ func _drink() -> void:
 		p.leech_left -= gain
 		var free := p.max_hp - p.hp
 		p.stolen += minf(gain, free)
-		p.heal_mixed(gain, [[&"drain", Arsenal.LIST[&"drain"]["add"]["leech"] * p.rank(&"drain")], [&"thirst", Upgrades.THIRST if p.ranks.has(&"thirst") else 0.0],
+		p.heal_mixed(gain, [[Care.PASSIVE, p.born_leech], [&"drain", Arsenal.LIST[&"drain"]["add"]["leech"] * p.rank(&"drain")], [&"thirst", Upgrades.THIRST if p.ranks.has(&"thirst") else 0.0],
 				[&"brim", Upgrades.BRIM_LEECH if p.ranks.has(&"brim") else 0.0], [&"glutton", Upgrades.GLUTTON_LEECH if p.ranks.has(&"glutton") else 0.0]])
 		p.over_brim(gain - free, &"brim", time)
 	horde.drawn.fill(0.0)
@@ -618,6 +625,8 @@ func _clear_events() -> void:
 	cuts.clear()
 	miracles.clear()
 	taken.clear()
+	gleams.clear()
+	stones_fell.clear()
 	bolts.pops.clear()
 	impacts.clear()
 	warnings.clear()
@@ -649,6 +658,7 @@ func _tick_player(slot: int, c: PlayerCommand) -> void:
 		p.pos = _on_ground(horde.terrain.push(p.pos, PlayerState.RADIUS))
 	p.heal_mixed(p.regen * TICK, Care.regen(p))
 	var ran := p.pos.distance_to(p.prev_pos)
+	Sockets.tick(self, slot)
 	Powers.tick(self, slot, ran)
 	hero.tick(self, slot, ran)
 	horde.stand[slot] = p.pos
@@ -661,9 +671,8 @@ func _tick_player(slot: int, c: PlayerCommand) -> void:
 		Gear.tick(self, slot)
 	p.thorns_wait = maxf(p.thorns_wait - TICK, 0.0)
 	p.bolt_wait -= TICK * hero.pace(p)
-	var recover := TICK * p.recovery()
-	p.skill_wait = maxf(p.skill_wait - recover, 0.0)
-	p.ult_wait = maxf(p.ult_wait - recover, 0.0)
+	p.skill_wait = maxf(p.skill_wait - TICK * p.recovery(Stones.E), 0.0)
+	p.ult_wait = maxf(p.ult_wait - TICK * p.recovery(Stones.R), 0.0)
 	var to_aim := c.aim - p.pos
 	if not c.auto_aim and to_aim.length_squared() > 0.01:
 		p.facing = Exact.yaw_of(to_aim)
@@ -684,14 +693,14 @@ func _tick_player(slot: int, c: PlayerCommand) -> void:
 			p.casts += 1
 			if p.skill_wait <= 0.0:
 				p.skill_wait = p.skill_cooldown
-			hero.skill(self, slot, c)
+			Sockets.cast(self, slot, Stones.E, c)
 	elif c.cast and p.skill_wait <= 0.0:
 		p.skill_wait = p.skill_cooldown
 		p.casts += 1
-		hero.skill(self, slot, c)
+		Sockets.cast(self, slot, Stones.E, c)
 	if c.ultimate and p.ult_wait <= 0.0 and p.level >= PlayerState.ULT_LEVEL:
 		p.ult_wait = p.ult_cooldown
-		hero.ultimate(self, slot, c)
+		Sockets.cast(self, slot, Stones.R, c)
 
 
 ## Nobody walks over the edge. A leap may cross a gap; whoever comes down in it is pulled back, quickly but not at once.
@@ -1103,6 +1112,7 @@ func _collect_deaths() -> void:
 			closing = INF
 			add_gold(120.0)
 			news.append(&"boss_dead")
+			drop_stones(Vector2(d[i], d[i + 1]), Stones.KING[level])
 			continue
 		var at := Vector2(d[i], d[i + 1])
 		if horde.terrain.edge(at) > -1.0:       # whatever falls beyond the edge rolls back onto the map
@@ -1118,7 +1128,22 @@ func _collect_deaths() -> void:
 			elif type == EnemyTypes.WARLORD:
 				knights_done += 1
 				news.append(&"warlord_dead")
+				drop_stones(at, Stones.KNIGHT)
+			elif stone_rng.randf() < Stones.LUCK[level]:
+				drop_stones(at, 1)
 		loot.from_enemy(self, type, at, killer)
+
+
+## Stones for everybody, each his own. They are his at once: nobody has to walk there, and nobody can lose them any more.
+func drop_stones(at: Vector2, amount: int) -> void:
+	for slot in players.size():
+		var p := players[slot]
+		if p.gone:
+			continue
+		for n in amount:
+			var id := Stones.draw(p, stone_rng)
+			p.finds.append(id)
+			stones_fell.append({"at": at, "id": id, "slot": slot})
 
 
 ## What a kill gives to whoever did it, beside what it drops. The king counts as many, see Boss._credit.

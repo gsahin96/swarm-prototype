@@ -29,5 +29,5 @@ static func armor(p: PlayerState) -> Array[Array]:
 	var card: float = Arsenal.LIST[&"armor"]["add"]["armor"] * p.rank(&"armor")
 	var fort := Upgrades.FORT_ARMOR if p.ranks.has(&"bulwark") else 0.0
 	var souls := p.soul * LanternHero.SOUL_ARMOR
-	return [[&"armor", card], [&"bulwark", fort], [&"plates", p.t_armor], [PASSIVE, souls],
+	return [[&"armor", card], [&"bulwark", fort], [&"plates", p.t_armor - p.t_jade], [&"jade", p.t_jade], [PASSIVE, souls],
 			[&"born_armor", p.born_armor], [&"smith_armor", p.armor - p.t_armor - fort - card - souls - p.born_armor]]

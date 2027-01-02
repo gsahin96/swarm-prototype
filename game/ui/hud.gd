@@ -623,7 +623,7 @@ func _ability(r: Rect2, key: String, id: StringName, p: PlayerState, wait: float
 	if key == "E" and p.charge_top > 1:
 		# Several uses are saved up: a light for each; the shade is only for the next one.
 		if p.charges < p.charge_top:
-			Look.cooling(self, r, wait / cooldown, wait / p.recovery(), 27 if p.charges == 0 else 21, 0.72 if p.charges == 0 else 0.45, p.charges == 0)
+			Look.cooling(self, r, wait / cooldown, wait / p.recovery(Stones.E), 27 if p.charges == 0 else 21, 0.72 if p.charges == 0 else 0.45, p.charges == 0)
 		if p.charges > 0:
 			draw_rect(r, Color(GOLD, 0.6 + 0.4 * sin(age * 5.0)), false, 3.0)
 		for n in p.charge_top:
@@ -637,7 +637,7 @@ func _ability(r: Rect2, key: String, id: StringName, p: PlayerState, wait: float
 		draw_texture_rect(Look.icon("locked"), r.grow(-16), false, DIM)
 		_text(Vector2(r.get_center().x, r.end.y - 5), "Sv %d" % PlayerState.ULT_LEVEL, 15, DIM)
 	elif wait > 0.0:
-		Look.cooling(self, r, wait / cooldown, wait / p.recovery(), 27, 0.72, true)
+		Look.cooling(self, r, wait / cooldown, wait / p.recovery(Stones.E if key == "E" else Stones.R), 27, 0.72, true)
 	else:
 		draw_rect(r, Color(GOLD, 0.6 + 0.4 * sin(age * 5.0)), false, 3.0)
 	_text(r.position + Vector2(11, 17), key, 17, TEXT if open else DIM)

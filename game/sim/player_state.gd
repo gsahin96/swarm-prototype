@@ -37,10 +37,16 @@ var might := 1.0                ## all damage
 var haste := 1.0                ## weapons and abilities recover this much faster
 var area := 1.0                 ## radius of everything round
 var lasting := 1.0              ## duration of effects
+var physical := 1.0             ## on top of might, for weapons and abilities of steel (Arsenal.type)
+var sorcery := 1.0              ## and for the others
+var ready := 1.0                ## E and R recover this much faster, on top of haste
+var tamer := 1.0                ## what fights for him hits this much harder
+var mercy := 1.0                ## what he gives back to himself and his friends with his abilities
 var extra := 0                  ## more missiles, axes, kegs...
 var crit := 0.0                 ## chance
 var crit_power := 2.0
 var leech := 0.0                ## share of the damage dealt that comes back as health
+var born_leech := 0.0           ## what the class has of it from the start
 var leech_top := 0.0            ## at most this much a second
 var leech_left := 0.0           ## how much of that is still free right now
 var brim := 0.0                 ## share of full health that stolen health may pile up as a shield
@@ -53,12 +59,32 @@ var rerolls := 1                ## times the cards may be drawn again
 var passive_slots := Arsenal.PASSIVE_SLOTS
 var locked: Array[StringName] = []      ## not opened yet, never offered
 
+# Stones, see Stones and Sockets. Where there are two numbers the first is for E and the second for R.
+var sockets: Array[StringName] = [&"", &"", &"", &"", &"", &""]     ## three in E, three in R
+var tiers: Array[int] = [0, 0, 0, 0, 0, 0]
+var owned := PackedByteArray()          ## his tier of every stone when the run began, decides what he finds
+var finds: Array[StringName] = []       ## what he found in this run
+var quick: Array[float] = [0.0, 0.0]    ## sapphire: recovers this much faster
+var ambered: Array[float] = [0.0, 0.0]  ## seconds amber took off since the last use
+var bled: Array[float] = [0.0, 0.0]     ## health the bloodstone gave since the last use
+var grown: Array[float] = [0.0, 0.0]    ## full health coral has added
+var keen_share: Array[float] = [0.0, 0.0]       ## more physical and more ability damage for a while
+var keen_left: Array[float] = [0.0, 0.0]
+var jade_armor := 0.0
+var jade_feet := 0.0
+var jade_left := 0.0
+var star := 0.0                 ## starstone: an R that is going on reaches this much further
+var star_left := 0.0
+var rush := 0.0                 ## lapis: E recovers this much faster for a while
+var rush_left := 0.0
+
 # What Powers added last tick, so it can take it back.
 var t_might := 0.0
 var t_haste := 0.0
 var t_area := 0.0
 var t_speed := 0.0
 var t_armor := 0.0
+var t_jade := 0.0               ## the part of it that comes from the stone
 var t_regen := 0.0
 var t_extra := 0
 
@@ -332,6 +358,8 @@ func evolved(id: StringName) -> bool:
 ## Gives health back and remembers what did it. `giver` is the friend it comes from, if it comes from one.
 func heal(amount: float, from: StringName, giver: PlayerState = null) -> void:
 	var before := hp
+	if giver != null:
+		amount *= giver.mercy
 	hp = minf(hp + amount, max_hp)
 	if hp > before and alive:
 		mended += hp - before
@@ -430,9 +458,14 @@ func shelter(seconds: float, from: StringName, by: int) -> void:
 		safe_by = by
 
 
-## How much quicker than written E and R recover.
-func recovery() -> float:
-	return haste * (1.35 if ranks.has(&"echo") else 1.0)
+## How much quicker than written E (Stones.E) or R (Stones.R) recovers.
+func recovery(part: int) -> float:
+	return haste * ready * (1.35 if ranks.has(&"echo") else 1.0) * (1.0 + quick[part - 1] + (rush if part == Stones.E and rush_left > 0.0 else 0.0))
+
+
+## How many stones he carries.
+func stones() -> int:
+	return sockets.size() - sockets.count(&"")
 
 
 func xp_needed() -> int:

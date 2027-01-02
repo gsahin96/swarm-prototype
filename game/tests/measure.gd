@@ -1,6 +1,6 @@
 extends SceneTree
 ## Plays a list of whole runs and prints one line of numbers for each. Started by tools/measure.py, several at a time.
-## job = hero:seed:map:level:assist:players:perks:boss[:lag of the bots]     perks: 0 none, 1 half of the blacksmith, 2 all of it, 3 a newcomer with everything locked
+## job = hero:seed:map:level:assist:players:perks:boss[:lag of the bots[:tier of their stones]]     perks: 0 none, 1 half of the blacksmith, 2 all of it, 3 a newcomer with everything locked
 ## boss > 0 skips the horde and starts at the king with that level.
 
 func _initialize() -> void:
@@ -11,12 +11,15 @@ func _initialize() -> void:
 	quit()
 
 
-func _perks(kind: int) -> Array[int]:
+func _perks(kind: int, hero := 0, stones := 0) -> Array[int]:
 	var ranks := []
 	for perk in Perks.LIST:
 		var top: int = mini(perk["top"], 10)
 		ranks.append([0, top / 2, top, 0][kind])
-	return Perks.pack(ranks, [] if kind == 3 else Array(Perks.LOCKS))
+	var tiers := {}
+	for id in Stones.KEYS:
+		tiers[id] = stones
+	return Perks.pack(ranks, [] if kind == 3 else Array(Perks.LOCKS), tiers, Stones.suggest(hero, tiers))
 
 
 func _play(job: String) -> void:
@@ -30,9 +33,9 @@ func _play(job: String) -> void:
 	for i in players:
 		heroes.append((int(j[0]) + i * (2 if players > 1 else 1)) % Hero.COUNT)
 		bots.append(Bot.new(seed_value + i * 101, 2.0))
-		perks.append(_perks(int(j[6])))
+		perks.append(_perks(int(j[6]), heroes[i], int(j[9]) if j.size() > 9 else 0))
 		bots[i].lag = float(j[8]) if j.size() > 8 else 0.0
-	var sim := RunSim.new(seed_value, heroes, perks if int(j[6]) > 0 else [], int(j[3]), int(j[2]))
+	var sim := RunSim.new(seed_value, heroes, perks if int(j[6]) > 0 or j.size() > 9 else [], int(j[3]), int(j[2]))
 	for p in sim.players:
 		p.pickup *= 1.0 + assist
 	if int(j[7]) > 0:

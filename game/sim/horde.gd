@@ -38,6 +38,7 @@ var pz := PackedFloat32Array()
 var kx := PackedFloat32Array()
 var kz := PackedFloat32Array()
 var hp := PackedFloat32Array()
+var full := PackedFloat32Array()    ## what he had when he came
 var until := PackedFloat32Array()   ## next swing lands, or corpse disappears
 var slowed := PackedFloat32Array()  ## walks slowly until this time
 var frozen := PackedFloat32Array()  ## thaws at this time
@@ -76,6 +77,16 @@ var terrain := Terrain.new()
 var stand := PackedVector2Array()
 var keen := PackedFloat32Array()
 var giant := PackedFloat32Array()
+# What every blow is multiplied with and which ability it belongs to, per player slot * SOURCES + weapon, and the stones of
+# each ability. Written by Sockets, only when something about it changes.
+var force := PackedFloat32Array()
+var part_of := PackedByteArray()    ## 1: this player's E, 2: his R, 0: anything else
+var forged := PackedFloat64Array()  ## what the table was made of: physical, ability damage, his sword is whole, strength of a critical. Exact, or it would be made again every tick
+var gems := PackedFloat32Array()    ## slot * 2 + ability, times Sockets.GEMS
+var armed := PackedInt32Array()     ## this ability was used and has not struck anybody yet
+var sparks := PackedFloat32Array()  ## x, z, slot, ability: now it has. Read and emptied by Sockets
+var drained := PackedFloat32Array() ## health each ability took this tick
+var reaped := PackedInt32Array()    ## and whom it killed
 var rng := RandomNumberGenerator.new()
 # Cleared by RunSim every tick; the view and the rules read them in between.
 var hits := PackedFloat32Array()    ## x, z, amount, critical, whose blow it was
@@ -94,7 +105,15 @@ func _init(seed_value := 0) -> void:
 	drawn.resize(Party.MAX_PLAYERS)
 	keen.resize(Party.MAX_PLAYERS)
 	giant.resize(Party.MAX_PLAYERS)
-	for a: PackedFloat32Array in [px, pz, kx, kz, hp, until, frozen, slowed, hold, rad, lands, fly_x, fly_z]:
+	force.resize(Party.MAX_PLAYERS * SOURCES)
+	force.fill(1.0)
+	part_of.resize(Party.MAX_PLAYERS * SOURCES)
+	forged.resize(Party.MAX_PLAYERS * 4)
+	gems.resize(Party.MAX_PLAYERS * 2 * Sockets.GEMS)
+	for a: PackedInt32Array in [armed, reaped]:
+		a.resize(Party.MAX_PLAYERS * 2)
+	drained.resize(Party.MAX_PLAYERS * 2)
+	for a: PackedFloat32Array in [px, pz, kx, kz, hp, until, frozen, slowed, hold, rad, lands, fly_x, fly_z, full]:
 		a.resize(CAP)
 	state.resize(CAP)
 	clip.resize(CAP)
@@ -124,6 +143,7 @@ func spawn(t: int, at: Vector2, health: float) -> int:
 	count[t] += 1
 	alive += 1
 	hp[i] = health
+	full[i] = health
 	state[i] = ALIVE
 	uid[i] = next_uid
 	next_uid += 1
@@ -166,6 +186,23 @@ func _set_clip(t: int, i: int, c: int, start: float) -> void:
 	b[k + 18] = start
 
 
+## What the stones of this ability make of a blow, see Sockets.
+func _gem(i: int, t: int, amount: float, by: int, part: int) -> float:
+	var g := (by * 2 + part - 1) * Sockets.GEMS
+	if gems[g + Sockets.LOW] > 0.0 and hp[i] < full[i] * 0.5:
+		amount *= 1.0 + gems[g + Sockets.LOW]
+	if t >= EnemyTypes.ELITE:
+		amount *= 1.0 + gems[g + Sockets.BIG]
+	if gems[g + Sockets.HELD] > 0.0 and (slowed[i] > now or frozen[i] > now or hold[i] > now):
+		amount *= 1.0 + gems[g + Sockets.HELD]
+	if gems[g + Sockets.SLOW] > 0.0:
+		slowed[i] = maxf(slowed[i], now + gems[g + Sockets.SLOW])
+	if armed[by * 2 + part - 1] == 1:
+		armed[by * 2 + part - 1] = 0
+		sparks.append_array([px[i], pz[i], float(by), float(part)])
+	return amount
+
+
 ## The only place enemies lose health.
 func damage(i: int, amount: float, push: Vector2, by: int) -> void:
 	if state[i] != ALIVE:
@@ -173,7 +210,17 @@ func damage(i: int, amount: float, push: Vector2, by: int) -> void:
 	var t := i / SEG
 	if t == EnemyTypes.BOSS and boss_shell:
 		return
-	if loud:
+	var hard := loud
+	var at := by * SOURCES + source
+	var part := part_of[at]
+	amount *= force[at]
+	if part > 0:
+		var edge := gems[(by * 2 + part - 1) * Sockets.GEMS + Sockets.EDGE]
+		if edge > 0.0 and not hard and rng.randf() < edge:
+			hard = true
+			amount *= forged[by * 4 + 3]
+		amount = _gem(i, t, amount, by, part)
+	if hard:
 		crits[by] += 1
 	if keen[by] != 0.0:
 		var far := clampf(stand[by].distance_to(Vector2(px[i], pz[i])) / 14.0, 0.0, 1.0)
@@ -183,21 +230,25 @@ func damage(i: int, amount: float, push: Vector2, by: int) -> void:
 	if t == EnemyTypes.BOSS:
 		amount *= boss_weak
 		if boss_guard > 0.0:
-			tally[by * SOURCES + source] += minf(amount, boss_guard)
+			tally[at] += minf(amount, boss_guard)
 			drawn[by] += minf(amount, boss_guard)
 			boss_guard = maxf(boss_guard - amount, 0.0)
 			buffers[t][(i - t * SEG) * STRIDE + 19] = now
-			hits.append_array([px[i], pz[i], amount, 1.0 if loud else 0.0, float(by)])
+			hits.append_array([px[i], pz[i], amount, 1.0 if hard else 0.0, float(by)])
 			return
 		boss_tally[by] += minf(amount, hp[i])
 	dealt += minf(amount, hp[i])
-	tally[by * SOURCES + source] += minf(amount, hp[i])
+	tally[at] += minf(amount, hp[i])
 	drawn[by] += minf(amount, hp[i])
+	if part > 0:
+		drained[by * 2 + part - 1] += minf(amount, hp[i])
+		if amount >= hp[i]:
+			reaped[by * 2 + part - 1] += 1
 	hp[i] -= amount
 	kx[i] += push.x * EnemyTypes.PUSH[t]
 	kz[i] += push.y * EnemyTypes.PUSH[t]
 	buffers[t][(i - t * SEG) * STRIDE + 19] = now
-	hits.append_array([px[i], pz[i], amount, 1.0 if loud else 0.0, float(by)])
+	hits.append_array([px[i], pz[i], amount, 1.0 if hard else 0.0, float(by)])
 	if hp[i] <= 0.0:
 		_start_dying(t, i)
 		deaths.append_array([px[i], pz[i], float(t), float(by)])
@@ -589,6 +640,7 @@ func _remove_dead() -> void:
 					kx[i] = kx[last]
 					kz[i] = kz[last]
 					hp[i] = hp[last]
+					full[i] = full[last]
 					until[i] = until[last]
 					frozen[i] = frozen[last]
 					slowed[i] = slowed[last]

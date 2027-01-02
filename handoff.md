@@ -40,7 +40,17 @@ Kaynak: kullanıcının verdiği oynanış videosu (oyun baştan sona), adresi C
 
 ### Süren iş
 
-Yok.
+**0.21.0: taşlar, hasar türleri, sınıf özellikleri** (2 Ocak 2027; dal `tas-sistemi`, kopya `.claude/worktrees/tas-sistemi`).
+
+**İstek:** "Savaşçı'yı da Büyücü'yü de aldığımda hemen hemen aynı skilleri alıp aynı pasiflerle birleştiriyoruz, sıkıcı." Boss'lardan düşen taşlar genel envantere gelir; turdan önce kahramanın E ve R'sine üçer taş takılır; 20 farklı taş. Seçim ekranı videodaki gibi (<https://www.youtube.com/watch?v=InrwbwqMMz4>, <https://shapeofdreams.web.app/>): kahramanın ayrıntıları, sınıfına göre artı ve eksileri görünür. Yetenek hasarı ve fiziksel hasar iki ayrı tür. Her şeye onay var, soru sorma. En sonda ajanlarla 1, 2, 3, 4, 5 kişi oyna, dene ve **yayınla**.
+
+**Karar:**
+- Her silahın, E'nin, R'nin türü sabit (`Arsenal.type()`). Fiziksel kahraman: Okçu, Savaşçı, Suikastçı, Barbar, Paladin, Keşiş, Sürgün, Fişekçi, Fener Bekçisi; kalan dokuzu yetenek. `Kudret` yalnızca fiziksel, yeni pasif `Büyü Gücü` (`sorcery`) yalnızca yetenek hasarı. Demirci, kadim güçler, komutan ikisine de işler. Kartlar kahramanın türüne ve sevdiği iki silaha yaslanır.
+- Artı ve eksiler `data/traits.gd`; koşma hızına dokunulmaz (kullanıcı onayladı).
+- Taşlar `data/stones.gd` + `sim/sockets.gd`: 20 taş, üç kademe (1, 3, 6 kopya), R'de E'dekinden güçlü. Kara Şövalye 1, kral 2-4 taş; herkese kendi taşı. Ağda `Perks.pack` dizisinin sonuna eklenir.
+- Kayıt: taş sayıları ve kahraman başına üç dizilim, adla.
+
+**Bitti:** okuma, tasarım. **Kaldı:** kurallar, ekran, görseller, ses, denge, ajanlarla oyun, yayın.
 
 ## 3. Açık konular
 

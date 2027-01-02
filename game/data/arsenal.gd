@@ -7,7 +7,13 @@ extends RefCounted
 ## `base` is rank 1, every entry of `ranks` overrides what changes, `evo` the same for the evolution.
 ## Entries with `hero` belong to one class: their numbers are written into PlayerState.
 
-enum Kind { WEAPON, SKILL, ULT, PASSIVE, RUNE, GIFT }
+enum Kind { WEAPON, SKILL, ULT, PASSIVE, RUNE, GIFT, STONE }
+
+## Every weapon, E and R deals one of two kinds of damage, and what makes one of them stronger does nothing for the other.
+## What the map and the ancient powers do is neither.
+enum Type { NONE, PHYSICAL, SORCERY }
+const TYPES: Array[String] = ["", "Fiziksel", "Yetenek"]
+const TYPE_ICONS: Array[StringName] = [&"", &"might", &"sorcery"]
 
 const TOP := 5
 const EVOLVED := TOP + 1
@@ -251,7 +257,7 @@ const LIST := {
 		"ranks": [{"rewind_damage": 210.0}, {"rewind_heal": 0.15}, {"ult_cooldown": 34.0}, {"rewind_damage": 340.0, "rewind_radius": 6.0}],
 		"evo": {"rewind_damage": 430.0, "rewind_heal": 0.3}, "evo_name": "Sonsuz Döngü", "evo_text": "Döndüğün yerdeki herkes donar, E hemen dolar"},
 
-	&"tentacles": {"kind": Kind.WEAPON, "hero": Hero.SEER, "name": "Derinin Kolları", "text": "Düşmanın yanında bir dokunaç yükselir ve boylu boyunca iner, sana biraz can verir", "pair": &"might",
+	&"tentacles": {"kind": Kind.WEAPON, "hero": Hero.SEER, "name": "Derinin Kolları", "text": "Düşmanın yanında bir dokunaç yükselir ve boylu boyunca iner, sana biraz can verir", "pair": &"sorcery",
 		"base": {"bolt_damage": 27.0, "bolt_interval": 0.96, "bolt_count": 1, "lifesteal": 0.14},
 		"ranks": [{"bolt_damage": 36.0}, {"bolt_count": 2}, {"bolt_damage": 48.0, "bolt_interval": 0.86}, {"bolt_damage": 60.0, "lifesteal": 0.2}],
 		"evo": {"bolt_damage": 74.0, "bolt_count": 3}, "evo_name": "Kraken'in Elleri", "evo_text": "Dokunaçlar büyür, indiği yerdekileri yavaşlatır"},
@@ -328,7 +334,7 @@ const LIST := {
 		"base": {"damage": 90.0, "every": 9.0, "size": 2.2},
 		"ranks": [{"damage": 140.0}, {"every": 7.5}, {"damage": 210.0}, {"every": 6.0, "size": 2.6}],
 		"evo": {"damage": 260.0, "every": 5.0}, "evo_name": "Kıyamet Alayı", "evo_text": "Ardında patlamalar bırakır, ezdiği düşmanlardan altın düşer"},
-	&"breath": {"kind": Kind.WEAPON, "name": "Alev Boynuzu", "text": "Baktığın yöne alev üfler", "pair": &"area",
+	&"breath": {"kind": Kind.WEAPON, "name": "Alev Boynuzu", "text": "Baktığın yöne alev üfler", "pair": &"sorcery",
 		"base": {"damage": 15.0, "every": 4.5, "seconds": 2.2, "reach": 5.0},
 		"ranks": [{"damage": 21.0}, {"reach": 5.8}, {"damage": 29.0, "seconds": 2.6}, {"damage": 40.0}],
 		"evo": {"damage": 56.0, "reach": 7.0, "seconds": 3.4}, "evo_name": "Ejder Soluğu", "evo_text": "Mavi alev düşmanları yavaşlatır, sonunda olduğu yere çiviler"},
@@ -352,7 +358,7 @@ const LIST := {
 		"base": {"damage": 260.0, "every": 50.0},
 		"ranks": [{"damage": 360.0}, {"every": 44.0}, {"damage": 480.0}, {"every": 37.0}],
 		"evo": {"damage": 700.0, "every": 30.0}, "evo_name": "Mahşer Çanı", "evo_text": "Çanın öldürdükleri daha değerli kristal ve altın bırakır"},
-	&"vortex": {"kind": Kind.WEAPON, "name": "Girdap Asası", "text": "Çevrende dönerek ateş eden küreler", "pair": &"regen",
+	&"vortex": {"kind": Kind.WEAPON, "name": "Girdap Asası", "text": "Çevrende dönerek ateş eden küreler", "pair": &"sorcery",
 		"base": {"damage": 11.0, "every": 0.34, "count": 1},
 		"ranks": [{"damage": 15.0}, {"every": 0.28}, {"count": 2}, {"damage": 21.0}],
 		"evo": {"damage": 25.0, "count": 2, "every": 0.25}, "evo_name": "Fırtına Çarkı", "evo_text": "Ters yöne dönen ikinci bir küre akını başlar"},
@@ -371,7 +377,8 @@ const LIST := {
 		"evo": {"damage": 72.0, "count": 14, "size": 7.5, "heal": 0.5}, "evo_name": "Kanlı Kâse", "evo_text": "Çok daha fazla düşmandan içer, yakındaki dostlara da yarısını verir"},
 
 	# --- passives ------------------------------------------------------------------------------
-	&"might": {"kind": Kind.PASSIVE, "name": "Kudret", "text": "Bütün hasarın +%8", "add": {"might": 0.08}},
+	&"might": {"kind": Kind.PASSIVE, "name": "Kudret", "text": "Fiziksel hasarın +%10", "add": {"physical": 0.1}},
+	&"sorcery": {"kind": Kind.PASSIVE, "name": "Büyü Gücü", "text": "Yetenek hasarın +%10", "add": {"sorcery": 0.1}},
 	&"haste": {"kind": Kind.PASSIVE, "name": "Çabuk Eller", "text": "Silahlar ve yetenekler %6 hızlanır", "add": {"haste": 0.06}},
 	&"count": {"kind": Kind.PASSIVE, "name": "Çoğalma", "text": "+1 füze, ok, balta, fıçı...", "add": {"extra": 1}, "top": 2},
 	&"area": {"kind": Kind.PASSIVE, "name": "Genişlik", "text": "Etki alanları +%10", "add": {"area": 0.1}},
@@ -380,7 +387,7 @@ const LIST := {
 	&"armor": {"kind": Kind.PASSIVE, "name": "Sağlam Zırh", "text": "Her darbe 1,5 azalır", "add": {"armor": 1.5}},
 	&"max_hp": {"kind": Kind.PASSIVE, "name": "Yaşam Özü", "text": "Azami can +25", "add": {"max_hp": 25.0}},
 	&"regen": {"kind": Kind.PASSIVE, "name": "Yenilenme", "text": "Saniyede +0,6 can", "add": {"regen": 0.6}},
-	&"pickup": {"kind": Kind.PASSIVE, "name": "Mıknatıs Taşı", "text": "Toplama alanı +%30", "add": {"pickup": 0.8}},
+	&"pickup": {"kind": Kind.PASSIVE, "name": "Mıknatıs", "text": "Toplama alanı +%30", "add": {"pickup": 0.8}},
 	&"speed": {"kind": Kind.PASSIVE, "name": "Rüzgâr Adımı", "text": "Koşma hızın +%6", "add": {"speed": 0.34}},
 	&"drain": {"kind": Kind.PASSIVE, "name": "Can Çalma", "text": "Verdiğin hasarın %1'i can olarak döner, saniyede en çok 1 can. Canın azken iki kat", "add": {"leech": 0.01, "leech_top": 1.0}},
 	&"wisdom": {"kind": Kind.PASSIVE, "name": "Bilgelik", "text": "Kazanılan deneyim +%8 (takımda bölüşülür)", "add": {"wisdom": 0.08}},
@@ -395,7 +402,7 @@ const LIST := {
 	&"phoenix": {"kind": Kind.RUNE, "name": "Anka Tüyü", "text": "Bir kez, düştüğünde yarı canla küllerinden doğarsın"},
 	&"thorns": {"kind": Kind.RUNE, "name": "Dikenli Zırh", "text": "Darbe aldığında çevrendekiler ağır yaralanır"},
 	&"vampire": {"kind": Kind.RUNE, "name": "Kan Yemini", "text": "Öldürdüğün düşmanlar sana can verir"},
-	&"sage": {"kind": Kind.RUNE, "name": "Bilge Taşı", "text": "Hemen iki güçlendirme daha seçersin"},
+	&"sage": {"kind": Kind.RUNE, "name": "Bilgenin Öğüdü", "text": "Hemen iki güçlendirme daha seçersin"},
 	&"master": {"kind": Kind.RUNE, "name": "Kılıç Ustası", "text": "Kritik şansı +%12, kritikler üç kat vurur"},
 	&"echo": {"kind": Kind.RUNE, "name": "Zaman Kırığı", "text": "E ve R %35 daha çabuk dolar"},
 	&"plates": {"kind": Kind.RUNE, "name": "Kabuk Bağlayan", "text": "Her darbe 7 sn boyunca +1,5 zırh verir, 8 kez birikir"},
@@ -411,7 +418,7 @@ const LIST := {
 	&"hunter": {"kind": Kind.RUNE, "name": "Dev Avcısı", "text": "Dev düşmanlara +%30 hasar. Ölünce dev bombaya dönüşürler"},
 	&"beast": {"kind": Kind.RUNE, "name": "Canavar Dostu", "text": "Golem, peri, kuzgun ve süvariler +%60 vurur"},
 	&"scholar": {"kind": Kind.RUNE, "name": "Kan Kokusu", "text": "+%8 deneyim (takımda bölüşülür). Topladığın her kristal kısa süre hasar ve koşma hızı verir"},
-	&"momentum": {"kind": Kind.RUNE, "name": "Hızlanan Taş", "text": "Koşma hızın %12 azalır, ama her seviyede %2 artar"},
+	&"momentum": {"kind": Kind.RUNE, "name": "Yuvarlanan Kaya", "text": "Koşma hızın %12 azalır, ama her seviyede %2 artar"},
 	&"heavy": {"kind": Kind.RUNE, "name": "Ağır El", "text": "Hasarın +%45, saldırı hızın %22 azalır"},
 	&"statue": {"kind": Kind.RUNE, "name": "Heykel", "text": "Durdukça saldırı hızın artar ama canın erir. Koşunca sıfırlanır"},
 	&"sniper": {"kind": Kind.RUNE, "name": "Keskin Nişancı", "text": "Uzaktaki düşmana %35'e kadar fazla hasar"},
@@ -437,7 +444,27 @@ const LIST := {
 
 	# --- when nothing is left to learn ---------------------------------------------------------
 	&"heal": {"kind": Kind.GIFT, "name": "Şifa", "text": "Canının dörtte birini yeniler"},
-	&"gold": {"kind": Kind.GIFT, "name": "Altın Kesesi", "text": "+25 altın"}}
+	&"gold": {"kind": Kind.GIFT, "name": "Altın Kesesi", "text": "+25 altın"},
+	&"ruby": {"kind": Kind.STONE, "name": "Yakut", "text": "İlk vurduğu yerde alev patlar", "type": Type.SORCERY},
+	&"flint": {"kind": Kind.STONE, "name": "Çakmaktaşı", "text": "Kullanınca çevrene taş kıymıkları saçılır", "type": Type.PHYSICAL},
+	&"tigereye": {"kind": Kind.STONE, "name": "Kaplangözü", "text": "Kullanınca bir süre fiziksel hasarın artar"},
+	&"amethyst": {"kind": Kind.STONE, "name": "Ametist", "text": "Kullanınca bir süre yetenek hasarın artar"},
+	&"obsidian": {"kind": Kind.STONE, "name": "Obsidyen", "text": "Yaralı düşmana daha sert vurur"},
+	&"garnet": {"kind": Kind.STONE, "name": "Lal", "text": "Devlere ve krala daha sert vurur"},
+	&"moonstone": {"kind": Kind.STONE, "name": "Aytaşı", "text": "Yavaşlamış, donmuş ya da tutulmuş düşmana daha sert vurur"},
+	&"quartz": {"kind": Kind.STONE, "name": "Gül Kuvarsı", "text": "Kritik şansı artar"},
+	&"onyx": {"kind": Kind.STONE, "name": "Oniks", "text": "Canından alır, hasarını artırır"},
+	&"sapphire": {"kind": Kind.STONE, "name": "Safir", "text": "Daha çabuk dolar"},
+	&"amber": {"kind": Kind.STONE, "name": "Kehribar", "text": "Öldürdükçe dolması kısalır"},
+	&"lapis": {"kind": Kind.STONE, "name": "Lacivert Taşı", "text": "E ile R birbirini doldurur"},
+	&"emerald": {"kind": Kind.STONE, "name": "Zümrüt", "text": "Kullanınca sana ve yakındaki dostlarına can verir"},
+	&"pearl": {"kind": Kind.STONE, "name": "İnci", "text": "Kullanınca sana ve yakındaki dostlarına kalkan verir"},
+	&"bloodstone": {"kind": Kind.STONE, "name": "Kantaşı", "text": "Verdiği hasarın bir payı can olarak döner"},
+	&"jade": {"kind": Kind.STONE, "name": "Yeşim", "text": "Kullanınca bir süre zırh ve koşma hızı verir"},
+	&"coral": {"kind": Kind.STONE, "name": "Mercan", "text": "Her kullanış bu turda azami canını büyütür"},
+	&"aquamarine": {"kind": Kind.STONE, "name": "Akuamarin", "text": "Vurduğu düşmanlar yavaşlar"},
+	&"opal": {"kind": Kind.STONE, "name": "Opal", "text": "İlk vurduğu yerde düşmanları çeken bir girdap açılır", "type": Type.SORCERY},
+	&"starstone": {"kind": Kind.STONE, "name": "Yıldıztaşı", "text": "Alanı ve süresi büyür"}}
 
 ## Which E, R and weapon each class starts with. Order = Hero ids.
 const HERO_WEAPON: Array[StringName] = [&"missiles", &"arrows", &"blade", &"orbs", &"knives", &"cleave", &"souls", &"chain", &"brambles", &"mace", &"fists", &"notes",
@@ -446,11 +473,15 @@ const HERO_SKILL: Array[StringName] = [&"meteor", &"leap", &"charge", &"ward", &
 		&"pool", &"wings", &"chompers", &"hook", &"warp", &"depths"]
 const HERO_ULT: Array[StringName] = [&"ice", &"rain", &"roar", &"miracle", &"dance", &"wrath", &"army", &"storm", &"bear", &"fort", &"wyrm", &"finale",
 		&"plague", &"reforge", &"toadking", &"walls", &"rewind", &"kraken"]
-const PASSIVES: Array[StringName] = [&"might", &"haste", &"count", &"area", &"lasting", &"crit", &"armor", &"max_hp", &"regen", &"pickup", &"speed", &"drain", &"wisdom"]
+const PASSIVES: Array[StringName] = [&"might", &"sorcery", &"haste", &"count", &"area", &"lasting", &"crit", &"armor", &"max_hp", &"regen", &"pickup", &"speed", &"drain", &"wisdom"]
 const COMMON: Array[StringName] = [&"axes", &"lightning", &"aura", &"daggers", &"hammer", &"keg", &"frost", &"crossbow", &"flask", &"raven",
 		&"boomerang", &"bouncer", &"cavalry", &"breath", &"icearmor", &"crescent", &"trail", &"golem", &"bell", &"vortex", &"fairy", &"bats", &"chalice"]
 ## Creatures that fight for you.
 const PETS: Array[StringName] = [&"golem", &"fairy", &"raven", &"cavalry", &"bats"]
+## What kind of damage a class deals with its own weapon, E and R, and which common weapons are physical. The others are not.
+const HERO_TYPE: Array[int] = [Type.SORCERY, Type.PHYSICAL, Type.PHYSICAL, Type.SORCERY, Type.PHYSICAL, Type.PHYSICAL, Type.SORCERY, Type.SORCERY, Type.SORCERY,
+		Type.PHYSICAL, Type.PHYSICAL, Type.SORCERY, Type.SORCERY, Type.PHYSICAL, Type.PHYSICAL, Type.PHYSICAL, Type.SORCERY, Type.SORCERY]
+const STEEL: Array[StringName] = [&"axes", &"daggers", &"keg", &"crossbow", &"raven", &"boomerang", &"bouncer", &"cavalry", &"crescent", &"golem", &"bats"]
 
 ## What the numbers are called on a card: label, unit.
 const LABELS := {
@@ -488,12 +519,24 @@ static func kind(id: StringName) -> int:
 	return LIST[id]["kind"]
 
 
+## Physical or ability damage, or neither.
+static func type(id: StringName) -> int:
+	var info: Dictionary = LIST[id]
+	if info.has("hero"):
+		return HERO_TYPE[info["hero"]]
+	match info["kind"]:
+		Kind.WEAPON: return Type.PHYSICAL if id in STEEL else Type.SORCERY
+		Kind.STONE: return info.get("type", Type.NONE)
+	return Type.NONE
+
+
 ## How many times this can be taken, the evolution included.
 static func top(id: StringName) -> int:
 	match kind(id):
 		Kind.WEAPON, Kind.SKILL, Kind.ULT: return EVOLVED
 		Kind.PASSIVE: return LIST[id].get("top", TOP)
 		Kind.RUNE: return 1
+		Kind.STONE: return Stones.TIERS
 	return 0
 
 

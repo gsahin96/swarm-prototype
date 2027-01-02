@@ -41,11 +41,29 @@ static func allowed(p: PlayerState, id: StringName) -> bool:
 
 ## What you already carry comes up more often than something new. However many weapons are unlocked, `fresh`
 ## of them, together they come up equally often: a bigger choice must not make every build thinner.
+## What suits the class comes up more often, in hundredths: a mage and a warrior should not end up with the same weapons.
 static func weight(p: PlayerState, id: StringName, fresh := 10) -> int:
 	match Arsenal.kind(id):
-		Arsenal.Kind.WEAPON: return 50 if p.rank(id) > 0 else 200 / maxi(fresh, 10)
-		Arsenal.Kind.PASSIVE: return 30 if p.rank(id) > 0 else 20
-	return 30
+		Arsenal.Kind.WEAPON: return 5000 if p.rank(id) > 0 else 200 * leaning(p, id) / maxi(fresh, 10)
+		Arsenal.Kind.PASSIVE: return 3000 if p.rank(id) > 0 else 20 * leaning(p, id)
+	return 3000
+
+
+const FOND := 260
+const OWN := 130
+const OTHER := 45
+const OWN_MIGHT := 170
+const OTHER_MIGHT := 20
+
+
+static func leaning(p: PlayerState, id: StringName) -> int:
+	var mine := Arsenal.HERO_TYPE[p.hero]
+	match id:
+		&"might": return OWN_MIGHT if mine == Arsenal.Type.PHYSICAL else OTHER_MIGHT
+		&"sorcery": return OWN_MIGHT if mine == Arsenal.Type.SORCERY else OTHER_MIGHT
+	if Arsenal.kind(id) != Arsenal.Kind.WEAPON or Arsenal.LIST[id].has("hero"):
+		return 100
+	return FOND if Traits.fond(p.hero, id) else (OWN if Arsenal.type(id) == mine else OTHER)
 
 
 ## Anything ready to evolve? Then it is worth opening a chest.

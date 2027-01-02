@@ -89,6 +89,13 @@ static func tick(sim: RunSim, slot: int, ran: float) -> void:
 		p.warp_left -= RunSim.TICK
 		haste += TimeHero.WARP_HASTE
 		feet += TimeHero.WARP_FEET
+	if p.star_left > 0.0:
+		area += p.star
+	var jade := p.jade_armor if p.jade_left > 0.0 else 0.0
+	armor += jade
+	p.t_jade = jade
+	if jade > 0.0:
+		feet += p.jade_feet
 	match p.boon:
 		&"overload":
 			area += 0.6

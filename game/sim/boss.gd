@@ -221,6 +221,7 @@ func _tick_rite(sim: RunSim) -> void:
 	if at_gate:
 		at_gate = false
 		stage += 1
+		sim.drop_stones(here(sim), Stones.GATE)
 		furious = stage == PHASES - 1
 		sim.news.append(&"boss_furious" if furious else &"boss_angry")
 		if furious and Kings.of(kind).has("closes"):
