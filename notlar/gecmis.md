@@ -147,6 +147,8 @@ Hepsinin tek satırlık listesi aşağıda, "Sohbetlerde yapılanlar" tablosunda
 | 0.15.0 | arkadaşlarla oynadıktan sonra altı istek | yerinde kalkma, Rahip'in E'si, yeşil can sayıları, tank Savaşçı, yaratıklar %10 zayıf, çıkarken soru |
 | 0.16.0 | Rahip'in E'si onunla gelsin; dalga dalga gelsinler, nefes alalım; renk cümbüşü azalsın; kahraman, yetenekler ve fare kaybolmasın | dalgalar ve nefes, sakin efektler, kendi kahramanının işaretleri, büyük fare |
 | 0.17.0 | "tempo" anlaşılmıyor; dalgalar dağılmasın; 51 sn savaş, 9 sn nefes; canavarlar %10 güçlensin | "saldırı hızı", Tab'da sayıların açıklaması, dağılmayan dalgalar, %10 güçlü canavarlar |
+| 0.18.0 | düşman ve dost yetenekleri ayırt edilsin; Tab'dan arkadaşın efektleri kapatılsın; handoff.md bölünsün | kırmızı yalnızca düşmanın, dost renkleri, efekt düğmesi, `notlar/` klasörü |
+| 0.19.0 | gece: yaratıklar dışarıdan gelsin; kare olmayan en az 5 yeni harita; yalnızca boss'lu son bölüm, 5 yeni boss, şartlı fazlar; can çalma; en az 5 yeni karakter; ajanlarla oyna, yayınla | dış çizgili dokuz harita, kral meydanları, dokuz kral ve 11 şart, can çalma pasifi, silahları ve güçleri, altı kahraman |
 
 0.11.0'ın son hali: bütün testler geçti (`test_sim` 368 denetim, `test_net` 53, `test_layout` 432, `test_motion` 34, `test_input`), exe derlendi (131 MB). Derlenen oyunla dört ayrı program aynı odada iki tur oynadı: arkadaşlar odayı kodsuz buldu, arada demirciden alınanlar herkeste işledi, `repairs 0`, `somebody idle 0`. Takım dengesi 0.9.1'den beri ölçülmedi. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
 
@@ -169,6 +171,7 @@ Hepsinin tek satırlık listesi aşağıda, "Sohbetlerde yapılanlar" tablosunda
 15. 0.15.0'dan sonra (arkadaşlarıyla oynadı): "rahibin açtığı e skili rahiple birlikte ilerlesin"; "yaratıklar dalga dalga gelsin, arada nefes alalım"; "oyun sonunda epilepsi krizi geçireceğiz, renk cümbüşünü biraz azalt"; bir süre sonra kendi yeteneklerini, karakterini ve fareyi göremiyorlar. Hepsi 0.16.0'da. Görünürlüğe "dokunma" kararı böylece kalktı.
 16. 0.16.0'dan sonra: "tempo ne, arkadaşlarım tempo ne işe yarıyor anlamadı"; "dalgalar dağılmasın, savaşmaya devam etsinler"; "51 saniye savaşalım, 9 saniye nefes alalım"; "canavarların can ve atakları %10 artsın". Hepsi 0.17.0'da. Efektler ve fare için bir şey demedi.
 17. 0.17.0'dan sonra (arkadaşlarıyla oynadı): "düşman ve dost skill'lerinin ayırt edilemediği hakkında geri bildirim aldım", dost yeşil, mavi, sarı; düşman kırmızı olsun; Tab'dan istenen arkadaşın efektleri kapatılabilsin ki Rahip gibi önemli karakterler izlenebilsin; handoff.md bölünebilir ya da özetlenebilir. Hepsi 0.18.0'da.
+18. 0.18.0 yayınlandıktan sonra, 2 Ocak 2027 gecesi uyumadan önce: "En az 5 saat çalışmanı istiyorum. Her şeye onay veriyorum. Bana bir şey sorma." Altı isteği handoff.md'de ve yukarıdaki tabloda. Vladimir, Riven ve Jinx'i özellikle istedi (Kan Lordu, Sürgün, Fişekçi). 0.18.0 için bir şey demedi.
 
 ## 12. Bulunan ve düzeltilen hatalar
 
