@@ -240,7 +240,7 @@ func _look_for_newer() -> void:
 		updater.check(60.0 if beacon.rooms.any(func(r: Dictionary) -> bool: return Updater.is_newer(r["version"], Wire.version())) else 900.0)
 
 
-var finds_due: Array[Dictionary] = []        ## stones of a run that was left, to be shown in the lobby
+var finds_due: Array[Dictionary] = []        ## stones that were found and not shown yet
 
 
 ## Leaving halfway keeps the gold and the stones found so far.
@@ -248,9 +248,8 @@ func _bank() -> void:
 	if not booked and bot == null and sim and seat < sim.players.size():
 		if sim.time >= Past.LEAST:
 			Progress.remember(Past.note(sim, seat, show_names))
-		Progress.gold += int(me().gold)
-		Progress.take_stones(sim, seat)
-		finds_due = Progress.found.duplicate()
+		Progress.take_home(sim, seat)
+		finds_due.append_array(Progress.found)
 		Progress.save_all()
 	booked = true
 
@@ -431,6 +430,7 @@ func _hide_run() -> void:
 ## Where everybody goes between runs. Whoever is in the room stays in it.
 func _to_lobby(notice := "") -> void:
 	_bank()
+	_send_perks()                        # the stones of a run that was broken off
 	in_lobby = true
 	ended = false
 	user_paused = false
@@ -441,7 +441,7 @@ func _to_lobby(notice := "") -> void:
 	if notice != "":
 		room.tell_all(notice)
 	room.go(RoomScreen.Page.LOBBY)
-	if not finds_due.is_empty():
+	if bot == null and not finds_due.is_empty():
 		sounds.play(&"chest")
 		curtain.show_finds(finds_due, [] as Array[Dictionary])
 		finds_due = []
@@ -658,6 +658,7 @@ func _on_seated() -> void:
 		room.go(RoomScreen.Page.LOBBY)
 	elif not in_lobby and not ended and (friend.sim == null or not friend.over()):
 		_to_lobby()                      # came back to a room whose run is over by now
+	_send_perks()                        # what the last run opened, also when the line was broken in between
 	_sync_state()
 
 
@@ -947,6 +948,7 @@ func _after_tick() -> void:
 			if bot == null:
 				Progress.remember(Past.note(sim, seat, show_names))
 				fresh = Progress.finish(sim, seat)
+				finds_due.append_array(Progress.found)
 			_send_perks()                    # objectives may have opened something for the next run
 			curtain.finish(sim, seat)
 			sounds.wanted = &""
@@ -962,7 +964,7 @@ func _show_results(run: RunSim, fresh: Array[Dictionary]) -> void:
 	_hide_run()
 	room.show_report(run, seat, show_names, fresh)
 	_update_room()
-	if bot == null and not (fresh.is_empty() and Progress.found.is_empty()):
+	if bot == null and not (fresh.is_empty() and finds_due.is_empty()):
 		_show_unlocks(fresh)
 
 
@@ -971,7 +973,8 @@ func _show_unlocks(fresh: Array[Dictionary]) -> void:
 	await get_tree().create_timer(0.5).timeout
 	if ended:
 		sounds.play(&"chest")
-		curtain.show_finds(Progress.found.duplicate(), fresh)
+		curtain.show_finds(finds_due, fresh)
+		finds_due = []
 
 
 ## A new evolution of mine gets its moment.

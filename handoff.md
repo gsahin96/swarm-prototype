@@ -58,7 +58,9 @@ Kaynak: kullanıcının verdiği oynanış videosu (oyun baştan sona), adresi C
 5. Bütün testler geçti (kurallar, hareket, shader, ağ, sayfalar, tuşlar, güncelleyici); taşlarla üç kişilik iki gerçek oda `repairs 0`, `somebody idle 0`.
 6. Denge (18 sınıf x 3 tur, 0,65): 0.20.0 %80, yeni ve taşsız %83, altı taş I. kademe %96 zafer. III. kademe ölçülüyor.
 
-**Kalan:** hata incelemesi (workflow `wf_577587b0-b83`, üç konu), III. kademe ve 0,35'lik takımla denge, 1-5 kişi ajanlarla oyun, derleme, yayın, notlar.
+7. Hata incelemesi bitti (üç ajan buldu, üçü denetledi), on beş gerçek hata düzeltildi, her biri için sınama var. Kayıt: taşlar ayrı dosyada (`progress_stones.cfg`), son 12 turun altını ve taşı iki kez ödenmez, `-- open` ile denenen dizilim kaydı bozmaz; tur yarıda kalınca da odaya yeni taşlar bildirilir. Kurallar: yıldız taşı sonradan vuran E ve R'leri de genişletir (Barbar, Keşiş, Sürgün, tuzak, totem, kol, ordu...), akuamarin yeteneğin kısa yavaşlatmasına ezilmez, aytaşı kanca, kanat ve vebada işler, Deniz Kâhini'nin çağırdığı kollar E sayılır, kan taşı kralın kalkanında da can verir. Eskiden beri olan bir hata da çıktı: Barbar'ın inişi iki kez vuruyordu. Artık bir kez ama iki kat vurur (kart 65 yerine 130 yazar, güç aynı). Bütün testler yine geçti, üç kişilik gerçek oda `repairs 0`.
+
+**Kalan:** III. kademe ve 0,35'lik takımla denge, 1-5 kişi ajanlarla oyun, derleme, yayın, notlar.
 **Dikkat:** `game/override.cfg` benim geçici dosyam (pencereyi ekran dışında, odaksız açar); commit'e girmez, derlemeden önce silinir.
 
 ## 3. Açık konular

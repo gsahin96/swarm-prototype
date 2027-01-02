@@ -39,7 +39,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 	p.shelter(0.1, &"pool", slot)
 	p.bolt_wait = maxf(p.bolt_wait, 0.12)            # no hands down there
 	if p.pool_left <= 0.0 and p.evolved(&"pool"):
-		sim.add_zone(&"blood", &"pool", slot, p.pos, p.pool_radius * p.area * 1.35, p.pool_damage, POOL_EVERY * 2.0, 4.0 * p.lasting, true)
+		sim.add_zone(&"blood", &"pool", slot, p.pos, p.pool_radius * Sockets.wide(p, Stones.E) * 1.35, p.pool_damage, POOL_EVERY * 2.0, 4.0 * Sockets.long(p, Stones.E), true)
 
 
 func shoot(sim: RunSim, slot: int) -> void:
@@ -104,7 +104,7 @@ func ultimate(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	var at := sim.horde.terrain.keep(target(p, c), 0.5)
 	var r := p.plague_radius * p.area
 	sim.add_zone(&"plague", &"plague", slot, at, r, p.plague_damage * 0.12, 0.4, PLAGUE_SECONDS, p.evolved(&"plague"))
-	sim.horde.slow_area(at, r, PLAGUE_SECONDS)
+	sim.horde.slow_area(at, r, PLAGUE_SECONDS + 0.2)        # still slow when it bursts
 	sim.later.append({"time": sim.time + PLAGUE_SECONDS, "what": &"plague", "by": slot, "at": at, "size": r, "again": p.evolved(&"plague")})
 
 

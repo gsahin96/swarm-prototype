@@ -44,7 +44,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 				p.heal(p.max_hp * 0.5, &"wrath")
 				sim.blast(slot, &"wrath", p.pos, 7.0 * p.area, p.wrath_damage * 4.0, 18.0)
 				sim.bursts.append({"at": p.pos, "radius": 7.0 * p.area, "kind": &"fury", "by": slot})
-	if p.dash_left > 0.0 and p.dash_left <= RunSim.TICK * 1.5:
+	if p.dash_left > 0.0 and p.dash_left <= RunSim.TICK:
 		quake(sim, slot, p.pos, 1.0)
 		if p.evolved(&"slam"):
 			for n in WAVES - 1:
@@ -53,7 +53,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 
 static func quake(sim: RunSim, slot: int, at: Vector2, size: float) -> void:
 	var p := sim.players[slot]
-	var r := p.slam_radius * p.area * size
+	var r := p.slam_radius * Sockets.wide(p, Stones.E) * size
 	sim.blast(slot, &"slam", at, r, p.slam_damage * (1.0 if size == 1.0 else 0.5), 14.0)
 	sim.horde.slow_area(at, r, 1.5)
 	sim.bursts.append({"at": at, "radius": r, "kind": &"quake", "by": slot})

@@ -31,16 +31,16 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 	var guarded := p.guard_left
 	p.guard_left = maxf(p.guard_left - RunSim.TICK, 0.0)
 	if p.guard_left > 0.0 and p.evolved(&"roar") and int(guarded) != int(p.guard_left):
-		sim.blast(slot, &"roar", p.pos, 5.5 * p.area, p.roar_damage * 0.4, 9.0)
-		sim.roars.append({"at": p.pos, "radius": 5.5 * p.area, "by": slot})
+		sim.blast(slot, &"roar", p.pos, 5.5 * Sockets.wide(p, Stones.R), p.roar_damage * 0.4, 9.0)
+		sim.roars.append({"at": p.pos, "radius": 5.5 * Sockets.wide(p, Stones.R), "by": slot})
 	if p.dash_left > 0.0:
 		var power := sim.blow(slot)
 		sim.horde.source = Arsenal.index(&"charge")
-		sim.horde.damage_charge(p.pos, p.dash_dir, p.charge_width * p.area, p.charge_damage * power, p.charge_hit, slot)
+		sim.horde.damage_charge(p.pos, p.dash_dir, p.charge_width * Sockets.wide(p, Stones.E), p.charge_damage * power, p.charge_hit, slot)
 		sim.horde.loud = false
-		if p.dash_left <= RunSim.TICK * 1.5 and p.evolved(&"charge"):
-			sim.blast(slot, &"charge", p.pos, 5.0 * p.area, p.charge_damage, 16.0)
-			sim.bursts.append({"at": p.pos, "radius": 5.0 * p.area, "kind": &"quake", "by": slot})
+		if p.dash_left <= RunSim.TICK and p.evolved(&"charge"):
+			sim.blast(slot, &"charge", p.pos, 5.0 * Sockets.wide(p, Stones.E), p.charge_damage * 2.0, 16.0)
+			sim.bursts.append({"at": p.pos, "radius": 5.0 * Sockets.wide(p, Stones.E), "kind": &"quake", "by": slot})
 
 
 func fire_rate(p: PlayerState) -> float:

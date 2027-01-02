@@ -45,17 +45,18 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 func _land(sim: RunSim, slot: int) -> void:
 	var p := sim.players[slot]
 	var last := p.wing == 3
-	var r := p.wing_radius * p.area * (1.3 if last else 1.0)
+	var r := p.wing_radius * Sockets.wide(p, Stones.E) * (1.3 if last else 1.0)
 	var at := p.pos + Exact.facing(p.facing) * r * 0.4
+	if last:                                # first held, then hurt: the moonstone asks for that
+		sim.horde.freeze_area(at, r, STUN * Sockets.long(p, Stones.E))
 	sim.blast(slot, &"wings", at, r, p.wing_damage * (1.6 if last else 1.0), 9.0 if last else 3.0)
 	sim.bursts.append({"at": at, "radius": r, "kind": &"rune" if last else &"gust", "by": slot})
 	if not last:
 		return
-	sim.horde.freeze_area(at, r, STUN * p.lasting)
 	p.shield_to(maxf(p.shield, minf(p.shield + p.max_hp * LAST_SHIELD, p.max_hp * 0.4)), &"wings")
 	p.shield_until = maxf(p.shield_until, sim.time + 4.0)
 	if p.evolved(&"wings"):
-		sim.add_zone(&"whirl", &"wings", slot, at, 3.0 * p.area, p.wing_damage * 0.35, 0.3, 1.8 * p.lasting, true)
+		sim.add_zone(&"whirl", &"wings", slot, at, 3.0 * Sockets.wide(p, Stones.E), p.wing_damage * 0.35, 0.3, 1.8 * Sockets.long(p, Stones.E), true)
 	p.wing = 0
 
 

@@ -61,7 +61,7 @@ static func _bones(sim: RunSim, d: Dictionary) -> void:
 	if alive and sim.time >= float(d["next"]) and far < close + 0.6:
 		d["next"] = sim.time + BONES_EVERY / p.haste
 		var hurt := p.army_damage if d["source"] == &"army" else p.bolt_damage * NecromancerHero.GUARD_POWER
-		sim.blast(d["by"], d["source"], at + way.normalized() * 0.7, BONES_RADIUS * p.area, hurt * Gear.pet(p), 3.0)
+		sim.blast(d["by"], d["source"], at + way.normalized() * 0.7, BONES_RADIUS * (Sockets.wide(p, Stones.R) if d["source"] == &"army" else p.area), hurt * Gear.pet(p), 3.0)
 		if foe / Horde.SEG < EnemyTypes.ELITE:        # busy with the skeleton instead of its master
 			h.hold[foe] = maxf(h.hold[foe], h.now + 0.8)
 
@@ -71,17 +71,18 @@ static func _totem(sim: RunSim, d: Dictionary) -> void:
 	var p := sim.players[d["by"]]
 	if sim.time < float(d["next"]):
 		return
-	var j := sim.horde.nearest(d["at"], ShamanHero.TOTEM_REACH * p.area)
+	var area := Sockets.wide(p, Stones.E)
+	var j := sim.horde.nearest(d["at"], ShamanHero.TOTEM_REACH * area)
 	if j < 0:
 		return
 	d["next"] = sim.time + ShamanHero.TOTEM_EVERY / p.haste / (2.0 if p.storm_left > 0.0 and p.evolved(&"storm") else 1.0)
 	var at := Vector2(sim.horde.px[j], sim.horde.pz[j])
 	d["yaw"] = Exact.yaw_of(at - (d["at"] as Vector2))
-	sim.blast(d["by"], &"totem", at, 1.9 * p.area, p.totem_damage * Gear.pet(p), 5.0)
+	sim.blast(d["by"], &"totem", at, 1.9 * area, p.totem_damage * Gear.pet(p), 5.0)
 	if p.evolved(&"totem"):
-		sim.horde.slow_area(at, 2.4 * p.area, 1.5)
+		sim.horde.slow_area(at, 2.4 * area, 1.5)
 	sim.zaps.append({"from": d["at"], "at": at, "evolved": p.evolved(&"totem"), "by": d["by"]})
-	sim.bursts.append({"at": at, "radius": 1.9 * p.area, "kind": &"claw", "by": d["by"]})
+	sim.bursts.append({"at": at, "radius": 1.9 * area, "kind": &"claw", "by": d["by"]})
 
 
 static func _find(sim: RunSim, slot: int, kind: StringName) -> int:

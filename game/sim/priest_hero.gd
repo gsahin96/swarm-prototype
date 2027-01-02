@@ -57,9 +57,9 @@ static func shine(sim: RunSim, slot: int, at: Vector2) -> void:
 		if not other.alive:
 			sim.get_up(i)
 		other.heal(other.max_hp * p.miracle_heal, &"miracle", p)
-		other.shelter(p.miracle_shield * p.lasting, &"miracle", slot)
-	sim.blast(slot, &"miracle", at, p.miracle_radius * p.area, p.miracle_damage, 14.0)
-	sim.miracles.append({"at": at, "radius": p.miracle_radius * p.area, "by": slot})
+		other.shelter(p.miracle_shield * Sockets.long(p, Stones.R), &"miracle", slot)
+	sim.blast(slot, &"miracle", at, p.miracle_radius * Sockets.wide(p, Stones.R), p.miracle_damage, 14.0)
+	sim.miracles.append({"at": at, "radius": p.miracle_radius * Sockets.wide(p, Stones.R), "by": slot})
 
 
 func passive_share(p: PlayerState) -> float:

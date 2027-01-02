@@ -57,16 +57,45 @@ static func cast(sim: RunSim, slot: int, part: int, c: PlayerCommand) -> void:
 	var star := value(p, part, &"starstone", "share")
 	p.area += star
 	p.lasting += star
+	p.casting = part
+	p.used[part - 1] = sim.time
 	if part == Stones.E:
 		hero.skill(sim, slot, c)
 	else:
 		hero.ultimate(sim, slot, c)
+	p.casting = 0
 	p.area = area
 	p.lasting = lasting
-	if part == Stones.R and star > 0.0:         # a transformation reads the numbers as it goes on
+	if part == Stones.R and star > 0.0:         # a transformation reads the numbers as it goes on, its last blow as well
 		p.star = star
-		p.star_left = _running(p)
+		p.star_left = _running(p) + RunSim.TICK * 1.5 if _running(p) > 0.0 else 0.0
 	_give(sim, slot, part)
+
+
+## How far E or R reaches, for what happens after the use: a landing, a trap, a totem, the second wave. While it is being used, and
+## while an R goes on from tick to tick, the starstone is in p.area already.
+static func wide(p: PlayerState, part: int) -> float:
+	if p.casting == part or (part == Stones.R and p.star_left > 0.0):
+		return p.area
+	return p.area + value(p, part, &"starstone", "share")
+
+
+## The same for how long it lasts.
+static func long(p: PlayerState, part: int) -> float:
+	return p.lasting if p.casting == part else p.lasting + value(p, part, &"starstone", "share")
+
+
+## What an earlier use left burning does not set off the ruby and the opal of the last one: those wait for where that one
+## strikes. Returns what has to be armed again afterwards, or -1.
+static func hush(sim: RunSim, z: Dictionary) -> int:
+	var slot: int = z["by"]
+	if slot < 0 or slot >= sim.players.size():
+		return -1
+	var part := sim.horde.part_of[slot * Horde.SOURCES + Arsenal.index(z["source"])]
+	if part == 0 or float(z["born"]) >= sim.players[slot].used[part - 1] or sim.horde.armed[slot * 2 + part - 1] == 0:
+		return -1
+	sim.horde.armed[slot * 2 + part - 1] = 0
+	return slot * 2 + part - 1
 
 
 ## How long the R that was just used will go on, if it is one that works from tick to tick.
@@ -78,6 +107,7 @@ static func _running(p: PlayerState) -> float:
 		Hero.DRUID: return p.bear_left
 		Hero.MONK: return p.wyrm_left
 		Hero.BARD: return p.finale_left
+		Hero.EXILE: return p.whole_left
 	return 0.0
 
 
@@ -106,7 +136,7 @@ static func _give(sim: RunSim, slot: int, part: int) -> void:
 				var most := other.max_hp * shield * share
 				# What is left of an older one counts, but the same pearl is not piled up with every use.
 				if other.shield < most or other.shield_parts.get(&"pearl", 0.0) <= 0.0:
-					other.shield_to(maxf(other.shield, minf(other.shield + most, maxf(most, other.max_hp * 0.5))), &"pearl", slot if i != slot else -1)
+					other.shield_to(maxf(other.shield, minf(other.shield + most, maxf(most, other.max_hp * 0.5))), &"pearl", slot)
 				other.shield_until = maxf(other.shield_until, sim.time + value(p, part, &"pearl", "seconds"))
 			sim.gleams.append({"at": other.pos, "id": &"emerald" if heal > 0.0 else &"pearl", "by": slot, "slot": i})
 	if tier(p, part, &"jade") > 0:

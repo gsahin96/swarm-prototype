@@ -1589,7 +1589,7 @@ func test_saves_outlive_versions() -> void:
 	broken.close()
 	Progress.load_all()
 	check(Progress.gold == 156 and Progress.perks[7] == 5, "a broken file is replaced by the copy from before")
-	for file: String in [Progress.path, Progress.path + ".bak", Progress.path + ".new"]:
+	for file: String in [Progress.path, Progress.path + ".bak", Progress.path + ".new", Progress.stones_path(), Progress.stones_path() + ".bak"]:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	Progress.path = path
@@ -1618,6 +1618,9 @@ func clear_progress() -> void:
 	Progress.opened = 0
 	Progress.maps = 0
 	Progress.total_kills = 0
+	Progress.stones = {}
+	Progress.builds = {}
+	Progress._booked = {}
 
 
 func test_objectives() -> void:
@@ -3694,6 +3697,106 @@ func test_stones_of_hold() -> void:
 	check(absf(b.players[0].area - 1.0) < 0.001, "and then no longer")
 
 
+## The size of the last thing of this kind that an ability left in `list`, and of the first one.
+func sizes(hero: int, r: bool, stone: bool, evolved: bool, list: StringName, key: String, kind: StringName, ticks: int) -> Array[float]:
+	var s := with_stones(hero, [] if r or not stone else [&"starstone"], [&"starstone"] if r and stone else [], 3)
+	var p := s.players[0]
+	p.safe_left = 60.0
+	if evolved:
+		p.ranks[Stones.ability(hero, Stones.R if r else Stones.E)] = Arsenal.EVOLVED
+	for k in 12:
+		s.horde.spawn(EnemyTypes.BRUTE, Exact.from_angle(k * 0.5236) * 3.2, 1e7)
+	var out: Array[float] = []
+	for k in ticks:
+		var c := idle()
+		c[0].aim = p.pos + Vector2(3, 0)
+		c[0].cast = k == 2 and not r
+		c[0].ultimate = k == 2 and r
+		if hero != Hero.EXILE or not r:
+			p.bolt_wait = 1e6
+		s.tick(c)
+		for thing: Dictionary in s.get(list):
+			if kind == &"" or thing.get("kind", thing.get("source", &"")) == kind:
+				out.append(float(thing[key]))
+	if out.is_empty():
+		out.append(0.0)
+	return out
+
+
+## What comes after the use is as wide as the use itself: landings, traps, totems, second waves, the last beat.
+func test_starstone_reaches_what_comes_later() -> void:
+	for row: Array in [
+			[Hero.BARBARIAN, false, false, &"bursts", "radius", &"quake", 60], [Hero.BARBARIAN, false, true, &"bursts", "radius", &"quake", 110],
+			[Hero.BARBARIAN, true, true, &"bursts", "radius", &"fury", 620], [Hero.WARRIOR, false, true, &"bursts", "radius", &"quake", 60],
+			[Hero.WARRIOR, true, true, &"roars", "radius", &"", 120], [Hero.MONK, false, true, &"zones", "radius", &"whirl", 60],
+			[Hero.EXILE, false, false, &"bursts", "radius", &"gust", 40], [Hero.EXILE, true, false, &"swings", "reach", &"", 200],
+			[Hero.ROCKETEER, false, false, &"bursts", "radius", &"firework", 120], [Hero.SHAMAN, false, false, &"bursts", "radius", &"claw", 120],
+			[Hero.SEER, true, false, &"slams", "length", &"", 120], [Hero.MAGE, true, true, &"novas", "radius", &"", 420],
+			[Hero.DRUID, false, true, &"zones", "radius", &"vines", 420], [Hero.BARD, true, false, &"bursts", "radius", &"applause", 620],
+			[Hero.PRIEST, true, true, &"miracles", "radius", &"", 90]]:
+		var plain := sizes(row[0], row[1], false, row[2], row[3], row[4], row[5], row[6])
+		var wide := sizes(row[0], row[1], true, row[2], row[3], row[4], row[5], row[6])
+		var more: float = Stones.number(&"starstone", Stones.R if row[1] else Stones.E, 3, "share", row[0])
+		var least := 1.0 + more * (0.24 if row[3] == &"slams" else 0.55 if row[3] == &"swings" else 0.99)
+		check(plain[-1] > 0.0 and (wide[0] >= plain[0] * least or row[3] == &"swings") and wide[-1] >= plain[-1] * least and wide[-1] <= plain[-1] * (1.0 + more * 1.01), "starstone with %s (%s): %s without, %s with it" % [Stones.ability(row[0], Stones.R if row[1] else Stones.E), row[3], [plain[0], plain[-1]], [wide[0], wide[-1]]])
+
+
+func test_stones_and_what_abilities_do_by_themselves() -> void:
+	# The aquamarine's long slow outlives the short one of the ability itself.
+	for row: Array in [[Hero.BARBARIAN, 40, 1.5], [Hero.PRIEST, 40, 0.6], [Hero.WARRIOR, 20, 1.5]]:
+		var s := with_stones(row[0], [&"aquamarine"], [], 3)
+		var foe := s.horde.spawn(EnemyTypes.BRUTE, Vector2(2.6, 0), 1e7)
+		use(s, false, Vector2(3, 0), row[1])
+		check(s.horde.slowed[foe] > s.horde.now + float(row[2]), "aquamarine with %s: %.2f s left" % [Stones.ability(row[0], Stones.E), s.horde.slowed[foe] - s.horde.now])
+	# Hooks, wings and the plague hold first and hurt then, so the moonstone always finds somebody.
+	for row: Array in [[Hero.WARDEN, false, 1], [Hero.EXILE, false, 3], [Hero.BLOODLORD, true, 1]]:
+		var hurt: Array[float] = []
+		for stone in 2:
+			var s := with_stones(row[0], [&"moonstone"] if stone and not row[1] else [], [&"moonstone"] if stone and row[1] else [], 3)
+			s.horde.spawn(EnemyTypes.BRUTE, Vector2(3, 0), 1e7)
+			for k in row[2]:
+				s.players[0].skill_wait = 0.0
+				s.players[0].pos = Vector2.ZERO
+				var near := EnemyTypes.BRUTE * Horde.SEG
+				s.horde.px[near] = 3.0
+				s.horde.pz[near] = 0.0
+				s.horde.tally.fill(0.0)
+				use(s, row[1], Vector2(3, 0), 20 if not row[1] else 200)
+			hurt.append(s.horde.tally[Arsenal.index(Stones.ability(row[0], Stones.R if row[1] else Stones.E))])
+		check(hurt[0] > 0.0 and hurt[1] > hurt[0] * 1.3, "moonstone with %s: %.0f without, %.0f with it" % [Stones.ability(row[0], Stones.R if row[1] else Stones.E), hurt[0], hurt[1]])
+	# The arms her E calls strike in its name.
+	var s := with_stones(Hero.SEER, [&"onyx"], [], 3)
+	s.horde.spawn(EnemyTypes.BRUTE, Vector2(9, 0), 1e7)
+	SeaHero.plant(s, 0, &"tentacles", Vector2(7, 0), 20.0)
+	for k in 5:
+		s.tick(idle())
+	s.horde.tally.fill(0.0)
+	use(s, false, Vector2(-8, 0), 3)
+	check(s.horde.tally[Arsenal.index(&"depths")] > 0.0 and s.horde.tally[Arsenal.index(&"tentacles")] == 0.0, "arms that E calls belong to E")
+	# One landing, one blow.
+	for evolved: bool in [false, true]:
+		s = with_stones(Hero.BARBARIAN, [], [])
+		if evolved:
+			s.players[0].ranks[&"slam"] = Arsenal.EVOLVED
+		s.horde.spawn(EnemyTypes.BRUTE, Vector2(3, 0), 1e7)
+		use(s, false, Vector2(3, 0), 90)
+		check(absf(s.horde.tally[Arsenal.index(&"slam")] - s.players[0].slam_damage * s.horde.force[Arsenal.index(&"slam")] * (1.0 + 0.5 * (BarbarianHero.WAVES - 1) * int(evolved))) < 0.5, "he lands once: %.0f" % s.horde.tally[Arsenal.index(&"slam")])
+	# What still burns from the last meteor does not take the ruby of this one.
+	s = with_stones(Hero.MAGE, [&"ruby"], [])
+	s.horde.spawn(EnemyTypes.BRUTE, Vector2(3, 0), 1e7)
+	s.players[0].used[0] = 0.0
+	s.add_zone(&"fire", &"meteor", 0, Vector2(3, 0), 3.0, 1.0, 0.1, 9.0, true)
+	for k in 6:
+		s.tick(idle())
+	use(s, false, Vector2(-6, 0), 20)
+	check(not s.bursts.any(func(b: Dictionary) -> bool: return b["kind"] == &"ruby") and s.horde.armed[0] == 1, "the ruby waits for its own meteor")
+	# A pearl is the player's own, whoever gave him one before.
+	s = with_stones(Hero.MAGE, [], [&"pearl"], 1, 2)
+	s.players[0].shield_givers[&"pearl"] = 1
+	use(s, true)
+	check(s.players[0].shield_givers[&"pearl"] == 0 and s.players[1].shield_givers[&"pearl"] == 0, "and the friend's is mine")
+
+
 func test_every_stone_with_everybody() -> void:
 	var texts := true
 	var worst := 0
@@ -3796,17 +3899,24 @@ func test_stones_are_kept() -> void:
 	check(Progress.tiers().size() == Stones.FIRST.size() + 3 and Progress.copies(&"ruby") == 1, "old victories are thanked for with stones: %s" % Progress.stones)
 	var s := quiet_sim()
 	s.players[0].finds.assign([&"ruby", &"ruby", &"onyx"])
-	Progress.take_stones(s, 0)
+	s.players[0].gold = 40.0
+	var purse := Progress.gold
+	Progress.take_home(s, 0)
+	check(Progress.gold == purse + 40, "the gold of a run comes home")
 	check(Progress.copies(&"ruby") == 3 and Progress.tiers()[&"ruby"] == 2 and Progress.copies(&"onyx") == 1 and Progress.found.size() == 3 and Progress.found[1]["tier"] == 2, "three of the same are the second tier")
+	var between := quiet_sim()
+	between.spawn_rng.seed = 98
+	Progress.take_home(between, 0)
 	s.players[0].finds.append(&"onyx")
-	Progress.take_stones(s, 0)
-	check(Progress.copies(&"ruby") == 3 and Progress.copies(&"onyx") == 2 and Progress.found.size() == 1, "who comes back to a run is paid for what is new only")
+	s.players[0].gold = 55.0
+	Progress.take_home(s, 0)
+	check(Progress.copies(&"ruby") == 3 and Progress.copies(&"onyx") == 2 and Progress.found.size() == 1 and Progress.gold == purse + 55, "who comes back to a run is paid for what is new only, also after another run")
 	Progress.stones["ruby"] = 6
 	var gold := Progress.gold
 	var again := quiet_sim()
 	again.spawn_rng.seed = 99
 	again.players[0].finds.assign([&"ruby"])
-	Progress.take_stones(again, 0)
+	Progress.take_home(again, 0)
 	check(Progress.copies(&"ruby") == 6 and Progress.gold == gold + Stones.SPARE_GOLD, "what is too many becomes gold")
 	Progress.socket(Hero.MAGE, 0, &"ruby")
 	Progress.socket(Hero.MAGE, 4, &"flint")
@@ -3825,8 +3935,27 @@ func test_stones_are_kept() -> void:
 	check(Progress.copies(&"ruby") == 6 and Progress.tab(Hero.MAGE) == 1 and Progress.build(Hero.MAGE)[5] == &"emerald", "and is still there next time")
 	Progress.set_tab(Hero.MAGE, 0)
 	check(Progress.build(Hero.MAGE)[4] == &"ruby", "the first set as well")
+	# A version from before the stones writes the save anew and knows nothing of them.
+	var old := ConfigFile.new()
+	old.load(Progress.path)
+	for key in old.get_section_keys("run"):
+		check(not "stone" in key and not "build" in key, "the old save holds nothing that an old version would lose (%s)" % key)
+	Progress.load_all()
+	check(Progress.copies(&"ruby") == 6 and Progress.thanked, "the stones outlive it")
+	# Everything open for trying: what is found is kept all the same, what is socketed is not.
+	Progress.all_open = true
+	Progress.stones = {"ruby": 1}
+	var found_now := quiet_sim()
+	found_now.spawn_rng.seed = 97
+	found_now.players[0].finds.assign([&"opal"])
+	Progress.take_home(found_now, 0)
+	Progress.set_build(Hero.MAGE, [&"onyx", &"", &"", &"", &"", &""] as Array[StringName])
+	check(Progress.build(Hero.MAGE)[0] == &"onyx", "with everything open every stone can be tried")
+	Progress.all_open = false
+	check(Progress.stones == {"ruby": 1, "opal": 1} and Progress.build(Hero.MAGE)[4] == &"ruby" and Progress.build(Hero.MAGE)[0] == &"", "and nothing of it stays but what was found")
+	Progress.stones = {"ruby": 6, "flint": 3, "emerald": 1}
 	var bytes := Progress.loadout(Hero.MAGE)
 	check(RunSim.new(1, [Hero.MAGE], [bytes]).players[0].sockets == Progress.build(Hero.MAGE), "and comes along into the run")
-	for file: String in [Progress.path, Progress.path + ".bak", Progress.path + ".new"]:
+	for file: String in [Progress.path, Progress.path + ".bak", Progress.path + ".new", Progress.stones_path(), Progress.stones_path() + ".bak"]:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))

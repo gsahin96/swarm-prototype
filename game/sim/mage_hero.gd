@@ -45,9 +45,10 @@ func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:
 
 static func burst(sim: RunSim, slot: int, at: Vector2, seconds: float) -> void:
 	var p := sim.players[slot]
-	sim.horde.freeze_area(at, p.ice_radius * p.area, seconds)
-	sim.blast(slot, &"ice", at, p.ice_radius * p.area, p.ice_damage)
-	sim.novas.append({"at": at, "radius": p.ice_radius * p.area, "seconds": seconds, "by": slot})
+	var r := p.ice_radius * Sockets.wide(p, Stones.R)
+	sim.horde.freeze_area(at, r, seconds)
+	sim.blast(slot, &"ice", at, r, p.ice_damage)
+	sim.novas.append({"at": at, "radius": r, "seconds": seconds, "by": slot})
 
 
 func passive_share(p: PlayerState) -> float:

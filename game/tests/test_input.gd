@@ -246,7 +246,7 @@ func _initialize() -> void:
 	await green_numbers(main)
 	await sure_to_leave(main)
 	await shopping_in_a_room(main)
-	for file: String in [Progress.path, Progress.path + ".bak", Progress.past_path(), Progress.past_path() + ".bak"]:
+	for file: String in [Progress.path, Progress.path + ".bak", Progress.past_path(), Progress.past_path() + ".bak", Progress.stones_path(), Progress.stones_path() + ".bak"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	print("%d failed" % failed)
 	quit(1 if failed else 0)

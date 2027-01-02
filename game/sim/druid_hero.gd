@@ -90,8 +90,8 @@ func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 
 static func grow(sim: RunSim, slot: int, at: Vector2, size: float) -> void:
 	var p := sim.players[slot]
-	var r := p.vine_radius * p.area * size
-	sim.add_zone(&"vines", &"vines", slot, at, r, p.vine_damage, 0.5, p.vine_seconds * p.lasting, p.evolved(&"vines"))
+	var r := p.vine_radius * Sockets.wide(p, Stones.E) * size
+	sim.add_zone(&"vines", &"vines", slot, at, r, p.vine_damage, 0.5, p.vine_seconds * Sockets.long(p, Stones.E), p.evolved(&"vines"))
 	sim.horde.root_area(at, r, 0.6)
 
 

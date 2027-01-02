@@ -232,6 +232,8 @@ func damage(i: int, amount: float, push: Vector2, by: int) -> void:
 		if boss_guard > 0.0:
 			tally[at] += minf(amount, boss_guard)
 			drawn[by] += minf(amount, boss_guard)
+			if part > 0:
+				drained[by * 2 + part - 1] += minf(amount, boss_guard)
 			boss_guard = maxf(boss_guard - amount, 0.0)
 			buffers[t][(i - t * SEG) * STRIDE + 19] = now
 			hits.append_array([px[i], pz[i], amount, 1.0 if hard else 0.0, float(by)])
@@ -370,7 +372,7 @@ func slow_area(at: Vector2, radius: float, seconds: float) -> void:
 	for t in TYPES:
 		for i in range(t * SEG, t * SEG + count[t]):
 			if state[i] == ALIVE and Vector2(px[i], pz[i]).distance_to(at) < radius + rad[i]:
-				slowed[i] = now + seconds
+				slowed[i] = maxf(slowed[i], now + seconds)
 
 
 ## Holds everyone's feet for a while; only the king tears himself loose. They can still strike whoever is in reach.
@@ -438,7 +440,7 @@ func damage_charge(at: Vector2, dir: Vector2, width: float, amount: float, struc
 		if d.length() > width + rad[j] or struck.has(uid[j]):
 			continue
 		struck.append(uid[j])
-		slowed[j] = now + 1.5
+		slowed[j] = maxf(slowed[j], now + 1.5)
 		var side := dir.orthogonal() * (1.0 if dir.orthogonal().dot(d) >= 0.0 else -1.0)
 		damage(j, amount, side * 26.0 + dir * 8.0, by)
 
@@ -495,6 +497,8 @@ func reel(at: Vector2, dir: Vector2, length: float, half: float, amount: float, 
 			var along := d.dot(dir)
 			if along < 0.0 or along > length + rad[i] or absf(d.dot(dir.orthogonal())) > half + rad[i]:
 				continue
+			if t != EnemyTypes.BOSS:
+				hold[i] = maxf(hold[i], now + (seconds if t < EnemyTypes.ELITE else seconds * 0.5))
 			damage(i, amount, Vector2.ZERO, by)
 			struck += 1
 			if t == EnemyTypes.BOSS:
@@ -504,7 +508,6 @@ func reel(at: Vector2, dir: Vector2, length: float, half: float, amount: float, 
 				var pull := -d / far * (far - 1.6) * 7.5 * minf(EnemyTypes.PUSH[t], 1.0)
 				kx[i] = pull.x
 				kz[i] = pull.y
-			hold[i] = maxf(hold[i], now + (seconds if t < EnemyTypes.ELITE else seconds * 0.5))
 	return struck
 
 

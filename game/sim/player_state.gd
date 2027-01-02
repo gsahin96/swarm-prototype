@@ -73,6 +73,8 @@ var keen_left: Array[float] = [0.0, 0.0]
 var jade_armor := 0.0
 var jade_feet := 0.0
 var jade_left := 0.0
+var used: Array[float] = [-1.0, -1.0]   ## when each was used last
+var casting := 0                ## the ability that is being used at this moment
 var star := 0.0                 ## starstone: an R that is going on reaches this much further
 var star_left := 0.0
 var rush := 0.0                 ## lapis: E recovers this much faster for a while
@@ -224,7 +226,7 @@ var dance_left := 0.0
 
 # --- barbarian
 var strikes := 0                ## swings so far; also the monk's and the bard's
-var slam_damage := 65.0
+var slam_damage := 130.0
 var slam_radius := 3.4
 var wrath_damage := 26.0        ## on top of the axes
 var wrath_seconds := 4.0

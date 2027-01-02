@@ -65,7 +65,8 @@ static var past: Array[Dictionary] = []     ## the last runs, newest first, see 
 static var stones := {}            ## name of a stone -> how many of it, see Stones
 static var builds := {}            ## name of a hero -> {"at": which of the three is in use, "sets": [six names each]}
 static var thanked := false        ## the first stones were handed out
-static var _counted := [0, 0]      ## the run that brought the last stones, and how many of them: nobody gets them twice
+static var _booked := {}           ## the last runs, by their seed -> [stones, gold] taken home already: nobody gets them twice
+static var _tried := {}            ## builds while everything is open for trying, never saved
 static var new_stones: Array = []   ## those nobody has looked at yet
 static var found: Array[Dictionary] = []        ## what the last run brought: id, tier, was, gold
 static var volume := 0.7
@@ -97,12 +98,15 @@ static func load_all() -> void:
 	winners = f.get_value("run", "winners", [])
 	total_kills = int(f.get_value("run", "total_kills", 0))
 	best_time = float(f.get_value("run", "best_time", 0.0))
-	stones = _dictionary(f.get_value("run", "stones", {}))
-	builds = _dictionary(f.get_value("run", "builds", {}))
-	var last: Variant = f.get_value("run", "counted", [0, 0])
-	_counted = last if last is Array and last.size() == 2 else [0, 0]
-	thanked = bool(f.get_value("run", "thanked", false))
-	var fresh: Variant = f.get_value("run", "new_stones", [])
+	var bag := ConfigFile.new()
+	if (bag.load(stones_path()) != OK or not bag.has_section("bag")) and bag.load(stones_path() + ".bak") != OK:
+		bag.clear()
+	stones = _dictionary(bag.get_value("bag", "stones", {}))
+	builds = _dictionary(bag.get_value("bag", "builds", {}))
+	_booked = _dictionary(bag.get_value("bag", "booked", {}))
+	_tried = {}
+	thanked = bool(bag.get_value("bag", "thanked", false))
+	var fresh: Variant = bag.get_value("bag", "new", [])
 	new_stones = fresh if fresh is Array else []
 	if not thanked:
 		_thank()
@@ -119,6 +123,11 @@ static func load_all() -> void:
 ## The runs played lie in a file of their own: the save is written often and has to stay small.
 static func past_path() -> String:
 	return path.get_basename() + "_runs.cfg"
+
+
+## The stones as well: up to 0.20.0 every version writes the save anew with only what it knows, and would throw them away.
+static func stones_path() -> String:
+	return path.get_basename() + "_stones.cfg"
 
 
 ## Keeps a run. One that was left and ended later after all replaces what was written when it was left.
@@ -149,14 +158,17 @@ static func save_all() -> void:
 	var ranks := {}
 	for i in Perks.LIST.size():
 		ranks[str(Perks.LIST[i]["id"])] = perks[i]
-	for key: String in ["gold", "perks", "opened", "level", "maps", "map", "deeds", "best", "winners", "total_kills", "best_time", "ranks", "stones", "builds", "counted", "thanked", "new_stones"]:
+	for key: String in ["gold", "perks", "opened", "level", "maps", "map", "deeds", "best", "winners", "total_kills", "best_time", "ranks"]:
 		f.set_value("run", key, {"gold": gold, "perks": perks, "ranks": ranks, "opened": opened, "level": level, "maps": maps, "map": map, "deeds": deeds,
-				"best": best, "winners": winners, "total_kills": total_kills, "best_time": best_time,
-				"stones": stones, "builds": builds, "counted": _counted, "thanked": thanked, "new_stones": new_stones}[key])
+				"best": best, "winners": winners, "total_kills": total_kills, "best_time": best_time}[key])
 	f.set_value("sound", "volume", volume)
 	f.set_value("sound", "music", music)
 	f.set_value("picture", "rich", rich)
 	_write(f, path)
+	var bag := ConfigFile.new()
+	for pair: Array in [["stones", stones], ["builds", builds], ["booked", _booked], ["thanked", thanked], ["new", new_stones]]:
+		bag.set_value("bag", pair[0], pair[1])
+	_write(bag, stones_path())
 
 
 ## Written aside first: a crash or a power cut in between must not cost anybody their progress.
@@ -243,7 +255,11 @@ static func see(id: StringName) -> void:
 
 
 static func copies(id: StringName) -> int:
-	return maxi(int(stones.get(str(id), 0)), 0) if not all_open else Stones.NEED[-1]
+	return _real(id) if not all_open else Stones.NEED[-1]
+
+
+static func _real(id: StringName) -> int:
+	return maxi(int(stones.get(str(id), 0)), 0)
 
 
 ## Stone -> tier, only those he has.
@@ -260,9 +276,12 @@ const TABS := 3
 ## A hero's three sets of six, whatever the file says.
 static func _sets(hero: int) -> Dictionary:
 	var key: String = HeroInfo.KEYS[hero]
-	if not (builds.get(key) is Dictionary and builds[key].get("sets") is Array):
-		builds[key] = {"at": 0, "sets": []}
-	var b: Dictionary = builds[key]
+	if all_open and _tried.is_empty():
+		_tried = builds.duplicate(true)
+	var from := _tried if all_open else builds
+	if not (from.get(key) is Dictionary and from[key].get("sets") is Array):
+		from[key] = {"at": 0, "sets": []}
+	var b: Dictionary = from[key]
 	while b["sets"].size() < TABS:
 		b["sets"].append([])
 	for n in TABS:
@@ -308,23 +327,33 @@ static func set_build(hero: int, ids: Array[StringName]) -> void:
 	save_all()
 
 
-## Books what a run brought. Whoever leaves a run and comes back to it is not paid for the same stones again.
-static func take_stones(sim: RunSim, slot: int) -> void:
+const BOOKS := 12                     ## as many runs back
+
+## Books the gold and the stones a run brought. Whoever leaves a run and comes back to it, even after others in between, is
+## not paid for the same things again.
+static func take_home(sim: RunSim, slot: int) -> void:
 	var all := sim.players[slot].finds
 	var run := sim.spawn_rng.seed
-	var from := int(_counted[1]) if _counted[0] == run else 0
-	_counted = [run, maxi(all.size(), from)]
+	var before: Variant = _booked.get(run)
+	if not (before is Array and before.size() == 2):
+		before = [0, 0]
+	var from := maxi(int(before[0]), 0)
+	gold += maxi(int(sim.players[slot].gold) - int(before[1]), 0)
+	_booked.erase(run)                       # the newest stands last
+	_booked[run] = [maxi(all.size(), from), maxi(int(sim.players[slot].gold), int(before[1]))]
+	while _booked.size() > BOOKS:
+		_booked.erase(_booked.keys()[0])
 	found.clear()
 	for id in all.slice(from):
-		var was := Stones.tier_of(copies(id))
+		var was := Stones.tier_of(_real(id))
 		if was == Stones.TIERS:
 			gold += Stones.SPARE_GOLD
 			found.append({"id": id, "tier": was, "was": was, "gold": Stones.SPARE_GOLD})
 			continue
-		stones[str(id)] = copies(id) + 1
+		stones[str(id)] = _real(id) + 1
 		if was == 0 and not str(id) in new_stones:
 			new_stones.append(str(id))
-		found.append({"id": id, "tier": Stones.tier_of(copies(id)), "was": was, "gold": 0})
+		found.append({"id": id, "tier": Stones.tier_of(_real(id)), "was": was, "gold": 0})
 
 
 ## How far this run got in every stat an objective may ask for.
@@ -362,8 +391,7 @@ static func finish(sim: RunSim, slot: int) -> Array[Dictionary]:
 			deeds.append(d["id"])
 			gold += int(d["gold"])
 			fresh.append(d)
-	gold += int(p.gold)
-	take_stones(sim, slot)
+	take_home(sim, slot)
 	best_time = maxf(best_time, sim.time)
 	if won:
 		opened = maxi(opened, mini(sim.level + 1, Difficulty.NAMES.size() - 1))

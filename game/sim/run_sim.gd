@@ -294,7 +294,10 @@ func _tick_zones() -> void:
 		if z["kind"] == &"walls":
 			LanternHero.stand(self, z)
 			continue
+		var hushed := Sockets.hush(self, z)
 		var hits := blast(z["by"], z["source"], at, r, z["damage"])
+		if hushed >= 0:
+			horde.armed[hushed] = 1
 		match z["kind"]:
 			&"poison":
 				horde.slow_area(at, r, 0.5 if z["evolved"] else 0.0)
@@ -741,7 +744,7 @@ func _land_meteors() -> void:
 			blast(m["by"], &"meteor", m["at"], m["radius"], m["damage"], 12.0)
 			impacts.append({"at": m["at"], "radius": m["radius"], "by": m["by"]})
 			if m.get("burns", false):
-				add_zone(&"fire", &"meteor", m["by"], m["at"], float(m["radius"]) * 0.8, float(m["damage"]) * 0.07, 0.4, 3.0 * players[m["by"]].lasting, true)
+				add_zone(&"fire", &"meteor", m["by"], m["at"], float(m["radius"]) * 0.8, float(m["damage"]) * 0.07, 0.4, 3.0 * Sockets.long(players[m["by"]], Stones.E), true)
 			meteors.remove_at(i)
 	area_dealt += horde.dealt - before
 

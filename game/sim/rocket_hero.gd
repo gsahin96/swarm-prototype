@@ -87,9 +87,10 @@ static func trap(sim: RunSim, d: Dictionary) -> void:
 	var at: Vector2 = d["at"]
 	if sim.horde.nearest(at, TRAP_REACH + 0.4) < 0:
 		return
-	sim.horde.freeze_area(at, TRAP_RADIUS * p.area * 0.75, TRAP_HOLD * p.lasting)
-	sim.blast(d["by"], &"chompers", at, TRAP_RADIUS * p.area, p.trap_damage, 4.0)
-	sim.bursts.append({"at": at, "radius": TRAP_RADIUS * p.area, "kind": &"firework", "by": d["by"]})
+	var r := TRAP_RADIUS * Sockets.wide(p, Stones.E)
+	sim.horde.freeze_area(at, r * 0.75, TRAP_HOLD * Sockets.long(p, Stones.E))
+	sim.blast(d["by"], &"chompers", at, r, p.trap_damage, 4.0)
+	sim.bursts.append({"at": at, "radius": r, "kind": &"firework", "by": d["by"]})
 	d["bites"] = int(d["bites"]) - 1
 	d["next"] = sim.time + 0.9
 	if int(d["bites"]) <= 0:

@@ -53,10 +53,12 @@ static func plant(sim: RunSim, slot: int, source: StringName, at: Vector2, secon
 ## One arm comes down from `at` along `way`. Whoever it strikes feeds her a little.
 static func slam(sim: RunSim, slot: int, id: StringName, at: Vector2, way: Vector2, damage: float, evolved: bool) -> int:
 	var p := sim.players[slot]
-	var long := LENGTH * (0.75 + 0.25 * p.area) * (1.25 if evolved else 1.0)
+	var part := [&"depths", &"kraken"].find(id) + 1          # E, R or her own weapon
+	var area := Sockets.wide(p, part) if part > 0 else p.area
+	var long := LENGTH * (0.75 + 0.25 * area) * (1.25 if evolved else 1.0)
 	var power := sim.blow(slot)
 	sim.horde.source = Arsenal.index(id)
-	var hits := sim.horde.damage_beam(at, way, long, HALF * p.area, damage * power, 4.0, slot)
+	var hits := sim.horde.damage_beam(at, way, long, HALF * area, damage * power, 4.0, slot)
 	sim.horde.loud = false
 	if evolved:
 		sim.horde.slow_area(at + way * long * 0.6, long * 0.6, 0.8)
@@ -89,8 +91,8 @@ func shoot(sim: RunSim, slot: int) -> void:
 			_strike(sim, d, p.bolt_damage * STAND_SHARE)
 
 
-## A standing arm strikes the nearest enemy within its reach.
-static func _strike(sim: RunSim, d: Dictionary, damage: float) -> bool:
+## A standing arm strikes the nearest enemy within its reach, by itself or because her E says so.
+static func _strike(sim: RunSim, d: Dictionary, damage: float, called := &"") -> bool:
 	var at: Vector2 = d["at"]
 	var j := sim.horde.nearest(at, STAND_REACH)
 	if j < 0:
@@ -100,7 +102,7 @@ static func _strike(sim: RunSim, d: Dictionary, damage: float) -> bool:
 		way = Vector2(0, 1)
 	d["yaw"] = Exact.yaw_of(way)
 	d["done"] = sim.time
-	slam(sim, d["by"], d["source"], at, way, damage, sim.players[d["by"]].evolved(d["source"]))
+	slam(sim, d["by"], called if called != &"" else d["source"], at, way, damage, sim.players[d["by"]].evolved(d["source"]))
 	return true
 
 
@@ -125,7 +127,7 @@ func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	sim.bursts.append({"at": at, "radius": r, "kind": &"splash", "by": slot})
 	for d in sim.pets:
 		if d["kind"] == &"tentacle" and d["by"] == slot and d["source"] == &"tentacles" and float(d["born"]) < sim.time:
-			_strike(sim, d, p.tide_damage * 0.6)
+			_strike(sim, d, p.tide_damage * 0.6, &"depths")
 
 
 func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:

@@ -40,10 +40,10 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 	if p.dash_left > 0.0:
 		var power := sim.blow(slot)
 		sim.horde.source = Arsenal.index(&"kick")
-		sim.horde.damage_charge(p.pos, p.dash_dir, p.kick_width * p.area, p.kick_damage * power, p.charge_hit, slot)
+		sim.horde.damage_charge(p.pos, p.dash_dir, p.kick_width * Sockets.wide(p, Stones.E), p.kick_damage * power, p.charge_hit, slot)
 		sim.horde.loud = false
-		if p.dash_left <= RunSim.TICK * 1.5 and p.evolved(&"kick"):
-			sim.add_zone(&"whirl", &"kick", slot, p.pos, 3.0 * p.area, p.kick_damage * 0.3, 0.3, 1.8 * p.lasting, true)
+		if p.dash_left <= RunSim.TICK and p.evolved(&"kick"):
+			sim.add_zone(&"whirl", &"kick", slot, p.pos, 3.0 * Sockets.wide(p, Stones.E), p.kick_damage * 0.6, 0.3, 1.8 * Sockets.long(p, Stones.E), true)
 	if p.wyrm_left <= 0.0:
 		return
 	var before := p.wyrm_left
