@@ -43,7 +43,10 @@ Kaynak: kullanıcının verdiği oynanış videosu (oyun baştan sona), adresi C
 
 ### Süren iş
 
-Yok. Ana klasör de 0.21.0'da (kullanıcı istedi; oradaki `CLAUDE.md`'de yanlışlıkla konmuş boşluk geri alındı). Dal `tas-sistemi`, kopyası `.claude/worktrees/tas-sistemi`; `main` ile aynı yerde.
+**Sıradaki:** kullanıcı 0.21.0'ı kendisi deniyor ve sonuçlarına göre yeni sohbette düzeltme isteyecek (2 Ocak 2027). Başlanmış, yarım kalmış iş yok. Ana klasörde (`main`) çalış; `tas-sistemi` dalı ve `.claude/worktrees/tas-sistemi` kopyası bitti, içinde `main`'de olmayan bir şey yok. Yayını yine ancak o söyleyince yap.
+
+- **Oynadığı turlar kayıtlı:** `%APPDATA%/Godot/app_userdata/Swarm Prototype/progress_runs.cfg` (yeniden eskiye; harita, zorluk, süre, herkesin kahramanı, silahları, pasifleri, taşları, hasarı, kimi neyin düşürdüğü). Hata yazıları yanındaki `logs/` içinde. Ona sormadan önce buraya bak. **Yalnızca oku**; arkadaşlarının adları var, depoya ya da notlara yazma.
+- **Hangi söz nereye götürür:** "taşlarla çok kolay" ya da "şu taş işe yaramıyor": `data/stones.gd` (`DATA` payları, kademe artışı `GROW`, hasarın seviyeyle büyümesi `growth`). "Yine aynı silahlar geliyor": `Stones.CALL`, `CALL_PASSIVE`, `CALLS`, `Traits` `calm`, `data/upgrades.gd`; önce ve sonra `tests/variety.gd`. "Taş az ya da çok düşüyor": `KNIGHT`, `GATE`, `KING`, `LUCK`. "Şu sınıf zayıf ya da güçlü": `data/traits.gd`. "Seçim ekranı": `ui/heroes_page.gd`. "Ses": `tools/make_sounds.py`. Canavarların zorluğuna istenmeden dokunma.
 
 ## 3. Açık konular
 

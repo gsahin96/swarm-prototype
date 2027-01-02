@@ -90,6 +90,14 @@ func _initialize() -> void:
 	quit(1 if failed else 0)
 
 
+## Takes the save of a test away with everything beside it: the folder belongs to whoever plays here.
+func sweep_save() -> void:
+	for file: String in [Progress.path, Progress.past_path(), Progress.stones_path()]:
+		for end: String in ["", ".bak"]:
+			if Progress.path.contains("test_") and FileAccess.file_exists(file + end):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(file + end))
+
+
 func test_movement() -> void:
 	var s := quiet_sim()
 	var c := idle()
@@ -1656,8 +1664,7 @@ func test_objectives() -> void:
 	for id in Perks.LOCKS:
 		all = all and opens.count(id) == 1
 	check(all and opens.size() == Perks.LOCKS.size(), "every locked thing has exactly one objective that opens it")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path + ".bak"))
+	sweep_save()
 
 
 ## Two heroes at the start, seven to earn, each by an objective of its own.
@@ -1687,8 +1694,7 @@ func test_heroes_open_one_by_one() -> void:
 	Progress.load_all()
 	check(Progress.hero_open(Hero.DRUID) and not Progress.hero_open(Hero.NECROMANCER), "and all that is still so next time")
 	check(not Progress.unlocked().any(func(id: StringName) -> bool: return str(id).begins_with("hero")), "heroes do not travel as unlocked weapons")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path + ".bak"))
+	sweep_save()
 
 
 ## One hero, far more life than anybody can lose, no luck and no weapon of his own unless asked.
