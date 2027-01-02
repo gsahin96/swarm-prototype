@@ -8,11 +8,19 @@ const FURY_RATE := 0.6         ## extra attack speed with no health left
 const FURY_FEET := 0.14
 const MAX_HEALED_HITS := 8
 const GIANT_SLAYER := 1.6
+const GATHER := 0.4             ## he crouches for this long before he leaps, and takes only part of what hits him meanwhile
+const GATHER_SHARE := 0.5
 const LEAP_SECONDS := 0.5
 const LEAP_RANGE := 9.0
 const EXTRA_ARC := 35.0
 const WRATH_RATE := 2.1         ## one blow for every turn he makes, see period
 const WAVES := 3                ## evolved leap
+
+# One blow: seconds he needs to get the axe up and round at the speed he starts with, and until it lies still on the other side.
+const HEAVE := 0.66
+const DRAG := 0.62
+const HEAVE_MOST := 0.46        ## never more of the time between two blows than this
+const DRAG_MOST := 0.52
 
 # What his blows do to those they meet: seconds in the air, metres back.
 const AIR := 0.6
@@ -45,7 +53,17 @@ func fire_rate(p: PlayerState) -> float:
 	return (1.0 + FURY_RATE * missing(p)) * (WRATH_RATE if p.wrath_left > 0.0 else 1.0)
 
 
+func windup(p: PlayerState) -> float:
+	return minf(HEAVE * pace(p), p.bolt_interval * HEAVE_MOST) if p.wrath_left <= 0.0 else 0.0
+
+
+func drag(p: PlayerState) -> float:
+	return minf(DRAG * pace(p), p.bolt_interval * DRAG_MOST)
+
+
 func run_speed(p: PlayerState) -> float:
+	if p.gather_left > 0.0:
+		return 0.0
 	return p.speed * (1.0 + FURY_FEET * missing(p))
 
 
@@ -61,7 +79,15 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 				sim.blast(slot, &"wrath", p.pos, 7.0 * p.area, p.wrath_damage * 4.0, 0.0)
 				_shake_off(sim, near, p.pos, 7.0 * p.area, 0.0, Arsenal.HEFT[&"wrath"] / 60.0)
 				sim.bursts.append({"at": p.pos, "radius": 7.0 * p.area, "kind": &"fury", "by": slot})
-	if p.dash_left > 0.0 and p.dash_left <= RunSim.TICK:
+	if p.gather_left > 0.0 or p.dash_left > 0.0:          # both hands are busy; the next blow begins once he stands again
+		p.bolt_wait = maxf(p.bolt_wait, minf(p.bolt_interval * 0.6, windup(p) + 0.3))
+	if p.gather_left > 0.0:
+		p.gather_left -= RunSim.TICK
+		if p.gather_left <= RunSim.TICK * 0.5:
+			p.gather_left = 0.0
+			p.dash_left = LEAP_SECONDS - RunSim.TICK * 0.5
+			sim.leaps.append({"at": p.pos, "dir": p.dash_dir, "hero": BARBARIAN, "by": slot})
+	elif p.dash_left > 0.0 and p.dash_left <= RunSim.TICK:
 		quake(sim, slot, p.pos, 1.0)
 		if p.evolved(&"slam"):
 			for n in WAVES - 1:
@@ -131,17 +157,16 @@ func shoot(sim: RunSim, slot: int) -> void:
 		sim.later.append({"time": sim.time + RIPPLE_LATE, "what": &"ripple", "by": slot, "at": p.pos, "from": far, "to": far + RIPPLE})
 
 
-## Through the air to the cursor; the ground breaks where he lands.
+## Down on his haunches, then through the air to where the cursor was; the ground breaks where he lands.
 func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	var p := sim.players[slot]
 	var way := (target(p, c) - p.pos).limit_length(LEAP_RANGE)
 	if way.length() < 0.5:
 		way = Exact.facing(p.facing) * 0.5
 	p.facing = Exact.yaw_of(way)
-	p.dash_left = LEAP_SECONDS - RunSim.TICK * 0.5
+	p.gather_left = GATHER
 	p.dash_dir = way.normalized()
 	p.dash_speed = way.length() / LEAP_SECONDS
-	sim.leaps.append({"at": p.pos, "dir": p.dash_dir, "hero": BARBARIAN, "by": slot})
 
 
 ## Nothing can kill him while it lasts, see RunSim.hurt_player.

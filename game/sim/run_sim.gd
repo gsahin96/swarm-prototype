@@ -604,6 +604,7 @@ func get_up(slot: int) -> void:
 	p.hp = p.max_hp * Party.RETURN_HEALTH
 	p.revive = 0.0
 	p.dash_left = 0.0
+	p.gather_left = 0.0
 	p.safe_left = Party.SAFE_SECONDS
 	p.safe_from = &""
 	news.append(&"back_up")
@@ -675,19 +676,23 @@ func _tick_player(slot: int, c: PlayerCommand) -> void:
 	if not busy:
 		Gear.tick(self, slot)
 	p.thorns_wait = maxf(p.thorns_wait - TICK, 0.0)
+	var heavy := hero.windup(p) if c.auto_aim and not busy else 0.0
+	var waited := p.bolt_wait
 	p.bolt_wait -= TICK * hero.pace(p)
 	p.skill_wait = maxf(p.skill_wait - TICK * p.recovery(Stones.E), 0.0)
 	p.ult_wait = maxf(p.ult_wait - TICK * p.recovery(Stones.R), 0.0)
 	var to_aim := c.aim - p.pos
 	if not c.auto_aim and to_aim.length_squared() > 0.01:
 		p.facing = Exact.yaw_of(to_aim)
+	elif heavy > 0.0:
+		_take_aim(slot, hero, heavy, waited, move)
 	elif c.auto_aim and p.moving and p.bolt_wait < p.bolt_interval - 0.25:
 		p.facing = Exact.yaw_of(move)
 	if busy:
 		p.bolt_wait = maxf(p.bolt_wait, 0.1)
 		return
 	if p.bolt_wait <= 0.0:
-		_shoot(slot, c.auto_aim)
+		_shoot(slot, c.auto_aim and heavy <= 0.0)
 	if p.charge_top > 1:
 		# Several uses can be saved up; the wait is then for the next one.
 		if p.charges < p.charge_top and p.skill_wait <= 0.0:
@@ -714,6 +719,69 @@ func _on_ground(at: Vector2) -> Vector2:
 	if terrain.edge(at) > -PlayerState.RADIUS:
 		at = at.move_toward(terrain.keep(at, PlayerState.RADIUS), CLIMB_BACK * TICK)
 	return boss.rite.block(at) if boss and boss.rite else at
+
+
+const AIM_AHEAD := 2.2          ## metres beyond his reach: they come closer while the weapon is on its way
+const AIM_TURN := 7.0           ## radians per second
+const AIM_LIFTED := 0.4         ## this much of the windup is left when it hangs over his shoulder; there it waits for somebody in reach
+
+## Auto aim for a weapon that takes its time. Whoever it is meant for is chosen as it begins, and he turns towards him while he lifts
+## it; then it falls where he looks. Otherwise a great axe would jump to the other side in the middle of the blow, whenever
+## somebody else is nearer or he runs elsewhere.
+func _take_aim(slot: int, hero: Hero, windup: float, waited: float, move: Vector2) -> void:
+	var p := players[slot]
+	if p.bolt_wait > p.bolt_interval - hero.drag(p):
+		return                                           # it still drags him along
+	if p.bolt_wait > windup:
+		if p.moving and p.bolt_interval - hero.drag(p) - windup > 0.3:     # time enough to look where he goes
+			p.facing = _turned(p.facing, Exact.yaw_of(move))
+		p.mark = 0
+		return
+	var j := _marked(p)
+	if j < 0:
+		j = _choose(p, p.aim_range + AIM_AHEAD)
+	if j < 0:                                            # nobody: he lets it down again
+		p.mark = 0
+		p.bolt_wait = minf(waited + TICK * hero.pace(p), windup)
+		if p.moving:
+			p.facing = _turned(p.facing, Exact.yaw_of(move))
+		return
+	p.mark = horde.uid[j] + 1
+	var to := Vector2(horde.px[j], horde.pz[j]) - p.pos
+	if to.length_squared() > 0.01:
+		p.facing = _turned(p.facing, Exact.yaw_of(to))
+	if p.bolt_wait < windup * AIM_LIFTED and waited >= windup * AIM_LIFTED and horde.nearest(p.pos, p.aim_range + 0.5) < 0:
+		p.bolt_wait = windup * AIM_LIFTED
+
+
+func _turned(from: float, to: float) -> float:
+	return wrapf(from + clampf(wrapf(to - from, -PI, PI), -AIM_TURN * TICK, AIM_TURN * TICK), -PI, PI)
+
+
+## Whom the blow is meant for, if he is still there.
+func _marked(p: PlayerState) -> int:
+	if p.mark > 0:
+		for j in horde._around(p.pos, p.aim_range + AIM_AHEAD + 1.0):
+			if horde.uid[j] == p.mark - 1 and horde.state[j] == Horde.ALIVE:
+				return j
+	return -1
+
+
+## The nearest, and rather one in front of him than one behind; the boss, unless somebody is about to reach him.
+func _choose(p: PlayerState, far: float) -> int:
+	var best := -1
+	var least := INF
+	for j in horde._around(p.pos, far):
+		if horde.state[j] != Horde.ALIVE:
+			continue
+		var to := Vector2(horde.px[j], horde.pz[j]) - p.pos
+		var off := to.length()
+		if off > 0.01 and off <= far:
+			off += 0.7 * absf(wrapf(Exact.yaw_of(to) - p.facing, -PI, PI))
+		if off < least and to.length() <= far:
+			least = off
+			best = j
+	return _prefer_boss(p, best) if best >= 0 else -1
 
 
 func _shoot(slot: int, auto_aim: bool) -> void:
@@ -877,6 +945,7 @@ func _cross() -> void:
 		p.prev_pos = p.pos
 		p.facing = PI
 		p.dash_left = 0.0
+		p.gather_left = 0.0
 		p.pool_left = 0.0
 		p.wing_due = false
 		p.trace.clear()
@@ -1007,6 +1076,9 @@ func hurt_player(slot: int, amount: float, bare := false, cause := &"") -> void:
 	if not fort.is_empty():
 		p.ward(minf(lost * PaladinHero.FORT_SHARE, p.max_hp), &"fort", players[fort["by"]])
 		lost *= 1.0 - PaladinHero.FORT_SHARE
+	if p.gather_left > 0.0:
+		p.ward(minf(lost * BarbarianHero.GATHER_SHARE, p.max_hp), &"slam")
+		lost *= 1.0 - BarbarianHero.GATHER_SHARE
 	if p.guard_left > 0.0:
 		p.ward(minf(lost * WarriorHero.GUARD_SHARE, p.max_hp), &"roar")
 		lost *= 1.0 - WarriorHero.GUARD_SHARE

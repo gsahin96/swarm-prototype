@@ -54,6 +54,17 @@ func pace(p: PlayerState) -> float:
 	return fire_rate(p) * p.haste
 
 
+## How long before the blow lands a heavy weapon is on its way, in the time of `bolt_wait`. Auto aim chooses whom it is meant for as
+## it begins and keeps to him (RunSim._take_aim). 0: the weapon strikes at once, in whatever direction.
+func windup(_p: PlayerState) -> float:
+	return 0.0
+
+
+## And how long it drags him along afterwards.
+func drag(_p: PlayerState) -> float:
+	return 0.25
+
+
 ## Metres per second right now.
 func run_speed(p: PlayerState) -> float:
 	return p.speed

@@ -13,8 +13,12 @@ var blasts: Blasts
 var sides: Sides
 var hushed := false                ## a picture in the lobby makes no sound
 var push := Vector3.ZERO           ## where the camera is beside its place
+var rumble := 0.0                  ## the ground still trembles, 1..0
 var _speed := Vector3.ZERO
+var _clock := 0.0
 var _step := PackedInt32Array()
+var _deep := PackedFloat32Array()  ## how deep the axe was in the ground, and where
+var _head := PackedVector2Array()
 
 
 func _ready() -> void:
@@ -24,6 +28,8 @@ func _ready() -> void:
 func after_tick(sim: RunSim, heroes: Array[HeroView], eye: int, loud: float) -> void:
 	rubble.tone = {Maps.VAULT: Color(0.62, 0.74, 0.86)}.get(sim.map, Color(0.5, 0.45, 0.38))
 	_step.resize(heroes.size())
+	_deep.resize(heroes.size())
+	_head.resize(heroes.size())
 	for s in sim.swings:
 		var slot: int = s["slot"]
 		var p := sim.players[slot]
@@ -41,13 +47,21 @@ func after_tick(sim: RunSim, heroes: Array[HeroView], eye: int, loud: float) -> 
 				rubble.plates(at, r * 0.95, 11, 0.55, 0.05)
 				rubble.chips(at, Vector2.ZERO, 14, 4.0, 0.3)
 				blasts.ring(at, r * 0.5, r * BarbarianHero.SHOCK, Blasts.DUST, 20)
-				_kick(Vector3(0, -7.5, 0) * _share(sim.players[who], who, eye, sim))
+				rubble.plates(at, r * 1.25, 12, 0.4, 0.11)            # the shock runs outwards under their feet
+				rubble.chips(at, Vector2.ZERO, 10, 6.5, 0.16, rubble.tone, 0.05)
+				var felt := _share(sim.players[who], who, eye, sim)
+				_kick(Vector3(0, -8.5, 0) * felt)
+				rumble = maxf(rumble, felt * lerpf(1.0, 0.5, loud))
 			&"ripple":
 				rubble.plates(at, r - BarbarianHero.RIPPLE * 0.5, 18, 0.7)
 				rubble.chips(at, Vector2.ZERO, 6, 5.0, 0.22)
 				_kick(Vector3(0, -3.5, 0) * _share(sim.players[who], who, eye, sim))
 	for i in heroes.size():
 		_walk(sim.players[i], heroes[i].motion, i, i == eye)
+		if heroes[i].motion is BarbarianMotion and not sides.hides(i):
+			_plough(sim.players[i], heroes[i], i, _share(sim.players[i], i, eye, sim))
+		if sim.players[i].gather_left > 0.0 and not sides.hides(i):
+			_gather(sim.players[i], _share(sim.players[i], i, eye, sim))
 
 
 ## A friend shakes it less, and less the further away he is.
@@ -90,6 +104,49 @@ func _swing(sim: RunSim, s: Dictionary, p: PlayerState, share: float) -> void:
 			rubble.chips(at, (out + Vector2(out.y, -out.x) * way * 0.7).normalized(), 4, 3.4, 0.13, BONE, 0.1)
 
 
+## The head of the axe goes into the ground at the end of a falling blow, and comes out of it with the next one.
+func _plough(p: PlayerState, hero: HeroView, slot: int, share: float) -> void:
+	var deep := (hero.motion as BarbarianMotion).planted
+	var was := _deep[slot]
+	var old := _head[slot]
+	_deep[slot] = deep
+	if deep <= 0.3 and was <= 0.3:
+		return
+	var spot := hero.skeleton.global_transform * (hero.motion as BarbarianMotion).head_place()
+	var at := Vector2(spot.x, spot.z)
+	_head[slot] = at
+	if at.distance_to(blasts.focus) > Blasts.SEEN or p.gather_left > 0.0 or p.dash_left > 0.0 or hero.motion.skill < 1.6:
+		return                                        # the leap breaks the ground in its own way
+	if deep > 0.55 and was <= 0.55:
+		rubble.plates(at, 0.5, 6, 0.42)
+		rubble.chips(at, (at - p.pos).normalized() * 0.5, 6, 2.6, 0.17)
+		blasts.ring(at, 0.3, 1.2, Blasts.DUST, 8)
+		_kick(Vector3(0, -2.4, 0) * share)
+	elif deep < 0.75 and was >= 0.75:
+		var go := (at - old).normalized()
+		rubble.chips(at, go * 1.3, 8, 3.2, 0.18)
+		blasts.ring(at, 0.2, 1.0, Blasts.DUST, 6)
+	elif deep > 0.3 and at.distance_to(old) > 0.05 and at.distance_to(old) < 1.5:
+		blasts.puff(Vector3(at.x, 0.12, at.y), Vector3(randf_range(-0.6, 0.6), randf_range(0.6, 1.4), randf_range(-0.6, 0.6)), 0.14, randf_range(0.25, 0.4), randf_range(0.3, 0.5), Blasts.DUST, 24.0)
+
+
+## He crouches: dust is drawn in from all around, pebbles jump, and the ground sinks under him.
+func _gather(p: PlayerState, share: float) -> void:
+	var t := 1.0 - p.gather_left / BarbarianHero.GATHER
+	if t < 0.06:
+		blasts.ring(p.pos, 0.5, 1.5, Blasts.DUST, 9)
+		rubble.plates(p.pos, 0.95, 7, 0.34)
+		_kick(Vector3(0, -2.6, 0) * share)
+	elif t < 0.8:
+		for n in 2:
+			var out := Vector2.from_angle(randf() * TAU)
+			var from := p.pos + out * randf_range(1.9, 2.7)
+			blasts.puff(Vector3(from.x, 0.15, from.y), Vector3(-out.x * 6.0, randf_range(0.1, 0.7), -out.y * 6.0), 0.3, 0.1, 0.32, Blasts.DUST, 24.0)
+		if randf() < 0.3:
+			rubble.chips(p.pos + Vector2.from_angle(randf() * TAU) * randf_range(0.8, 1.6), Vector2.ZERO, 1, 0.5, 0.1)
+	rumble = maxf(rumble, 0.34 * t * share)
+
+
 ## Every step of his is felt: dust from under the foot, and for himself a little of the camera.
 func _walk(p: PlayerState, motion: HeroMotion, slot: int, mine: bool) -> void:
 	var step := int(motion.stride * 2.0)
@@ -111,9 +168,17 @@ func _walk(p: PlayerState, motion: HeroMotion, slot: int, mine: bool) -> void:
 
 func render(dt: float) -> void:
 	rubble.render(dt)
+	_clock += dt
+	rumble = move_toward(rumble, 0.0, dt * 1.9)
 	var left := minf(dt, 0.1)
 	while left > 0.0:                       # a spring, in steps small enough for any picture rate
 		var h := minf(left, 1.0 / 120.0)
 		_speed += (-push * SWAY * SWAY * 0.55 - _speed * STILL * 2.0) * h
 		push += _speed * h
 		left -= h
+
+
+## The spring and the trembling together. Slow enough that nothing on the screen blurs.
+func jolt() -> Vector3:
+	var strong := rumble * rumble * 0.13
+	return push + Vector3(sin(_clock * 53.0), sin(_clock * 41.0 + 1.0), 0.0) * strong

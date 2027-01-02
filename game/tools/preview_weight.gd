@@ -1,7 +1,7 @@
 extends SceneTree
 ## One blow of a hero, picture by picture as the game's own camera sees it: how he winds up, what stands still, who falls.
-## Needs a window: godot --path . --windowed --resolution 1280x720 --script res://tools/preview_weight.gd -- <folder> [run] [every=2] [haste=1] [film] [leap] [wrath] [rank=6] [tough] paladin barbarian rogue
-## leap / wrath: E or R instead of a blow. rank: of his own weapon, 6 = evolved.
+## Needs a window: godot --path . --windowed --resolution 1280x720 --script res://tools/preview_weight.gd -- <folder> [run] [every=2] [haste=1] [film] [leap] [wrath] [rank=6] [tough] [auto] [zoom=0.3] [blow=4] paladin barbarian rogue
+## leap / wrath: E or R instead of a blow. blow: which one, the barbarian's fourth goes the other way. rank: of his own weapon, 6 = evolved.
 
 const CELL := Vector2i(400, 300)
 const COLUMNS := 6
@@ -10,6 +10,9 @@ const ROWS := 4
 var act := ""
 var rank := 1
 var tough := false
+var auto := false
+var zoom := 0.0
+var which := 3
 
 
 func _initialize() -> void:
@@ -26,6 +29,12 @@ func _initialize() -> void:
 			rank = int(a.trim_prefix("rank="))
 	act = "leap" if args.has("leap") else ("wrath" if args.has("wrath") else "")
 	tough = args.has("tough")
+	auto = args.has("auto")
+	for a in args:
+		if a.begins_with("zoom="):
+			zoom = float(a.trim_prefix("zoom="))
+		elif a.begins_with("blow="):
+			which = int(a.trim_prefix("blow="))
 	await process_frame
 	for id in args.slice(1):
 		if id in CharacterRig.HEROES:
@@ -37,7 +46,7 @@ func _one(folder: String, id: String, every: int, haste: float, running: bool, f
 	var sim := RunSim.new(5, [CharacterRig.HEROES.find(id)])
 	var view := RunView.new(sim)
 	root.add_child(view)
-	view.zoom = 0.45 if id == "barbarian" else 0.26
+	view.zoom = zoom if zoom > 0.0 else 0.45 if id == "barbarian" else 0.26
 	sim.tides = false
 	sim.next_elite = INF
 	sim.loot.items.clear()
@@ -79,7 +88,7 @@ func _one(folder: String, id: String, every: int, haste: float, running: bool, f
 					sim.horde.px[h] = p.pos.x + off.x
 					sim.horde.pz[h] = p.pos.y + off.y
 		var c := PlayerCommand.new()
-		c.auto_aim = false
+		c.auto_aim = auto
 		c.aim = p.pos + ahead * 6.0
 		c.move = ahead.rotated(1.2 if k % 160 < 80 else -1.9) if running else Vector2.ZERO
 		c.cast = act == "leap" and k == 130
@@ -95,7 +104,7 @@ func _one(folder: String, id: String, every: int, haste: float, running: bool, f
 		if p.bolt_wait > last + 0.001:
 			blows += 1
 		last = p.bolt_wait
-		var begins: bool = k >= 128 if act != "" else blows == 3 and p.bolt_wait < every * 7.0 / 60.0 * p.haste or blows > 3
+		var begins: bool = k >= 128 if act != "" else blows == which and p.bolt_wait < every * 7.0 / 60.0 * p.haste or blows > which
 		if k < 100 or not begins:
 			continue
 		if film or left % every == 0:

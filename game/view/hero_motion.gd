@@ -97,7 +97,7 @@ func _init() -> void:
 
 ## Call after every tick: a cooldown that jumped up means something was just used.
 func after_tick(p: PlayerState) -> void:
-	if p.bolt_wait > _wait + 0.001:
+	if _fired(p):
 		shot = 0.0
 		shots += 1
 	if p.casts != _casts:
@@ -107,6 +107,10 @@ func after_tick(p: PlayerState) -> void:
 		ult = 0.0
 	_wait = p.bolt_wait
 	_ult_wait = p.ult_wait
+
+
+func _fired(p: PlayerState) -> bool:
+	return p.bolt_wait > _wait + 0.001
 
 
 ## `yaw` is the way the model faces. `ready` = there is something to attack.

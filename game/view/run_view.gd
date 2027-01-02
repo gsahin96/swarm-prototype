@@ -410,7 +410,7 @@ func render(fraction: float, dt: float) -> void:
 	guide.render(sim, fraction, dt)
 	arena.render(sim, focus, time, dt)
 	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.22 * effects.shake * effects.shake * lerpf(1.0, 0.4, loud())
-	jolt += weight.push
+	jolt += weight.jolt()
 	camera.position = focus + CAMERA_OFFSET * zoom + jolt
 	camera.look_at(focus + Vector3(0, 0.6, 0) + jolt)
 	_keep_clear(heroes[seen].position)

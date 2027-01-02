@@ -13,7 +13,7 @@ const GAP := {&"hit": 0.07, &"kill": 0.06, &"gem": 0.045, &"coin": 0.07, &"hurt"
 ## Decibels, where 0 would be too loud or too soft.
 const LOUD := {&"hit": -20.0, &"kill": -15.0, &"gem": -21.0, &"coin": -14.0, &"boom": -9.0, &"thud": -9.0, &"zap": -17.0, &"slice": -14.0, &"heart": -5.0, &"hurt": -5.0,
 		&"shoot_mage": -18.0, &"shoot_archer": -15.0, &"shoot_warrior": -15.0, &"shoot_priest": -18.0, &"shoot_rogue": -17.0, &"shoot_barbarian": -11.0, &"shoot_necromancer": -17.0, &"shoot_shaman": -16.0, &"shoot_druid": -14.0, &"shoot_paladin": -13.0, &"shoot_monk": -17.0, &"shoot_bard": -16.0, &"shoot_bloodlord": -14.0, &"shoot_exile": -14.0, &"shoot_rocketeer": -19.0, &"shoot_warden": -14.0, &"shoot_chronist": -16.0, &"shoot_seer": -13.0, &"gulp": -13.0, &"chime": -13.0, &"splash": -11.0, &"croak": -7.0, &"chains": -9.0, &"cast": -10.0, &"leap": -9.0, &"ult": -4.0,
-		&"click": -12.0, &"pick": -8.0, &"dice": -6.0, &"level": -7.0, &"bell": -8.0, &"quake": -5.0, &"roar": -3.0, &"glass": -10.0, &"storm": -6.0, &"crate": -9.0, &"stone": -5.0, &"socket": -10.0, &"unsocket": -13.0, &"shimmer": -19.0, &"maul": -7.0, &"stomp": -5.0, &"tread": -21.0}
+		&"click": -12.0, &"pick": -8.0, &"dice": -6.0, &"level": -7.0, &"bell": -8.0, &"quake": -5.0, &"roar": -3.0, &"glass": -10.0, &"storm": -6.0, &"crate": -9.0, &"stone": -5.0, &"socket": -10.0, &"unsocket": -13.0, &"shimmer": -19.0, &"maul": -7.0, &"stomp": -4.0, &"tread": -21.0, &"gather": -10.0}
 
 const NEWS := {&"wave": &"surge", &"breath": &"relief", &"warlord_here": &"roar", &"boss_coming": &"quake", &"boss_here": &"roar", &"boss_furious": &"roar", &"boss_enraged": &"roar", &"boss_dead": &"success", &"doom": &"doom", &"flood": &"fire",
 		&"seal_here": &"seal", &"seal_broken": &"smash", &"ring": &"warn", &"stampede": &"warn", &"tower_boon": &"tower", &"tower_task": &"tower", &"tower_trial": &"tower", &"boon": &"rise",
@@ -38,6 +38,7 @@ var heat := 0.0                     ## how full the screen is, brings in the dru
 var clock := 0.0
 var gem_pitch := 0.0
 var _bolt_wait := PackedFloat32Array()
+var _strikes := PackedInt32Array()
 var _casts := PackedInt32Array()
 var _ult_wait := PackedFloat32Array()
 var _xp := 0
@@ -177,21 +178,24 @@ func _heroes(sim: RunSim, at: Vector2, slot: int) -> void:
 	var n := sim.players.size()
 	if _bolt_wait.size() != n:
 		_bolt_wait.resize(n)
+		_strikes.resize(n)
 		_casts.resize(n)
 		_ult_wait.resize(n)
 		return
 	for i in n:
 		var p := sim.players[i]
 		var far := at.distance_to(p.pos)
-		if p.bolt_wait > _bolt_wait[i] + 0.02:
+		# The barbarian lets his axe down again when nobody is left: only a swing counts.
+		if p.bolt_wait > _bolt_wait[i] + 0.02 if p.hero != Hero.BARBARIAN else p.strikes > _strikes[i]:
 			play(StringName("shoot_" + HeroInfo.KEYS[p.hero]), 1.0, far, 0.08)
 		if p.casts > _casts[i]:
-			play(&"cast", 1.0, far)
+			play(&"gather" if p.hero == Hero.BARBARIAN else &"cast", 1.0, far)
 		if p.ult_wait > _ult_wait[i] + 2.0:
 			play(&"ult", 1.0, far * 0.5, 0.0)
 			if i == slot and p.tiers.slice(Stones.SLOTS).max() > 0:         # my stones in R ring softly along
 				play(&"shimmer")
 		_bolt_wait[i] = p.bolt_wait
+		_strikes[i] = p.strikes
 		_casts[i] = p.casts
 		_ult_wait[i] = p.ult_wait
 

@@ -2059,9 +2059,71 @@ func test_barbarian() -> void:
 	c[0].cast = true
 	c[0].aim = Vector2(6, 0)
 	s.tick(c)
-	for k in 30:
+	for k in int(BarbarianHero.GATHER * 60.0) - 1:
+		s.tick(idle())
+	check(p.pos.length() < 0.01 and p.dash_left == 0.0, "first he crouches where he is")
+	p.safe_left = 0.0
+	var fresh := p.hp
+	s.hurt_player(0, struck(10.0))
+	check(absf(fresh - p.hp - 10.0 * (1.0 - BarbarianHero.GATHER_SHARE)) < 0.01, "and takes half of what hits him (%.1f)" % (fresh - p.hp))
+	for k in 32:
 		s.tick(idle())
 	check(absf(p.pos.x - 6.0) < 0.5 and s.horde.hp[foe] < 1e6, "he lands where the cursor was and the ground breaks (%.1f m)" % p.pos.x)
+
+
+## Auto aim with a weapon that takes its time: he turns while he lifts it, and never in the middle of the blow.
+func test_heavy_auto_aim() -> void:
+	var s := RunSim.new(7, [Hero.BARBARIAN])
+	hush(s)
+	s.spawn_budget = -1e9
+	var p := s.players[0]
+	p.max_hp = 1e7
+	p.hp = 1e7
+	p.safe_left = 1e6
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var jumps := 0
+	var slips := 0
+	var blows := 0
+	var missed := 0
+	var was := p.facing
+	for k in 60 * 40:
+		while s.horde.alive < 9:
+			s.horde.spawn(EnemyTypes.GRUNT, p.pos + Exact.from_angle(rng.randf() * TAU) * (3.0 + rng.randf() * 7.0), 60.0)
+		var c := idle()
+		c[0].auto_aim = true
+		c[0].move = Exact.from_angle(floorf(k / 25.0) * 2.1)          # he runs somewhere else all the time
+		p.xp = 0
+		s.phase = RunSim.Phase.PLAYING
+		var dragged := p.bolt_wait > p.bolt_interval - Hero.of(p.hero).drag(p) + 0.05
+		s.tick(c)
+		var turn := absf(wrapf(p.facing - was, -PI, PI))
+		jumps += int(turn > RunSim.AIM_TURN * RunSim.TICK * 1.01)
+		slips += int(turn > 0.0 and dragged)
+		was = p.facing
+		for w in s.swings:
+			blows += 1
+			missed += int(int(w["hits"]) == 0)
+	check(jumps == 0 and slips == 0, "he never turns at once, and not at all while the axe drags him (%d, %d)" % [jumps, slips])
+	check(blows > 15 and missed * 6 < blows, "and hits somebody (%d blows, %d at nobody)" % [blows, missed])
+	# Nobody there: the axe waits. Somebody comes: it is lifted first, and falls when he is in reach.
+	s = RunSim.new(7, [Hero.BARBARIAN])
+	hush(s)
+	s.spawn_budget = -1e9
+	p = s.players[0]
+	var alone := idle()
+	alone[0].auto_aim = true
+	for k in 120:
+		s.tick(alone)
+	check(p.strikes == 0 and absf(p.bolt_wait - Hero.of(p.hero).windup(p)) < 0.03, "alone he swings at nobody")
+	var foe := s.horde.spawn(EnemyTypes.BRUTE, p.pos + Vector2(0, -12), 1e6)
+	var took := 0
+	var near := 99.0
+	while p.strikes == 0 and took < 600:
+		s.tick(alone)
+		took += 1
+		near = Vector2(s.horde.px[foe], s.horde.pz[foe]).distance_to(p.pos) if s.swings.is_empty() else near
+	check(near < p.aim_range + 0.5 and s.horde.hp[foe] < 1e6, "the first who comes runs into it (%.1f m, after %d ticks)" % [near, took])
 
 
 func test_necromancer() -> void:
@@ -3835,7 +3897,7 @@ func test_starstone_reaches_what_comes_later() -> void:
 
 func test_stones_and_what_abilities_do_by_themselves() -> void:
 	# The aquamarine's long slow outlives the short one of the ability itself.
-	for row: Array in [[Hero.BARBARIAN, 40, 1.5], [Hero.PRIEST, 40, 0.6], [Hero.WARRIOR, 20, 1.5]]:
+	for row: Array in [[Hero.BARBARIAN, 40 + int(BarbarianHero.GATHER * 60.0), 1.5], [Hero.PRIEST, 40, 0.6], [Hero.WARRIOR, 20, 1.5]]:
 		var s := with_stones(row[0], [&"aquamarine"], [], 3)
 		var foe := s.horde.spawn(EnemyTypes.BRUTE, Vector2(2.6, 0), 1e7)
 		use(s, false, Vector2(3, 0), row[1])

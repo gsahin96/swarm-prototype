@@ -354,6 +354,12 @@ def stomp():
     fall = [(clap(.06, 250, 1700, 60), .28 + .075 * i + .02 * (i % 3), .24 - .022 * i) for i in range(8)]
     return room(over((sweep(125, 27, .9, .4) * decay(.9, 5), 0, 1.2), (band(noise(.9), 45, 900) * decay(.9, 7), 0, 1), (clap(.12, 500, 3200, 42), 0, .55), (band(noise(1.2), 30, 260) * decay(1.2, 3.2), .05, .7), *fall), .7, .25, 50, 1300)
 @fx
+def gather():
+    # Down on his haunches: leather and iron creak, his breath goes in, and the strain rises until he lets go.
+    s = .46; up = np.linspace(0, 1, int(SR * s)) ** 1.6
+    creak = [(clap(.03, 500, 2600, 120), .05 + .07 * i, .16 + .05 * i) for i in range(5)]
+    return fade(over((band(noise(s), 60, 420) * up, 0, 1.1), (sweep(46, 96, s, 1.5) * up, 0, .9), (band(noise(s), 900, 3200) * up ** 2.5, 0, .3), (sweep(120, 44, .2, .4) * decay(.2, 20), 0, .7), *creak), .004, .05)
+@fx
 def tread(): return sweep(92, 40, .2, .5) * decay(.2, 20) + band(noise(.2), 70, 520) * decay(.2, 28) * .7
 
 MUSIC = {f.__name__: f for f in (music_menu, music_horde, music_horde_high, music_boss)}
