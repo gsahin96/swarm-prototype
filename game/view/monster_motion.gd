@@ -204,6 +204,48 @@ static func _topple(rot: Array[Quaternion], q: Quaternion, at := 0.0) -> Vector3
 	return q * hips - hips
 
 
+## Thrown off his feet (Horde.hurl), `t` in seconds: over backwards with arms and legs everywhere, flat on his back, up again.
+## His hips stay above the place where the rules have him. How high he flies is for horde.gdshader, so that no two fly alike.
+static func thrown(lib: MotionClips, style: int, t: float, rot: Array[Quaternion]) -> Vector3:
+	var up := smoothstep(Horde.AIR + Horde.LIE, Horde.DOWN - 0.03, t)
+	var stand: Array[Quaternion] = []
+	var stand_hip := Vector3.ZERO
+	if up > 0.0:
+		stand.resize(rot.size())
+		stand.fill(Quaternion.IDENTITY)
+		stand_hip = walk(lib, style, 0.0, stand)
+	lib.sample(&"idle", 0.2, true, rot)
+	var air := clampf(t / Horde.AIR, 0.0, 1.0)
+	var loose := minf(t * 7.0, 1.0)                                 # the blow opens him up at once
+	var limp := smoothstep(0.0, 0.12, t - Horde.AIR)
+	var beat := t * 15.0
+	rot[SPINE] = _x(-0.3 * loose * (1.0 - limp)) * rot[SPINE]
+	rot[CHEST] = _x(-0.45 * loose * (1.0 - limp)) * rot[CHEST]
+	rot[HEAD] = _x(-0.2 * loose) * _z(0.35 * sin(beat * 0.7) * (1.0 - limp)) * rot[HEAD]
+	for right: bool in [true, false]:
+		var side := -1.0 if right else 1.0
+		var wave := sin(beat + (0.0 if right else 2.1)) * (1.0 - limp)
+		_arm(rot, right, _z((1.9 - 0.5 * limp + 0.45 * wave) * side) * _x(-0.5 * (1.0 - limp)), _z((2.2 - 0.6 * limp + 0.6 * wave) * side), _z((1.9 - 0.3 * limp) * side), loose)
+		var kick := sin(beat * 0.8 + (1.3 if right else 0.0)) * (1.0 - limp)
+		rot[R_LEG if right else L_LEG] = _x(loose * (-0.75 * (1.0 - limp) + 0.45 * kick)) * _z(0.3 * side * loose)
+		rot[R_SHIN if right else L_SHIN] = _x(loose * (-0.1 * (1.0 - limp) + 0.55 * kick)) * _z(0.3 * side * loose)
+	_trail(rot, beat * 0.6, 0.9 * (1.0 - limp), 0.25 * (1.0 - limp))
+	var flat := _x(-1.52 * smoothstep(0.0, 0.85, air))
+	for b in CharacterRig.BONES:
+		rot[b] = flat * rot[b]
+	var bounce := 0.13 * sin(clampf((t - Horde.AIR) / 0.2, 0.0, 1.0) * PI)
+	var hip := Vector3(0, -0.72 * smoothstep(0.1, 0.95, air) + bounce, 0)
+	if up > 0.0:
+		for b in rot.size():
+			rot[b] = rot[b].slerp(stand[b], up)
+		for b: int in [R_LEG, L_LEG]:                               # by way of his knees
+			rot[b] = _x(-0.9 * sin(up * PI)) * rot[b]
+		for b: int in [R_SHIN, L_SHIN]:
+			rot[b] = _x(0.5 * sin(up * PI)) * rot[b]
+		hip = hip.lerp(stand_hip, up)
+	return hip
+
+
 ## Every kind falls in its own way. `t` runs 0..1 over two thirds of a second; the last frame stays until they dissolve.
 static func die(lib: MotionClips, style: int, t: float, rot: Array[Quaternion]) -> Vector3:
 	lib.sample(&"idle", 0.2, true, rot)

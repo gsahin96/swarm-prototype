@@ -348,7 +348,7 @@ const LIST := {
 		"base": {"damage": 52.0, "every": 1.1, "size": 2.1},
 		"ranks": [{"damage": 78.0}, {"size": 2.6}, {"damage": 115.0}, {"every": 0.8}],
 		"evo": {"damage": 215.0, "size": 3.2, "every": 0.75}, "evo_name": "Dağ Devi", "evo_text": "Golem devleşir, her yumruğu yeri sarsar"},
-	&"bell": {"kind": Kind.WEAPON, "name": "Kıyamet Çanı", "text": "Uzun aralıklarla çalar, ekranı temizler", "pair": &"wisdom",
+	&"bell": {"kind": Kind.WEAPON, "name": "Kıyamet Çanı", "text": "Uzun aralıklarla çalar, sesi sürüyü ezip havaya savurur", "pair": &"wisdom",
 		"base": {"damage": 260.0, "every": 50.0},
 		"ranks": [{"damage": 360.0}, {"every": 44.0}, {"damage": 480.0}, {"every": 37.0}],
 		"evo": {"damage": 700.0, "every": 30.0}, "evo_name": "Mahşer Çanı", "evo_text": "Çanın öldürdükleri daha değerli kristal ve altın bırakır"},

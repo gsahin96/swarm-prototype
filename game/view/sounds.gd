@@ -128,6 +128,11 @@ func after_tick(sim: RunSim, slot: int, ear := -1) -> void:
 			play(&"croak", 1.0, at.distance_to(w["at"]))
 	if not sim.warnings_bell.is_empty():
 		play(&"bell")
+	for w in sim.peals:
+		if float(w["was"]) == 0.0:          # the wave breaks loose
+			play(&"quake", 1.15, at.distance_to(w["at"]))
+	if not h.thuds.is_empty():
+		play(&"thud", 1.3, at.distance_to(Vector2(h.thuds[0], h.thuds[1])) + 6.0, 0.2)
 	for got in sim.taken:
 		play(TAKEN[int(got["kind"])], 1.0, at.distance_to(got["at"]))
 	if sim.hurt[slot] > 0.0:

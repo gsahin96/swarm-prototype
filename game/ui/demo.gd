@@ -78,7 +78,7 @@ func _begin(strong: bool) -> void:
 			Upgrades.apply(p, id)
 	sim.players = fresh.players
 	view.heroes[0].motion._casts = p.casts
-	for left: Array in [sim.meteors, sim.rains, sim.zones, sim.fuses, sim.hammers, sim.later, sim.strikes, sim.pets, sim.riders, sim.echoes]:
+	for left: Array in [sim.meteors, sim.rains, sim.zones, sim.fuses, sim.hammers, sim.later, sim.strikes, sim.pets, sim.riders, sim.echoes, sim.peals]:
 		left.clear()
 	sim.bolts.count = 0
 	sim.shots.count = 0
