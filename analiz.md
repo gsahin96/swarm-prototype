@@ -37,7 +37,7 @@
 | Sağ kenarda arkadaş portreleri, R ışığı, ölünce portrede geri sayım | Var | 0.11.0 |
 | Silahın üstüne gelince açıklama ve ölçeklendiği değerler | Duraklatınca, kart seçerken, sonuç ekranında ve kahraman sayfasında | 0.8.0, 0.13.0 |
 | Müzik ve sesler | Kendi ürettiğimiz sesler | 0.8.0 |
-| Haritaların dışından gelen sürü | Canavarlar harita çizgisinin dışında doğar, duvardan atlar ya da boşluktan tırmanır | 0.19.0 |
+| Haritaların dışından gelen sürü | Canavarlar harita çizgisinin dışında doğar, duvardan atlar ya da dış kenardan tırmanır; her harita tek açık alan, ortadan kimse çıkmaz | 0.19.0, 0.20.0 |
 | 9 karakter: 2'si açık başlar, 7'si silah kademesi, harita ve Zor hedefleriyle açılır | 9 sınıf, aynı merdiven; üstüne üç kendi sınıfımız (Paladin, Keşiş, Ozan) | 0.9.0, 0.13.0 |
 
 ## Swarm dışından alınanlar (0.19.0)

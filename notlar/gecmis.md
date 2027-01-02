@@ -8,6 +8,41 @@ Hepsinin tek satırlık listesi aşağıda, "Sohbetlerde yapılanlar" tablosunda
 
 **0.17.0'a kadar (1 Ocak 2027).** Aynı gün önce 0.16.0, 0.15.0, 0.14.0 ve 0.13.1 (yedi hata düzeltmesi), ondan önce 0.13.0 çıktı: kullanıcı uyurken yapılan gece çalışması (görsel, animasyon, harita, üç yeni sınıf), yetenek bilgi kutusu ve kendini güncelleme. Kullanıcı geceyi denedi: "denedim ve beğendim, mainle birleştir"; sonra "Yayınla" dedi. 0.13.1'i aynı akşam arkadaşlarıyla oynadı; Arkadaşlarıyla oynamayı sürdürdü (bilgisayarındaki oyun 0.14.0'a güncellenmişti), altı istek çıktı; 0.15.0 onlar. Onu da oynadı, üç istek daha geldi; 0.16.0 onlar.
 
+- **0.19.0** (2 Ocak 2027, gece çalışması; kullanıcı yayınlamayı işin sonuna baştan koymuştu). Yayındaki 0.18.0 kendini gerçek GitHub'dan 90 saniyede buna güncelledi (36 MB). 0.18.0 ile aynı odaya giremez. İlk izlenimi: haritalar tek parça olsun, yaratıklar ortadaki uçurumdan çıkmasın (0.20.0'da yapıldı).
+
+  Kullanıcı uyumadan önce istedi ("En az 5 saat çalış, her şeye onay veriyorum, bana bir şey sorma"); iş 00:58-08:35 arası sürdü, 03:15-07:44 arası internet kesikti ve durdu. İstekler, hepsi yapıldı:
+
+  1. Yaratıklar haritanın **dışından** doğup gelsin.
+  2. Haritalar kare olmasın; **en az 5 yeni** ve yaratıcı harita.
+  3. En sonda yaratıksız, yalnızca boss'la dövüşülen bir bölüm. **En az 5 yeni boss**, hepsinin fazları ve fazların özel şartları olsun (örnek: 3 kişiye 3 kare, herkes bir kareye girmezse ağır hasar). Kaynak: <https://www.youtube.com/watch?v=oyRD2S-QBec> (Path of Exile 2'nin bütün boss'ları).
+  4. Genel **can çalma** pasifi ve can çalan yetenekler.
+  5. <https://www.youtube.com/watch?v=GWtQVvEYWp0>'dan (LoL'ün bütün karakterleri) **en az 5 yeni kahraman**; Vladimir, Riven ve Jinx mutlaka (bizim adlarımızla).
+  6. En sonda oyunu ajanlarla 1, 2, 3, 4, 5 kişilik oyna, test et ve **yayınla**.
+
+  **Videolardan alınan fikirler.** Boss: sis perdesinde saklanıp geri gelme (Geonor), kenardan daralan alev (Azarian, Tor Gul), ikizler ve yere bırakılan küreler (Ekbab & Iktar), parça parça düşen zemin ve ekran boyu ışın (Zalmarath), zehirli sis (Balbala), kum fırtınasının gözü ve ateş sütunları arasında ışın (Jamanra), yer çizgileri (Zicoatl), göktaşı ve güneş ışını (Ketzull), yere işaret bırakan nişancı (Viper), dönen kırmızı ışınlar ve makineye dönüşme (Doryani). Kahraman: Vladimir, Riven, Jinx, Thresh, Zilean, Illaoi.
+
+  **Ne nerede:** harita çizgileri `Maps.SHAPES`; son bölüm `RunSim._cross`, `Maps.THRONES`; krallar `data/kings.gd`, `sim/boss.gd`; şartlar `sim/rite.gd`; yerdeki tehlikeler `sim/hazards.gd`; dev yapılar `sim/structure.gd`; can çalma `RunSim._drink`; yeni kahramanlar `sim/blood|exile|rocket|lantern|time|sea_hero.gd`. Ayrıntı notlar/oyun.md, ölçümler notlar/denge.md.
+
+  **Ajanların bulduğu ve düzeltilenler:**
+
+  - **Ajanlarla oyun (bitti):** beş ajan 1, 2, 3, 4 ve 5 kişiyle 5 tam tur ve 14 kral dövüşü oynadı; betik hatası yok. 03:15-07:44 arası internet kesikti, iş durdu. Buldukları ve düzeltilenler:
+    - Kral (ve seçkin, goblin) saldırırken gerçekte durduğu yerden 7-11 m ötede çiziliyordu (`slash_b` hareketi ileri atılıyor); artık yerinde, testi var (`monsters_stay_where_they_are`).
+    - Şartlar: Kıpırdama'da 0,35 sn, Dağılın'da 1,65 sn pay; Yükü Paylaşın'da gelmeyen de öder; Fırtınanın Gözü kralın üstünde kilitlenmez ve hakkın sayacı var; ayrı duranlar direğe zincirlenir; ok en yakın kareyi gösterir; evre şartı sersemlik bitmeden başlamaz, iki şart arası 2,5 sn; Buz Zırhı şart bedelini yutmaz; her kralın dövüş içinde iki ayrı şartı var; tutmayınca kimin yüzünden olduğu yazar; ruhların hepsi küçük haritada.
+    - Rüzgâr Kapısı yalnızca üstünde duranı atar; kule ve görevler yapılara çarpmaz; yapılar ilk 20 sn uyanmaz; Kan Lordu başka düşman yoksa kraldan birden çok kez içer.
+    - Kral dövüşünde efektler sakinleşir, arkadaşın dev çekiç ve baltaları seyrelir, üst üste binen adlar ayrılır, duyurunun üstüne ok yazısı gelmez; metin düzeltmeleri (koşma hızı, yelkovan, yüzde, Kanlı Ziyafet).
+  - **İkinci ajan turu (bitti):** beş ajan başka harita ve kahramanlarla 5 tam tur ve 5 kral dövüşü oynadı (sekiz zafer; Katedral'de beş kişi 7:18'de, Çark Kalesi'nde tek kişi Zor'da kıyamette kaybetti). Betik hatası yok. Bulunup düzeltilenler:
+    - Kareler süre bitince doluysa şart tutmuş sayılır (iki ajan 4/4 ve 5/5 iken yandı). Ruh sayacı yakalananı ve gerekeni gösterir. Taş ayağının altında çıkarsa sayılmaz. Atılma şart bedelinden kurtarmaz. Tutmayan şarttan sonra 5 sn ara.
+    - Sersemleyen kralın ışınları, halkaları ve yerdeki uyarıları söner (`Boss._let_go`).
+    - Evre geçişinde şartın sonucu kralın kızma duyurusunun altında kalıyordu; artık önce sonuç, sonra duyuru (`Hud.toast_next`).
+    - Kule ve görevler dev yapının üstüne hiç konmaz (`free_spot` en iyi yeri tutar). Evrimleşmiş silah için "Evrimleştirir" yazmaz.
+    - Yol okları koyu kenarlı, şart kutusu yarı saydam, donan kral yüzünü kaybetmez, dev baltalar küçüldü, arkadaş oku kendi adının üstüne gelmez, ateş ve zehir düz çizgiyle kesilmez, limandaki beyaz köpük tabakları koyulaştı.
+    - Deniz Kâhini'nin silahı %15, R'si %20 güçlendi (üç ajanda da hasar payı %8-11'di). Tek başına 16 turda 6 zafer.
+    - Dokunulmayan izlenimler: Paladin'in Yemini çok güçlü; Macera'da krallar demircili takıma kolay; Kara Şövalye çevresi (6:00-7:10) üç kişilik takımın en zor yeri; Fener Bekçisi'nin hasar payı düşük.
+
+  **Denenmedi:** gerçek oyuncularla; pencereyle kare süresi (ekran kilitliydi, başka yolla ölçülünce 0.18.0 ile aynı); tam turlarda Zor ve Kâbus. Yayınlanan kurallarla krallar yeniden ölçüldü: Macera'da 43/45 zafer (notlar/denge.md).
+
+  **Kullanıcıya sorulacak:** kral zor mu kolay mı (botlarla Macera'da kolay, Kâbus'ta neredeyse geçilmez), yeni haritalardan hangisi hoşuna gitti, şartlar ilk görüşte anlaşıldı mı.
+
 - **0.18.0** (1 Ocak 2027). Arkadaşlarıyla 0.17.0'ı oynadıktan sonraki dört istek.
   - **Yapıldı:** notlar bölündü (84 KB'lık handoff.md → bu dosya ve `notlar/`); video CLAUDE.md'de ve analiz.md'de.
   - **Yapıldı (renkler):** kural `view/sides.gd` içinde: kırmızı yalnızca düşmanın. Bizim ateş altın sarısı oldu (meteor, fıçı, alev, kılıç dalgası, öfke), pembe ve kan kırmızısı efektler mavi, mor ya da sarıya döndü; kara büyücünün mor topu, kralın buzu, kemiği, kumu ve patlamaları kırmızıya. Kızıl (sınama) kulesi mor, bizim fıçı mavi, ejder ateşi sarı (modeller yeniden kuruldu). Kurallar her patlama, şimşek ve vuruşun kimin olduğunu söylüyor (`by`: oyuncu, `RunSim.FOE`, `RunSim.NOBODY`). `test_motion` renkleri denetliyor.
@@ -149,6 +184,7 @@ Hepsinin tek satırlık listesi aşağıda, "Sohbetlerde yapılanlar" tablosunda
 | 0.17.0 | "tempo" anlaşılmıyor; dalgalar dağılmasın; 51 sn savaş, 9 sn nefes; canavarlar %10 güçlensin | "saldırı hızı", Tab'da sayıların açıklaması, dağılmayan dalgalar, %10 güçlü canavarlar |
 | 0.18.0 | düşman ve dost yetenekleri ayırt edilsin; Tab'dan arkadaşın efektleri kapatılsın; handoff.md bölünsün | kırmızı yalnızca düşmanın, dost renkleri, efekt düğmesi, `notlar/` klasörü |
 | 0.19.0 | gece: yaratıklar dışarıdan gelsin; kare olmayan en az 5 yeni harita; yalnızca boss'lu son bölüm, 5 yeni boss, şartlı fazlar; can çalma; en az 5 yeni karakter; ajanlarla oyna, yayınla | dış çizgili dokuz harita, kral meydanları, dokuz kral ve 11 şart, can çalma pasifi, silahları ve güçleri, altı kahraman |
+| 0.20.0 | Kıyamet Çanı düşmanı savursun (önce ayrı dalda denendi, beğenildi); bekleme süresi resmin üstünde yazsın; haritalar tek parça olsun, yaratıklar yalnızca dışarıdan gelsin | `Horde.hurl`, `Look.weapon`, dokuz haritanın yeni çizgisi, beş yeni harita resmi |
 
 0.11.0'ın son hali: bütün testler geçti (`test_sim` 368 denetim, `test_net` 53, `test_layout` 432, `test_motion` 34, `test_input`), exe derlendi (131 MB). Derlenen oyunla dört ayrı program aynı odada iki tur oynadı: arkadaşlar odayı kodsuz buldu, arada demirciden alınanlar herkeste işledi, `repairs 0`, `somebody idle 0`. Takım dengesi 0.9.1'den beri ölçülmedi. Kare süreleri bölüm 13'te. `test_input` çıkışta birkaç "leaked" uyarısı yazar, 0.9.1'de de vardı.
 
@@ -172,6 +208,7 @@ Hepsinin tek satırlık listesi aşağıda, "Sohbetlerde yapılanlar" tablosunda
 16. 0.16.0'dan sonra: "tempo ne, arkadaşlarım tempo ne işe yarıyor anlamadı"; "dalgalar dağılmasın, savaşmaya devam etsinler"; "51 saniye savaşalım, 9 saniye nefes alalım"; "canavarların can ve atakları %10 artsın". Hepsi 0.17.0'da. Efektler ve fare için bir şey demedi.
 17. 0.17.0'dan sonra (arkadaşlarıyla oynadı): "düşman ve dost skill'lerinin ayırt edilemediği hakkında geri bildirim aldım", dost yeşil, mavi, sarı; düşman kırmızı olsun; Tab'dan istenen arkadaşın efektleri kapatılabilsin ki Rahip gibi önemli karakterler izlenebilsin; handoff.md bölünebilir ya da özetlenebilir. Hepsi 0.18.0'da.
 18. 0.18.0 yayınlandıktan sonra, 2 Ocak 2027 gecesi uyumadan önce: "En az 5 saat çalışmanı istiyorum. Her şeye onay veriyorum. Bana bir şey sorma." Altı isteği handoff.md'de ve yukarıdaki tabloda. Vladimir, Riven ve Jinx'i özellikle istedi (Kan Lordu, Sürgün, Fişekçi). 0.18.0 için bir şey demedi.
+19. 0.19.0'dan sonra, 2 Ocak 2027: geri itme istedi ve ayrı dalda denedi: "beğendim ana oyuna ekle. Yeteneklerin cooldown süresi de üstünde yazsın." Ardından: "Haritalar tek parça olsun, koridor falan olmasın. Yaratıklar haritanın ortasındaki uçurumdan çıkıyor, onu kaldır. Haritanın sınırları dışından gelsinler." Hepsi 0.20.0'da. Krallar, yeni kahramanlar ve can çalma için bir şey demedi.
 
 ## 12. Bulunan ve düzeltilen hatalar
 
