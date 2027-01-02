@@ -34,7 +34,7 @@ Ondan sonra iki kişinin kral canı 1,8 → 1,7, Kan Kontesi 1,15 → 1,08 indi;
 | 4 | 9/9 | | |
 | 5 | 9/9 | | |
 
-Kazanılanların ortancası 169-210 sn. Yani kral Macera'da kolay, Zor'da çekişmeli, Kâbus'ta demirci yükseltmesi olmadan neredeyse geçilmez. Kan Lordu tek başına kralda öteki yeni kahramanlarla aynı düzeyde (2/3).
+Yayınlanan kurallarla (ikinci ajan turundan sonra) Macera bir kez daha ölçüldü: yine 43/45 (2 kişi 7/9, ötekiler 9/9), dövüş başına 1,2-1,8 şart tutmuyor. Deniz Kâhini tek başına, güçlendikten sonra, 0,35 ile 16 turda 6 zafer (%38), Fener Bekçisi 4 turda 2. Kazanılanların ortancası 169-210 sn. Yani kral Macera'da kolay, Zor'da çekişmeli, Kâbus'ta demirci yükseltmesi olmadan neredeyse geçilmez. Kan Lordu tek başına kralda öteki yeni kahramanlarla aynı düzeyde (2/3).
 
 **Tam turlar:**
 

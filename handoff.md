@@ -51,10 +51,10 @@ Kullanıcı uyumadan önce istedi ("En az 5 saat çalış, her şeye onay veriyo
   - Evre geçişinde şartın sonucu kralın kızma duyurusunun altında kalıyordu; artık önce sonuç, sonra duyuru (`Hud.toast_next`).
   - Kule ve görevler dev yapının üstüne hiç konmaz (`free_spot` en iyi yeri tutar). Evrimleşmiş silah için "Evrimleştirir" yazmaz.
   - Yol okları koyu kenarlı, şart kutusu yarı saydam, donan kral yüzünü kaybetmez, dev baltalar küçüldü, arkadaş oku kendi adının üstüne gelmez, ateş ve zehir düz çizgiyle kesilmez, limandaki beyaz köpük tabakları koyulaştı.
-  - Deniz Kâhini'nin silahı %15, R'si %20 güçlendi (üç ajanda da hasar payı %8-11'di). Yeniden ölçülmedi.
+  - Deniz Kâhini'nin silahı %15, R'si %20 güçlendi (üç ajanda da hasar payı %8-11'di). Tek başına 16 turda 6 zafer.
   - Dokunulmayan izlenimler: Paladin'in Yemini çok güçlü; Macera'da krallar demircili takıma kolay; Kara Şövalye çevresi (6:00-7:10) üç kişilik takımın en zor yeri; Fener Bekçisi'nin hasar payı düşük.
 
-**Denenmedi:** gerçek oyuncularla; pencereyle kare süresi (ekran kilitliydi, başka yolla ölçülünce 0.18.0 ile aynı); tam turlarda Zor ve Kâbus; son düzeltmelerden sonra denge (şartlar biraz kolaylaştı, Deniz Kâhini güçlendi).
+**Denenmedi:** gerçek oyuncularla; pencereyle kare süresi (ekran kilitliydi, başka yolla ölçülünce 0.18.0 ile aynı); tam turlarda Zor ve Kâbus. Yayınlanan kurallarla krallar yeniden ölçüldü: Macera'da 43/45 zafer (notlar/denge.md).
 
 **Kullanıcıya sorulacak:** kral zor mu kolay mı (botlarla Macera'da kolay, Kâbus'ta neredeyse geçilmez), yeni haritalardan hangisi hoşuna gitti, şartlar ilk görüşte anlaşıldı mı.
 
