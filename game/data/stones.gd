@@ -93,7 +93,7 @@ const CALLS := {
 	&"onyx": [&"keg", &"drain"], &"sapphire": [&"boomerang", &"haste"], &"amber": [&"cavalry", &"wisdom"], &"lapis": [&"fairy", &"haste"],
 	&"emerald": [&"aura", &"regen"], &"pearl": [&"icearmor", &"armor"], &"bloodstone": [&"bats", &"drain"], &"jade": [&"golem", &"speed"],
 	&"coral": [&"chalice", &"max_hp"], &"aquamarine": [&"flask", &"lasting"], &"opal": [&"vortex", &"area"], &"starstone": [&"bell", &"pickup"]}
-const CALL := 3                      ## times as often
+const CALL := 4                      ## times as often
 
 ## What a stone has done is told in this measure at the end of a run; the others say how much damage it was.
 const MEASURE := {&"sapphire": ["Kısalttığı bekleme", " sn"], &"amber": ["Kısalttığı bekleme", " sn"], &"lapis": ["Kısalttığı bekleme", " sn"],

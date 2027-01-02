@@ -64,7 +64,7 @@ const OTHER := 45
 const OWN_MIGHT := 170
 const OTHER_MIGHT := 20
 const CALM := 250
-const RESTLESS := 70
+const RESTLESS := 60
 
 
 static func leaning(p: PlayerState, id: StringName) -> int:

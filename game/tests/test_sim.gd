@@ -3792,9 +3792,9 @@ func test_stones_and_what_abilities_do_by_themselves() -> void:
 	check(not s.bursts.any(func(b: Dictionary) -> bool: return b["kind"] == &"ruby") and s.horde.armed[0] == 1, "the ruby waits for its own meteor")
 	# A pearl is the player's own, whoever gave him one before.
 	s = with_stones(Hero.MAGE, [], [&"pearl"], 1, 2)
-	s.players[0].shield_givers[&"pearl"] = 1
+	s.players[0].shield_givers[&"pearl"] = {1: 0.0}
 	use(s, true)
-	check(s.players[0].shield_givers[&"pearl"] == 0 and s.players[1].shield_givers[&"pearl"] == 0, "and the friend's is mine")
+	check(s.players[0].shield_givers[&"pearl"].keys() == [0] and s.players[1].shield_givers[&"pearl"].keys() == [0], "and the friend's is mine")
 
 
 ## Every stone can say what it did, and says the truth: what would be missing without it.
@@ -3959,6 +3959,14 @@ func test_pearl() -> void:
 	for k in 60 * 6:
 		s.tick(idle())
 	check(p.shield == 0.0 and p.shield_parts.is_empty(), "then nothing is left")
+	# Two friends with a pearl each: both are thanked, each for his own.
+	s = with_stones(Hero.MAGE, [], [], 1, 3)
+	s.players[0].shield_to(5.0, &"pearl", 1)
+	s.players[0].shield_to(14.0, &"pearl", 2)
+	s.players[0].shield_off(7.0, s.players)
+	check(absf(s.players[1].warded[&"pearl"] - 2.5) < 0.01 and absf(s.players[2].warded[&"pearl"] - 4.5) < 0.01, "both are thanked")
+	s.players[0].shield_off(7.0, s.players)
+	check(absf(s.players[1].warded_friends - 5.0) < 0.01 and absf(s.players[2].warded_friends - 9.0) < 0.01, "to the last point")
 
 
 ## Stones and class have a say in the cards.

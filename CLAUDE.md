@@ -106,6 +106,7 @@ Godot PATH'te değil:
 | Tek bir kral dövüşü, geç fark eden botlarla: süre, kim ne kadar vuruldu, hangi şart tuttu | `--script res://tests/king.gd -- <harita> <kahraman> <lag 0.5> <tohum> [kişi] [zorluk]` |
 | Kral dövüşü gerçek odada, herkes kralın başında başlar (`repairs 0`) | `[STONES=3] sh tests/kings.sh [harita 0-8] [saniye] [kişi] [seviye]` |
 | Denge taraması (kökten) | `python tools/measure.py classes seeds=8` (ayrıca `maps`, `levels`, `kings`, `smith`, `party`; `maps=0+4`, `lag=0.5`, `stones=1-3` taşlarla) |
+| Kurulumlar birbirine ne kadar benziyor: aynı sınıf, başka taş, başka sınıf (pencere ve dövüş yok, 20 sn) | `--script res://tests/variety.gd -- [pick=first/bot] [runs=12]` |
 | Tek tur ya da boss | `--script res://tests/balance.gd -- seed=2 skill=2 assist=0.65 hero=1 map=0 level=0 boss_level=40` |
 | Derleme | `--export-release Windows build/SwarmPrototype.exe` |
 | Yayın dosyaları (her derlemeden sonra yeniden) | `--script res://tools/make_release.gd -- build/SwarmPrototype.exe` |

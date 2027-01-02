@@ -115,7 +115,7 @@ var shield_until := 0.0
 var pearl_until := 0.0          ## the part of it that a pearl gave (Sockets) has its own end
 var shield_icy := false         ## bursts into frost when it ends
 var shield_parts: Dictionary[StringName, float] = {}    ## which source gave how much of it
-var shield_givers: Dictionary[StringName, int] = {}     ## the slot of the friend it came from
+var shield_givers: Dictionary[StringName, Dictionary] = {}      ## the slots of those it came from and how much each gave
 var shot_until := 0.0          ## until then the shots of a king only graze him
 var ice_ready := false          ## the ice armour will take the next blow
 var breath_until := 0.0
@@ -429,11 +429,14 @@ static func _split(book: Dictionary[StringName, float], amount: float, parts: Ar
 
 ## The shield is this strong from now on; whatever is new about it comes from `from`.
 func shield_to(amount: float, from: StringName, giver := -1) -> void:
-	if giver >= 0:
-		shield_givers[from] = giver
+	if giver >= 0 and amount > shield:
+		if shield_parts.get(from, 0.0) <= 0.0:
+			shield_givers[from] = {}
+		shield_givers[from][giver] = shield_givers[from].get(giver, 0.0) + amount - shield
 	if amount < shield:
 		shield_parts.clear()
 		shield_parts[from] = amount
+		shield_givers[from] = {giver: amount} if giver >= 0 else {}
 	elif amount > shield:
 		note(shield_parts, from, amount - shield)
 	shield = amount
@@ -449,8 +452,14 @@ func shield_off(amount: float, players: Array[PlayerState]) -> void:
 		parts.push_front(&"pearl")
 	for from: StringName in parts:
 		var part := minf(shield_parts[from], amount)
-		var giver: int = shield_givers.get(from, -1)
-		ward(part, from, players[giver] if giver >= 0 and giver < players.size() else null)
+		var by: Dictionary = shield_givers.get(from, {})
+		var share := part / maxf(shield_parts[from], 0.0001)
+		for giver: int in by:
+			var his: float = by[giver] * share
+			by[giver] -= his
+			ward(his, from, players[giver] if giver < players.size() else null)
+		if by.is_empty():
+			ward(part, from)
 		amount -= part
 		shield_parts[from] -= part
 		if shield_parts[from] <= 0.0:
