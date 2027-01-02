@@ -96,7 +96,7 @@ Kahraman 3000-4100, sıradan düşman 1500-2150, dev 2750-3000, kral 1900-4100 �
 - Kullanıcının ayrıntılı oynayış izlenimi: hangi silahlar zayıf ya da baskın, ekran fazla kalabalık mı, görevler anlaşılıyor mu, sesler rahatsız ediyor mu.
 - Bağlantı sorunu çıkarsa Steam; daha zengin müzik ya da seslendirme.
 
-## Ağırlık, donma, duruş (0.21.90, `vurus-hissi` dalında deneme)
+## Ağırlık, donma, duruş (0.21.90 denemesi, 0.22.0 ile yayında)
 
 Paladin, Barbar ve Suikastçı'da. Barbar 0.21.91'de baştan yapıldı (sonraki bölüm). Yalnızca görüntü: saldırı hızı, hasar ve koşma hızı aynı (`test_motion`: aynı dövüş donmayla ve donmasız aynı gider).
 
@@ -105,7 +105,7 @@ Paladin, Barbar ve Suikastçı'da. Barbar 0.21.91'de baştan yapıldı (sonraki 
 - **Canavarın donması:** süre `Arsenal.HEFT` (1/60 sn). Canavarın 20 sayısı dolu olduğu için 17. sayının (klip uzunluğu) **kesrinde** taşınır: `Horde._feel` yazar, `horde.gdshader` okur. 17. sayıyı okuyan yeni kod `floor` almalı. Aynı canavar 0,3 sn içinde ikinci kez donmaz; devler ve krallar en çok 2 kare, yoksa hamleleri geç görünür.
 - O sürümde yapılmadı: vurulan yöne göre eğilme ve düşme, yeni ses, kamera sarsıntısı, öteki on beş sınıf.
 
-## Barbar: gövdesi kendine ait ilk sınıf (0.21.91, `vurus-hissi` dalında deneme)
+## Barbar: gövdesi kendine ait ilk sınıf (0.21.91 denemesi, 0.22.0 ile yayında)
 
 Öteki sınıflara geçerken örnek budur.
 
@@ -118,3 +118,18 @@ Paladin, Barbar ve Suikastçı'da. Barbar 0.21.91'de baştan yapıldı (sonraki 
 - **Ses:** `shoot_barbarian` (savuruş), `maul` (isabet), `stomp` (iniş), `tread` (adım).
 - **Bakma:** `tools/preview_weight.gd -- <klasör> [leap|wrath] [rank=6] [tough] barbarian` (`tough`: ölmeyen canavarlar, kaldırma böyle görünür).
 - **Denge** (botlar, assist 0,35, Zor, 18 tur): yeni Barbar %72; eski Barbar %10, Paladin %75, Savaşçı %25, Keşiş %12 (bunlar 8-10 tur). Can çalmayı yarılamak, hasarı beşte bir kısmak tek başına düşürmedi (%80-90): gücü havadakinin vuramamasından gelir. Düşüren: savuruş arası 1,85 / 1,7 sn, yere inen canavarın hemen saldırabilmesi, E 9 / 8 sn. Yine güçlü bulunursa önce `BarbarianHero.AIR` ve `AIR_SHARE`.
+- **Ağır savuruş ve E** (0.22.0, kullanıcı istedi): savuruş iki ayrı harekettir, `FALLS` (sağ omuzdan sola düşer, yere saplanır) ve `TEARS` (yerden sökülür, omza çıkar). Her satır bir an, her sütun bir açı ya da oran; arayı `HeroMotion._key()` yumuşak doldurur. Vuruş anı (`t = 0`) en hızlı an olmalı, `test_motion` bunu denetler. E'den önce `gather_left` boyunca çöker; toz ve taş `WeightView._gather`.
+
+## Büyücü: küçük, ince, süzülen (0.22.0)
+
+Rehberin satırı: süzülür, dik durur, küçük adım atar; uzun toplar, birden bırakır; öldürdüğü ışığa dağılır, meteorun öldürdüğü yanarak savrulur.
+
+- **Gövde:** `heroes.py` `mage()`, kendi iskeleti; şapka boyundan büyük, asa kendinden uzun, kollar geniş yenin içinde. Boyu öteki sınıfların onda dokuzundan kısadır (`test_motion`).
+- **Hareket** (`view/mage_motion.gd`): füze atışları sırayla omuz üstünden (`OVER`) ve karşıdan (`ACROSS`). `charge` kristalin doluluğu, `aloft` yerden yüksekliği. Meteorda asayı iki elle kaldırır, `RunSim.METEOR_DELAY` dolunca yere vurur; evrimlide üç kez.
+- **Rahip artık ondan türemez:** eski hareketler `view/priest_motion.gd` içine taşındı.
+- **Gövdenin baktığı yer** `HeroMotion.looks(p)`: Büyücü otomatik nişanda hedefine bakar, koştuğu yöne değil (`p.auto`).
+- **Kristalin ışığı** `view/spell_view.gd` ve `crystal.gdshader`: toplarken ışık içine akar, bırakınca saçılır.
+- **Ölenin nasıl gittiği** `Arsenal.ENDS` (`LIGHT`, `BURN`): kurallarda yalnızca bir işarettir, 16. sayının kesrinde taşınır (+0,125 ışık, +0,25 yanık; +0,5 zaten havada ölen). Görüntüsü `horde.gdshader`. Yanık koyu olmalı: közler ilk denemede altın heykel gibi parlıyor ve Büyücü'yü örtüyordu.
+- **Meteor** (`sim.impacts`): yer levhaları, taş, kamera; öldürdüklerini `MageHero.CRATER` kadar dışarı savurur. Yaşayanı savurmaz.
+- **Ses:** `shoot_mage`, `conjure` (E ve R), `meteor`.
+- **Bakma:** `preview_weight.gd -- <klasör> [leap|wrath] [run] [auto] [rank=6] [zoom=0.3] [every=3] [blow=4] mage`; ölümler `preview_deaths.gd -- <resim.png> [light|burn thrown] grunt runner brute`.
