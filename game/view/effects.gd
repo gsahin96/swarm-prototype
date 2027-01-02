@@ -254,7 +254,7 @@ func _land(m: Dictionary, now: float) -> void:
 		return
 	blasts.burst(at, float(m["radius"]) * 1.1, Blasts.FIRE, 1.2, true)
 	flash(at.x, at.y, float(m["radius"]) * 1.35, 0.5, 1.0, 0.1, now)
-	shake = 1.0
+	shake = maxf(shake, 0.55)              # the rest of it is WeightView's
 
 
 ## Flames and sparks a falling rock leaves behind.

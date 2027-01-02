@@ -1,7 +1,7 @@
 class_name WeightView
 extends Node3D
 ## What a heavy hero does to the world around him: dust and stones where his axe goes round, the ground that breaks where he
-## lands, his footfalls, and the push all this gives the camera. So far only the barbarian, see HeroMotion.size.
+## lands, his footfalls, and the push all this gives the camera. The barbarian, see HeroMotion.size; and the mage's meteor.
 
 const SWAY := 34.0                 ## how stiffly the camera comes back, and how soon it is still
 const STILL := 7.5
@@ -56,6 +56,18 @@ func after_tick(sim: RunSim, heroes: Array[HeroView], eye: int, loud: float) -> 
 				rubble.plates(at, r - BarbarianHero.RIPPLE * 0.5, 18, 0.7)
 				rubble.chips(at, Vector2.ZERO, 6, 5.0, 0.22)
 				_kick(Vector3(0, -3.5, 0) * _share(sim.players[who], who, eye, sim))
+	for m in sim.impacts:
+		var who: int = m["by"]
+		if who < 0 or sides.hides(who):
+			continue
+		var at: Vector2 = m["at"]                     # a rock out of the sky
+		var r: float = m["radius"]
+		rubble.plates(at, r * 0.5, 8, 0.7)
+		rubble.plates(at, r * 0.85, 10, 0.42, 0.05)
+		rubble.chips(at, Vector2.ZERO, 12, 4.6, 0.24, Color(0.3, 0.2, 0.16))
+		var felt := 1.0 if who == eye else _share(sim.players[who], who, eye, sim)
+		_kick(Vector3(0, -6.0, 0) * felt)
+		rumble = maxf(rumble, 0.8 * felt * lerpf(1.0, 0.5, loud))
 	for i in heroes.size():
 		_walk(sim.players[i], heroes[i].motion, i, i == eye)
 		if heroes[i].motion is BarbarianMotion and not sides.hides(i):

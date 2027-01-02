@@ -25,6 +25,7 @@ var hazards := HazardView.new()
 var rites := RiteView.new()
 var stones := StoneView.new()
 var weight := WeightView.new()
+var spells := SpellView.new()
 var sides := Sides.new()        ## whose effects I do not want to see
 var arena: Arena
 var lead := Vector2.ZERO        ## how far ahead of the rules my own character is drawn (co-op)
@@ -120,9 +121,9 @@ func _ready() -> void:
 		var m := HeroView.new(p.hero)
 		add_child(m)
 		heroes.append(m)
-	for one: Node in [effects, gear, melee, weight, ice, boss_view, classes, crafts, quests, hazards, rites, stones]:
+	for one: Node in [effects, gear, melee, weight, spells, ice, boss_view, classes, crafts, quests, hazards, rites, stones]:
 		one.set("blasts", blasts)
-	for one: Node in [effects, gear, melee, weight, ice, rain, classes, crafts, stones]:
+	for one: Node in [effects, gear, melee, weight, spells, ice, rain, classes, crafts, stones]:
 		one.set("sides", sides)
 	add_child(blasts)
 	add_child(effects)
@@ -134,6 +135,7 @@ func _ready() -> void:
 	add_child(rain)
 	add_child(melee)
 	add_child(weight)
+	add_child(spells)
 	add_child(gear)
 	add_child(classes)
 	add_child(crafts)
@@ -245,6 +247,7 @@ func after_tick() -> void:
 	melee.after_tick(sim, heroes)
 	effects.shake = maxf(effects.shake, gear.after_tick(sim, effects))
 	weight.after_tick(sim, heroes, eye(), loud())
+	spells.after_tick(sim, heroes)
 	classes.after_tick(sim)
 	crafts.after_tick(sim)
 	loot.after_tick(sim, effects, gear)
@@ -396,6 +399,7 @@ func render(fraction: float, dt: float) -> void:
 	var time := sim.time - RunSim.TICK * (1.0 - fraction)
 	blasts.render(dt)
 	weight.render(dt)
+	spells.render(sim, heroes, dt)
 	effects.render(time, dt)
 	boss_view.render(sim, time)
 	hazards.render(sim, fraction, time)

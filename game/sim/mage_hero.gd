@@ -6,6 +6,7 @@ const FLOW_SECONDS := 3.0
 const FLOW_RATE := 1.5
 const METEORS := 3              ## once evolved
 const METEOR_GAP := 0.28
+const CRATER := 2.4             ## metres whoever a meteor kills is thrown, as Horde._throw counts them
 
 
 func tick(sim: RunSim, slot: int, _ran: float) -> void:

@@ -81,57 +81,63 @@ def beard(m, tone, long=0.26, wide=0.12, tris=170):
 
 
 def mage():
-    m = Model("mage")
+    """Small, thin and very old: more hat, beard and staff than man. He has a skeleton of his own, like the barbarian."""
+    o = rig(hip=0.84, spine=0.13, chest=0.21, head=0.225, shoulder=0.175, lift=0.1, upper=0.27, fore=0.26, leg=0.085, thigh=0.37, shin=0.36, lean=0.035)
+    o[CAPE], o[HEM] = (0, 0.15, -0.1), (0, -0.5, -0.05)
+    m = Model("mage", o)
     blue, deep, trim = col("2f56d8"), col("1d2f8c"), col("f2bd4a")
-    humanoid(m, blue, blue, deep, arm=(0.09, 0.085, 0.1), torso=(0.23, 0.2, 0.155), waist=(0.175, 0.14), tris=520)
-    robe(m, blue, m.at[HIPS][1] + 0.08, 0.1, 0.185, 0.43, folds=7, depth=0.09, seg=32, rows=6, hem=trim)
-    flap(m, deep, 0, 0.2, 0.2, m.at[HIPS][1] + 0.05, 0.2, 0.0, 1, 0.13, trim)
-    belt(m, trim, col("7fe8ff"))
-    for a in (R_FORE, L_FORE):                          # wide cuffs
-        m.solid(move(lathe([(0.075, 0.06), (0.105, -0.06), (0.15, -0.17), (0.0, -0.13)], 12), m.at[a] + (0, -0.08, 0)), lambda v, y=m.at[a][1]: np.where((v[:, 1] < y - 0.21)[:, None], trim, blue), a, angle=40)
-    fists(m, FACE, 0.066, 50)
-    feet(m, LEATHER, 0.075, 0.19, 50)
-    # A short mantle with a gold hem and a star clasp.
-    c = m.at[CHEST]
-    m.solid(move(lathe([(0.37, -0.1), (0.345, -0.02), (0.24, 0.1), (0.1, 0.17)], 18, (1, 0.76)), c + (0, 0.14, -0.01)), lambda v: np.where((v[:, 1] < c[1] + 0.075)[:, None], trim, deep), CHEST, angle=60)
-    m.solid(move(blade([(0, -0.07, 0), (0, 0, 0), (0, 0.07, 0)], [0, 0.055, 0], None, 0.025, (0, 0, 1)), c + (0, 0.13, 0.25)), col("9cf0ff"), CHEST, glow=0.7)
-    face(m)
+    humanoid(m, blue, blue, deep, arm=(0.06, 0.054, 0.062), leg=(0.07, 0.055, 0.045), torso=(0.15, 0.17, 0.112), waist=(0.112, 0.094), tris=480)
+    robe(m, blue, m.at[HIPS][1] + 0.08, 0.035, 0.122, 0.3, folds=6, depth=0.1, seg=30, rows=7, flare=1.7, hem=trim, hold=0.3)
+    flap(m, deep, 0, 0.14, 0.15, m.at[HIPS][1] + 0.05, 0.13, 0.0, 1, 0.11, trim)
+    belt(m, trim, col("7fe8ff"), 0.125)
+    c, h = m.at[CHEST], m.at[HEAD]
+    for a in (R_FORE, L_FORE):                          # sleeves far too wide for such arms: they hang open at the wrist
+        y = m.at[a][1]
+        m.solid(move(lathe([(0.056, 0.1), (0.085, -0.04), (0.135, -0.19), (0.155, -0.235), (0.0, -0.13)], 12, (1, 1.15)), m.at[a] + (0, -0.02, -0.015)), lambda v, y=y: np.where((v[:, 1] < y - 0.2)[:, None], trim, blue), a, angle=40)
+    fists(m, FACE, 0.052, 46)
+    feet(m, LEATHER, 0.058, 0.17, 44)
+    # The cloak: narrow at the neck, long, and it comes after him.
+    cape(m, deep, 0.3, 0.74, 0.1, 0.42, 0.05, 4, seed=4, edge=trim)
+    m.solid(move(lathe([(0.235, -0.1), (0.225, -0.03), (0.16, 0.07), (0.085, 0.14)], 16, (1, 0.8)), c + (0, 0.125, -0.005)), lambda v: np.where((v[:, 1] < c[1] + 0.06)[:, None], trim, deep), CHEST, angle=60)
+    m.solid(move(blade([(0, -0.065, 0), (0, 0, 0), (0, 0.065, 0)], [0, 0.05, 0], None, 0.025, (0, 0, 1)), c + (0, 0.1, 0.185)), col("9cf0ff"), CHEST, glow=0.7)
+    face(m, size=0.94)
     white = col("f3f1ee")
-    beard(m, white, 0.34, 0.125, 200)
-    h = m.at[HEAD]
-    hair(m, [ball(h + (0, 0.12, -0.08), (0.185, 0.17, 0.14)), ball(h + (0.13, 0.03, -0.05), (0.07, 0.12, 0.09)), ball(h + (-0.13, 0.03, -0.05), (0.07, 0.12, 0.09))], white, 150)
+    beard(m, white, 0.5, 0.11, 210)
+    hair(m, [ball(h + (0, 0.1, -0.08), (0.17, 0.17, 0.13)), ball(h + (0.12, 0.0, -0.05), (0.062, 0.15, 0.085)), ball(h + (-0.12, 0.0, -0.05), (0.062, 0.15, 0.085))], white, 150)
     for side in (-1, 1):
-        m.solid(blade([h + (0.02 * side, 0.215, 0.18), h + (0.075 * side, 0.235, 0.18), h + (0.14 * side, 0.21, 0.15)], [0.012, 0.022, 0.0], None, 0.02, (0, 0, 1)), white, HEAD, ao=False)
-    # The hat: a broad brim that dips, a tall bent cone, a band and stars.
+        m.solid(blade([h + (0.02 * side, 0.2, 0.17), h + (0.08 * side, 0.225, 0.175), h + (0.17 * side, 0.2, 0.13)], [0.014, 0.026, 0.0], None, 0.022, (0, 0, 1)), white, HEAD, ao=False)
+    # The hat: a broad brim that dips, a tall cone that has given way twice, a band and stars.
     seg = 22
     v, f = [], []
-    for ring_, (r, y) in enumerate(((0.17, 0.0), (0.31, -0.012), (0.44, 0.0), (0.44, -0.022), (0.3, -0.036), (0.17, -0.03))):
+    for ring_, (r, y) in enumerate(((0.165, 0.0), (0.3, -0.012), (0.43, 0.0), (0.43, -0.022), (0.29, -0.036), (0.165, -0.03))):
         for i in range(seg):
             a = math.tau * i / seg
-            dip = 0.05 * math.sin(a * 2 + 0.7) * (r / 0.44) ** 2 - 0.05 * (r / 0.44) ** 2 * max(0, math.cos(a))
+            dip = 0.06 * math.sin(a * 2 + 0.7) * (r / 0.43) ** 2 - 0.06 * (r / 0.43) ** 2 * max(0, math.cos(a))
             v.append((math.sin(a) * r, y + dip, math.cos(a) * r))
     for q in range(5):
         for i in range(seg):
             j = (i + 1) % seg
             f.append((q * seg + i, q * seg + j, (q + 1) * seg + j, (q + 1) * seg + i))
-    hat = h + (0, 0.27, -0.01)
+    hat = h + (0, 0.25, -0.01)
     tilt = turn(-7)
-    m.solid(move((np.array(v), f), hat, tilt), lambda q: np.where((np.hypot(q[:, 0], q[:, 2] - hat[2]) > 0.41)[:, None], trim, blue), HEAD, angle=50)
-    m.solid(tube([hat + (0, -0.02, 0), hat + (0, 0.17, -0.02), hat + (0, 0.36, -0.07), hat + (0.02, 0.52, -0.17), hat + (0.07, 0.6, -0.31), hat + (0.1, 0.57, -0.4)], [0.205, 0.165, 0.12, 0.08, 0.045, 0.0], 14), blue, HEAD, angle=60)
-    m.solid(move(lathe([(0.2, -0.035), (0.212, 0), (0.188, 0.045)], 16), hat + (0, 0.04, 0), tilt), trim, HEAD)
-    for a, y, s in ((20, 0.16, 1.0), (-60, 0.2, 0.7), (150, 0.18, 0.8)):
+    m.solid(move((np.array(v), f), hat, tilt), lambda q: np.where((np.hypot(q[:, 0], q[:, 2] - hat[2]) > 0.4)[:, None], trim, blue), HEAD, angle=50)
+    m.solid(tube([hat + (0, -0.02, 0), hat + (0, 0.19, -0.02), hat + (0.01, 0.41, -0.07), hat + (0.03, 0.6, -0.17), hat + (0.1, 0.7, -0.33), hat + (0.16, 0.63, -0.47), hat + (0.18, 0.52, -0.54)], [0.2, 0.158, 0.115, 0.078, 0.052, 0.03, 0.0], 14), blue, HEAD, angle=60)
+    m.solid(move(lathe([(0.195, -0.035), (0.207, 0), (0.183, 0.045)], 16), hat + (0, 0.04, 0), tilt), trim, HEAD)
+    m.solid(move(lathe([(0, -0.036), (0.034, 0), (0, 0.036)], 7), hat + (0.18, 0.5, -0.545)), trim, HEAD, glow=0.3)
+    for a, y, s in ((20, 0.16, 1.0), (-60, 0.22, 0.7), (150, 0.18, 0.8), (70, 0.34, 0.6)):
         r = turn(0, a)
-        m.solid(move(blade([(0, -0.05 * s, 0), (0, 0, 0.004), (0, 0.05 * s, 0)], [0, 0.036 * s, 0], None, 0.015, (0, 0, 1)), hat + r @ np.array((0, y, 0.176 - 0.1 * y)), r), col("ffe28a"), HEAD, glow=0.6)
-    # Staff: a crystal held by golden claws.
-    staff(m, R_HAND, -0.6, 0.88, 0.032, col("7a4c2c"), 0.008)
-    j = m.at[R_HAND] + (0, 0, 1.06)
-    m.solid(move(lathe([(0, -0.16), (0.1, -0.02), (0.085, 0.07), (0, 0.18)], 6), j, ALONG_Z), col("6fe6ff"), R_HAND, angle=10, glow=0.9)
-    for n in range(4):
-        r = turn(0, 0, n * 90 + 45)
-        m.solid(move(horn([(0, 0.03, -0.2), (0, 0.13, -0.12), (0, 0.15, 0.0), (0, 0.09, 0.11)], 0.026, 5), j, r), trim, R_HAND, angle=60)
-    # A book at the hip.
-    m.solid(move(chunk((0.07, 0.2, 0.16), 0.015), m.at[HIPS] + (0.23, -0.05, 0.03), turn(0, -8, -8)), col("8a2f3a"), HIPS)
-    m.solid(move(chunk((0.05, 0.17, 0.165), 0.008), m.at[HIPS] + (0.232, -0.05, 0.036), turn(0, -8, -8)), col("f0e6cc"), HIPS)
+        m.solid(move(blade([(0, -0.05 * s, 0), (0, 0, 0.004), (0, 0.05 * s, 0)], [0, 0.036 * s, 0], None, 0.015, (0, 0, 1)), hat + r @ np.array((0, y, 0.174 - 0.13 * y)), r), col("ffe28a"), HEAD, glow=0.6)
+    # The staff is longer than he is: a root that closes round a crystal.
+    staff(m, R_HAND, -0.74, 0.86, 0.027, col("7a4c2c"), 0.016)
+    j = m.at[R_HAND] + (0, 0, 1.08)
+    m.solid(move(lathe([(0, -0.2), (0.115, -0.03), (0.1, 0.07), (0, 0.23)], 6), j, ALONG_Z), col("6fe6ff"), R_HAND, angle=10, glow=0.9)
+    for n in range(3):
+        r = turn(0, 0, n * 120 + 30)
+        m.solid(move(horn([(0, 0.0, -0.27), (0, 0.13, -0.17), (0, 0.18, 0.0), (0, 0.12, 0.17), (0, 0.05, 0.2)], 0.03, 5), j, r), col("7a4c2c"), R_HAND, angle=60)
+    m.solid(move(lathe([(0.03, -0.03), (0.05, 0), (0.03, 0.03)], 8), j + (0, 0, -0.25), ALONG_Z), trim, R_HAND)
+    # A book at the hip, nearly as wide as he.
+    m.solid(move(chunk((0.06, 0.19, 0.15), 0.014), m.at[HIPS] + (0.165, -0.06, 0.02), turn(0, -8, -8)), col("8a2f3a"), HIPS)
+    m.solid(move(chunk((0.042, 0.16, 0.155), 0.008), m.at[HIPS] + (0.167, -0.06, 0.026), turn(0, -8, -8)), col("f0e6cc"), HIPS)
     return m.finish()
 
 

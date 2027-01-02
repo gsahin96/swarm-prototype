@@ -78,7 +78,9 @@ def hit(): return band(noise(.09), 500, 3500) * decay(.09, 60) + sweep(260, 110,
 @fx
 def kill(): return over((band(noise(.16), 250, 2200) * decay(.16, 32), 0, .8), (sweep(330, 70, .16) * decay(.16, 24), 0, .7), (clap(.05, 2500, 8000, 90), .015, .35))
 @fx
-def shoot_mage(): return sweep(520, 1150, .2, .6) * decay(.2, 17) * .5 + band(noise(.2), 1800, 7000) * decay(.2, 20) * .45
+def shoot_mage():
+    # Something taut lets go: a short breath of air, a bell of glass, and a tail that runs away upwards.
+    return over((sweep(430, 1500, .2, .45) * decay(.2, 19), 0, .5), (band(noise(.2), 1600, 7500) * decay(.2, 26), 0, .5), (ring([1568, 2349, 3520], .26, 17), .012, .22), (sweep(210, 90, .08) * decay(.08, 40), 0, .45))
 @fx
 def shoot_archer(): return over((pluck(150, .16, .7, 14), 0, .8), (band(noise(.17), 1500, 8000) * np.sin(np.linspace(0, np.pi, int(SR * .17))) ** 2, .02, .35))
 @fx
@@ -359,6 +361,18 @@ def gather():
     s = .46; up = np.linspace(0, 1, int(SR * s)) ** 1.6
     creak = [(clap(.03, 500, 2600, 120), .05 + .07 * i, .16 + .05 * i) for i in range(5)]
     return fade(over((band(noise(s), 60, 420) * up, 0, 1.1), (sweep(46, 96, s, 1.5) * up, 0, .9), (band(noise(s), 900, 3200) * up ** 2.5, 0, .3), (sweep(120, 44, .2, .4) * decay(.2, 20), 0, .7), *creak), .004, .05)
+@fx
+def conjure():
+    # He draws it in: voices of glass climb and the air thickens, until the rock is there.
+    s = .62; up = np.linspace(0, 1, int(SR * s)) ** 1.5
+    bells = [(ring([f, f * 2.01], .5, 7) * .5, .07 * i, .16 + .05 * i) for i, f in enumerate([392, 523, 659, 784, 1047, 1318])]
+    return room(over((sweep(110, 520, s, 1.6) * up, 0, .5), (band(noise(s), 500, 4200) * up ** 2, 0, .5), (band(noise(s), 60, 300) * up, 0, .9), *bells), .5, .3, 200, 7000)
+@fx
+def meteor():
+    # A hill falls on them: the crack of it, the weight, fire that rushes out, and stones coming down again.
+    fall = [(clap(.05, 300, 2200, 70), .3 + .06 * i + .025 * (i % 3), .2 - .018 * i) for i in range(9)]
+    roar = band(noise(1.1), 180, 2600) * np.minimum(t(1.1) / .05, 1) * decay(1.1, 4.5)
+    return room(over((sweep(150, 26, 1.0, .35) * decay(1.0, 4.6), 0, 1.25), (band(noise(.8), 45, 1100) * decay(.8, 8), 0, 1), (clap(.14, 700, 5200, 36), 0, .7), (roar, .04, .5), *fall), .8, .28, 50, 1700)
 @fx
 def tread(): return sweep(92, 40, .2, .5) * decay(.2, 20) + band(noise(.2), 70, 520) * decay(.2, 28) * .7
 

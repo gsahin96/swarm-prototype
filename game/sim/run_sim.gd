@@ -676,6 +676,7 @@ func _tick_player(slot: int, c: PlayerCommand) -> void:
 	if not busy:
 		Gear.tick(self, slot)
 	p.thorns_wait = maxf(p.thorns_wait - TICK, 0.0)
+	p.auto = c.auto_aim
 	var heavy := hero.windup(p) if c.auto_aim and not busy else 0.0
 	var waited := p.bolt_wait
 	p.bolt_wait -= TICK * hero.pace(p)
@@ -811,7 +812,12 @@ func _land_meteors() -> void:
 	for i in range(meteors.size() - 1, -1, -1):
 		var m := meteors[i]
 		if time >= float(m["lands"]):
+			var near := Array(horde._around(m["at"], m["radius"])).filter(func(j: int) -> bool: return horde.state[j] == Horde.ALIVE)
 			blast(m["by"], &"meteor", m["at"], m["radius"], m["damage"], 12.0)
+			for j: int in near:                # whom it kills flies out of the crater, burning
+				if horde.state[j] != Horde.ALIVE:
+					var out := Vector2(horde.px[j], horde.pz[j]) - (m["at"] as Vector2)
+					horde.send(j, out.normalized() if out.length() > 0.05 else Exact.from_angle(horde.uid[j] * 0.7), 0.0, MageHero.CRATER, Arsenal.HEFT[&"meteor"] / 60.0)
 			impacts.append({"at": m["at"], "radius": m["radius"], "by": m["by"]})
 			if m.get("burns", false):
 				add_zone(&"fire", &"meteor", m["by"], m["at"], float(m["radius"]) * 0.8, float(m["damage"]) * 0.07, 0.4, 3.0 * Sockets.long(players[m["by"]], Stones.E), true)

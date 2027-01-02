@@ -1,5 +1,6 @@
 extends SceneTree
 ## How every monster dies, eight moments each. Needs a window: godot --path . --script res://tools/preview_deaths.gd -- <picture.png> name ...
+## "light" or "burn" before the names: killed by the mage (Arsenal.ENDS).
 ## With the word "thrown" before the names: how it is thrown off its feet and gets up again (Horde.hurl). A name given twice or
 ## three times shows another of its kind, and they do not fly alike.
 
@@ -14,7 +15,8 @@ func _initialize() -> void:
 	RenderingServer.global_shader_parameter_set("horde_alpha", 1.0)
 	RenderingServer.global_shader_parameter_set("horde_time", 100.0)
 	var thrown := args.has("thrown")
-	var names := Array(args.slice(1)).filter(func(a: String) -> bool: return a != "thrown")
+	var names := Array(args.slice(1)).filter(func(a: String) -> bool: return not a in ["thrown", "light", "burn"])
+	var end := 0.125 if args.has("light") else 0.25 if args.has("burn") else 0.0
 	var seen := {}
 	for y in names.size():
 		var id: String = names[y]
@@ -31,11 +33,11 @@ func _initialize() -> void:
 		for k in 8:
 			mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, 0.5) * s, Vector3((k - 3.5) * 3.0, 0, (y - (names.size() - 1) * 0.5) * 3.6)))
 			mm.set_instance_color(k, Color(0, 0, 0, 0))
-			mm.set_instance_custom_data(k, Color(54, 20, 100.0 - k * 0.13, -10.0))
+			mm.set_instance_custom_data(k, Color(54 + end, 20, 100.0 - k * 0.13, -10.0))
 			if thrown:
 				var own := 0.94 + 0.06 * float(seen[id])
 				mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, 1.2) * Basis.from_scale(Vector3(s, s * own, s)), Vector3((k - 3.5) * 3.0, 0, (y - (names.size() - 1) * 0.5) * 3.6)))
-				mm.set_instance_custom_data(k, Color(74, 57, 100.0 - [0.03, 0.2, 0.4, 0.6, 0.8, 1.06, 1.55, 1.72][k], -10.0))
+				mm.set_instance_custom_data(k, Color(74 + (end + 0.5 if end > 0.0 else 0.0), 57, 100.0 - [0.03, 0.2, 0.4, 0.6, 0.8, 1.06, 1.55, 1.72][k], -10.0))
 	var cam := Camera3D.new()
 	cam.fov = 22.0
 	root.add_child(cam)

@@ -231,6 +231,7 @@ var dance_left := 0.0
 
 # --- barbarian
 var strikes := 0                ## swings so far; also the monk's and the bard's
+var auto := false               ## he aims by himself
 var mark := 0                   ## uid + 1 of whom his next blow is meant for, 0 = nobody: see RunSim._take_aim
 var gather_left := 0.0          ## seconds he still crouches before he leaps
 var slam_damage := 130.0

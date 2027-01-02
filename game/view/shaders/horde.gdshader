@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode diffuse_lambert_wrap;
-// INSTANCE_CUSTOM = first animation row (half a row more: the same frames, but he is dead), frame count (negative = loop; the fraction is how long the last blow stands still in him, see Horde._feel), clip start, last hit time.
+// INSTANCE_CUSTOM = first animation row (half a row more: the same frames, but he is dead; an eighth more: he turns into light, two: he burns, see Arsenal.ENDS), frame count (negative = loop; the fraction is how long the last blow stands still in him, see Horde._feel), clip start, last hit time.
 // COLOR.xy = previous tick position minus current position, world xz.
 // COLOR.w = frozen until; COLOR.z = when the ice hit (pose stops there), -1 to only tint, -2 while a bard makes them dance.
 // The height of his place is no height: when he was lifted off the ground and for how long, see Horde.toss. 0: he stands.
@@ -36,6 +36,9 @@ varying float shine;
 varying vec3 tint;
 varying float gone;                      // 0 alive .. 1 nothing left
 varying vec3 spot;
+varying float lit;                       // he turns into light
+varying float burnt;                     // or is on fire: black at once, and the glow in him dies down
+varying float glows;
 
 float lump(vec3 p) {
 	vec3 i = floor(p);
@@ -52,6 +55,7 @@ void vertex() {
 	float len = floor(abs(INSTANCE_CUSTOM.y));
 	float held = fract(abs(INSTANCE_CUSTOM.y)) * HEFT;
 	float since = horde_time - INSTANCE_CUSTOM.w;
+	float end = mod(floor(fract(INSTANCE_CUSTOM.x) * 8.0 + 0.5), 4.0);
 	bool thrown = INSTANCE_CUSTOM.x > thrown_row - 0.25;
 	float lag = thrown ? 0.0 : max(held - abs(since - held), 0.0);        // he stops, and then catches up with himself
 	bool looped = INSTANCE_CUSTOM.y < 0.0;
@@ -78,8 +82,18 @@ void vertex() {
 		}
 	}
 	spot = VERTEX;
-	gone = thrown ? (fract(INSTANCE_CUSTOM.x) > 0.25 ? smoothstep(0.64, 1.0, (horde_time - INSTANCE_CUSTOM.z) / hurl_time) : 0.0)
+	gone = thrown ? (fract(INSTANCE_CUSTOM.x) > 0.45 ? smoothstep(0.64, 1.0, (horde_time - INSTANCE_CUSTOM.z) / hurl_time) : 0.0)
 			: (INSTANCE_CUSTOM.x > death_row - 0.5 ? smoothstep(0.62, 1.0, (horde_time - INSTANCE_CUSTOM.z) / death_time) : 0.0);
+	float dead = horde_time - INSTANCE_CUSTOM.z;
+	lit = end == 1.0 ? smoothstep(0.0, 0.22, dead) : 0.0;
+	burnt = end == 2.0 ? smoothstep(0.0, 0.12, dead) : 0.0;
+	glows = burnt * exp(-max(dead, 0.0) * 1.5);
+	if (end == 2.0 && thrown) {
+		gone = smoothstep(0.5, 0.92, dead / hurl_time);
+	}
+	if (end == 1.0 && !thrown) {
+		gone = smoothstep(0.1, 0.8, dead / death_time);          // he does not lie there first
+	}
 	vec4 p = vec4(VERTEX, 1.0);
 	VERTEX = vec3(dot(r0, p), dot(r1, p), dot(r2, p));
 	NORMAL = normalize(vec3(dot(r0.xyz, NORMAL), dot(r1.xyz, NORMAL), dot(r2.xyz, NORMAL)) + vec3(0.0, 1e-5, 0.0));
@@ -175,6 +189,10 @@ void vertex() {
 	VERTEX.y *= 1.0 - 0.09 * jolt;
 	VERTEX.xz *= 1.0 + 0.05 * jolt;
 	VERTEX.y += raise;
+	if (end == 1.0) {                      // what is left of him rises and draws together
+		VERTEX.y += gone * gone * 1.3;
+		VERTEX.xz *= 1.0 - 0.4 * gone;
+	}
 	// No two of a kind have quite the same colour: dark and cool to light and warm.
 	tint = pow(max(CUSTOM2.rgb, vec3(0.0)), vec3(2.2)) * map_tint * mix(vec3(0.72, 0.74, 0.86), vec3(1.2, 1.12, 1.0), own);
 	shine = CUSTOM2.a * (1.0 - ice);
@@ -192,13 +210,16 @@ void fragment() {
 			discard;
 		}
 	}
-	vec3 c = mix(tint, mix(vec3(0.25, 0.6, 0.95), vec3(0.16, 0.38, 0.62), fray.z), ice * chill);
+	vec3 spark = mix(ember, vec3(0.42, 0.78, 1.0), lit);
+	vec3 c = mix(mix(tint, tint * 0.2, burnt), mix(vec3(0.25, 0.6, 0.95), vec3(0.16, 0.38, 0.62), fray.z), ice * chill);
 	// A blow makes them flare up in their own colour instead of turning into white shapes.
 	ALBEDO = mix(c, vec3(1.0, 0.93, 0.82), flash * 0.3);
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 	EMISSION = (c * 0.45 + vec3(0.1, 0.075, 0.05) + vec3(0.5, 0.42, 0.3) * edge) * flash + c * shine * 2.2
 			+ rim_tint * edge * rim + vec3(0.1, 0.4, 0.8) * (edge + 0.25) * ice * chill * mix(1.07, 0.4, fray.z)
-			+ ember * mix(1.7, 0.7, fray.z) * smoothstep(0.11, 0.02, left);
+			+ spark * mix(1.7, 0.7, fray.z) * smoothstep(0.11 + 0.1 * lit, 0.02, left)
+			+ vec3(0.2, 0.5, 0.95) * lit * (0.25 + edge) * mix(1.0, 0.45, fray.z)
+			+ vec3(1.0, 0.42, 0.05) * glows * (pow(1.0 - abs(lump(spot * 6.0) * 2.0 - 1.0), 7.0) * 1.5 + edge * 0.8) * mix(1.0, 0.5, fray.z);
 	ROUGHNESS = mix(0.8, 0.2, ice);
 	SPECULAR = 0.3;
 }

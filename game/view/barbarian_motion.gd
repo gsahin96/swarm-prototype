@@ -138,29 +138,6 @@ func _wield(target: Array[Quaternion], sink: Vector3, place: Vector3, way: Quate
 	pull(target, L_HAND, target[R_HAND], share)
 
 
-static func _key(keys: Array, t: float, what: int) -> float:
-	var n := 0
-	while n < keys.size() - 2 and t >= keys[n + 1][0]:
-		n += 1
-	var a: Array = keys[n]
-	var b: Array = keys[n + 1]
-	var before: Array = keys[maxi(n - 1, 0)]
-	var after: Array = keys[mini(n + 2, keys.size() - 1)]
-	var long: float = b[0] - a[0]
-	var k := clampf((t - a[0]) / long, 0.0, 1.0)
-	# Slopes from both neighbours, none where he comes to rest: no corner in it, and no swing beyond a pose that stands.
-	var in_ := 0.0 if n == 0 else _slope(before, a, b, what) * long
-	var out := 0.0 if n == keys.size() - 2 else _slope(a, b, after, what) * long
-	var kk := k * k
-	return (2.0 * kk * k - 3.0 * kk + 1.0) * a[what] + (kk * k - 2.0 * kk + k) * in_ + (3.0 * kk - 2.0 * kk * k) * b[what] + (kk * k - kk) * out
-
-
-static func _slope(a: Array, b: Array, c: Array, what: int) -> float:
-	var one: float = (b[what] - a[what]) / (b[0] - a[0])
-	var two: float = (c[what] - b[what]) / (c[0] - b[0])
-	return 0.0 if one * two <= 0.0 else 2.0 * one * two / (one + two) if absf(one + two) > 0.0001 else 0.0
-
-
 ## One blow: `to` = 1 falls from his right shoulder to the ground on his left, -1 comes back out of it.
 func _blow(target: Array[Quaternion], sink: Vector3, to: float, t: float, beat: float) -> Vector3:
 	var keys := FALLS if to > 0.0 else TEARS

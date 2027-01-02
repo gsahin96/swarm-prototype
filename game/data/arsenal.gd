@@ -603,14 +603,26 @@ static func type_at(place: int) -> int:
 
 
 ## How long a blow of this weapon stands still in whoever it hits, in sixtieths of a second. For the eye only: the rules go on.
-## A trial with three classes (0.21.90); every other blow goes through as before.
-const HEFT := {&"mace": 4, &"discus": 2, &"cleave": 7, &"slam": 7, &"wrath": 3, &"knives": 1, &"step": 2}
+## The paladin, the barbarian, the rogue and the mage's meteor; every other blow goes through as before.
+const HEFT := {&"meteor": 4, &"mace": 4, &"discus": 2, &"cleave": 7, &"slam": 7, &"wrath": 3, &"knives": 1, &"step": 2}
 
 
 static func hefts() -> PackedByteArray:
 	var out := PackedByteArray()
 	for id: StringName in LIST:
 		out.append(HEFT.get(id, 0))
+	return out
+
+
+## How whoever this weapon kills leaves the world, for the eye only. The others lie down and crumble.
+enum { CRUMBLE, LIGHT, BURN }
+const ENDS := {&"missiles": LIGHT, &"meteor": BURN}
+
+
+static func ends() -> PackedByteArray:
+	var out := PackedByteArray()
+	for id: StringName in LIST:
+		out.append(ENDS.get(id, CRUMBLE))
 	return out
 
 

@@ -96,7 +96,7 @@ func render(p: PlayerState, alpha: float, ready: bool, dt: float) -> void:
 	if whirls:                              # once round for every blow
 		rig.rotation.y += dt * TAU / BarbarianHero.period(p)
 	else:
-		rig.rotation.y = lerp_angle(rig.rotation.y, p.facing, 1.0 - exp(-motion.turning(p) * dt))
+		rig.rotation.y = lerp_angle(rig.rotation.y, motion.looks(p), 1.0 - exp(-motion.turning(p) * dt))
 	if p.dance_left > 0.0:
 		rig.rotation.y += dt * 24.0
 	hurt_glow = move_toward(hurt_glow, 0.0, dt * 5.0)

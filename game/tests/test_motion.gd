@@ -306,9 +306,9 @@ func every_body_has_its_weight() -> void:
 	for hero in Hero.COUNT:
 		var m := HeroMotion.of(hero)
 		var same := m.turn == plain.turn and m.hold == 0.0 and m.spring == Vector2.ZERO and m.steps == 1.0 and m.tread == 1.0
-		check(same != (hero in [Hero.PALADIN, Hero.BARBARIAN, Hero.ROGUE]), "%s has the weight he should" % CharacterRig.HEROES[hero])
+		check(same != (hero in [Hero.PALADIN, Hero.BARBARIAN, Hero.ROGUE, Hero.MAGE]), "%s has the weight he should" % CharacterRig.HEROES[hero])
 	check(HeroMotion.of(Hero.BARBARIAN).turn < HeroMotion.of(Hero.PALADIN).turn and HeroMotion.of(Hero.PALADIN).turn < HeroMotion.of(Hero.ROGUE).turn, "the heavy one turns last")
-	check(HeroMotion.of(Hero.BARBARIAN).size > plain.size * 1.2 and HeroMotion.of(Hero.MAGE).size == plain.size, "and is bigger than the others")
+	check(HeroMotion.of(Hero.BARBARIAN).size > plain.size * 1.2 and HeroMotion.of(Hero.MAGE).size < plain.size * 0.9, "he is bigger than the others, and the mage smaller")
 
 
 ## What the eye is told of a blow, and that the shader reads it as it was written.

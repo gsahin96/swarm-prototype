@@ -74,6 +74,7 @@ var haste := 1.0                    ## speed multiplier, grows during a run
 var next_uid := 1
 var dealt := 0.0                    ## health removed this tick, overkill not counted
 var loud := false                   ## the damage being dealt right now is critical
+static var ends := PackedByteArray()        ## how whoever it kills leaves, see Arsenal.ENDS
 static var heft := PackedByteArray()        ## how heavy every weapon's blow looks, see Arsenal.HEFT
 const HEFT_PART := 0.0625           ## it travels as what is left of the frame count: sixteenths, each a sixtieth of a second
 const HEFT_GIANT := 2               ## giants and kings hardly stop, or their blows would be seen later than they fall
@@ -112,6 +113,7 @@ func _init(seed_value := 0) -> void:
 	rng.seed = seed_value
 	if heft.is_empty():
 		heft = Arsenal.hefts()
+		ends = Arsenal.ends()
 	tally.resize(Party.MAX_PLAYERS * SOURCES)
 	stand.resize(Party.MAX_PLAYERS)
 	crits.resize(Party.MAX_PLAYERS)
@@ -199,7 +201,7 @@ func _set_clip(t: int, i: int, c: int, start: float) -> void:
 	clip[i] = c
 	var b := buffers[t]
 	var k := (i - t * SEG) * STRIDE
-	b[k + 16] = clip_row[c]
+	b[k + 16] = clip_row[c] + (ends[source] * 0.125 if state[i] == DYING and t != EnemyTypes.BOSS else 0.0)
 	var long := clip_len[c]
 	if c < DIE:                             # whoever stands still in a blow goes on doing so
 		var rest := absf(b[k + 17])
