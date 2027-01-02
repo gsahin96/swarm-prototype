@@ -93,7 +93,7 @@ func _ready() -> void:
 	gm.set_shader_parameter("patches", ImageTexture.create_from_image(patches))
 	gm.set_shader_parameter("shape", outline.shape)
 	gm.set_shader_parameter("brim", plan["brim"])
-	gm.set_shader_parameter("cut", 0.0 if not plan.has("drop") else 2.0 if plan.get("holes", false) else 1.0)
+	gm.set_shader_parameter("cut", 1.0 if plan.has("drop") else 0.0)
 	gm.set_shader_parameter("clouds", art["clouds"])
 	for k: String in art["floor"]:
 		gm.set_shader_parameter(k, art["floor"][k])
@@ -194,7 +194,7 @@ func _below() -> void:
 	rock.set_shader_parameter("kind", plan["deep"])
 	rock.set_shader_parameter("low", float(plan["deep_y"]))
 	rock.set_shader_parameter("tone", Color.WHITE.lerp(look["stone"], 0.55))
-	var face := outline.cliff(plan["drop"], plan["taper"], plan["ragged"], plan.get("holes", false))
+	var face := outline.cliff(plan["drop"], plan["taper"], plan["ragged"])
 	if face:
 		Models.place(self, face, rock, Vector3.ZERO, false)
 	var deep := Models.shader("deep")
@@ -214,10 +214,8 @@ func _wall() -> void:
 	var stone := Models.painted()
 	var rails: Array = [[] as Array[Transform3D], [] as Array[Transform3D]]
 	var posts: Array = [[] as Array[Transform3D], [] as Array[Transform3D]]
-	var on_rim: float = -0.5 if plan.has("drop") and not plan.get("holes", false) else 0.0
+	var on_rim := -0.5 if plan.has("drop") else 0.0
 	for piece: Array in outline.chords():
-		if piece[3] and plan.get("holes", false):
-			continue
 		var from: Vector2 = piece[0]
 		var to: Vector2 = piece[1]
 		var out: Vector2 = piece[2]
@@ -274,7 +272,7 @@ func _beyond() -> void:
 
 ## How high the things beyond the edge stand: on the ground, in the water or the lava, or anywhere in the sky.
 func _sunk(rng: RandomNumberGenerator, big: float) -> float:
-	if not plan.has("drop") or plan.get("holes", false):
+	if not plan.has("drop"):
 		return 0.0
 	match int(plan["deep"]):
 		Scenery.SKY: return rng.randf_range(-9.0, -3.0) - big * 2.0
@@ -440,13 +438,30 @@ func furnish(sim: RunSim) -> void:
 					var column := Models.place(self, tube, Models.shader("pillar"), at + Vector3(0, 2.1, 0), false)
 					column.set_instance_shader_parameter("tint", Color(0.5, 0.85, 1.0) if map == Maps.ISLES else Color(0.7, 0.55, 1.0))
 					columns.append(column)
-	if map == Maps.GEARS:                    # the hand of the clock; it sleeps in the floor
+	if map == Maps.GEARS:                    # the face of the clock, and its hand, which sleeps in the floor
+		_dial()
 		var hand := Models.place(self, CharacterRig.model("clock_hand"), paint)
 		wheels.append(hand)
 	if map == Maps.HARBOUR:
 		ray = Models.place(self, Models.flat(), Models.shader("lightray"), Vector3.ZERO, false)
 		ray.visible = false
 	Quality.arena(self)
+
+
+## Twelve hours let into the floor around the middle.
+func _dial() -> void:
+	Models.place(self, CharacterRig.model("throne_gears"), Models.painted(), Vector3.ZERO, false)
+	var bar := BoxMesh.new()
+	bar.size = Vector3(0.6, 0.05, 2.0)
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color(0.5, 0.38, 0.22)           # dull, so nobody takes it for a warning
+	brass.roughness = 0.6
+	var hours := Models.crowd(self, bar, 12, brass, false)
+	for i in 12:
+		var way := Vector2.from_angle(TAU * i / 12.0)
+		var big := i % 3 == 0
+		hours.set_instance_transform(i, Transform3D(Basis(Vector3.UP, PI * 0.5 - way.angle()).scaled_local(Vector3(1.7 if big else 1.0, 1, 1.8 if big else 1.0)), Vector3(way.x * 24.0, 0.01, way.y * 24.0)))
+	hours.visible_instance_count = 12
 
 
 ## The place of the king: his sign in the middle of the floor, and fires around the edge.
@@ -559,7 +574,7 @@ func let_in(paint: ShaderMaterial) -> void:
 	if plan.has("drop"):
 		deep = 1.25 if plan["deep"] == Scenery.SEA else minf(-float(plan["deep_y"]) - 0.5, 5.0)
 	paint.set_shader_parameter("shape", outline.shape)
-	paint.set_shader_parameter("crossing", Vector4(1.5 if float(plan["wall"]) > 0.55 else 0.9, deep, plan["brim"], 1.0 if plan.get("holes", false) else 0.0))
+	paint.set_shader_parameter("crossing", Vector3(1.5 if float(plan["wall"]) > 0.55 else 0.9, deep, plan["brim"]))
 
 
 ## A soft glowing dot that always faces the camera.

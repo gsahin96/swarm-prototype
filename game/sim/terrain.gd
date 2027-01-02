@@ -71,19 +71,18 @@ static func _grid(pieces: Array) -> PackedFloat32Array:
 	out.resize(NODES * NODES)
 	out.fill(1e6)
 	for piece: Array in pieces:
-		var hole := (int(piece[0]) & Maps.HOLE) != 0
 		for iz in NODES:
 			var z := iz * STEP - Horde.HALF
 			for ix in NODES:
 				var d := _far(piece, ix * STEP - Horde.HALF, z)
 				var k := iz * NODES + ix
-				out[k] = maxf(out[k], -d) if hole else minf(out[k], d)
+				out[k] = minf(out[k], d)
 	return out
 
 
 ## Signed distance to one piece, below 0 inside.
 static func _far(piece: Array, x: float, z: float) -> float:
-	match int(piece[0]) & 15:
+	match int(piece[0]):
 		Maps.DISC:
 			var dx: float = x - piece[1]
 			var dz: float = z - piece[2]
@@ -125,7 +124,7 @@ static func _far(piece: Array, x: float, z: float) -> float:
 	return -sqrt(best) if inside else sqrt(best)
 
 
-## Places a little way out, sorted around the middle. Holes that are wide enough count as well.
+## Places a little way out, sorted around the middle. No map has a hole, so all of them lie around the outside of it.
 static func _ways_in(grid: PackedFloat32Array) -> PackedVector2Array:
 	var found: Array[Vector2] = []
 	for iz in range(1, NODES - 1, 2):
@@ -168,6 +167,16 @@ func keep(at: Vector2, room: float) -> Vector2:
 		if over <= 0.0:
 			break
 		at -= outwards(at) * (over + 0.02)
+	return at
+
+
+## `at`, or the nearest place that is at least `far` metres beyond the edge.
+func beyond(at: Vector2, far: float) -> Vector2:
+	for n in 8:
+		var short := far - edge(at)
+		if short <= 0.0:
+			break
+		at += outwards(at) * (short + 0.02)
 	return at
 
 

@@ -4,10 +4,10 @@ extends RefCounted
 
 enum { COURT, DESERT, VAULT, KEEP, ISLES, HARBOUR, WOOD, GEARS, CATHEDRAL }
 
-## An outline is a list of pieces: what comes first is there, what comes later is added to it or (HOLE) cut out of it.
+## An outline is a list of pieces that lie over each other and together make one open ground: no holes, no narrow ways
+## between them (test_outlines rolls a ball 24 m wide over all of it).
 ## [DISC, x, z, radius], [BOX, x, z, half width, half depth], [BAR, x, z, x, z, half width], [POLY, points]
 enum { DISC, BOX, BAR, POLY }
-const HOLE := 16
 
 const LIST: Array[Dictionary] = [
 	{"name": "Kadim Avlu", "boss": "Kemik Kral", "pack": "Goblin", "text": "Yıkık bir sarayın avlusu. Ortadaki Ulu Çeşme'nin başında dur, dolunca herkes iyileşir.",
@@ -22,16 +22,16 @@ const LIST: Array[Dictionary] = [
 	{"name": "Kül Kalesi", "boss": "Ejder Lordu", "pack": "Ateş cini", "text": "Lav denizinin kıyısındaki son kale. Ejder Lordu yaralanınca lav yükselir, kıyıdan kaç!",
 		"rocks": 9, "stone": Color(0.26, 0.21, 0.22), "low": Color(0.12, 0.09, 0.1), "high": Color(0.19, 0.14, 0.14), "growth": Color(0.4, 0.1, 0.03),
 		"sun": Color(1.0, 0.68, 0.5), "sky": Color(0.65, 0.35, 0.35), "glow": Color(1.0, 0.3, 0.08), "tint": Color(1.25, 0.78, 0.7)},
-	{"name": "Gök Adaları", "boss": "Fırtına Ankası", "pack": "Rüzgâr cini", "text": "Bulutların üstünde, köprülerle bağlı altı ada. Rüzgâr Kapısı seni adadan adaya fırlatır, indiğin yer sarsılır.",
+	{"name": "Gök Adası", "boss": "Fırtına Ankası", "pack": "Rüzgâr cini", "text": "Bulutların üstünde süzülen koca bir ada. Rüzgâr Kapısı'nda dur, seni öbür uca fırlatır, indiğin yer sarsılır.",
 		"rocks": 5, "stone": Color(0.66, 0.68, 0.74), "low": Color(0.3, 0.42, 0.32), "high": Color(0.42, 0.56, 0.4), "growth": Color(0.5, 0.64, 0.42),
 		"sun": Color(1.0, 0.95, 0.85), "sky": Color(0.55, 0.72, 0.95), "glow": Color(0.55, 0.9, 1.0), "tint": Color(0.95, 1.05, 1.12)},
 	{"name": "Batık Liman", "boss": "Derinlik Anası", "pack": "Yengeç", "text": "Denizin yuttuğu bir liman. Deniz Feneri'ni yak, ışığı döndükçe sürüyü kavursun.",
 		"rocks": 6, "stone": Color(0.4, 0.46, 0.48), "low": Color(0.2, 0.25, 0.27), "high": Color(0.32, 0.38, 0.38), "growth": Color(0.16, 0.34, 0.33),
 		"sun": Color(0.9, 0.92, 1.0), "sky": Color(0.4, 0.58, 0.68), "glow": Color(0.3, 0.95, 0.85), "tint": Color(0.82, 1.05, 1.08)},
-	{"name": "Mantar Ormanı", "boss": "Köklerin Kraliçesi", "pack": "Kök cini", "text": "Patikalarla bağlı yedi açıklık. Peri Halkası'nda dur, bütün sürü dans etmeye başlasın.",
+	{"name": "Mantar Ormanı", "boss": "Köklerin Kraliçesi", "pack": "Kök cini", "text": "Dev mantarların sakladığı geniş bir açıklık. Peri Halkası'nda dur, bütün sürü dans etmeye başlasın.",
 		"rocks": 5, "stone": Color(0.42, 0.34, 0.3), "low": Color(0.12, 0.2, 0.16), "high": Color(0.2, 0.3, 0.2), "growth": Color(0.24, 0.36, 0.2),
 		"sun": Color(0.85, 0.95, 0.85), "sky": Color(0.4, 0.5, 0.75), "glow": Color(0.6, 0.45, 1.0), "tint": Color(0.9, 1.05, 0.85)},
-	{"name": "Çark Kalesi", "boss": "Çarkların Efendisi", "pack": "Kurmalı asker", "text": "Uçurumun üstünde dönen dev bir saat. Kolu çevir, yelkovan dönüp önüne geleni biçsin.",
+	{"name": "Çark Kalesi", "boss": "Çarkların Efendisi", "pack": "Kurmalı asker", "text": "Dev bir saatin kadranı. Kolu çevir, yelkovan dönüp önüne geleni biçsin.",
 		"rocks": 6, "stone": Color(0.46, 0.36, 0.24), "low": Color(0.2, 0.17, 0.15), "high": Color(0.32, 0.26, 0.2), "growth": Color(0.4, 0.28, 0.14),
 		"sun": Color(1.0, 0.86, 0.66), "sky": Color(0.6, 0.55, 0.5), "glow": Color(1.0, 0.72, 0.25), "tint": Color(1.1, 0.98, 0.82)},
 	{"name": "Kızıl Katedral", "boss": "Kan Kontesi", "pack": "Hortlak", "text": "Ayın altında terk edilmiş bir katedral. Büyük Çan'ı çal, sesi sürüyü sersemletsin.",
@@ -41,22 +41,19 @@ const LIST: Array[Dictionary] = [
 ## The ground of each map. Players never leave it on foot; the horde comes from beyond it and does not care.
 const SHAPES: Array[Array] = [
 	[[DISC, 0, 0, 37.5], [DISC, 0, -35, 13.5], [DISC, 0, 35, 13.5], [DISC, -35, 0, 13.5], [DISC, 35, 0, 13.5]],
-	[[DISC, 0, 0, 28], [DISC, -34, 1, 15.5], [DISC, 33.5, 1, 15.5], [DISC, 0, 33.5, 15], [DISC, 0, -33, 15], [DISC, 22, -21, 13], [DISC, -24, 19, 13.5], [DISC, 23, 22, 11.5],
-		[DISC, -20, -22, 11], [DISC, -35, -14, 8], [DISC, 38, 17, 7], [DISC, 15, -38, 9], [DISC, -15, 39, 8]],
-	[[POLY, [50, 0, 27, -46.5, -27, -46.5, -50, 0, -27, 46.5, 27, 46.5]], [BAR | HOLE, -29, -23, -22, -31, 3.6], [BAR | HOLE, 29, -23, 22, -31, 3.6], [BAR | HOLE, -29, 23, -22, 31, 3.6], [BAR | HOLE, 29, 23, 22, 31, 3.6]],
-	[[POLY, [14.6, -48, 23.3, -23.3, 48, -14.6, 48, 14.6, 23.3, 23.3, 14.6, 48, -14.6, 48, -23.3, 23.3, -48, 14.6, -48, -14.6, -23.3, -23.3, -14.6, -48]]],
-	[[DISC, 0, 2, 21.5], [DISC, 0, -35, 13.5], [DISC, 37, -9, 13], [DISC, 25.5, 33, 13.5], [DISC, -25.5, 33, 13.5], [DISC, -37, -9, 13],
-		[BAR, 0, 0, 0, -35, 4.6], [BAR, 0, 0, 37, -9, 4.6], [BAR, 0, 0, 25.5, 33, 4.6], [BAR, 0, 0, -25.5, 33, 4.6], [BAR, 0, 0, -37, -9, 4.6],
-		[BAR, 0, -35, 37, -9, 3.9], [BAR, 37, -9, 25.5, 33, 3.9], [BAR, 25.5, 33, -25.5, 33, 3.9], [BAR, -25.5, 33, -37, -9, 3.9], [BAR, -37, -9, 0, -35, 3.9]],
-	[[DISC, 0, 4, 45], [DISC | HOLE, 0, -31, 27], [BAR, 0, -6, 0, -34, 4.8], [DISC, 0, -36, 10], [BAR, -31, -25, 0, -36, 4.2], [BAR, 31, -25, 0, -36, 4.2]],
-	[[DISC, 0, 0, 18], [DISC, 0, -34.5, 13], [DISC, 30, -17.3, 13], [DISC, 30, 17.3, 13], [DISC, 0, 34.5, 13], [DISC, -30, 17.3, 13], [DISC, -30, -17.3, 13],
-		[BAR, 0, 0, 0, -34.5, 5], [BAR, 0, 0, 30, -17.3, 5], [BAR, 0, 0, 30, 17.3, 5], [BAR, 0, 0, 0, 34.5, 5], [BAR, 0, 0, -30, 17.3, 5], [BAR, 0, 0, -30, -17.3, 5],
-		[BAR, 0, -34.5, 30, -17.3, 5], [BAR, 30, -17.3, 30, 17.3, 5], [BAR, 30, 17.3, 0, 34.5, 5], [BAR, 0, 34.5, -30, 17.3, 5], [BAR, -30, 17.3, -30, -17.3, 5], [BAR, -30, -17.3, 0, -34.5, 5]],
-	[[DISC, 0, 0, 42], [BAR, 0, -38, 0, -44, 5.2], [BAR, 22.3, -30.7, 25.9, -35.6, 5.2], [BAR, 36.1, -11.7, 41.8, -13.6, 5.2], [BAR, 36.1, 11.7, 41.8, 13.6, 5.2], [BAR, 22.3, 30.7, 25.9, 35.6, 5.2],
-		[BAR, 0, 38, 0, 44, 5.2], [BAR, -22.3, 30.7, -25.9, 35.6, 5.2], [BAR, -36.1, 11.7, -41.8, 13.6, 5.2], [BAR, -36.1, -11.7, -41.8, -13.6, 5.2], [BAR, -22.3, -30.7, -25.9, -35.6, 5.2],
-		[DISC | HOLE, 0, 0, 11], [BAR, 0, -14, 0, 14, 4], [DISC | HOLE, 22, 22, 4.5], [DISC | HOLE, -22, 22, 4.5], [DISC | HOLE, 22, -22, 4.5], [DISC | HOLE, -22, -22, 4.5]],
-	[[BOX, 0, 2, 14, 46], [BOX, 0, -10, 47, 13], [DISC, 0, -36, 15], [BOX, 32, 30, 14, 14], [BOX, -32, 30, 14, 14], [BAR, 10, 23, 24, 23, 4.8], [BAR, 10, 38, 24, 38, 4.4], [BAR, -10, 23, -24, 23, 4.8],
-		[BAR, -10, 38, -24, 38, 4.4], [BAR, 33, -4, 33, 24, 5], [BAR, -33, -4, -33, 24, 5]]]
+	[[DISC, 0, 0, 38], [DISC, -31, 3, 18], [DISC, 28, 2, 21], [DISC, 5, 27, 21], [DISC, -4, -29, 18.5], [DISC, 22, -22, 16], [DISC, -22, 22, 17], [DISC, -20, -24, 15], [DISC, 25, 20, 16]],
+	[[POLY, [50, 0, 27, -46.5, -27, -46.5, -50, 0, -27, 46.5, 27, 46.5]]],
+	[[POLY, [17, -48, 30, -30, 48, -17, 48, 17, 30, 30, 17, 48, -17, 48, -30, 30, -48, 17, -48, -17, -30, -30, -17, -48]]],
+	[[DISC, 0, 2, 37], [DISC, 0, -27.5, 20.5], [DISC, 26.5, -8, 21.5], [DISC, 19, 24.5, 21.5], [DISC, -19, 24.5, 21.5], [DISC, -26.5, -8, 21.5]],
+	[[DISC, 0, -1, 40.5], [DISC, 0, -31, 18], [BOX, 0, 27, 38, 18.5]],
+	[[DISC, 0, -1, 37.5], [DISC, -3, -29, 19], [DISC, 23, -20, 20], [DISC, 27, 13, 20.5], [DISC, 7, 28, 19], [DISC, -18, 25, 19], [DISC, -28, 9, 20], [DISC, -24, -17, 19]],
+	[[DISC, 0, 0, 40.5],
+		[POLY, [-7.6, -39, -5.6, -46.5, 5.6, -46.5, 7.6, -39, 7.6, 39, 5.6, 46.5, -5.6, 46.5, -7.6, 39]],
+		[POLY, [16.8, -36, 22.8, -40.9, 31.9, -34.3, 29.1, -27.1, -16.8, 36, -22.8, 40.9, -31.9, 34.3, -29.1, 27.1]],
+		[POLY, [34.7, -19.3, 42.5, -19.7, 46, -9, 39.4, -4.8, -34.7, 19.3, -42.5, 19.7, -46, 9, -39.4, 4.8]],
+		[POLY, [39.4, 4.8, 46, 9, 42.5, 19.7, 34.7, 19.3, -39.4, -4.8, -46, -9, -42.5, -19.7, -34.7, -19.3]],
+		[POLY, [29.1, 27.1, 31.9, 34.3, 22.8, 40.9, 16.8, 36, -29.1, -27.1, -31.9, -34.3, -22.8, -40.9, -16.8, -36]]],
+	[[BOX, 0, 7, 33, 39], [BOX, 0, -9, 47, 18], [DISC, 0, -31, 18]]]
 
 ## Where the kings are fought: round places of their own around the middle, nothing else on them.
 const THRONES: Array[Array] = [
@@ -67,11 +64,11 @@ const THRONES: Array[Array] = [
 	[[DISC, 0, 0, 23.5], [DISC, 0, -19, 6.5], [DISC, 18, -6, 6.5], [DISC, 11, 15.4, 6.5], [DISC, -11, 15.4, 6.5], [DISC, -18, -6, 6.5]],
 	[[BOX, 0, 2, 22, 19], [DISC, 0, 0, 22.5]],
 	[[DISC, 0, 0, 24]],
-	[[DISC, 0, 0, 22.5], [BAR, 0, 0, 25, 0, 3.2], [BAR, 0, 0, -25, 0, 3.2], [BAR, 0, 0, 0, 25, 3.2], [BAR, 0, 0, 0, -25, 3.2], [BAR, 0, 0, 17.7, 17.7, 3.2], [BAR, 0, 0, -17.7, 17.7, 3.2], [BAR, 0, 0, 17.7, -17.7, 3.2], [BAR, 0, 0, -17.7, -17.7, 3.2]],
+	[[DISC, 0, 0, 22.5], [POLY, [-5.4, -21, -4.2, -26.5, 4.2, -26.5, 5.4, -21, 5.4, 21, 4.2, 26.5, -4.2, 26.5, -5.4, 21]], [POLY, [11, -18.7, 15.8, -21.7, 21.7, -15.8, 18.7, -11, -11, 18.7, -15.8, 21.7, -21.7, 15.8, -18.7, 11]], [POLY, [21, -5.4, 26.5, -4.2, 26.5, 4.2, 21, 5.4, -21, 5.4, -26.5, 4.2, -26.5, -4.2, -21, -5.4]], [POLY, [18.7, 11, 21.7, 15.8, 15.8, 21.7, 11, 18.7, -18.7, -11, -21.7, -15.8, -15.8, -21.7, -11, -18.7]]],
 	[[POLY, [10.5, -25, 25, -10.5, 25, 10.5, 10.5, 25, -10.5, 25, -25, 10.5, -25, -10.5, -10.5, -25]]]]
 
 ## Where everybody starts, and the healing wells.
-const HOMES: Array[Vector2] = [Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 3), Vector2(0, 14), Vector2(0, 0), Vector2(0, 17), Vector2(0, 8)]
+const HOMES: Array[Vector2] = [Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 0), Vector2(0, 3), Vector2(0, 14), Vector2(0, 0), Vector2(0, 0), Vector2(0, 8)]
 const WELLS: Array[Array] = [
 	[Vector2(-23, -21), Vector2(23, -20), Vector2(-21, 22), Vector2(22, 22)],
 	[Vector2(-19, -21), Vector2(23, -21), Vector2(-24, 19), Vector2(22, 21)],
@@ -81,7 +78,7 @@ const WELLS: Array[Array] = [
 	[Vector2(-35, -10), Vector2(35, -10), Vector2(-19, 33), Vector2(19, 33)],
 	[Vector2(0, 35), Vector2(30, -17), Vector2(-30, -17)],
 	[Vector2(-30, -16), Vector2(30, -16), Vector2(-30, 16), Vector2(30, 16)],
-	[Vector2(-33, 30), Vector2(0, 40), Vector2(0, -19)]]
+	[Vector2(-25, 30), Vector2(0, 40), Vector2(0, -19)]]
 
 
 ## Health of common enemies and giants there: each place asks for a little more than the last.
@@ -122,7 +119,7 @@ const SITES: Array[Array] = [
 	[{"model": "site_cathedral_0", "name": "Kan Sunağı", "at": Vector2(0, -38), "stones": [Vector3(0, -3.4, 2.2), Vector3(-6.0, 1.2, 0.8), Vector3(6.0, 1.2, 0.8)]},
 		{"model": "site_cathedral_1", "name": "Sessiz Org", "at": Vector2(-36, -10), "stones": [Vector3(-2.2, -4.8, 1.6), Vector3(2.2, -4.8, 1.6), Vector3(3.6, 3.6, 0.7), Vector3(-3.6, 3.6, 0.7)]},
 		{"model": "site_cathedral_2", "name": "Aynalı Şapel", "at": Vector2(36, -10), "stones": [Vector3(-4.6, -3.4, 0.8), Vector3(4.6, -3.4, 0.8), Vector3(0, -5.0, 1.3), Vector3(-4.6, 4.2, 0.8), Vector3(4.6, 4.2, 0.8)]},
-		{"model": "site_cathedral_3", "name": "Kızıl Gül Avlusu", "at": Vector2(33, 30), "stones": [Vector3(0, 0, 1.3), Vector3(-5.4, -5.4, 0.9), Vector3(5.4, -5.4, 0.9), Vector3(-5.4, 5.4, 0.9), Vector3(5.4, 5.4, 0.9)]}]]
+		{"model": "site_cathedral_3", "name": "Kızıl Gül Avlusu", "at": Vector2(23, 31), "stones": [Vector3(0, 0, 1.3), Vector3(-5.4, -5.4, 0.9), Vector3(5.4, -5.4, 0.9), Vector3(-5.4, 5.4, 0.9), Vector3(5.4, 5.4, 0.9)]}]]
 const SITE_WIDE := 7.5          ## no other rock closer to its middle than this and a gap
 
 

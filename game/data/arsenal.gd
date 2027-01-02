@@ -429,7 +429,7 @@ const LIST := {
 	&"powder": {"kind": Kind.GIFT, "name": "Barutçu fıçıları", "text": "Barutçuların bıraktığı fıçılar sürüyü de yaralar"},
 	&"trebuchet": {"kind": Kind.GIFT, "name": "Mancınık", "text": "Barutu son getirenin adına sürünün üstüne kaya yağdırır"},
 	&"seal": {"kind": Kind.GIFT, "name": "Kadim Mühür", "text": "Uyanınca kralın canından %4 koparır. İçinde duranlar arasında bölüşülür"},
-	&"windgate": {"kind": Kind.GIFT, "name": "Rüzgâr Kapısı", "text": "Adadan adaya fırlatır, inilen yer sarsılır"},
+	&"windgate": {"kind": Kind.GIFT, "name": "Rüzgâr Kapısı", "text": "Adanın öbür ucuna fırlatır, inilen yer sarsılır"},
 	&"lighthouse": {"kind": Kind.GIFT, "name": "Deniz Feneri", "text": "Yakanın adına döner, ışığının değdiği herkesi kavurur"},
 	&"clockhand": {"kind": Kind.GIFT, "name": "Yelkovan", "text": "Kolu çevirenin adına döner, önüne geleni biçer"},
 	&"greatbell": {"kind": Kind.GIFT, "name": "Büyük Çan", "text": "Üç kez çalar, her vuruşu sürüyü sersemletir"},

@@ -814,7 +814,8 @@ func _stampede() -> void:
 	var from := _spawn_point()
 	var tough := Party.pick(Party.HEALTH, party()) * Difficulty.HEALTH[level] * Maps.TOUGH[map]
 	for n in mini(int(36 * Party.pick(Party.ENEMIES, party())), Waves.MAX_ALIVE - horde.alive):
-		horde.spawn(EnemyTypes.RUNNER, from + Vector2((n % 6) * 1.0 - 2.5, (n / 6) * 1.0 - 2.5), EnemyTypes.HP[EnemyTypes.RUNNER] * Waves.hp_scale(_wave_time()) * tough)
+		var at := horde.terrain.beyond(from + Vector2((n % 6) * 1.0 - 2.5, (n / 6) * 1.0 - 2.5), Terrain.GATE_NEAR)
+		horde.spawn(EnemyTypes.RUNNER, at, EnemyTypes.HP[EnemyTypes.RUNNER] * Waves.hp_scale(_wave_time()) * tough)
 
 
 ## The horde stops growing stronger once the boss is here.

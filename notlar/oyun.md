@@ -70,19 +70,19 @@ Hareket hızı hepsinde 5,6 m/sn. Seviye için gereken XP: `5 + 4l + 0,6l²`.
 ### Harita ve akış
 
 - Türler: iskelet, goblin, kırmızı dev, **barutçu** (yaklaşınca ya da ölünce patlayan fıçı bırakır, sürüyü de yaralar), **kara büyücü** (8,5 m'den atar), seçkin, **Kara Şövalye** (5:30, ara boss), boss. Sayılar [game/data/enemy_types.gd](../game/data/enemy_types.gd).
-- **Dokuz harita** ([game/data/maps.gd](../game/data/maps.gd)). İlk dördü sırayla açılır, beş yenisi herkese açık (`Maps.open`). Hiçbiri kare değil: dış çizgisi `Maps.SHAPES` (daire, kutu, köprü, çokgen ve delikler). Canavarlar çizginin dışında doğar (`Terrain.gates`), koşarak gelir; duvardan atlar ya da boşluktan tırmanır, oyuncu çizgiden çıkamaz.
+- **Dokuz harita** ([game/data/maps.gd](../game/data/maps.gd)). İlk dördü sırayla açılır, beş yenisi herkese açık (`Maps.open`). Hiçbiri kare değil: dış çizgisi `Maps.SHAPES` (üst üste binen daire, kutu ve çokgenler). **0.20.0'dan beri hepsi tek açık alan** (kullanıcı istedi): içinde delik, köprü, koridor ya da ayrı ada yok; 24 m genişliğinde bir top her yere yuvarlanabilir (`test_outlines`). Canavarlar yalnızca dış çizginin dışında doğar (`Terrain.gates`), koşarak gelir; duvardan atlar ya da dış kenardan tırmanır, oyuncu çizgiden çıkamaz.
 
 | Harita | Şekli | Dev yapı | Kral |
 |---|---|---|---|
 | Kadim Avlu | dört yapraklı yonca | Ulu Çeşme: 3 sn dur, herkes %50 iyileşir | Kemik Kral |
-| Kızıl Çöl | iç içe geçmiş kum çanakları | Mancınık: fıçıyı taşı, taş yağar | Kum Devi |
-| Buz Mahzeni | köşeleri yarık altıgen | iki Buz Rünü: sürüyü dondurur | Karakış Lichi |
-| Kül Kalesi | dört sivri köşeli yıldız | yok | Ejder Lordu |
-| Gök Adaları | köprülerle bağlı altı ada | Rüzgâr Kapısı: üstünde durursan seni başka adaya fırlatır, koşanı atmaz | Fırtına Ankası |
-| Batık Liman | hilal ve rıhtımlar | Deniz Feneri: dönen ışık yakar | Derinlik Anası |
-| Mantar Ormanı | patikalı yedi açıklık | Peri Halkası: sürü dans eder | Köklerin Kraliçesi |
-| Çark Kalesi | ortası delik dev çark | Kurma Kolu: yelkovan döner, biçer | Çarkların Efendisi |
-| Kızıl Katedral | haç planlı katedral | Büyük Çan: sersemletir | Kan Kontesi |
+| Kızıl Çöl | kenarı eğri büğrü tek kum çanağı | Mancınık: fıçıyı taşı, taş yağar | Kum Devi |
+| Buz Mahzeni | altıgen | iki Buz Rünü: sürüyü dondurur | Karakış Lichi |
+| Kül Kalesi | sekiz köşeli kale | yok | Ejder Lordu |
+| Gök Adası (0.19.0'da Gök Adaları) | bulutların üstünde beş yapraklı tek büyük ada | Rüzgâr Kapısı: üstünde durursan seni öbür uca fırlatır, koşanı atmaz | Fırtına Ankası |
+| Batık Liman | kuzeyi yuvarlak, güneyi düz rıhtım | Deniz Feneri: dönen ışık yakar | Derinlik Anası |
+| Mantar Ormanı | eğri kenarlı tek geniş açıklık | Peri Halkası: sürü dans eder | Köklerin Kraliçesi |
+| Çark Kalesi | on dişli çark, ortasında saat kadranı | Kurma Kolu: yelkovan döner, biçer | Çarkların Efendisi |
+| Kızıl Katedral | geniş, kısa kollu haç | Büyük Çan: sersemletir | Kan Kontesi |
 
 - Sıradan düşman ve devlerin canı haritaya göre değişir (`Maps.TOUGH`).
 - **Son bölüm (0.19.0):** 10:00'da sürü biter, perde iner, takım kralın kendi meydanına geçer (`RunSim._cross`, `Maps.THRONES`). Orada yaratık doğmaz; herkes kalkar, silahlar krala döner.

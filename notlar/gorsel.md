@@ -36,7 +36,7 @@ Eskiden handoff.md'deydi. Görsel iş yapmadan önce oku.
 
 Kahraman 3000-4100, sıradan düşman 1500-2150, dev 2750-3000, kral 1900-4100 üçgen.
 
-**Yeni haritalar (0.19.0):** zemin artık kare değil. `view/outline.gd` kuralların çizgisini (`Terrain.edge`) izler: duvarlı haritada duvar parçaları çizgiye dizilir, boşluklu haritada (adalar, liman, orman, çark) uçurum yüzü iner. Canavarlar çizgiyi geçerken shader onları zıplatır ya da aşağıdan tırmandırır (`horde.gdshader`: `shape`, `crossing`; `Arena.let_in`). Dev yapıların kımıldayan parçaları `Arena._stir`. Her kralın ayrı meydanı `Maps.THRONES`.
+**Yeni haritalar (0.19.0):** zemin artık kare değil. `view/outline.gd` kuralların çizgisini (`Terrain.edge`) izler: duvarlı haritada duvar parçaları çizgiye dizilir, kenarı boşluğa bakan haritada (kale, ada, liman, çark) uçurum yüzü iner. Zeminin içinde delik yok (0.20.0), o yüzden delikle ilgili kod da kalktı. Canavarlar çizgiyi geçerken shader onları zıplatır ya da aşağıdan tırmandırır (`horde.gdshader`: `shape`, `crossing`; `Arena.let_in`). Dev yapıların kımıldayan parçaları `Arena._stir`. Her kralın ayrı meydanı `Maps.THRONES`.
 
 **Altı kahramanın renkleri:** mor tonlar kırmızıya kaymasın diye ton 0,76'nın altında tutulur (`Sides.is_ours`); `test_motion` 12 tonu da denetler. Kan Lordu'nun kanı bu yüzden mordur, kırmızı yalnızca düşmanındır.
 

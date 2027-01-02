@@ -79,7 +79,7 @@ func tick(sim: RunSim) -> void:
 		var who := 0
 		for slot in sim.players.size():
 			var p := sim.players[slot]
-			if kind == Maps.ISLES and p.moving:          # the gates lie on the roads: they only take who stops on them
+			if kind == Maps.ISLES and p.moving:          # the gates lie in everybody's way: they only take who stops on them
 				continue
 			if p.alive and p.pos.distance_to(spots()[i]) < (RADIUS if kind != Maps.ISLES else 2.2) and p.dash_left <= 0.0:
 				who = slot if standing == 0 else who
@@ -128,7 +128,7 @@ func _wake(sim: RunSim, i: int) -> void:
 			sim.news.append(&"greatbell")
 
 
-## Everybody on the gate flies: from the middle to the island he looks at, from an island back to the middle. Where he comes
+## Everybody on the gate flies: from the middle to the side he looks at, from there back to the middle. Where he comes
 ## down the ground shakes (RunSim._tick_later).
 func _throw(sim: RunSim, i: int) -> void:
 	for slot in sim.players.size():

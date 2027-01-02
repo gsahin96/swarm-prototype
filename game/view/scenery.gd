@@ -75,10 +75,10 @@ const ART: Array[Dictionary] = [
 	{"slabs": "cathedral_slabs", "over": "cathedral_petals", "floor": {"cover": 0.42, "bumps": 0.55, "slab_size": 8.5, "warm": Color(1.0, 0.95, 0.96), "cool": Color(0.9, 0.9, 1.0)},
 		"sun": Color(0.82, 0.86, 1.0), "sun_energy": 1.3, "shade": Color(0.58, 0.52, 0.78), "shade_energy": 0.88, "haze": Color(0.15, 0.1, 0.19),
 		"rocks": 4, "beyond": [0.44, 0.34], "strewn": [200, 130, 90, 120, 50, 60], "grows": [true, true, false, true, false, false],
-		"fields": [Vector3(33, 30, 11), Vector3(-33, 30, 11), Vector3(0, -38, 9), Vector3(36, -10, 9), Vector3(-36, -10, 9), Vector3(0, 30, 10)], "clouds": 0.0,
-		"roads": [[3.4, Vector2(0, 44), Vector2(0, -34)], [3.0, Vector2(-40, -10), Vector2(40, -10)], [2.4, Vector2(10, 30), Vector2(26, 30)], [2.4, Vector2(-10, 30), Vector2(-26, 30)]],
+		"fields": [Vector3(23, 31, 10), Vector3(-23, 31, 10), Vector3(0, -38, 9), Vector3(36, -10, 9), Vector3(-36, -10, 9), Vector3(0, 30, 10)], "clouds": 0.0,
+		"roads": [[3.4, Vector2(0, 44), Vector2(0, -34)], [3.0, Vector2(-40, -10), Vector2(40, -10)], [2.4, Vector2(4, 31), Vector2(17, 31)], [2.4, Vector2(-4, 31), Vector2(-20, 31)]],
 		"plazas": [Vector3(0, -8, 8), Vector3(0, -36, 7), Vector3(36, -10, 6), Vector3(-36, -10, 6)],
-		"veins": [Vector3(33, 30, 9), Vector3(-34, 34, 8), Vector3(-10, 18, 5), Vector3(10, 4, 5), Vector3(33, 8, 5), Vector3(-33, 10, 5)], "lamp": Color(1.0, 0.85, 0.5),
+		"veins": [Vector3(23, 31, 9), Vector3(-25, 36, 7), Vector3(-10, 18, 5), Vector3(10, 4, 5), Vector3(33, 8, 5), Vector3(-33, 10, 5)], "lamp": Color(1.0, 0.85, 0.5),
 		"air": [Vector3(0.5, -0.6, 0.1), 0.5, 1.4, 0.17, Color(0.95, 0.25, 0.35, 0.6), 220]}]
 
 ## Other hours of the day, so the same place is not always the same: what differs from ART, how the light falls, how much
@@ -108,11 +108,11 @@ const HOUR_NAMES: Array[Array] = [["Gündüz", "Gün batımı", "Ay ışığı"]
 
 ## Where the ground ends. `wall` is the share of the edge that has a wall or a railing on it, `brim` how far the ground reaches
 ## beyond the edge of the rules. With `drop` the ground is cut off there and falls that deep, drawn in by `taper`, and far below
-## at `deep_y` lies what `deep` says; a VAULT has that only in its crevasses. `near` is how close trees and cliffs stand.
+## at `deep_y` lies what `deep` says. `near` is how close trees and cliffs stand.
 enum { NOTHING, SKY, SEA, LAVA, DARK }
 const EDGE: Array[Dictionary] = [
 	{"wall": 1.0, "brim": 1.1}, {"wall": 0.62, "brim": 1.1},
-	{"wall": 1.0, "brim": 1.1, "holes": true, "drop": 9.0, "taper": 1.4, "ragged": 1.0, "deep": DARK, "deep_y": -8.0, "abyss": Color(0.03, 0.1, 0.2), "gleam": Color(0.25, 0.75, 1.0)},
+	{"wall": 1.0, "brim": 1.1},
 	{"wall": 0.85, "brim": 0.9, "drop": 4.5, "taper": -0.6, "ragged": 0.5, "deep": LAVA, "deep_y": -2.6, "abyss": Color(0.5, 0.1, 0.02), "gleam": Color(1.0, 0.45, 0.1)},
 	{"wall": 0.4, "brim": 0.8, "drop": 12.0, "taper": 5.0, "ragged": 4.0, "deep": SKY, "deep_y": -24.0, "abyss": Color(0.4, 0.58, 0.84), "gleam": Color(1.0, 1.0, 1.0)},
 	{"wall": 0.5, "brim": 0.8, "drop": 3.4, "taper": -0.2, "ragged": 0.1, "deep": SEA, "deep_y": -1.5, "abyss": Color(0.04, 0.2, 0.25), "gleam": Color(0.6, 1.0, 0.95)},
@@ -122,7 +122,7 @@ const EDGE: Array[Dictionary] = [
 ## The same for the places of the kings, which mostly stand alone over something deep.
 const THRONE_EDGE: Array[Dictionary] = [
 	{"wall": 0.55, "drop": 11.0, "taper": 3.0, "ragged": 2.0, "deep": SKY, "deep_y": -20.0, "abyss": Color(0.2, 0.22, 0.34), "gleam": Color(0.55, 0.58, 0.78)}, {},
-	{"wall": 0.3, "holes": false, "drop": 12.0, "taper": 4.0, "ragged": 2.0}, {"wall": 0.4}, {"wall": 0.0}, {"wall": 0.3}, {},
+	{"wall": 0.3, "drop": 12.0, "taper": 4.0, "ragged": 2.0, "deep": DARK, "deep_y": -8.0, "abyss": Color(0.03, 0.1, 0.2), "gleam": Color(0.25, 0.75, 1.0)}, {"wall": 0.4}, {"wall": 0.0}, {"wall": 0.3}, {},
 	{"wall": 0.5}, {"wall": 0.6, "drop": 12.0, "taper": 0.5, "ragged": 0.0, "deep": SKY, "deep_y": -21.0, "abyss": Color(0.14, 0.04, 0.09), "gleam": Color(0.55, 0.16, 0.26)}]
 
 ## The weather when the king comes: light, its strength, shade, haze; and how it clears up once he has fallen.

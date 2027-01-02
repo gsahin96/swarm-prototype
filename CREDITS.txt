@@ -29,7 +29,8 @@ Ground pictures (game/assets/ground, originals in art/gemini)
 Paintings (game/assets/art, originals in art/gemini: hero_*.png, map_*.png, world.png)
   Eighteen heroes, nine places and the map of the land, generated for this game with Google Gemini (Nano Banana 3)
   on 31 December 2026 from our own descriptions; paladin, monk and bard on 1 January 2027; blood lord, exile, rocketeer,
-  lantern keeper, clockmaster and seer, the five new places and the new map of the land on 2 January 2027. AI generated: a store page such as Steam's must say so.
+  lantern keeper, clockmaster and seer, the five new places and the new map of the land on 2 January 2027. The five new
+  places were painted again the same day as open grounds in one piece (map_*_open.png; the first ones are kept beside them). AI generated: a store page such as Steam's must say so.
 
 Effects (game/view/shaders: puff, streak, flash, scar, slash, flame_cone, zone, zap, frost; game/view/blasts.gd)
   Written for this game. The look and some of the shader ideas (balls swollen and eaten away by noise, torn rings, threads

@@ -8,8 +8,7 @@ const PIXELS := Terrain.NODES
 var terrain: Terrain
 var brim := 0.0                                  ## how far the visible ground reaches beyond the edge of the rules
 var loops: Array[PackedVector2Array] = []        ## closed lines around the ground; the ground lies to the left of the way
-var holes: Array[bool] = []                      ## true for a hole in the middle of the map
-var shape: ImageTexture                          ## r: distance to the edge, g: 1 in a hole and around it
+var shape: ImageTexture                          ## r: distance to the edge
 
 
 func _init(of: Terrain, beyond := 0.0) -> void:
@@ -62,11 +61,7 @@ func _trace() -> void:
 			here = there
 		if line.size() < 8:
 			continue
-		var area := 0.0
-		for i in line.size():
-			area += line[i].cross(line[(i + 1) % line.size()])
 		loops.append(line)
-		holes.append(area > 0.0)
 
 
 static func _ways(kind: int, full: bool) -> Array:
@@ -88,37 +83,8 @@ static func _ways(kind: int, full: bool) -> Array:
 
 
 func _paint() -> void:
-	var n := PIXELS
-	# Flood from the border: what it reaches is outside, any other place beyond the edge lies in a hole.
-	var outside := PackedByteArray()
-	outside.resize(n * n)
-	var todo: Array[int] = []
-	for i in n:
-		for k: int in [i, (n - 1) * n + i, i * n, i * n + n - 1]:
-			if terrain.field[k] > 0.0 and outside[k] == 0:
-				outside[k] = 1
-				todo.append(k)
-	while not todo.is_empty():
-		var k: int = todo.pop_back()
-		for step: int in [-1, 1, -n, n]:
-			var q := k + step
-			if q >= 0 and q < n * n and absi(q % n - k % n) <= 1 and outside[q] == 0 and terrain.field[q] > 0.0:
-				outside[q] = 1
-				todo.append(q)
-	var in_hole := PackedByteArray()
-	in_hole.resize(n * n)
-	for k in n * n:
-		if terrain.field[k] > 0.0 and outside[k] == 0:
-			for dz in range(-2, 3):
-				for dx in range(-2, 3):
-					var q := k + dz * n + dx
-					if q >= 0 and q < n * n:
-						in_hole[q] = 1
-	var img := Image.create_empty(n, n, false, Image.FORMAT_RGH)
-	for iz in n:
-		for ix in n:
-			var k := iz * n + ix
-			img.set_pixel(ix, iz, Color(terrain.field[k], in_hole[k], 0))
+	var img := Image.create_from_data(PIXELS, PIXELS, false, Image.FORMAT_RF, terrain.field.to_byte_array())
+	img.convert(Image.FORMAT_RH)
 	shape = ImageTexture.create_from_image(img)
 
 
@@ -146,12 +112,12 @@ func chords(long := 9.0, loose := 0.5) -> Array[Array]:
 		for i in n + 1:
 			round_.append(line[(first + i) % n])
 		var middle := n / 2
-		_split(round_, 0, middle, long, loose, found, holes[no])
-		_split(round_, middle, n, long, loose, found, holes[no])
+		_split(round_, 0, middle, long, loose, found)
+		_split(round_, middle, n, long, loose, found)
 	return found
 
 
-func _split(line: PackedVector2Array, from: int, to: int, long: float, loose: float, found: Array[Array], hole: bool) -> void:
+func _split(line: PackedVector2Array, from: int, to: int, long: float, loose: float, found: Array[Array]) -> void:
 	var a := line[from]
 	var b := line[to]
 	var far := 0.0
@@ -163,16 +129,16 @@ func _split(line: PackedVector2Array, from: int, to: int, long: float, loose: fl
 			if d > loose:
 				at = i
 	if to - from > 2 and (far > loose or a.distance_to(b) > long):
-		_split(line, from, at, long, loose, found, hole)
-		_split(line, at, to, long, loose, found, hole)
+		_split(line, from, at, long, loose, found)
+		_split(line, at, to, long, loose, found)
 	elif a.distance_to(b) > 0.05:
 		var way := (b - a).normalized()
-		found.append([a, b, Vector2(-way.y, way.x), hole])
+		found.append([a, b, Vector2(-way.y, way.x)])
 
 
 ## The faces under the edge, from the ground down to `deep`, drawn in by `taper` metres at the bottom; and a rim of stone on top.
 ## UV: metres along and down. Colour: r = how far down (0..1), g = 1 on the rim, b = a number of its own for every stretch.
-func cliff(deep: float, taper: float, ragged: float, only_holes := false) -> ArrayMesh:
+func cliff(deep: float, taper: float, ragged: float) -> ArrayMesh:
 	var rows := [0.0, 0.12, 0.35, 0.65, 1.0]
 	var noise := FastNoiseLite.new()
 	noise.seed = 5
@@ -181,8 +147,6 @@ func cliff(deep: float, taper: float, ragged: float, only_holes := false) -> Arr
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var base := 0
 	for no in loops.size():
-		if only_holes and not holes[no]:
-			continue
 		var line := loops[no]
 		var n := line.size()
 		var along := 0.0

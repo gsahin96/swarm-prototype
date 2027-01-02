@@ -3334,7 +3334,71 @@ func test_outlines() -> void:
 			ground += 1 if d <= -1.2 else 0
 		check(seen.size() == ground, "%s: no part is cut off (%d of %d), %d square metres" % [name, seen.size(), ground, ground * Terrain.STEP * Terrain.STEP])
 		var throne := Terrain.new(map, [], true)
+		one_open_ground(name, t, 12.0, 20.0)
+		one_open_ground(name + ", the king's place", throne, 8.0, 21.0)
 		check(throne.edge(Vector2(0, 17)) < -2.0 and throne.edge(Vector2(-4, 17)) < -1.0 and throne.edge(Vector2(4, 17)) < -1.0 and throne.rocks.is_empty(), "%s: room for five before the king" % name)
+
+
+## For every node of the grid: how far the nearest one is for which `belongs` says yes, in metres.
+func distances(t: Terrain, belongs: Callable) -> PackedFloat32Array:
+	var n := Terrain.NODES
+	var way: Array[Vector2i] = []
+	for k in n * n:
+		way.append(Vector2i.ZERO if belongs.call(k) else Vector2i(999, 999))
+	for back in [false, true]:                                  # once from each corner, handing on the way to the nearest
+		for i in n * n:
+			var k: int = n * n - 1 - i if back else i
+			var side := -1 if back else 1
+			for step: Vector2i in [Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)]:
+				var x: int = k % n + step.x * side
+				var z: int = k / n + step.y * side
+				if x >= 0 and z >= 0 and x < n and z < n:
+					var other := way[z * n + x] + step * side
+					if other.length_squared() < way[k].length_squared():
+						way[k] = other
+	var out := PackedFloat32Array()
+	for v in way:
+		out.append(Vector2(v).length() * Terrain.STEP)
+	return out
+
+
+## How many pieces there are of what `belongs`.
+func pieces(belongs: Callable) -> int:
+	var n := Terrain.NODES
+	var seen := PackedByteArray()
+	seen.resize(n * n)
+	var count := 0
+	for start in n * n:
+		if seen[start] or not belongs.call(start):
+			continue
+		count += 1
+		seen[start] = 1
+		var open := PackedInt32Array([start])
+		while not open.is_empty():
+			var k := open[-1]
+			open.resize(open.size() - 1)
+			for q: int in [k - 1 if k % n > 0 else -1, k + 1 if k % n < n - 1 else -1, k - n, k + n]:
+				if q >= 0 and q < n * n and seen[q] == 0 and belongs.call(q):
+					seen[q] = 1
+					open.append(q)
+	return count
+
+
+## One piece without a hole, and no corridor: a ball of this radius rolls from any place to any other, and its middle comes
+## within `reach` of every corner. All ways in lie around the outside.
+func one_open_ground(name: String, t: Terrain, ball: float, reach: float) -> void:
+	var beyond := pieces(func(k: int) -> bool: return t.field[k] >= 0.0)
+	check(beyond == 1, "%s: no hole in it (%d)" % [name, beyond - 1])
+	var room := distances(t, func(k: int) -> bool: return t.field[k] >= 0.0)
+	var cores := pieces(func(k: int) -> bool: return room[k] > ball)
+	check(cores == 1, "%s: one open ground, a ball %.0f m wide rolls through all of it (%d)" % [name, ball * 2.0, cores])
+	var off := distances(t, func(k: int) -> bool: return room[k] > ball)
+	var far := 0.0
+	for k in t.field.size():
+		if t.field[k] < 0.0:
+			far = maxf(far, off[k])
+	check(far < reach, "%s: no corner is further than %.1f m from its middle" % [name, far])
+	check(Array(t.gates).all(func(at: Vector2) -> bool: return t.edge(at) > Terrain.GATE_NEAR - 0.3), "%s: everybody comes from beyond the edge" % name)
 
 
 ## The horde comes from beyond the edge and gets to the players.
@@ -3370,6 +3434,14 @@ func test_from_outside() -> void:
 						came += 1
 						late += 1 if s.time - float(seen[id]) > 14.0 else 0
 						seen[id] = 0.0
+		for who: Callable in [s.ring, s._stampede]:              # whole crowds at once as well
+			s.horde.clear()
+			who.call()
+			var least := INF
+			for t in Horde.TYPES:
+				for i in range(t * Horde.SEG, t * Horde.SEG + s.horde.count[t]):
+					least = minf(least, s.horde.terrain.edge(Vector2(s.horde.px[i], s.horde.pz[i])))
+			check(s.horde.alive > 15 and least > 2.0, "%s: %d at once, the nearest %.1f m beyond the edge" % [Maps.LIST[map]["name"], s.horde.alive, least])
 		check(inside == 0 and seen.size() > 30 and near > 15.0, "%s: %d came, nobody out of thin air (%d), none closer than %.0f m" % [Maps.LIST[map]["name"], seen.size(), inside, near])
 		var lost := seen.values().filter(func(t: float) -> bool: return t > 0.0 and s.time - t > 16.0).size()
 		check(came > 30 and (late + lost) * 10 <= came, "%s: %d of them got here, %d took longer than 14 s, %d never came" % [Maps.LIST[map]["name"], came, late, lost])
