@@ -73,7 +73,7 @@ static func _learnt(out: Dictionary, p: PlayerState, id: StringName, rank: int) 
 		var now := Arsenal.stats(id, rank)
 		for k: String in now:
 			if Arsenal.LABELS.has(k) and float(now[k]) < 900.0 and float(now[k]) != 0.0:
-				out["lines"].append([Arsenal.LABELS[k][0], Arsenal.number(now[k]) + str(Arsenal.LABELS[k][1])])
+				out["lines"].append([Arsenal.LABELS[k][0], Arsenal.measured(now[k], Arsenal.LABELS[k][1])])
 	if rank == 0 and p and id in p.locked:
 		out["foot"] = "Kilitli: Hedefler sayfasından açılır"
 	elif info.has("pair"):

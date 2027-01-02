@@ -138,6 +138,8 @@ func _words(bright: Color) -> void:
 	if changes.is_empty() or evolves:
 		draw_multiline_string(Look.plain(), Vector2(22, y), Arsenal.words(id, after), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 44, 21, 4, Look.TEXT)
 		y += 27.0 * ceilf(Look.plain().get_multiline_string_size(Arsenal.words(id, after), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 44, 21).y / 26.0) + 6.0
+	if kind == Arsenal.Kind.PASSIVE and after > 1:
+		Look.words(self, Vector2(mid, y + 8.0), "Kademeler toplanır: şimdi %d katı" % after, 18, Look.GREEN, HORIZONTAL_ALIGNMENT_CENTER, Look.plain(), 0)
 	for i in mini(changes.size(), 2 if evolves else 4):
 		var c: Array = changes[i]
 		Look.words(self, Vector2(mid - 12, y + i * 27.0), c[0], 20, Look.DIM, HORIZONTAL_ALIGNMENT_RIGHT, Look.plain(), 0)

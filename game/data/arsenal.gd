@@ -246,7 +246,7 @@ const LIST := {
 		"base": {"warp_damage": 10.0, "warp_radius": 4.0, "warp_seconds": 4.0, "skill_cooldown": 9.0},
 		"ranks": [{"warp_damage": 16.0}, {"warp_radius": 4.8}, {"warp_seconds": 5.0, "skill_cooldown": 7.5}, {"warp_damage": 27.0, "warp_radius": 5.4}],
 		"evo": {"warp_damage": 34.0, "warp_seconds": 5.5}, "evo_name": "Duran Zaman", "evo_text": "Yarık kapanırken içindeki herkes donar ve ağır yaralanır"},
-	&"rewind": {"kind": Kind.ULT, "hero": Hero.CHRONIST, "name": "Geri Sar", "text": "4 saniye önceki yerine döner. O arada kaybettiğin can geri gelir, yakındaki dostlarınki de",
+	&"rewind": {"kind": Kind.ULT, "hero": Hero.CHRONIST, "name": "Geri Sar", "text": "4 saniye önceki yerine döner. O arada kaybettiğin can geri gelir, 14 m içindeki dostlarınkinin de %60'ı. Ayrıldığın ve vardığın yer hasar alır",
 		"base": {"rewind_damage": 130.0, "rewind_radius": 5.0, "rewind_heal": 0.0, "ult_cooldown": 42.0},
 		"ranks": [{"rewind_damage": 210.0}, {"rewind_heal": 0.15}, {"ult_cooldown": 34.0}, {"rewind_damage": 340.0, "rewind_radius": 6.0}],
 		"evo": {"rewind_damage": 430.0, "rewind_heal": 0.3}, "evo_name": "Sonsuz Döngü", "evo_text": "Döndüğün yerdeki herkes donar, E hemen dolar"},
@@ -381,7 +381,7 @@ const LIST := {
 	&"max_hp": {"kind": Kind.PASSIVE, "name": "Yaşam Özü", "text": "Azami can +25", "add": {"max_hp": 25.0}},
 	&"regen": {"kind": Kind.PASSIVE, "name": "Yenilenme", "text": "Saniyede +0,6 can", "add": {"regen": 0.6}},
 	&"pickup": {"kind": Kind.PASSIVE, "name": "Mıknatıs Taşı", "text": "Toplama alanı +%30", "add": {"pickup": 0.8}},
-	&"speed": {"kind": Kind.PASSIVE, "name": "Rüzgâr Adımı", "text": "Hareket hızı +%6", "add": {"speed": 0.34}},
+	&"speed": {"kind": Kind.PASSIVE, "name": "Rüzgâr Adımı", "text": "Koşma hızın +%6", "add": {"speed": 0.34}},
 	&"drain": {"kind": Kind.PASSIVE, "name": "Can Çalma", "text": "Verdiğin hasarın %1'i can olarak döner, saniyede en çok 1 can. Canın azken iki kat", "add": {"leech": 0.01, "leech_top": 1.0}},
 	&"wisdom": {"kind": Kind.PASSIVE, "name": "Bilgelik", "text": "Kazanılan deneyim +%8 (takımda bölüşülür)", "add": {"wisdom": 0.08}},
 
@@ -389,7 +389,7 @@ const LIST := {
 	&"glass": {"kind": Kind.RUNE, "name": "Cam Kılıç", "text": "Hasarın +%45, azami canın %30 azalır"},
 	&"bulwark": {"kind": Kind.RUNE, "name": "Yürüyen Kale", "text": "+5 zırh. Her zırh puanı hasarına %2 ekler"},
 	&"flurry": {"kind": Kind.RUNE, "name": "Çılgın Yağmur", "text": "Her silaha +3 mermi, ama hasarın %25 azalır"},
-	&"giant": {"kind": Kind.RUNE, "name": "Dev Kanı", "text": "Etki alanları +%30, can +40, hız %6 azalır"},
+	&"giant": {"kind": Kind.RUNE, "name": "Dev Kanı", "text": "Etki alanları +%30, can +40, koşma hızın %6 azalır"},
 	&"wind": {"kind": Kind.RUNE, "name": "Rüzgârın Çocuğu", "text": "Koşarken hasarın +%30, dururken %15 azalır"},
 	&"midas": {"kind": Kind.RUNE, "name": "Altın Kalp", "text": "Topladığın her altın 1,5 can verir. Daha çok altın düşer"},
 	&"phoenix": {"kind": Kind.RUNE, "name": "Anka Tüyü", "text": "Bir kez, düştüğünde yarı canla küllerinden doğarsın"},
@@ -411,7 +411,7 @@ const LIST := {
 	&"hunter": {"kind": Kind.RUNE, "name": "Dev Avcısı", "text": "Dev düşmanlara +%30 hasar. Ölünce dev bombaya dönüşürler"},
 	&"beast": {"kind": Kind.RUNE, "name": "Canavar Dostu", "text": "Golem, peri, kuzgun ve süvariler +%60 vurur"},
 	&"scholar": {"kind": Kind.RUNE, "name": "Kan Kokusu", "text": "+%8 deneyim (takımda bölüşülür). Topladığın her kristal kısa süre hasar ve koşma hızı verir"},
-	&"momentum": {"kind": Kind.RUNE, "name": "Hızlanan Taş", "text": "Hızın %12 azalır, ama her seviyede %2 artar"},
+	&"momentum": {"kind": Kind.RUNE, "name": "Hızlanan Taş", "text": "Koşma hızın %12 azalır, ama her seviyede %2 artar"},
 	&"heavy": {"kind": Kind.RUNE, "name": "Ağır El", "text": "Hasarın +%45, saldırı hızın %22 azalır"},
 	&"statue": {"kind": Kind.RUNE, "name": "Heykel", "text": "Durdukça saldırı hızın artar ama canın erir. Koşunca sıfırlanır"},
 	&"sniper": {"kind": Kind.RUNE, "name": "Keskin Nişancı", "text": "Uzaktaki düşmana %35'e kadar fazla hasar"},
@@ -420,7 +420,7 @@ const LIST := {
 	&"picnic": {"kind": Kind.RUNE, "name": "Kanlı Sofra", "text": "Ölen düşmanlardan ara sıra iksir düşer"},
 	&"vacuum": {"kind": Kind.RUNE, "name": "Büyük Çekim", "text": "Toplama alanın yarıya iner, her 45 sn bütün kristaller sana gelir"},
 	&"tonic": {"kind": Kind.RUNE, "name": "Şifalı Kök", "text": "İçtiğin her iksir kalıcı olarak saniyede +0,5 can verir"},
-	&"sprinter": {"kind": Kind.RUNE, "name": "Koçbaşı", "text": "Hızın %8 artar. Kazandığın her %1 hız hasarına %0,8 ekler"},
+	&"sprinter": {"kind": Kind.RUNE, "name": "Koçbaşı", "text": "Koşma hızın %8 artar. Kazandığın her %1 koşma hızı hasarına %0,8 ekler"},
 	&"timeless": {"kind": Kind.RUNE, "name": "Zamansız", "text": "Bütün etkiler %55 uzun sürer"},
 	&"thirst": {"kind": Kind.RUNE, "name": "Kana Susamış", "text": "Verdiğin hasarın %3'ü can olarak döner (saniyede en çok 4,5). Azami canın %15 azalır"},
 	&"brim": {"kind": Kind.RUNE, "name": "Taşan Kadeh", "text": "Verdiğin hasarın %1,5'i can olarak döner. Canın doluyken çaldığın can kalkan olur"},
@@ -430,7 +430,7 @@ const LIST := {
 	&"trebuchet": {"kind": Kind.GIFT, "name": "Mancınık", "text": "Barutu son getirenin adına sürünün üstüne kaya yağdırır"},
 	&"seal": {"kind": Kind.GIFT, "name": "Kadim Mühür", "text": "Uyanınca kralın canından %4 koparır. İçinde duranlar arasında bölüşülür"},
 	&"windgate": {"kind": Kind.GIFT, "name": "Rüzgâr Kapısı", "text": "Adadan adaya fırlatır, inilen yer sarsılır"},
-	&"lighthouse": {"kind": Kind.GIFT, "name": "Deniz Feneri", "text": "Yakanın adına döner, ışığı değdiği herkesi kavurur"},
+	&"lighthouse": {"kind": Kind.GIFT, "name": "Deniz Feneri", "text": "Yakanın adına döner, ışığının değdiği herkesi kavurur"},
 	&"clockhand": {"kind": Kind.GIFT, "name": "Yelkovan", "text": "Kolu çevirenin adına döner, önüne geleni biçer"},
 	&"greatbell": {"kind": Kind.GIFT, "name": "Büyük Çan", "text": "Üç kez çalar, her vuruşu sürüyü sersemletir"},
 	&"guide": {"kind": Kind.GIFT, "name": "Komutan Aybars", "text": "Haritada dolaşır, yanına gelen düşmana ateş eder. Vurdukları en yakınındaki oyuncuya yazılır"},
@@ -462,9 +462,9 @@ const LABELS := {
 	"size": ["Alan", " m"], "meteor_radius": ["Alan", " m"], "ice_radius": ["Alan", " m"], "rain_radius": ["Alan", " m"], "ward_radius": ["Alan", " m"],
 	"step_radius": ["Alan", " m"], "roar_radius": ["Alan", " m"], "miracle_radius": ["Alan", " m"], "bolt_splash": ["Patlama", " m"],
 	"charge_width": ["Genişlik", " m"], "charge_shield": ["Kalkan", "% can"], "reach": ["Menzil", " m"], "blade_reach": ["Menzil", " m"], "blade_arc": ["Açı", "°"],
-	"bounces": ["Sekme", ""], "pierce": ["Delme", ""], "bolt_pierce": ["Delme", ""], "bolt_bounce": ["Sıçrama", ""], "lifesteal": ["Can çalma", ""],
+	"bounces": ["Sekme", ""], "pierce": ["Delme", ""], "bolt_pierce": ["Delme", ""], "bolt_bounce": ["Sıçrama", ""], "lifesteal": ["Vuruşta can", ""],
 	"seconds": ["Süre", " sn"], "ice_seconds": ["Donma", " sn"], "rain_seconds": ["Süre", " sn"], "guard_seconds": ["Koruma", " sn"],
-	"ward_seconds": ["Süre", " sn"], "ward_heal": ["Şifa", "/sn"], "miracle_heal": ["Şifa", ""], "miracle_shield": ["Koruma", " sn"], "dance_seconds": ["Süre", " sn"],
+	"ward_seconds": ["Süre", " sn"], "ward_heal": ["Şifa", "/sn"], "miracle_heal": ["Şifa", "%"], "miracle_shield": ["Koruma", " sn"], "dance_seconds": ["Süre", " sn"],
 	"slam_damage": ["Hasar", ""], "slam_radius": ["Alan", " m"], "wrath_damage": ["Ek hasar", ""], "wrath_seconds": ["Süre", " sn"],
 	"spear_damage": ["Hasar", ""], "spear_count": ["Adet", ""], "army_damage": ["Hasar", ""], "army_count": ["Asker", ""], "army_seconds": ["Süre", " sn"],
 	"chain_jumps": ["Atlama", ""], "totem_damage": ["Hasar", ""], "totem_count": ["Totem", ""], "totem_seconds": ["Süre", " sn"],
@@ -478,7 +478,7 @@ const LABELS := {
 	"wing_damage": ["Hasar", ""], "wing_radius": ["Alan", " m"], "whole_damage": ["Hasar", ""], "whole_seconds": ["Süre", " sn"],
 	"trap_damage": ["Hasar", ""], "trap_count": ["Kurbağa", ""], "king_damage": ["Hasar", ""], "king_radius": ["Alan", " m"],
 	"hook_damage": ["Hasar", ""], "hook_reach": ["Menzil", " m"], "wall_damage": ["Hasar", ""], "wall_radius": ["Alan", " m"], "wall_seconds": ["Süre", " sn"],
-	"warp_damage": ["Hasar", ""], "warp_radius": ["Alan", " m"], "warp_seconds": ["Süre", " sn"], "rewind_damage": ["Hasar", ""], "rewind_radius": ["Alan", " m"], "rewind_heal": ["Ek can", ""],
+	"warp_damage": ["Hasar", ""], "warp_radius": ["Alan", " m"], "warp_seconds": ["Süre", " sn"], "rewind_damage": ["Hasar", ""], "rewind_radius": ["Alan", " m"], "rewind_heal": ["Ek can", "%"],
 	"tide_damage": ["Hasar", ""], "kraken_damage": ["Hasar", ""], "kraken_radius": ["Alan", " m"], "kraken_arms": ["Dokunaç", ""], "kraken_seconds": ["Süre", " sn"]}
 
 static var _stats := {}
@@ -517,7 +517,8 @@ static func title(id: StringName, rank: int) -> String:
 
 
 static func words(id: StringName, rank: int) -> String:
-	return LIST[id]["evo_text"] if rank >= EVOLVED and LIST[id].has("evo_text") else LIST[id]["text"]
+	var text: String = LIST[id]["evo_text"] if rank >= EVOLVED and LIST[id].has("evo_text") else LIST[id]["text"]
+	return text.replace("+%", "+\u2060%")          # a word joiner: no line ends between the two
 
 
 ## [[label, before, after], ...] for the step from `rank` to the next one.
@@ -530,8 +531,13 @@ static func changes(id: StringName, rank: int) -> Array:
 	for k: String in new:
 		if new[k] != old.get(k) and LABELS.has(k) and float(new[k]) < 900.0:
 			var unit: String = LABELS[k][1]
-			out.append([LABELS[k][0], number(old.get(k, 0)) + unit, number(new[k]) + unit])
+			out.append([LABELS[k][0], measured(old.get(k, 0), unit), measured(new[k], unit)])
 	return out
+
+
+## With its unit; a share is told in hundredths.
+static func measured(v: Variant, unit: String) -> String:
+	return "%" + number(snappedf(float(v) * 100.0, 0.1)) if unit == "%" else number(v) + unit
 
 
 static func number(v: Variant) -> String:

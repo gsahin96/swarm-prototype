@@ -23,9 +23,9 @@ const NEWS := {
 	&"rite_failed": ["Şart yerine gelmedi", "Bir sonrakinde ekrandaki yazıyı izle"],
 	&"windgate": ["Rüzgâr Kapısı", "Rüzgâr herkesi bulutların üstünden uçuruyor"],
 	&"lighthouse": ["Fener uyandı!", "Işığı döndükçe sürüyü yakıyor"],
-	&"clockhand": ["Büyük akrep dönüyor!", "Yoluna çıkanı biçiyor"],
+	&"clockhand": ["Büyük yelkovan dönüyor!", "Yoluna çıkanı biçiyor"],
 	&"fairyring": ["Peri halkası uyandı", "Sürü dansa kalktı, dövüşmüyor"],
-	&"greatbell": ["Büyük Çan çaldı", "Çan sesi karanlığı ezip sana kalkan veriyor"],
+	&"greatbell": ["Büyük Çan çaldı", "Her vuruşu sürüyü ezip sersemletiyor"],
 	&"boss_enraged": ["%s çıldırdı", "Acele et, kıyamet yaklaşıyor"],
 	&"boss_dead": ["%s devrildi", ""],
 	&"doom": ["Kıyamet geliyor", "Onu hemen devir, yoksa kimse kurtulamaz"],
@@ -238,11 +238,26 @@ func _heads() -> void:
 	var order := range(sim.players.size())      # mine last, so it lies over the others
 	order.erase(view.eye())
 	order.append(view.eye())
+	lifts.resize(sim.players.size())
+	var held: Array[Rect2] = []
+	for i: int in range(order.size() - 1, -1, -1):          # mine stays over my head, the others make room, one above the other
+		var who: int = order[i]
+		if sim.players[who].gone or not sim.players[who].alive:
+			continue
+		var head := cam.unproject_position(view.heroes[who].position + Vector3(0, 3.0, 0))
+		var need := Rect2(head.x - 70, head.y - 22, 140, 38)
+		for step in 16:
+			if not held.any(func(r: Rect2) -> bool: return r.intersects(need)):
+				break
+			need.position.y -= 12.0
+		held.append(need)
+		lifts[who] = lerpf(lifts[who], head.y - 22 - need.position.y, 0.12)
 	for i: int in order:
 		var p := sim.players[i]
 		if p.gone or not p.alive:
 			continue
 		var at := cam.unproject_position(view.heroes[i].position + Vector3(0, 3.0, 0))
+		at.y -= lifts[i]
 		var tone: Color = HeroInfo.LIST[p.hero]["tone"]
 		var bar := Rect2(at.x - 44, at.y, 104, 11)
 		var mine := i == view.eye()
@@ -282,6 +297,7 @@ func _here(at: Vector2, tone: Color, a: float) -> void:
 	draw_colored_polygon(PackedVector2Array([at + Vector2(-22, -28), at + Vector2(22, -28), at + Vector2(0, 0)]), Color(tone.lerp(Color.WHITE, 0.55), a))
 
 
+var lifts := PackedFloat32Array()    ## how far a name had to move up to clear another one
 var giant_top: Dictionary[int, float] = {}
 
 const MEND_SECONDS := 1.0           ## health is added up for so long, then it rises as one number
@@ -497,7 +513,7 @@ func _rite(w: float, y: float) -> void:
 	var wide := maxf(Look.plain().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 120.0, 520.0)
 	var box := Rect2(w * 0.5 - wide * 0.5, y, wide, 104)
 	Look.panel(self, box, 14.0, Color(0.05, 0.035, 0.06, 0.92), tone)
-	Look.words(self, Vector2(w * 0.5, y + 40), Rite.NAMES[r.kind], int(32 * pop), tone, HORIZONTAL_ALIGNMENT_CENTER, Look.title(), 8)
+	Look.words(self, Vector2(w * 0.5, y + 40), r.name(Rite.living(sim).size()), int(32 * pop), tone, HORIZONTAL_ALIGNMENT_CENTER, Look.title(), 8)
 	_text(Vector2(w * 0.5, y + 70), line, 24, TEXT)
 	var left := r.left(sim.time)
 	var share := left / maxf(r.until - r.born, 0.1)
@@ -508,6 +524,7 @@ func _rite(w: float, y: float) -> void:
 		Rite.SQUARES, Rite.COLOURS, Rite.SHARE, Rite.HIDE: said = "%d/%d" % [int(r.progress), int(r.goal)]
 		Rite.ORBS: said = "%d/%d" % [int(r.progress) + r.missed, int(r.goal)]
 		Rite.RUNES, Rite.CHAINS: said = "%d/%d" % [int(r.progress), int(r.goal)]
+		Rite.EYE: said = "%s sn" % Arsenal.number(snappedf(maxf(Rite.EYE_ALLOWS * Rite.living(sim).size() - r.burnt, 0.0), 0.1))
 		Rite.SHELL: said = "%%%d" % int(r.share() * 100.0)
 	_text(box.position + Vector2(32, 94), said, 21, DIM)
 
@@ -551,7 +568,7 @@ func _hero_panel(foot: Vector2, p: PlayerState) -> void:
 		draw_texture_rect(Look.icon(info["icon"]), Rect2(chip.position + Vector2(8, 7), Vector2(38, 38)), false, Color(0.75, 0.88, 1.0))
 		_text(chip.position + Vector2(54, 25), info["name"], 19, TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 		Look.bar(self, Rect2(chip.position + Vector2(54, 33), Vector2(232, 9)), p.boon_left / (Boons.SECONDS * p.boon_time), Look.BOON)
-	elif Upgrades.due(p):
+	elif Upgrades.due(p) and not sim.throne:             # no chests where the king sits
 		_text(Vector2(left + 128 + 163, box.position.y - 58), "EVRİM HAZIR: bir sandık bul", 21, Color(GOLD, 0.65 + 0.35 * sin(age * 5.0)))
 	if p.carrying != &"" or p.sacks > 0:
 		var what := "Barut fıçısı: Mancınık'a taşı" if p.carrying != &"" else "Çuval: %d / %d" % [p.sacks, Quest.SACKS_CARRIED]
@@ -678,6 +695,11 @@ func _map(r: Rect2) -> void:
 	for at in QuestView.marks(sim.quest):
 		draw_circle(put.call(at), 4.5, Color(0, 0, 0, 0.8))
 		draw_circle(put.call(at), 3.5, Color(1.0, 0.55, 0.9) if sim.quest.kind == Quest.FAIRIES else GOLD)
+	if sim.boss and sim.boss.rite:
+		for m in sim.boss.rite.movers:
+			if not m["done"] and sim.time >= float(m["from"]) - 1.0:
+				draw_circle(put.call(m["at"]), 4.5, Color(0, 0, 0, 0.8))
+				draw_circle(put.call(m["at"]), 3.5, Color(0.55, 0.95, 1.0))
 	if goal != Vector2.INF:
 		var beat := 6.0 + 2.5 * sin(age * 5.0)
 		draw_arc(put.call(goal), beat, 0, TAU, 20, GOLD, 2.5, true)
@@ -712,8 +734,22 @@ func announce(news: Array[StringName]) -> void:
 		elif n == &"ult_unlocked":
 			var said: PackedStringArray = str(HeroInfo.LIST[sim.players[slot].hero]["unlocked"]).split(": ")
 			_tell(said[0], said[1] if said.size() > 1 else "")
+		elif n == &"rite_failed" and sim.boss:
+			_tell(NEWS[n][0], _why(sim.boss.failed, sim.boss.failed_by))
 		elif n in NEWS:
 			_tell(str(NEWS[n][0]).replace("%w", str(Waves.number(sim.time))).replace("%s", Maps.LIST[sim.map]["boss"]).replace("%p", Maps.LIST[sim.map]["pack"]), str(NEWS[n][1]).replace("%k", Kings.of(sim.map)["place"]))
+
+
+## What went wrong with his demand, and because of whom.
+func _why(what: int, whom: int) -> String:
+	if what < 0:
+		return ""
+	if sim.party() == 1 or whom == 1 << slot:
+		return Rite.WHY_ME[what]
+	if not Rite.WHY[what].contains("%s"):
+		return Rite.WHY[what]
+	var who := range(sim.players.size()).filter(func(i: int) -> bool: return whom & (1 << i) != 0).map(func(i: int) -> String: return str(names[i]) if i < names.size() else "Oyuncu %d" % (i + 1))
+	return Rite.WHY[what] % ("Bazılarınız" if who.size() > 2 or who.is_empty() else " ve ".join(who))
 
 
 func _tell(head: String, line: String) -> void:
@@ -757,6 +793,17 @@ func _place_name(w: float) -> void:
 		draw_polygon(PackedVector2Array([from, from + Vector2(side * 120.0, -1.0), from + Vector2(side * 120.0, 1.0), from + Vector2(0, 2)]), PackedColorArray([Color(GOLD, a), Color(GOLD, 0), Color(GOLD, 0), Color(GOLD, a)]))
 
 
+## Where an announcement stands right now, or nothing.
+func news_box() -> Rect2:
+	if sim == null or toast_left <= 0.2 or toast.is_empty() or sim.phase == RunSim.Phase.CHOOSING:
+		return Rect2()
+	return Rect2(size.x * 0.5 - 330, _news_y(), 660, 104)
+
+
+func _news_y() -> float:
+	return (262.0 if sim.boss == null or sim.boss.rite == null else 300.0) if sim.players[slot].alive or watching() else 640.0      # up there stands how long I am down
+
+
 func _banner(w: float) -> void:
 	if toast_left <= 0.0 or sim.phase == RunSim.Phase.CHOOSING:
 		return
@@ -764,7 +811,7 @@ func _banner(w: float) -> void:
 	var grow := 1.0 + 0.25 * clampf((toast_left - TOAST_SECONDS + 0.18) / 0.18, 0.0, 1.0)
 	var px := int(36 * grow)
 	var wide := maxf(Look.title().get_string_size(Look.caps(toast[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, Look.plain().get_string_size(toast[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x) + 180
-	var y := (262.0 if sim.boss == null or sim.boss.rite == null else 300.0) if sim.players[slot].alive or watching() else 640.0      # up there stands how long I am down
+	var y := _news_y()
 	var tall := 104.0 if toast[1] != "" else 72.0
 	var shade := PackedColorArray([Color(0, 0, 0, 0), Color(0.03, 0.02, 0.05, 0.85 * a), Color(0.03, 0.02, 0.05, 0.85 * a), Color(0, 0, 0, 0)])
 	var l := w * 0.5 - wide * 0.5

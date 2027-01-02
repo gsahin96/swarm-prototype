@@ -8,7 +8,7 @@ const LIST: Array[Dictionary] = [
 	{"id": &"max_hp", "name": "Dayanıklılık", "text": "Azami can +6", "field": "max_hp", "add": 6.0, "top": 5, "price": 90},
 	{"id": &"armor", "name": "Zırh Ustalığı", "text": "Her darbe 0,3 azalır", "field": "armor", "add": 0.3, "top": 5, "price": 140},
 	{"id": &"regen", "name": "Dinçlik", "text": "Saniyede +0,1 can", "field": "regen", "add": 0.1, "top": 5, "price": 110},
-	{"id": &"speed", "name": "İyi Çizmeler", "text": "Hareket hızı +%1,5", "field": "speed", "add": 0.084, "top": 3, "price": 200},
+	{"id": &"speed", "name": "İyi Çizmeler", "text": "Koşma hızı +%1,5", "field": "speed", "add": 0.084, "top": 3, "price": 200},
 	{"id": &"pickup", "name": "Uzun Kollar", "text": "Toplama alanı +%10", "field": "pickup", "add": 0.26, "top": 4, "price": 80},
 	{"id": &"haste", "name": "Talim", "text": "Silahlar ve yetenekler %2 hızlanır", "field": "haste", "add": 0.02, "top": 5, "price": 150},
 	{"id": &"wisdom", "name": "Kütüphane", "text": "Kazanılan deneyim +%3 (takımda bölüşülür)", "field": "wisdom", "add": 0.03, "top": 5, "price": 130},

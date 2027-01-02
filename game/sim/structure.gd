@@ -6,6 +6,7 @@ const RADIUS := 3.4
 ## By map: seconds of standing, and seconds of rest afterwards.
 const NEED: Array[float] = [3.0, 0.0, 2.2, 0.0, 0.5, 2.8, 2.4, 2.4, 2.6]
 const REST: Array[float] = [60.0, 0.0, 48.0, 0.0, 7.0, 75.0, 52.0, 62.0, 55.0]
+const FIRST := 20.0                 ## none of them works before that
 const FOUNTAIN_HEAL := 0.5
 const FIRE_SECONDS := 30.0          ## the trebuchet
 const FIRE_EVERY := 0.55
@@ -46,6 +47,8 @@ func _init(map := 0) -> void:
 	sweep = -PI * 0.5 if map == Maps.GEARS else PI * 0.5
 	charge.resize(spots().size())
 	ready_at.resize(spots().size())
+	if map != Maps.ISLES:
+		ready_at.fill(FIRST)                 # the party appears on top of some of them, before anybody could use the help
 
 
 func spots() -> Array:
@@ -76,6 +79,8 @@ func tick(sim: RunSim) -> void:
 		var who := 0
 		for slot in sim.players.size():
 			var p := sim.players[slot]
+			if kind == Maps.ISLES and p.moving:          # the gates lie on the roads: they only take who stops on them
+				continue
 			if p.alive and p.pos.distance_to(spots()[i]) < (RADIUS if kind != Maps.ISLES else 2.2) and p.dash_left <= 0.0:
 				who = slot if standing == 0 else who
 				standing += 1
@@ -108,10 +113,10 @@ func _wake(sim: RunSim, i: int) -> void:
 			sim.news.append(&"runes")
 		Maps.ISLES: _throw(sim, i)
 		Maps.HARBOUR:
-			firing_until = sim.time + LIGHT_SECONDS
+			firing_until = maxf(firing_until, sim.time) + LIGHT_SECONDS
 			sim.news.append(&"lighthouse")
 		Maps.GEARS:
-			firing_until = sim.time + HAND_SECONDS
+			firing_until = maxf(firing_until, sim.time) + HAND_SECONDS
 			sim.news.append(&"clockhand")
 		Maps.WOOD:
 			sim.horde.dance_area(at, DANCE_RADIUS, DANCE_SECONDS)

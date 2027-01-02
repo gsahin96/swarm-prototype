@@ -120,6 +120,10 @@ func show_offers(p: PlayerState, left := -1.0) -> void:
 	if chest:
 		beam_from = Time.get_ticks_msec()
 	Sounds.ui((&"evolve" if Upgrades.can_evolve(p, p.offers[0]) else &"chest") if chest else (&"soul" if p.offer_kind == &"rune" else &"level"))
+	if left >= 0.0:                          # above the cards: below them the panel of the hero shines through
+		_label(column, "", 24, Hud.DIM)
+		clock = column.get_child(-1)
+		tell_time(left)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 34)
@@ -139,10 +143,6 @@ func show_offers(p: PlayerState, left := -1.0) -> void:
 		again.custom_minimum_size = Vector2(250, 54)
 		again.pressed.connect(func() -> void: reroll_asked.emit())
 		column.add_child(again)
-	if left >= 0.0:
-		_label(column, "", 24, Hud.DIM)
-		clock = column.get_child(-1)
-		tell_time(left)
 
 
 func tell_time(left: float) -> void:

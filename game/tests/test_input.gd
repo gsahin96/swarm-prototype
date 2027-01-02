@@ -76,13 +76,14 @@ func _initialize() -> void:
 	check(not main.in_lobby and not room.visible and main.sim.players[0].hero == Hero.MAGE, "Enter starts a run with him")
 	var p: PlayerState = main.sim.players[0]
 	var at := p.pos
+	var since: int = main.sim.step
 	key(KEY_W, true)
 	key(KEY_D, true)
 	await ticks(30)
 	key(KEY_W, false)
 	key(KEY_D, false)
 	check(p.pos.x > at.x + 1.0 and p.pos.y < at.y - 1.0, "W and D run up and right")
-	var speed := (p.pos - at).length() / (30 * RunSim.TICK)
+	var speed: float = (p.pos - at).length() / ((main.sim.step - since) * RunSim.TICK)          # a busy computer may lose a tick
 	check(absf(speed - p.speed) < 0.6, "diagonal running is not faster (%.1f m/s)" % speed)
 	check(not main.auto_aim, "the game starts with mouse aim")
 	await tap(KEY_C)

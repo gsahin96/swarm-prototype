@@ -17,6 +17,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+var news := Rect2()                 ## where the Hud announces something at the moment
+
+
 func _process(_dt: float) -> void:
 	visible = sim != null and names.size() > 1
 	if visible:
@@ -28,6 +31,8 @@ func _draw() -> void:
 		return
 	eye = view.eye()
 	taken = Hud.busy(sim, size, slot)
+	if news.has_area():
+		taken.append(news)
 	if eye != slot:
 		taken.append(_watch_box())
 	var y := 300.0 - minf(sim.players.size() - 2, 2) * 40.0

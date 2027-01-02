@@ -1051,6 +1051,7 @@ func _process(dt: float) -> void:
 	view.render(Engine.get_physics_interpolation_fraction() if running and ticked else 1.0, dt)
 	hud.auto_aim = auto_aim
 	team.details = hud.details
+	team.news = hud.news_box()
 	if "point" in args:
 		tip.pointed = Vector2(float(args["point"].get_slice(",", 0)), float(args["point"].get_slice(",", 1)))
 	if "tab" in args:

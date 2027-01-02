@@ -509,7 +509,7 @@ func free_spot(from: Vector2, near: float, far: float) -> Vector2:
 	var at := from
 	for attempt in 12:
 		at = from + Exact.from_angle(loot.rng.randf() * TAU) * loot.rng.randf_range(near, far)
-		if horde.terrain.edge(at) < -5.0:
+		if horde.terrain.edge(at) < -5.0 and structure.spots().all(func(spot: Vector2) -> bool: return spot.distance_to(at) > 7.5):
 			break
 	return horde.terrain.settle(at, 3.4, 1.8)
 
@@ -999,7 +999,7 @@ func hurt_player(slot: int, amount: float, bare := false, cause := &"") -> void:
 		p.ward(minf(lost * WarriorHero.GUARD_SHARE, p.max_hp), &"roar")
 		lost *= 1.0 - WarriorHero.GUARD_SHARE
 	p.hp -= lost
-	if lost > 1.0 and p.ice_ready:
+	if lost > 1.0 and p.ice_ready and cause != &"rite":          # the price of a king's demand is paid by everybody
 		p.ice_ready = false
 		p.hp += lost
 		p.ward(minf(lost, p.max_hp), &"icearmor")

@@ -18,6 +18,7 @@ func _initialize() -> void:
 	archer_cycle()
 	warrior_blow()
 	mage_meteor()
+	monsters_stay_where_they_are()
 	monsters_can_be_drawn()
 	red_is_for_enemies()
 	everything_has_an_owner()
@@ -241,6 +242,24 @@ func monsters_can_be_drawn() -> void:
 			var mesh := CharacterRig.monster_mesh(t, map)
 			fine = fine and mesh != null and (mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_CUSTOM0) != 0 and (mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_CUSTOM2) != 0 and mesh.has_meta("offsets")
 		check(fine, "all monsters of %s can be drawn" % Maps.LIST[map]["name"])
+
+
+## The rules know where he stands. Nobody may walk or strike somewhere else, least of all a king four times as big.
+func monsters_stay_where_they_are() -> void:
+	var lib: MotionClips = load("res://assets/motion.res")
+	var rot: Array[Quaternion] = []
+	rot.resize(CharacterRig.ALL_BONES)
+	var styles := range(Horde.TYPES)
+	styles.append_array(MonsterMotion.KINGS)
+	var worst := 0.0
+	for style: int in styles:
+		for f in 24:
+			rot.fill(Quaternion.IDENTITY)
+			var hip := MonsterMotion.attack(lib, style, f / CharacterRig.FPS, 0.4, 24 / CharacterRig.FPS, rot)
+			worst = maxf(worst, Vector2(hip.x, hip.z).length())
+			hip = MonsterMotion.walk(lib, style, f / 24.0, rot)
+			worst = maxf(worst, Vector2(hip.x, hip.z).length())
+	check(worst < 0.45, "monsters walk and strike where they are (%.2f m off)" % worst)
 
 
 func sane_poses(hero: int) -> void:

@@ -133,5 +133,5 @@ void fragment() {
 		alpha = clamp(ring * 0.75 + inner + 0.05, 0.0, 0.85) * step(r, 1.0);
 	}
 	ALBEDO = softer(c);
-	ALPHA = alpha * fade * mix(1.0, 0.5, friend) * mix(1.0, 0.8, fray.z) * mix(leave(SCREEN_UV), 1.0, 0.45);
+	ALPHA = alpha * fade * mix(1.0, 0.5, friend) * mix(1.0, 0.62, fray.z) * mix(leave(SCREEN_UV), 1.0, 0.45);
 }

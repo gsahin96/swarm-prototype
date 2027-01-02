@@ -165,10 +165,12 @@ func _edges(sim: RunSim, q: Quest, me: Vector3) -> void:
 		_lay(edge, q.tower, r, 0.0)
 		edge.set_instance_shader_parameter("wide", clampf(0.9 / r, 0.01, 0.4))
 		edge.set_instance_shader_parameter("fill", 0.35)
+		edge.set_instance_shader_parameter("tint", Sides.FOE)
 		return
 	_lay(edge, q.points[0], q.radius, 0.0)
 	edge.set_instance_shader_parameter("wide", 0.06)
 	edge.set_instance_shader_parameter("fill", 0.1)
+	edge.set_instance_shader_parameter("tint", Color(1.0, 0.75, 0.25))        # a ring to stay in
 	# A chain from the middle of the ring to everybody it holds.
 	var n := 0
 	for i in sim.players.size():

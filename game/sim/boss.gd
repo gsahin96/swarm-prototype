@@ -30,6 +30,7 @@ const POOL_DAMAGE := 12.0
 const BURIED := 1.7
 const RITE_FIRST := 16.0                        ## seconds into a phase
 const RITE_EVERY := 27.0
+const RITE_REST := 2.5                          ## between the end of one demand and the next, whatever his health says
 const RITE_STUN := 5.0                          ## when all did what he asked for
 const WEAK := 1.35                              ## and meanwhile every blow counts this much more
 ## An ancient seal lights up now and then: whoever stands in it long enough strikes the king down for a moment.
@@ -65,6 +66,9 @@ var weak_until := 0.0
 var rite: Rite = null                           ## what he demands right now
 var at_gate := false                            ## and the next phase waits for it
 var next_rite := 0.0
+var rest_until := 0.0                           ## no demand before that
+var failed := -1                                ## the last demand that was not met (Rite.SQUARES...) and because of whom, a bit per player
+var failed_by := 0
 var rites_seen := 0
 var credit := PackedFloat64Array([0, 0, 0, 0, 0])      ## damage per player that has not become a kill yet
 var tallied := PackedFloat64Array([0, 0, 0, 0, 0])
@@ -116,10 +120,12 @@ func tick(sim: RunSim) -> void:
 			sim.players[slot].safe_left = 0.0
 			sim.hurt_player(slot, 1e6, false, &"doom")
 		return
-	if rite == null and stage < PHASES - 1 and h.hp[INDEX] <= max_hp * GATES[stage]:
-		h.hp[INDEX] = maxf(h.hp[INDEX], max_hp * (GATES[stage] - 0.02))
+	if stage < PHASES - 1:                       # what a stun brings is kept, but no phase is skipped
+		h.hp[INDEX] = maxf(h.hp[INDEX], max_hp * (GATES[stage] - 0.16))
+	var free := rite == null and sim.time >= stunned_until and sim.time >= rest_until
+	if free and stage < PHASES - 1 and h.hp[INDEX] <= max_hp * GATES[stage]:
 		_demand(sim, Kings.of(kind)["gates"][stage], true)
-	elif rite == null and sim.time >= next_rite and planned.is_empty() and sim.time >= stunned_until:
+	elif free and sim.time >= next_rite and planned.is_empty():
 		var list: Array = Kings.of(kind)["rites"]
 		_demand(sim, list[rites_seen % list.size()], false)
 	if rite:
@@ -206,11 +212,14 @@ func _tick_rite(sim: RunSim) -> void:
 			if p.alive:
 				p.heal(p.max_hp * 0.2, &"rite")
 	else:
+		failed = rite.kind
+		failed_by = rite.blame
 		sim.news.append(&"rite_failed")
 		sim.bursts.append({"at": here(sim), "radius": 7.0, "kind": &"foe", "by": RunSim.FOE})
 	rite = null
 	next_move = maxf(stunned_until + 0.4, sim.time + 0.9)
 	next_rite = sim.time + RITE_EVERY
+	rest_until = sim.time + RITE_REST
 	next_seal = maxf(next_seal, sim.time + 9.0)
 	if at_gate:
 		at_gate = false

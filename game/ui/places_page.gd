@@ -9,10 +9,10 @@ const KNOWN: Array[String] = ["Burası bir zamanlar kralların bahçesiydi. Şim
 		"Kumun altında koca bir şehir yatıyor, bir de onu yutan dev. Barut fıçısını görürsen Mancınık'a taşı, gerisini o halleder.",
 		"Güneş görmeyen bir mezar. Soğuk seni yavaşlatmaz ama onları durdurur: Buz Rünlerini uyandırmayı unutma.",
 		"Son kale, son kral. Ejder Lordu alanı ateşle daraltır. O an geldiğinde ortada kal, arkana bakma.",
-		"Aşağısı görünmüyor, sakın bakma. Köprüler dardır, sürü orada sıkışır. Rüzgâr Kapısı'na basarsan seni öbür adaya uçurur.",
+		"Aşağısı görünmüyor, sakın bakma. Köprüler dardır, sürü orada sıkışır. Rüzgâr Kapısı'nın üstünde durursan seni öbür adaya uçurur.",
 		"Deniz bir gecede yükseldi, inmedi. Feneri yakan olursa ışığı hâlâ dönüyor. Derindeki şey ışıktan hoşlanmaz.",
 		"Ağaçlar yer değiştirir, mantarlar fısıldar. Peri Halkası'nda durursan sürü dansa kalkar. Gülme, çok işe yarıyor.",
-		"Bu saati kimin kurduğunu kimse bilmiyor. Ortadaki kolu çevirirsen yelkovan döner. Yerini iyi seç, yelkovan dost tanır ama sen yine de çekil.",
+		"Bu saati kimin kurduğunu kimse bilmiyor. Kollardan birini çevirirsen yelkovan döner. Yerini iyi seç, yelkovan dost tanır ama sen yine de çekil.",
 		"Ay burada hiç batmaz. Kontes misafir sever, misafirleri pek dönmez. Büyük Çan'ı çal, hortlaklar sersemler."]
 const SIDE := 430.0                ## the column on the left: how hard, and the commander
 

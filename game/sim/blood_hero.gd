@@ -7,6 +7,7 @@ extends Hero
 const SPLASH := 1.4            ## those beside the victim bleed as well
 const SPLASH_SHARE := 0.6
 const FEAST_TARGETS := 14
+const KING_SHARE := 0.55             ## whoever finds nobody else drinks from the king again, for this much
 const FEAST_POWER := 1.8
 const FEAST_RANGE := 1.25
 const POOL_EVERY := 0.25
@@ -67,6 +68,14 @@ func shoot(sim: RunSim, slot: int) -> void:
 			sim.bursts.append({"at": at, "radius": 1.5 * p.area, "kind": &"blood", "by": slot})
 			h.damage_area(at, 1.5 * p.area, p.bolt_damage * power * 0.4, 1.0, slot, id)
 			h.loud = false
+	var king := Boss.INDEX
+	if sim.boss and struck.has(h.uid[king]) and struck.size() < amount and sim.victory_at == INF:
+		var again := amount - struck.size()
+		h.source = Arsenal.index(&"siphon")
+		h.damage(king, p.bolt_damage * sim.blow(slot) * (FEAST_POWER if feast else 1.0) * KING_SHARE * again, Vector2.ZERO, slot)
+		h.loud = false
+		for n in again:
+			struck.append(h.uid[king])
 	var drunk := struck.size() * p.lifesteal * (2.0 if feast else 1.0)
 	p.steal(drunk, &"siphon", sim.time, BRIM)
 	if p.evolved(&"siphon"):

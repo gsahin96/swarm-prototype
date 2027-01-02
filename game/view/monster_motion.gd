@@ -160,6 +160,9 @@ static func attack(lib: MotionClips, style: int, t: float, blow: float, total: f
 		EnemyTypes.BRUTE, KING_SAND: plan = [&"cast_long", 0.95, 1.72, 2.05]
 		EnemyTypes.CASTER, KING_ICE: plan = [&"cast_long", 0.75, 1.5, 1.95]
 	hip = lib.sample(plan[0], lerpf(plan[1], plan[2], before) if t < blow else lerpf(plan[2], plan[3], after), false, rot)
+	# Some clips lunge two metres ahead. He stays where the rules have him: at the size of a king that would be ten metres.
+	var lunge := Vector2(hip.x, hip.z).limit_length(0.14)
+	hip = Vector3(lunge.x, hip.y, lunge.y)
 	var raise := sin(clampf(before, 0.0, 1.0) * PI * 0.5) if t < blow else maxf(1.0 - after * 1.6, 0.0)
 	var strike := 0.0 if t < blow else maxf(1.0 - after * 1.3, 0.0)
 	_trail(rot, t * 5.0, 0.12 + 0.35 * strike, 0.08)

@@ -15,6 +15,7 @@ const SPIKE_SECONDS := 0.55
 
 var axes: MultiMesh
 var red_axes: MultiMesh
+var sheer: Dictionary[MultiMesh, MultiMesh] = {}        ## the same for those of a friend, which let more through
 var hammers: MultiMesh
 var big_hammers: MultiMesh
 var kegs: MultiMesh
@@ -61,6 +62,10 @@ func _ready() -> void:
 	red_axes = Models.crowd(self, Models.axe(), 80, hot)
 	hammers = Models.crowd(self, Models.hammer(), 60, _flying(0.04, Color(0.66, 0.68, 0.76)))
 	big_hammers = Models.crowd(self, Models.hammer(), 80, golden)
+	sheer[axes] = Models.crowd(self, Models.axe(), 60, _flying(0.06, Color.WHITE, Color.BLACK, 0.5))
+	sheer[red_axes] = Models.crowd(self, Models.axe(), 80, _flying(0.25, Color(1.0, 0.95, 0.6), Color(0.85, 0.62, 0.08), 0.55))
+	sheer[hammers] = Models.crowd(self, Models.hammer(), 60, _flying(0.04, Color(0.66, 0.68, 0.76), Color.BLACK, 0.5))
+	sheer[big_hammers] = Models.crowd(self, Models.hammer(), 80, _flying(0.05, Color(0.8, 0.66, 0.42), Color.BLACK, 0.55))
 	kegs = Models.crowd(self, Models.keg(), 80, paint)
 	flasks = Models.crowd(self, Models.flask(), 60, Models.painted(0.2))
 	birds = Models.crowd(self, Models.bird(), 80, paint)
@@ -136,11 +141,12 @@ func _ready() -> void:
 
 
 ## Paint for what flies around the heroes, see flying.gdshader.
-static func _flying(shine: float, wash := Color.WHITE, stain := Color.BLACK) -> ShaderMaterial:
+static func _flying(shine: float, wash := Color.WHITE, stain := Color.BLACK, sheer := 0.0) -> ShaderMaterial:
 	var m := Models.shader("flying")
 	m.set_shader_parameter("shine", shine)
 	m.set_shader_parameter("wash", wash)
 	m.set_shader_parameter("stain", stain)
+	m.set_shader_parameter("sheer", sheer)
 	return m
 
 
@@ -285,7 +291,7 @@ func _quad(from: Vector3, to: Vector3, wide: float, kind: float, now: float) -> 
 
 
 func render(sim: RunSim, heroes: Array[HeroView], fraction: float, time: float, dt: float) -> void:
-	var counts := {axes: 0, red_axes: 0, hammers: 0, big_hammers: 0, kegs: 0, flasks: 0, birds: 0, eagles: 0, golems: 0, fairies: 0, riders: 0, bones: 0, totems: 0}
+	var counts := {sheer[axes]: 0, sheer[red_axes]: 0, sheer[hammers]: 0, sheer[big_hammers]: 0, axes: 0, red_axes: 0, hammers: 0, big_hammers: 0, kegs: 0, flasks: 0, birds: 0, eagles: 0, golems: 0, fairies: 0, riders: 0, bones: 0, totems: 0}
 	for slot in sim.players.size():
 		var p := sim.players[slot]
 		var here := heroes[slot].position
@@ -304,6 +310,8 @@ func render(sim: RunSim, heroes: Array[HeroView], fraction: float, time: float, 
 		if p.rank(&"axes") > 0:
 			var s := Arsenal.stats(&"axes", p.rank(&"axes"))
 			var mm := red_axes if p.evolved(&"axes") else axes
+			if slot != sides.eye:
+				mm = sheer[mm]
 			for k in Gear.axe_count(p, s):
 				var off := Gear.axe_offset(p, s, k, time)
 				var size: float = float(s["size"]) * p.area * 1.5
@@ -320,6 +328,8 @@ func render(sim: RunSim, heroes: Array[HeroView], fraction: float, time: float, 
 			continue
 		var at := Gear.hammer_place(h, time)
 		var mm := big_hammers if h["evolved"] else hammers
+		if int(h["by"]) != sides.eye:
+			mm = sheer[mm]
 		_put(mm, counts, Transform3D(Basis(Vector3.UP, -time * 7.0).scaled(Vector3.ONE * float(h["size"]) * (1.05 if int(h["by"]) == sides.eye else 0.75)), Vector3(at.x, 0.9, at.y)))
 	for f in sim.fuses:
 		if sides.hides(f["by"]):

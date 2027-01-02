@@ -255,6 +255,8 @@ func _listen() -> void:
 		for i in sim.bolts.count:
 			flying -= int(sides.hides(sim.bolts.by[i]))
 	var now := sim.horde.hits.size() * 0.2 + (sides.seen(sim.bursts) + sides.seen(sim.zaps) + sides.seen(sim.impacts)) * 3.0 + flying * 0.04
+	if sim.boss:                                # few blows, but everybody throws all he has at one spot, and the king's warnings have to be read
+		now = maxf(now, 4.5 + 1.5 * sim.party())
 	rush = lerpf(rush, now, 1.0 / 120.0)
 
 

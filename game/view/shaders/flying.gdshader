@@ -7,8 +7,10 @@ uniform float glow = 1.8;
 uniform float shine = 0.0;
 uniform vec3 wash : source_color = vec3(1.0);
 uniform vec3 stain : source_color = vec3(0.0);
+uniform float sheer = 0.0;              // of a friend: once it gets crowded this share of it is left out
 void fragment() {
-	if (thins_out(SCREEN_UV, FRAGCOORD.xy)) {
+	float grain = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy) + vec2(7.0, 3.0), vec2(0.06711056, 0.00583715))));
+	if (thins_out(SCREEN_UV, FRAGCOORD.xy) || grain < sheer * smoothstep(0.1, 0.6, fray.z)) {
 		discard;
 	}
 	if (!(dot(NORMAL, NORMAL) > 0.5)) {

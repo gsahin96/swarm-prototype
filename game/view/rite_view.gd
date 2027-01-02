@@ -24,7 +24,7 @@ var links: ShaderMaterial
 var whole: MeshInstance3D
 var floor_: ShaderMaterial
 var shell: MeshInstance3D
-var post: MeshInstance3D
+var posts: Array[MeshInstance3D] = []
 var eye: MeshInstance3D
 var lid: ShaderMaterial
 var blasts: Blasts
@@ -101,8 +101,9 @@ func _ready() -> void:
 	ball.rings = 16
 	shell = Models.place(self, ball, Models.shader("shell"), Vector3.ZERO, false)
 	shell.visible = false
-	post = Models.place(self, CharacterRig.model("rite_stone"), rock)
-	post.visible = false
+	for n in SPOTS:
+		posts.append(Models.place(self, CharacterRig.model("rite_stone"), rock))
+		posts[n].visible = false
 	var sight := QuadMesh.new()
 	sight.size = Vector2(6.0, 3.6)
 	lid = Models.shader("eye")
@@ -202,7 +203,7 @@ func _circles(sim: RunSim, r: Rite, seen: int, heroes: Array[HeroView], gone: fl
 		var sign_on := r != null and r.kind == Rite.COLOURS and k < heroes.size() and sim.players[k].alive
 		signs[k].visible = sign_on
 		if sign_on:
-			signs[k].position = heroes[k].position + Vector3(0, 3.5, 0)
+			signs[k].position = heroes[k].position + Vector3(0, 4.3, 0)        # above his name
 			signs[k].scale = Vector3.ONE * (1.25 if k == seen else 0.85)
 			signs[k].set_instance_shader_parameter("tint", TINTS[k])
 			signs[k].set_instance_shader_parameter("sign", k + 1)
@@ -270,15 +271,16 @@ func _souls(r: Rite, fraction: float, time: float) -> void:
 func _chains(sim: RunSim, r: Rite, heroes: Array[HeroView], seen: int) -> void:
 	var n := 0
 	var on := r != null and r.kind == Rite.CHAINS
-	post.visible = on and not r.places.is_empty()
+	for k in SPOTS:
+		posts[k].visible = on and k < r.places.size()
+		if posts[k].visible:
+			posts[k].position = Vector3(r.places[k].x, 0, r.places[k].y)
 	if on:
-		if post.visible:
-			post.position = Vector3(r.places[0].x, 0, r.places[0].y)
 		for i in range(0, r.owners.size(), 2):
 			if r.torn(i):
 				continue
 			var from := heroes[r.owners[i]].position + Vector3(0, 0.9, 0)
-			var to := heroes[r.owners[i + 1]].position + Vector3(0, 0.9, 0) if r.owners[i + 1] >= 0 else Vector3(r.places[0].x, 0.4, r.places[0].y)
+			var to := heroes[r.owners[i + 1]].position + Vector3(0, 0.9, 0) if r.owners[i + 1] >= 0 else posts[-1 - r.owners[i + 1]].position + Vector3(0, 0.4, 0)
 			var long := from.distance_to(to)
 			var taut := clampf(long / Rite.CHAIN_LENGTH, 0.0, 1.0)
 			var many := clampi(int(long / 0.34), 1, 44)
