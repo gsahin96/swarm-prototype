@@ -11,7 +11,7 @@ const TRIALS: Array[int] = [HUNT, SIEGE, CHAIN, WAVE, DARK, SLAYER]
 const TOWER_RADIUS := 3.2
 const TOWER_NEED := 1.8
 const TOWER_LASTS := 55.0
-const SHOW_SECONDS := 2.5           ## the announcement; nothing counts yet
+const SHOW_SECONDS := 2.5           ## the announcement; nothing counts yet, but for the hunt
 
 const LIMIT: Array[float] = [40.0, 32.0, 48.0, 60.0, 45.0, 32.0, 40.0, 30.0, 40.0, 40.0, 55.0]
 const NAMES: Array[String] = ["SANCAĞI SAVUN", "İŞARET ATEŞLERİ", "GÜLLE YUVARLA", "ERZAK TOPLA", "HAYLAZ PERİLER",
@@ -87,11 +87,8 @@ func tick(sim: RunSim) -> int:
 		return _tower(sim)
 	if kind == SIEGE or kind == CHAIN:
 		_bind(sim, radius)
-	if sim.time < born + SHOW_SECONDS:
-		if kind == HUNT:
-			kills_before = sim.kills
-		if kind != WAVE:
-			return 0
+	if sim.time < born + SHOW_SECONDS and kind != WAVE and kind != HUNT:
+		return 0
 	match kind:
 		HOLD: progress += RunSim.TICK * minf(_inside(sim, points[0], radius), 1.6)
 		RACE: progress += 1.0 if _inside(sim, target(), 2.6) > 0.0 else 0.0
@@ -181,7 +178,10 @@ func _start(sim: RunSim) -> void:
 			for n in FAIRY_COUNT:
 				var at := sim.free_spot(tower, 6.0, 15.0)
 				movers.append({"at": at, "was": at, "vel": Exact.from_angle(rng.randf() * TAU) * 3.0, "done": false})
-		HUNT: goal = roundf(20.0 + Waves.target_alive(sim.time, sim.party()) * 0.9)
+		HUNT:                                # counts at once: whoever sees hundreds fall and a nought thinks it is broken
+			goal = roundf(20.0 + Waves.target_alive(sim.time, sim.party()) * 0.9)
+			kills_before = sim.kills
+			until = minf(born + LIMIT[HUNT], Waves.RUN_SECONDS)
 		SIEGE:
 			goal = SIEGE_NEED
 			radius = SIEGE_RADIUS

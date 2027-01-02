@@ -3853,7 +3853,7 @@ func test_what_stones_gave() -> void:
 ## What the testers found: stones that did more than they should, or nothing.
 func test_stones_stay_within_bounds() -> void:
 	# Nobody becomes untouchable for good: what hides a hero comes back a little sooner, not twice as often, and lasts no longer.
-	for row: Array in [[Hero.BLOODLORD, Stones.E], [Hero.BARBARIAN, Stones.R], [Hero.ROGUE, Stones.R]]:
+	for row: Array in [[Hero.BLOODLORD, Stones.E], [Hero.BARBARIAN, Stones.R], [Hero.ROGUE, Stones.R], [Hero.PRIEST, Stones.R]]:
 		var share: Array[float] = []
 		for stones: Array in [[], [&"sapphire", &"amber", &"starstone"]]:
 			var s := with_stones(row[0], stones if row[1] == Stones.E else [], stones if row[1] == Stones.R else [], 3)
@@ -3873,7 +3873,7 @@ func test_stones_stay_within_bounds() -> void:
 				c[0].ultimate = row[1] == Stones.R
 				c[0].aim = p.pos + Vector2(2, 0)
 				s.tick(c)
-				hidden += int(p.safe_left > 0.0 or p.wrath_left > 0.0 or p.pool_left > 0.0 or p.dance_left > 0.0)
+				hidden += int((p.safe_left > 0.0 and p.hero != Hero.BARBARIAN) or p.wrath_left > 0.0 or p.pool_left > 0.0 or p.dance_left > 0.0)
 			share.append(hidden / 7200.0)
 		check(share[0] > 0.1 and share[1] >= share[0] and share[1] < share[0] * 1.35 and share[1] < 0.8, "%s out of reach %.0f %% of the time, with three stones %.0f %%" % [HeroInfo.KEYS[row[0]], share[0] * 100.0, share[1] * 100.0])
 	# A higher tier of the amber is worth having.
@@ -3956,6 +3956,9 @@ func test_pearl() -> void:
 	for k in 60 * 3:
 		s.tick(idle())
 	check(absf(p.shield - 26.0) < 0.01, "the rest fades and leaves it (%.1f)" % p.shield)
+	p.shield_to(maxf(p.bare(), 20.0), &"charge")
+	check(absf(p.shield - 46.0) < 0.01 and absf(p.bare() - 20.0) < 0.01, "and another one comes below it, not instead of it (%.1f)" % p.shield)
+	p.shield_until = s.time + 1.0
 	for k in 60 * 6:
 		s.tick(idle())
 	check(p.shield == 0.0 and p.shield_parts.is_empty(), "then nothing is left")

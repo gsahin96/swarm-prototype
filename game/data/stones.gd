@@ -68,7 +68,7 @@ const DATA := {
 	&"aquamarine": {"group": Group.HOLD, "tone": Color(0.4, 0.92, 0.95), "e": {"seconds": 1.4}, "r": {"seconds": 2.6}, "grow": ["seconds"],
 		"says": "Vurduğu düşmanlar {seconds} sn yavaşlar"},
 	&"opal": {"group": Group.HOLD, "tone": Color(0.72, 1.0, 0.86), "e": {"damage": 4.0, "size": 2.1, "seconds": 1.2}, "r": {"damage": 7.0, "size": 3.4, "seconds": 2.8}, "grow": ["damage"], "beat": ["seconds"],
-		"says": "İlk vurduğu yerde {seconds} sn süren bir girdap çevresindekileri içine çeker, 0,3 sn arayla {damage} yetenek hasarı verir"},
+		"says": "İlk vurduğu yerde {seconds} sn süren {size} m'lik girdap çevresindekileri içine çeker, 0,3 sn arayla {damage} yetenek hasarı verir"},
 	&"starstone": {"group": Group.HOLD, "tone": Color(1.0, 0.93, 0.55), "e": {"share": 0.12}, "r": {"share": 0.16}, "grow": ["share"],
 		"says": "Alanı ve süresi {share%} artar"}}
 
@@ -78,7 +78,7 @@ const NO_ROOM: Array[StringName] = [&"leap", &"discus"]
 const NO_BITE: Array[StringName] = [&"rewind", &"miracle"]
 ## While these go on nobody can hurt or kill the hero. Stones that bring an ability back sooner do less for them and the
 ## starstone does not draw them out, or he would never be in danger again.
-const SHELTERS: Array[StringName] = [&"pool", &"wrath", &"dance"]
+const SHELTERS: Array[StringName] = [&"pool", &"wrath", &"dance", &"miracle"]
 const SHELTERED := 0.4
 ## An R that changes the hero himself for a while: a starstone in it widens everything he does until it ends.
 const CHANGES: Array[StringName] = [&"dance", &"wrath", &"storm", &"bear", &"wyrm", &"finale", &"reforge"]

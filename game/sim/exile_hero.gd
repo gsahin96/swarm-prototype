@@ -53,7 +53,7 @@ func _land(sim: RunSim, slot: int) -> void:
 	sim.bursts.append({"at": at, "radius": r, "kind": &"rune" if last else &"gust", "by": slot})
 	if not last:
 		return
-	p.shield_to(maxf(p.shield, minf(p.shield + p.max_hp * LAST_SHIELD, p.max_hp * 0.4)), &"wings")
+	p.shield_to(maxf(p.bare(), minf(p.bare() + p.max_hp * LAST_SHIELD, p.max_hp * 0.4)), &"wings")
 	p.shield_until = maxf(p.shield_until, sim.time + 4.0)
 	if p.evolved(&"wings"):
 		sim.add_zone(&"whirl", &"wings", slot, at, 3.0 * Sockets.wide(p, Stones.E), p.wing_damage * 0.35, 0.3, 1.8 * Sockets.long(p, Stones.E), true)

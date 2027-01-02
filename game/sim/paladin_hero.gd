@@ -31,8 +31,8 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 	var p := sim.players[slot]
 	var caught := sim.bolts.struck_by[slot]
 	if caught > 0:
-		var most := maxf(p.shield, p.max_hp * CATCH_TOP)
-		p.shield_to(minf(p.shield + CATCH * caught, most), &"discus")
+		var most := maxf(p.bare(), p.max_hp * CATCH_TOP)
+		p.shield_to(minf(p.bare() + CATCH * caught, most), &"discus")
 		p.shield_until = maxf(p.shield_until, sim.time + 5.0)
 		p.oath += caught
 	if p.oath < p.oath_needed:
@@ -40,7 +40,7 @@ func tick(sim: RunSim, slot: int, _ran: float) -> void:
 	p.oath = 0.0
 	for other in sim.players:
 		if other.alive and other.pos.distance_to(p.pos) < OATH_RADIUS:
-			other.shield_to(maxf(other.shield, minf(other.shield + other.max_hp * OATH_SHIELD, other.max_hp * 0.6)), Care.PASSIVE, slot)
+			other.shield_to(maxf(other.bare(), minf(other.bare() + other.max_hp * OATH_SHIELD, other.max_hp * 0.6)), Care.PASSIVE, slot)
 			other.shield_until = maxf(other.shield_until, sim.time + OATH_SECONDS)
 	sim.blast(slot, &"mace", p.pos, 4.0 * p.area, p.bolt_damage * 1.2 * weight(p), 4.0)
 	sim.bursts.append({"at": p.pos, "radius": 4.0 * p.area, "kind": &"holy", "by": slot})

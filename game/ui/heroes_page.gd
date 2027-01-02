@@ -384,7 +384,10 @@ static func _about(s: RoomScreen, r: Rect2, id: StringName, hero: int) -> void:
 			s.draw_circle(Vector2(box.position.x + 26, y + 42), 4.0, GOOD if good == 2 else Color(0.5, 0.5, 0.55))
 		var says := Stones.says(id, part, maxi(tier, 1), hero)
 		var but := Stones.why_not(hero, part, id)
-		s.tell(Vector2(box.position.x + 50, y + 22), end - box.position.x - 50, says + ("\n" + but if but != "" else ""), 18, Look.TEXT if good > 0 else Look.DIM, HORIZONTAL_ALIGNMENT_LEFT, 2)
+		var wide := end - box.position.x - 50
+		if but != "":                        # there are two lines: if what it does takes both, why it is of no use here is worth more
+			says = says + "\n" + but if Look.plain().get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x < wide else Look.caps(but.substr(4, 1)) + but.substr(5)
+		s.tell(Vector2(box.position.x + 50, y + 22), wide, says, 18, Look.TEXT if good > 0 else Look.DIM, HORIZONTAL_ALIGNMENT_LEFT, 2)
 		y += 54.0
 	# What it brings along on the cards.
 	s.draw_line(Vector2(box.position.x + 12, y), Vector2(end, y), Stage.LINE.darkened(0.45), 1.0)

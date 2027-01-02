@@ -73,7 +73,7 @@ func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 		sim.horde.loud = false
 		sim.threads.append({"from": p.pos + way * p.hook_reach * (0.75 + 0.25 * p.area), "at": p.pos, "by": slot, "kind": &"hook"})
 	if caught > 0:
-		p.shield_to(maxf(p.shield, minf(p.shield + caught * HOOK_SHIELD, p.max_hp * HOOK_SHIELD_TOP)), &"hook")
+		p.shield_to(maxf(p.bare(), minf(p.bare() + caught * HOOK_SHIELD, p.max_hp * HOOK_SHIELD_TOP)), &"hook")
 		p.shield_until = maxf(p.shield_until, sim.time + 5.0)
 
 
@@ -86,7 +86,7 @@ func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:
 	z["again"] = sim.time + WALL_AGAIN
 	for other in sim.players:
 		if other.alive and other.pos.distance_to(p.pos) < r:
-			other.shield_to(maxf(other.shield, minf(other.shield + other.max_hp * 0.15, other.max_hp * 0.5)), &"walls", slot)
+			other.shield_to(maxf(other.bare(), minf(other.bare() + other.max_hp * 0.15, other.max_hp * 0.5)), &"walls", slot)
 			other.shield_until = maxf(other.shield_until, sim.time + 6.0)
 	sim.bursts.append({"at": p.pos, "radius": r, "kind": &"spirit", "by": slot})
 

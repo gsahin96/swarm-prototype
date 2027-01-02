@@ -90,7 +90,7 @@ func skill(sim: RunSim, slot: int, c: PlayerCommand) -> void:
 	p.dash_speed = CHARGE_SPEED
 	p.dash_dir = dir
 	p.charge_hit.clear()
-	p.shield_to(maxf(p.shield, p.max_hp * p.charge_shield * 0.01 + p.armor * SHIELD_ARMOR), &"charge")
+	p.shield_to(maxf(p.bare(), p.max_hp * p.charge_shield * 0.01 + p.armor * SHIELD_ARMOR), &"charge")
 	p.shield_until = maxf(p.shield_until, sim.time + SHIELD_SECONDS * p.lasting)
 	sim.leaps.append({"at": p.pos, "dir": dir, "hero": WARRIOR, "by": slot})
 

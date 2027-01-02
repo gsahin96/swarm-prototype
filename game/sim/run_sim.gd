@@ -307,7 +307,7 @@ func _tick_zones() -> void:
 				if z["evolved"] and hits > 0:
 					var runner := players[z["by"]]
 					runner.fleet = minf(runner.fleet + 0.01 * mini(hits, 4), 0.25)
-					runner.shield_to(minf(runner.shield + 0.5 * mini(hits, 4), maxf(runner.shield, 25.0)), &"trail")
+					runner.shield_to(minf(runner.bare() + 0.5 * mini(hits, 4), maxf(runner.bare(), 25.0)), &"trail")
 					runner.shield_until = maxf(runner.shield_until, time + 5.0)
 			&"pool", &"blood":
 				horde.slow_area(at, r, 0.5)
@@ -1016,7 +1016,7 @@ func hurt_player(slot: int, amount: float, bare := false, cause := &"") -> void:
 		p.ward(minf(lost, p.max_hp), &"icearmor")
 		_crack(slot)
 		if p.evolved(&"icearmor"):
-			p.shield_to(maxf(p.shield, 25.0 + p.max_hp * 0.15), &"icearmor")
+			p.shield_to(maxf(p.bare(), 25.0 + p.max_hp * 0.15), &"icearmor")
 			p.shield_until = time + 5.0
 			p.shield_icy = true
 		p.shelter(0.25, &"icearmor", slot)

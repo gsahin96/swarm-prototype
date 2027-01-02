@@ -98,7 +98,7 @@ static func grow(sim: RunSim, slot: int, at: Vector2, size: float) -> void:
 func ultimate(sim: RunSim, slot: int, _c: PlayerCommand) -> void:
 	var p := sim.players[slot]
 	p.bear_left = p.bear_seconds * p.lasting
-	p.shield_to(maxf(p.shield, p.max_hp * BEAR_HIDE), &"bear")
+	p.shield_to(maxf(p.bare(), p.max_hp * BEAR_HIDE), &"bear")
 	p.shield_until = maxf(p.shield_until, sim.time + p.bear_left)
 	p.bolt_wait = minf(p.bolt_wait, 0.15)
 	sim.blast(slot, &"bear", p.pos, 5.0 * p.area, p.bear_damage, 12.0)

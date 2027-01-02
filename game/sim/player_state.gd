@@ -385,8 +385,8 @@ func steal(amount: float, from: StringName, now: float, most := 0.0) -> void:
 
 func over_brim(amount: float, from: StringName, now: float, most := 0.0) -> void:
 	var top := maxf(brim, most) * max_hp
-	if amount > 0.0 and top > shield:
-		shield_to(minf(shield + amount, top), from)
+	if amount > 0.0 and top > bare():
+		shield_to(minf(bare() + amount, top), from)
 		shield_until = maxf(shield_until, now + 6.0)
 
 
@@ -428,18 +428,27 @@ static func _split(book: Dictionary[StringName, float], amount: float, parts: Ar
 
 
 ## The shield is this strong from now on; whatever is new about it comes from `from`.
+## A pearl (Sockets) lies on top of all the others: they are reckoned without it, see bare(). Only the pearl itself gives the whole.
 func shield_to(amount: float, from: StringName, giver := -1) -> void:
+	var pearl: float = shield_parts.get(&"pearl", 0.0) if from != &"pearl" else 0.0
+	amount += pearl
 	if giver >= 0 and amount > shield:
 		if shield_parts.get(from, 0.0) <= 0.0:
 			shield_givers[from] = {}
 		shield_givers[from][giver] = shield_givers[from].get(giver, 0.0) + amount - shield
 	if amount < shield:
 		shield_parts.clear()
-		shield_parts[from] = amount
+		shield_parts[from] = amount - pearl
+		if pearl > 0.0:
+			shield_parts[&"pearl"] = pearl
 		shield_givers[from] = {giver: amount} if giver >= 0 else {}
 	elif amount > shield:
 		note(shield_parts, from, amount - shield)
 	shield = amount
+
+
+func bare() -> float:
+	return shield - shield_parts.get(&"pearl", 0.0)
 
 
 ## Takes this much off the shield, the oldest part first, but before all of them the pearl's: that one fades soonest.
