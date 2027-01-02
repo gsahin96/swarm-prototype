@@ -47,7 +47,9 @@ Kullanıcı uyudu: "En az 5 saat çalış, her şeye onay veriyorum, bana bir ş
 - **Altı kahramanın görünüşü bitti (02:30):** modeller `tools/models/newcomers.py`, hareketler `view/blood|exile|rocket|lantern|time|sea_motion.gd`, attıkları ve çağırdıkları `view/craft_view.gd`, 50 simge, 11 ses, kahraman sayfası 6x3. Bütün testler geçti (`test_motion` mor tonları da denetliyor).
 - **Yeni haritaların hareketli parçaları (commit a09a13d):** çan sallanır, yelkovan yerden kalkar, fenerin ışığı döner; sürü duvardan atlar, boşluktan tırmanır; beş haritanın hayvanları. Resimlere bakınca bulunan hata: fener ve çan hiç çalışmıyordu (yuvarlama), düzeltildi, testi var.
 - **Denge (02:50):** kralın canı 320.000, şartlar ilk fazdan başlar ve 27 saniyede bir gelir, takımda kral canı `KING_HEALTH`, darbesi `KING_DAMAGE`; bot artık geç fark edebiliyor (`lag`). Kan Lordu, Fener Bekçisi ve Deniz Kâhini güçlendi. Sayılar `notlar/denge.md`. Kızıl Katedral aydınlandı, gargoyleri açık renk oldu. Notlar ve CLAUDE.md yeni içeriğe göre güncellendi.
-- **Sırada:** bütün testler ve gerçek oda denemeleri; ajanlarla 1-5 kişilik oyun; 0.19.0 derleme, güncelleme denemesi, yayın.
+- **Testler (03:05):** bütün sınamalar geçti; dört kişilik 6 dakikalık oda, iki turluk oda ve 3-8 numaralı haritalarda kral dövüşü `repairs 0`, `somebody idle 0`. Dokuz haritada sürüde ve kralda alınan 198 kopya da ayrı düşmedi (kısası `test_snapshot_at_the_kings`). Dört ses dosyası hiç üretilmemişti (rüzgâr, sis düdüğü, çark, peri), üretildi, testi var.
+- **Ajanlarla oyun (02:58'de başladı):** beş ajan 1-5 kişilik tam turlar ve ikişer kral dövüşü oynuyor; `tests/play.sh` artık `rites=hand` ile kralın şartını ajana bırakıyor. Sürüm notu taslağı `game/build/0.19.0/surum-notu.md`.
+- **Sırada:** ajanların bulgularını düzelt; kare süresi; 0.19.0 derleme, güncelleme denemesi, yayın.
 
 ## 3. Açık konular
 

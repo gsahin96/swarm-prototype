@@ -860,6 +860,45 @@ func test_snapshot_of_warden_chronist_and_seer() -> void:
 	copies([Hero.WARDEN, Hero.CHRONIST, Hero.SEER])
 
 
+## Somebody comes back in the middle of a fight with a king: rings, beams, pools and half a demand have to come along.
+func test_snapshot_at_the_kings() -> void:
+	for map: int in [Maps.KEEP, Maps.HARBOUR, Maps.GEARS]:
+		var a := RunSim.new(77 + map, [Hero.WARDEN, Hero.SEER, Hero.MAGE] as Array[int], [], 0, map)
+		var bots: Array[Bot] = [Bot.new(1), Bot.new(2), Bot.new(3)]
+		for b in bots:
+			b.lag = 0.5
+		a.time = Waves.RUN_SECONDS
+		var b: RunSim = null
+		var met := {}
+		var copied := 0
+		var parted := 0
+		for k in 5400:
+			if k % 600 == 599:
+				b = RunSim.new(1, [0, 0, 0] as Array[int])
+				Snapshot.load_into(b, Snapshot.save(a))
+				copied += 1
+			var c: Array[PlayerCommand] = []
+			for i in 3:
+				for s: RunSim in [a, b]:
+					if s:
+						s.players[i].hp = s.players[i].max_hp
+				c.append(bots[i].decide(a, i))
+			a.tick(c)
+			if a.boss:
+				a.horde.hp[Boss.INDEX] -= a.boss.max_hp / 5000.0           # so that all three phases are seen
+				met[a.boss.stage] = true
+			if b:
+				b.tick(c)
+				if b.boss:
+					b.horde.hp[Boss.INDEX] -= b.boss.max_hp / 5000.0
+				if Snapshot.fingerprint(a) != Snapshot.fingerprint(b):
+					parted += 1
+					b = null
+			if a.phase != RunSim.Phase.PLAYING:
+				break
+		check(copied >= 6 and parted == 0 and met.size() == 3, "%s: %d copies go on alike through %d phases, %d did not" % [Maps.LIST[map]["boss"], copied, met.size(), parted])
+
+
 func copies(heroes: Array[int]) -> void:
 	var a := RunSim.new(77, heroes)
 	var bots: Array[Bot] = [Bot.new(1), Bot.new(2), Bot.new(3)]
