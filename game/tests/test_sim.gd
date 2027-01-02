@@ -2952,6 +2952,117 @@ func test_rites() -> void:
 				check(s.players.all(func(p: PlayerState) -> bool: return p.felled_by == &"" or p.felled_by == &"rite"), "and he knows what it was")
 
 
+## What people who played it found unfair.
+func test_rites_are_fair() -> void:
+	# A hero who walks may stop once the eye is open; whoever goes on pays once per look.
+	for late: float in [0.2, 0.6]:
+		var s := rite_begun(Rite.STILL, 1, [Vector2(0, 8)])
+		for k in 60 * 9:
+			if s.boss.rite == null:
+				break
+			var c := idle()
+			var opened := 0.0
+			while opened < 1.0 and s.boss.rite.looking(s.time - opened):
+				opened += RunSim.TICK
+			if opened < late:
+				c[0].move = Vector2.RIGHT.rotated(s.time * 2.0)
+			s.tick(c)
+		check((s.rites_done == 1) == (late < 0.3), "the eye: stopping %.1f s after it opened %s" % [late, "is soon enough" if late < 0.3 else "is too late"])
+		check(late < 0.3 or s.boss.failed_by == 1, "and it is known who moved")
+	# Who stays away from the burden is not better off than who carries it.
+	var s := rite_begun(Rite.SHARE, 2, [Vector2(0, 8), Vector2(-9, 9)])
+	for k in 60 * 9:
+		if s.boss.rite == null:
+			break
+		s.players[0].pos = s.boss.rite.places[0]
+		s.players[1].pos = s.boss.rite.places[0] + Vector2(-8, 0) if s.boss.rite.places[0].x > 0.0 else s.boss.rite.places[0] + Vector2(8, 0)
+		s.tick(idle(2))
+	check(s.players[1].hp <= s.players[0].hp and s.boss.failed == Rite.SHARE and s.boss.failed_by == 2, "the burden: %d health for who came, %d for who did not" % [s.players[0].hp, s.players[1].hp])
+	# Who was down when it began is not waited for.
+	s = rite_begun(Rite.SHARE, 2, [Vector2(0, 8), Vector2(-9, 9)], 1)
+	for k in 60 * 9:
+		if s.boss.rite == null:
+			break
+		s.players[0].pos = s.boss.rite.places[0]
+		if k == 240:
+			s.players[1].alive = true
+			s.players[1].hp = 1000.0
+		s.tick(idle(2))
+	check(s.rites_done == 1, "the burden: nobody waits for a friend who has just got up")
+	# Two who stand apart get a post each, two who stand together one chain.
+	s = rite_begun(Rite.CHAINS, 3, [Vector2(-10, 4), Vector2(10, 4), Vector2(10, 6)])
+	check(s.boss.rite.owners.size() == 4 and s.boss.rite.places.size() == 1 and s.boss.rite.owners[1] < 0, "chains: who stands alone is chained to a post")
+	for k in 90:
+		s.tick(idle(3))
+	check(s.boss.rite != null and s.rites_done == 0, "and nobody is free before he moved")
+	# The nearest square is mine.
+	s = rite_begun(Rite.SQUARES, 3, [Vector2(0, 6), Vector2(1, 6), Vector2(2, 6)])
+	for i in 3:
+		s.players[i].pos = s.boss.rite.places[(i + 1) % 3] + Vector2(0.5, 2.5)
+	check(range(3).all(func(i: int) -> bool: return s.boss.rite.goal_of(s, i) == s.boss.rite.places[(i + 1) % 3]), "the arrow leads everybody to the nearest square")
+	# The moving circle goes around him and not through him.
+	for begin: Vector2 in [Vector2(0, 2), Vector2(3, 3), Vector2(-9, 0)]:
+		s = rite_begun(Rite.EYE, 1, [begin])
+		var from := s.boss.rite.places[0]
+		var far := 0.0
+		for k in 60 * 9:
+			if s.boss.rite == null:
+				break
+			s.players[0].pos = s.boss.rite.places[0]
+			far = maxf(far, s.boss.rite.places[0].distance_to(from))
+			s.tick(idle())
+		check(far > 4.0, "the eye of the storm wanders on (%.1f m from %s)" % [far, begin])
+	# A stun that was earned is not cut short by the next demand, and the ice armour does not pay for him.
+	s = king_sim(Maps.COURT, 1)
+	for k in 60 * 4:
+		s.tick(idle())
+	s.boss.stunned_until = s.time + 2.0
+	s.boss.next_rite = INF
+	s.horde.hp[Boss.INDEX] = s.boss.max_hp * (Boss.GATES[0] - 0.05)
+	for k in 60:
+		s.tick(idle())
+	check(s.boss.rite == null, "no demand while he is stunned")
+	for k in 90:
+		s.tick(idle())
+	check(s.boss.rite != null, "but right after it")
+	var p := s.players[0]
+	p.hp = p.max_hp
+	p.ice_ready = true
+	p.safe_left = 0.0
+	p.dash_left = 0.0
+	s.hurt_player(0, 30.0, true, &"rite")
+	check(p.ice_ready and p.hp < p.max_hp, "the ice armour does not take the price of a demand")
+	# A whole fan of shots at his feet is not five blows.
+	p.ice_ready = false
+	p.max_hp = 1000.0
+	p.hp = 1000.0
+	p.regen = 0.0
+	s.shots.count = 0
+	for n in 5:
+		s.shots.throw(p.pos + Vector2(0.1 * n, 0), Vector2.ZERO, 20.0, 0, true)
+	s.tick(idle())
+	check(p.hp > 1000.0 - 20.0 * 2.3 * Difficulty.BLOWS and p.hp < 1000.0, "five shots of a king in one moment: %.0f health" % (1000.0 - p.hp))
+
+
+## A demand that has just begun; `down`: a player who is down.
+func rite_begun(kind: int, people: int, where: Array, down := -1) -> RunSim:
+	var s := king_sim(Maps.COURT, people)
+	for k in 60 * 3:
+		s.tick(idle(people))
+	for i in people:
+		s.players[i].max_hp = 1000.0
+		s.players[i].hp = 1000.0
+		s.players[i].regen = 0.0
+		s.players[i].bolt_damage = 0.0
+		s.players[i].pos = where[i]
+		if i == down:
+			s.players[i].alive = false
+			s.players[i].returns_in = 99.0
+	s.boss.next_seal = INF
+	s.boss._demand(s, kind, false)
+	return s
+
+
 func test_outlines() -> void:
 	for map in Maps.LIST.size():
 		var name: String = Maps.LIST[map]["name"]

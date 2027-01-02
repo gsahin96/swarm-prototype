@@ -4,6 +4,8 @@ extends RefCounted
 
 const CAP := 260
 const LIFE := 4.5
+const GRAZE_SECONDS := 0.4
+const GRAZE := 0.2
 const RADIUS := 0.42
 
 var count := 0
@@ -52,7 +54,11 @@ func tick(sim: RunSim) -> void:
 		for slot in sim.players.size():
 			var p := sim.players[slot]
 			if p.alive and not gone and p.pos.distance_to(pos[i]) < RADIUS + PlayerState.RADIUS:
-				sim.hurt_player(slot, harm[i], false, &"boss" if royal[i] == 1 else &"caster")
+				# Right at his feet a whole fan of a king's would strike in the same moment: the first counts, the rest graze.
+				var grazes := royal[i] == 1 and sim.time < p.shot_until
+				if royal[i] == 1 and not grazes:
+					p.shot_until = sim.time + GRAZE_SECONDS
+				sim.hurt_player(slot, harm[i] * (GRAZE if grazes else 1.0), false, &"boss" if royal[i] == 1 else &"caster")
 				gone = true
 		if gone:
 			count -= 1

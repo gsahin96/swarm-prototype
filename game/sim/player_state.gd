@@ -86,6 +86,7 @@ var shield_until := 0.0
 var shield_icy := false         ## bursts into frost when it ends
 var shield_parts: Dictionary[StringName, float] = {}    ## which source gave how much of it
 var shield_givers: Dictionary[StringName, int] = {}     ## the slot of the friend it came from
+var shot_until := 0.0          ## until then the shots of a king only graze him
 var ice_ready := false          ## the ice armour will take the next blow
 var breath_until := 0.0
 var trail_at := Vector2.INF
