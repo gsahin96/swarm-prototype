@@ -23,52 +23,27 @@ Kaynak: kullanıcının verdiği oynanış videosu (oyun baştan sona), adresi C
 
 ## 2. Şu anki durum
 
-**Yayında olan: 0.20.0** (2 Ocak 2027; "Bunları da düzelt sonra yayınla"). Yayındaki 0.19.0 kendini gerçek GitHub'dan 18 saniyede buna güncelledi (7 MB). 0.19.0 ile aynı odaya giremez. Kullanıcıdan henüz izlenim yok. 0.19.0'ın özeti (gece çalışması: dış çizgili haritalar, kral bölümü, can çalma, altı kahraman) notlar/gecmis.md'nin başında.
+**Yayında olan: 0.21.0** (2 Ocak 2027; yayın isteğin içindeydi: "En son bütün işin bittiğinde ajanlar ile oyunu 1,2,3,4,5 kişilik oyna ve oyunu test et ve yayınla"). 0.20.0 ile aynı odaya giremez. Kullanıcıdan henüz izlenim yok. 0.20.0'ın özeti (tek parça haritalar, geri itme, resmin üstünde bekleme süresi) notlar/gecmis.md'nin başında.
 
-1. **Haritalar tek parça.** İstek: "Haritalar tek parça olsun, koridor falan olmasın. Yaratıklar haritanın ortasındaki uçurumdan çıkıyor, onu kaldır. Haritanın sınırları dışından gelsinler." Eskiden Avlu dışında her haritada 2-6 delik vardı ve 3 m'den genişlerinden yaratık çıkıyordu.
-   - Yeni `Maps.SHAPES` (dokuzu da tek açık alan), delik desteği kalktı (`Maps.HOLE`, `Outline.holes`, shader'lardaki delik kanalı). Çark Kalesi'nin ortasına kadran (`Arena._dial`); gül avlusu ve bir can çeşmesi içeri alındı; "Gök Adaları" artık "Gök Adası"; goblin akını da kenarın dışında başlar (`Terrain.beyond`). 4-8'in seçim resmi Gemini'de yeniden yapıldı (`art/gemini/map_*_open.png`).
-   - Sınaması `one_open_ground`: 24 m'lik top (kral meydanlarında 16 m) her yere yuvarlanmalı. Eski Adalar'ı yakaladı.
-   - Zorluk aynı: 96 turda eskiyle 58, yeniyle 60 zafer.
-2. **Geri itme.** Kıyamet Çanı sürüyü savurur; her düşman ömründe bir kez, boss'lar hiç. Ayrı dalda denendi: "beğendim ana oyuna ekle". Nasıl çalıştığı notlar/oyun.md, görüntüsü notlar/gorsel.md, ölçümü notlar/denge.md. Videoları: <https://www.youtube.com/watch?v=d8KC9ET57KE>, <https://www.youtube.com/watch?v=T6SSiotMF6c>.
-3. **Bekleme süresi resmin üstünde** (`Look.weapon`, `Look.pause_left`): silahlar, E, R, Tab'da arkadaşların E ve R'si. 2 saniyeden sık vuran silahta sayı yok (`Look.SLOW`). Bu arada düzelen eski hatalar: Zaman Kırığı gücüyle yazan süre %35 uzundu (`PlayerState.recovery()`); Tab'daki Evrimler listesinin son satırı örtülüyordu.
+**İstek:** "Savaşçı'yı da Büyücü'yü de aldığımda hemen hemen aynı skilleri alıp aynı pasiflerle birleştiriyoruz, sıkıcı." Boss'lardan düşen taşlar envantere gelsin, turdan önce E ve R'ye üçer taş takılsın, 20 farklı taş olsun; seçim ekranı kahramanın ayrıntılarını, artılarını ve eksilerini göstersin; yetenek hasarı ve fiziksel hasar ayrı olsun. Kaynak: <https://www.youtube.com/watch?v=InrwbwqMMz4>, <https://shapeofdreams.web.app/>.
 
-**Denendi:** bütün testler; dört gerçek oda (Gök Adası 3 kişi iki kez, biri 6:06'ya, iki sınamayı da geçerek; Çark Kalesi 4 kişi 4:59; Katedral 2 kişi, 3:08'de yenildi) ve Çark Kalesi'nin kral dövüşü (3 kişi), hepsinde `repairs 0`, `somebody idle 0`; haritaların ve kenardan gelen sürünün resimleri; 0.19.0'dan kendini güncelleme. **Denenmedi:** gerçek oyuncularla; yeni haritalarda 5 kişi; yeni haritalarda kare süresi tek başına; savurmanın sesi kulakla (var olan `quake` ve `thud`).
+1. **Taşlar** (`data/stones.gd`, `sim/sockets.gd`, `view/stone_view.gd`): yirmi taş, üç kademe (1, 3, 6 kopya), R'de E'dekinden güçlü. Kara Şövalye 1, kralın her faz geçişi 1, ölümü 1-3 (zorluğa göre), devler %14-24 ihtimalle taş düşürür; herkes kendi taşını alır. Kayıt ayrı dosyada (`progress_stones.cfg`): sayılar ve kahraman başına üç dizilim. Ağda `Perks.pack`'in sonuna eklenir. Her taş ne kazandırdığını Tab'da ve sonuç ekranında söyler.
+2. **Hasar türleri:** her silahın, E'nin, R'nin türü sabit (`Arsenal.type()`). Fiziksel: Okçu, Savaşçı, Suikastçı, Barbar, Paladin, Keşiş, Sürgün, Fişekçi, Fener Bekçisi; kalan dokuzu yetenek. `Kudret` yalnızca fiziksel, yeni pasif `Büyü Gücü` yalnızca yetenek hasarı; Demirci ve kadim güçler ikisine de işler.
+3. **Sınıf özellikleri** (`data/traits.gd`): artılar, eksiler, iki yatkın silah, üç yatkın pasif. Koşma hızına dokunulmadı.
+4. **Çeşitlilik:** taş bir silahı 4, bir pasifi 2,5 kat sık getirir (`Stones.CALLS`); kartlar kahramanın türüne yaslanır; "Öner" her sınıfa kendine göre taş verir.
+5. **Kahraman sayfası** baştan yazıldı (`ui/heroes_page.gd`): yüzler, sayılar, artı ve eksiler, canlı sahne, yetenekler, taş envanteri.
+6. **Bu arada düzelen eskiler:** Barbar'ın inişi iki kez vuruyordu (artık bir kez, iki katı); Kan Sınaması ilk öldürmeden sayar; Ejderha Balistası %14 zayıfladı, hiç iş görmeyen altı silah güçlendi.
 
-**Kullanıcıya sorulacak:** kral zor mu kolay mı (botlarla Macera'da kolay, Kâbus'ta neredeyse geçilmez), şartlar ilk görüşte anlaşıldı mı, haritalar artık istediği gibi mi.
+**Denendi:** ajanlar iki turda 1, 2, 3, 4 ve 5 kişiyle elle oynadı, bulduklarını başka ajanlar denetledi, gerçek çıkanlar sınamalarıyla düzeltildi; iki kod incelemesi; bütün testler; taşlarla gerçek odalar (5 kişi 5:46, 4 kişi 4:17, 2 kişi 5:00, kral dövüşü 3 kişi, oda dağılmadan iki tur 3 ve 4 kişi), hepsinde `repairs 0`, `somebody idle 0`; derlenmiş oyunla oda; yeni ekranların resimleri; 0.20.0'dan kendini güncelleme. Denge notlar/denge.md'nin başında: tek kişi taşsız %89, I. kademe %93, III. kademe %98; takım (0,35) taşsız %69, taşlı %90.
+**Denenmedi:** gerçek oyuncularla; dört yeni ses kulakla; zayıf bilgisayarda.
 
-**Sırada olabilir (kullanıcı istemedi):** savurmayı başka yeteneklere vermek; sık vuran birine verilirse denge yeniden ölçülmeli.
+**Bilinen:** ölçüm turlarından biri (4 kişi) sonuç yazmadan kapandı, altı tekrarında olmadı, nedeni bulunamadı. Pasifler sınıflar arasında hâlâ silahlardan daha çok benziyor. Yirmi taştan yalnızca altısı, çağırdığı silahın evrimi için gereken pasifi de çağırır.
+
+**Kullanıcıya sorulacak:** taşlarla turlar gerçekten farklılaştı mı; altı taşla oyun fazla mı kolay (öyleyse önce taşların payı kısılır); hangi taşlar işe yaramıyor; 0.19.0 ve 0.20.0'dan kalan: krallar zor mu, şartlar ilk görüşte anlaşıldı mı, haritalar istediği gibi mi.
 
 ### Süren iş
 
-**0.21.0: taşlar, hasar türleri, sınıf özellikleri** (2 Ocak 2027; dal `tas-sistemi`, kopya `.claude/worktrees/tas-sistemi`).
-
-**İstek:** "Savaşçı'yı da Büyücü'yü de aldığımda hemen hemen aynı skilleri alıp aynı pasiflerle birleştiriyoruz, sıkıcı." Boss'lardan düşen taşlar genel envantere gelir; turdan önce kahramanın E ve R'sine üçer taş takılır; 20 farklı taş. Seçim ekranı videodaki gibi (<https://www.youtube.com/watch?v=InrwbwqMMz4>, <https://shapeofdreams.web.app/>): kahramanın ayrıntıları, sınıfına göre artı ve eksileri görünür. Yetenek hasarı ve fiziksel hasar iki ayrı tür. Her şeye onay var, soru sorma. En sonda ajanlarla 1, 2, 3, 4, 5 kişi oyna, dene ve **yayınla**.
-
-**Karar:**
-- Her silahın, E'nin, R'nin türü sabit (`Arsenal.type()`). Fiziksel kahraman: Okçu, Savaşçı, Suikastçı, Barbar, Paladin, Keşiş, Sürgün, Fişekçi, Fener Bekçisi; kalan dokuzu yetenek. `Kudret` yalnızca fiziksel, yeni pasif `Büyü Gücü` (`sorcery`) yalnızca yetenek hasarı. Demirci, kadim güçler, komutan ikisine de işler. Kartlar kahramanın türüne ve sevdiği iki silaha yaslanır.
-- Artı ve eksiler `data/traits.gd`; koşma hızına dokunulmaz (kullanıcı onayladı).
-- Taşlar `data/stones.gd` + `sim/sockets.gd`: 20 taş, üç kademe (1, 3, 6 kopya), R'de E'dekinden güçlü. Kara Şövalye 1, kral 2-4 taş; herkese kendi taşı. Ağda `Perks.pack` dizisinin sonuna eklenir.
-- Kayıt: taş sayıları ve kahraman başına üç dizilim, adla.
-
-**Bitti:**
-1. Kurallar (`54722e9`): `data/stones.gd`, `data/traits.gd`, `sim/sockets.gd`, kayıt, botlar, yeni kural testleri.
-2. Kahraman sayfası baştan yazıldı (`ui/heroes_page.gd`): üstte 18 yüz, solda sayılar, artılar, eksiler, yatkın silahlar ve canlı sahne; sağda iki sekme: Yetenekler ve Taş envanteri (E ve R'ye üçer yuva, üç dizilim, "Öner", "Boşalt", 5x4 taş, altta taşın bu kahramanda tam ne yaptığı). Seçim anında geçerlidir, sayfa kapanmaz; kilitliye bakılabilir. Lobide "Taş envanteri" düğmesi ve adımın altında takılı taşlar. `test_input` ve `test_layout` (artık altı parça: `sh tests/test_layout.sh`, 50 sn) geçti.
-3. Yirmi taşın resmi Gemini'den (`art/gemini/stones.jpeg`, `python tools/cut_stones.py` keser).
-4. Savaş ekranı ve efektler (`634a4b6`): E ve R'nin altında takılı taşlar, düşen taş kartı, Tab, kartta hasar türü ve "Yatkın", "Bulduğun taşlar" ekranı (`curtain.show_finds`), sonuç ekranı, geçmiş; `view/stone_view.gd`, dört yeni ses. Resimlerine bakıldı.
-5. Bütün testler geçti (kurallar, hareket, shader, ağ, sayfalar, tuşlar, güncelleyici); taşlarla üç kişilik iki gerçek oda `repairs 0`, `somebody idle 0`.
-6. Denge, eski taş sayılarıyla (18 sınıf x 3 tur, 0,65): 0.20.0 %80, yeni ve taşsız %83, altı taş I. kademe %96, III. kademe %94 zafer. 2-5 kişilik takım 0,35: taşsız %78, I. kademe %97.
-
-7. Hata incelemesi bitti (üç ajan buldu, üçü denetledi), on beş gerçek hata düzeltildi, her biri için sınama var. Kayıt: taşlar ayrı dosyada (`progress_stones.cfg`), son 12 turun altını ve taşı iki kez ödenmez, `-- open` ile denenen dizilim kaydı bozmaz; tur yarıda kalınca da odaya yeni taşlar bildirilir. Kurallar: yıldız taşı sonradan vuran E ve R'leri de genişletir (Barbar, Keşiş, Sürgün, tuzak, totem, kol, ordu...), akuamarin yeteneğin kısa yavaşlatmasına ezilmez, aytaşı kanca, kanat ve vebada işler, Deniz Kâhini'nin çağırdığı kollar E sayılır, kan taşı kralın kalkanında da can verir. Eskiden beri olan bir hata da çıktı: Barbar'ın inişi iki kez vuruyordu. Artık bir kez ama iki kat vurur (kart 65 yerine 130 yazar, güç aynı). Bütün testler yine geçti, üç kişilik gerçek oda `repairs 0`.
-
-8. Beş ajan 1, 2, 3, 4 ve 5 kişilik turları elle oynadı, bulduklarını beş ajan denetliyor. Düzelen: Kehribar çok güçlüydü (R'nin beklemesini tek taşla %40 kısaltıyordu) ve Barbar, Suikastçı, Kan Lordu'nu üç taşla neredeyse hep dokunulmaz yapıyordu; artık tavanı %15/20/26, bu üç yetenekte hız taşları %40'ı kadar işler ve Yıldıztaşı süreyi uzatmaz (`Stones.SHELTERS`). Kantaşı dolu canda hakkını yakmaz; İnci öteki kalkanların üstüne biner, önce o harcanır, kendi süresinde söner; Oniks'in bedeli yetenekten sonra alınır (geri sarma ve Mucize geri vermez); Gül Kuvarsı yazdığı kadar ekler; Yıldıztaşı Rahip'in şifa alanını da büyütür; Kaplangözü ve Ametist çarpar ama payları küçüldü; Çakmaktaşı, Zümrüt, Yeşim güçlendi, taşların kendi hasarı seviyeyle daha çok büyür; Opal hasarını söyler.
-9. **Çeşitlilik:** taşlar da kartlara karışır (`Stones.CALLS`: her taş bir silahı ve bir pasifi üç kat sık getirir) ve her sınıfın üç "yatkın pasifi" var (`Traits` `calm`); ikisi de kahraman sayfasında yazar. Zarla geri yollanan kart hemen gelmez; kimsenin silahının vermediği türün pasifi önerilmez.
-10. Her taş ne kazandırdığını söyler: Tab'da ve sonuç ekranında imleç üstündeyken (`Sockets.gave`, `Stones.MEASURE`; geçmişte `given`).
-11. Denetçilerin kalan kararları ve ikinci kod incelemesi uygulandı: hasar görmemiş inci yeniden kullanınca yenilenir, iki inciden küçüğü uzun sürüyorsa büyüğün yerini alır (`PlayerState.pearl_to`), kalkanı veren doğru yazılır, Kan Sınaması ilk öldürmeden sayar, Rahip'in Mucize'si de `SHELTERS` içinde. Fener Bekçisi 12 turda %33'te kalıyordu; özellikleri düzeldi (+%12 fiziksel, +%12 süre), %58.
-12. Yeni sayılarla denge (tek kişi, Macera, 0,65): taşsız %85, I. kademe %98, III. kademe %94. İkinci ajan turu (1-5 kişi) ve takım ölçümü sürüyor.
-13. İkinci ajan turunun gösterdiği: yalnızca E ya da R'yi güçlendiren beş taş (Obsidyen, Lal, Aytaşı, Gül Kuvarsı, Oniks) ötekilerden 5-10 kat zayıftı. Sayıları 1,6-2 katına çıktı; aynı yetenekte birden çoğu artık çarpılmaz, **toplanır** (`Horde._gem`), yoksa üçü birden aşırı olurdu. Ejderha Balistası %14 zayıfladı (fiziksel kahramanların hepsinde hasarın %40'ıydı), hiç iş yapmayan altı silah güçlendi (hale, buz halkası, alev boynuzu, zehirli iz, golem, peri). Bir pasifi taş artık 4 değil 2,5 kat çağırır: her iki ekranda bir aynı pasif geliyordu. **12'deki ölçümler bu değişiklikten öncedir**, yenisi sürüyor.
-
-**Kalan:** takım ve Zor ölçümü, ikinci ajan turunun sonucu, gerçek oda denemeleri, derleme, yayın (notun taslağı hazır), notlar.
-**Dikkat:** `game/override.cfg` benim geçici dosyam (pencereyi ekran dışında, odaksız açar); commit'e girmez, derlemeden önce silinir.
+Yok. Dal `tas-sistemi`, kopyası `.claude/worktrees/tas-sistemi`; `main` ile aynı yerde.
 
 ## 3. Açık konular
 

@@ -8,6 +8,21 @@ Hepsinin tek satırlık listesi aşağıda, "Sohbetlerde yapılanlar" tablosunda
 
 **0.17.0'a kadar (1 Ocak 2027).** Aynı gün önce 0.16.0, 0.15.0, 0.14.0 ve 0.13.1 (yedi hata düzeltmesi), ondan önce 0.13.0 çıktı: kullanıcı uyurken yapılan gece çalışması (görsel, animasyon, harita, üç yeni sınıf), yetenek bilgi kutusu ve kendini güncelleme. Kullanıcı geceyi denedi: "denedim ve beğendim, mainle birleştir"; sonra "Yayınla" dedi. 0.13.1'i aynı akşam arkadaşlarıyla oynadı; Arkadaşlarıyla oynamayı sürdürdü (bilgisayarındaki oyun 0.14.0'a güncellenmişti), altı istek çıktı; 0.15.0 onlar. Onu da oynadı, üç istek daha geldi; 0.16.0 onlar.
 
+- **0.20.0** (2 Ocak 2027; "Bunları da düzelt sonra yayınla"). Yayındaki 0.19.0 kendini gerçek GitHub'dan 18 saniyede buna güncelledi (7 MB). 0.19.0 ile aynı odaya giremez. Kullanıcıdan henüz izlenim yok.
+
+  1. **Haritalar tek parça.** İstek: "Haritalar tek parça olsun, koridor falan olmasın. Yaratıklar haritanın ortasındaki uçurumdan çıkıyor, onu kaldır. Haritanın sınırları dışından gelsinler." Eskiden Avlu dışında her haritada 2-6 delik vardı ve 3 m'den genişlerinden yaratık çıkıyordu.
+     - Yeni `Maps.SHAPES` (dokuzu da tek açık alan), delik desteği kalktı (`Maps.HOLE`, `Outline.holes`, shader'lardaki delik kanalı). Çark Kalesi'nin ortasına kadran (`Arena._dial`); gül avlusu ve bir can çeşmesi içeri alındı; "Gök Adaları" artık "Gök Adası"; goblin akını da kenarın dışında başlar (`Terrain.beyond`). 4-8'in seçim resmi Gemini'de yeniden yapıldı (`art/gemini/map_*_open.png`).
+     - Sınaması `one_open_ground`: 24 m'lik top (kral meydanlarında 16 m) her yere yuvarlanmalı. Eski Adalar'ı yakaladı.
+     - Zorluk aynı: 96 turda eskiyle 58, yeniyle 60 zafer.
+  2. **Geri itme.** Kıyamet Çanı sürüyü savurur; her düşman ömründe bir kez, boss'lar hiç. Ayrı dalda denendi: "beğendim ana oyuna ekle". Nasıl çalıştığı notlar/oyun.md, görüntüsü notlar/gorsel.md, ölçümü notlar/denge.md. Videoları: <https://www.youtube.com/watch?v=d8KC9ET57KE>, <https://www.youtube.com/watch?v=T6SSiotMF6c>.
+  3. **Bekleme süresi resmin üstünde** (`Look.weapon`, `Look.pause_left`): silahlar, E, R, Tab'da arkadaşların E ve R'si. 2 saniyeden sık vuran silahta sayı yok (`Look.SLOW`). Bu arada düzelen eski hatalar: Zaman Kırığı gücüyle yazan süre %35 uzundu (`PlayerState.recovery()`); Tab'daki Evrimler listesinin son satırı örtülüyordu.
+
+  **Denendi:** bütün testler; dört gerçek oda (Gök Adası 3 kişi iki kez, biri 6:06'ya, iki sınamayı da geçerek; Çark Kalesi 4 kişi 4:59; Katedral 2 kişi, 3:08'de yenildi) ve Çark Kalesi'nin kral dövüşü (3 kişi), hepsinde `repairs 0`, `somebody idle 0`; haritaların ve kenardan gelen sürünün resimleri; 0.19.0'dan kendini güncelleme. **Denenmedi:** gerçek oyuncularla; yeni haritalarda 5 kişi; yeni haritalarda kare süresi tek başına; savurmanın sesi kulakla (var olan `quake` ve `thud`).
+
+  **Kullanıcıya sorulacak:** kral zor mu kolay mı (botlarla Macera'da kolay, Kâbus'ta neredeyse geçilmez), şartlar ilk görüşte anlaşıldı mı, haritalar artık istediği gibi mi.
+
+  **Sırada olabilir (kullanıcı istemedi):** savurmayı başka yeteneklere vermek; sık vuran birine verilirse denge yeniden ölçülmeli.
+
 - **0.19.0** (2 Ocak 2027, gece çalışması; kullanıcı yayınlamayı işin sonuna baştan koymuştu). Yayındaki 0.18.0 kendini gerçek GitHub'dan 90 saniyede buna güncelledi (36 MB). 0.18.0 ile aynı odaya giremez. İlk izlenimi: haritalar tek parça olsun, yaratıklar ortadaki uçurumdan çıkmasın (0.20.0'da yapıldı).
 
   Kullanıcı uyumadan önce istedi ("En az 5 saat çalış, her şeye onay veriyorum, bana bir şey sorma"); iş 00:58-08:35 arası sürdü, 03:15-07:44 arası internet kesikti ve durdu. İstekler, hepsi yapıldı:

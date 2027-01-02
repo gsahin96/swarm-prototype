@@ -10,6 +10,30 @@ Araç: `python tools/measure.py <küme>`. Kümeler: `classes`, `maps`, `levels`,
 
 **Çapa:** kullanıcının onayladığı 0.6.0, bot ile 0.65'te büyücüde ortanca 6:13 (12 turda 1 zafer), okçuda 6:48 (0 zafer), savaşçıda 9:18 (11'de 2).
 
+### Taşlar, iki hasar türü, sınıf özellikleri (0.21.0, 2 Ocak 2027)
+
+Son sayılarla. Tek kişi: `classes seeds=3`, 18 sınıf x 3 tur, yardım 0,65, Avlu, Macera. Takım: `party seeds=8 assist=0.35`. Taşlı turlarda herkes "Öner"in verdiği altı taşı taşır.
+
+| | Taşsız | I. kademe | III. kademe |
+|---|---|---|---|
+| Tek kişi, Macera | 48/54 (%89) | 50/54 (%93) | 53/54 (%98) |
+| Tek kişi, Zor | | II. kademeyle 22/36 (%61) | |
+| 2 kişi | 3/8 | 7/8 | |
+| 3 kişi | 6/8 | 8/8 | |
+| 4 kişi | 7/8 | 5/7 | |
+| 5 kişi | 6/8 | 8/8 | |
+| Takım, toplam | 22/32 (%69) | 28/31 (%90) | |
+
+- 0.20.0 aynı ölçümde tek kişi %80 (54 tur). Yani taşsız oyun eskisine yakın, altı taş bir basamak kolaylaştırır. Oyunu en çok taş **takmak** kolaylaştırıyor, kademe atlamak değil. Sürünün zorluğuna dokunulmadı (onaylı); kullanıcı kolay bulursa önce taşların payı kısılır.
+- Sınıf başına 3 tur azdır: tek tek sınıflar arasındaki fark rastlantı olabilir. Zor'da en zayıflar Büyücü, Keşiş, Kan Lordu, Sürgün (ikişer turda 0). Kan Lordu kralı en geç öldüren (taşsız 263 sn).
+- Takım ölçümünde bir tur (4 kişi, 7. tohum) sonuç yazmadan kapandı. Aynı tur sonradan altı kez oynatıldı, altısı da aynı sonuçla bitti; öteki 261 turda görülmedi, Windows çökme kaydı yok. Nedeni bilinmiyor. `tools/measure.py` artık sonuçsuz biten süreci çıkış koduyla yazar.
+- **Taşların hasar payı** (bütün hasarın yüzdesi, tek kişi): Yakut 1,4-1,5, Opal 1,0-1,6, Çakmaktaşı 1,1; ötekiler yeteneği güçlendirdiği için kendi satırında görünmez.
+- **Çeşitlilik** (`tests/variety.gd`, ilk kartı seçen bot, ortak silah oranı): aynı sınıf ve aynı taşlar %27-30, aynı sınıf başka taşlar %20-22, başka sınıf %17. Pasiflerde %56-69, %51-53, %42-43: pasifler hâlâ birbirine benziyor.
+- **Silahlar:** Ejderha Balistası evrimde 135'ten 116'ya indi (fiziksel kahramanlarda hasarın %40'ıydı). Güçlenenler: hale, buz halkası, alev boynuzu, zehirli iz, golem, peri.
+- **Fener Bekçisi** 12 turda %33'ten %58'e çıktı (+%12 fiziksel, +%12 süre, -%25 yetenek).
+- **Dokunulmazlık:** hız taşları Kan Lordu, Barbar, Suikastçı ve Rahip'in koruyan yeteneklerinde %40 işler. Taşlar saklı geçen süreye 5-12 puan ekler; neredeyse sürekli saklanma yine yalnızca Zaman Kırığı + Zamansız birlikteyken olur (taşsız da %73-91).
+- **Kare süresi:** 0.20.0 ile aynı kareler, aynı üçgen sayısı; en yavaş %5 ikisinde de 15-29 ms (bu ölçüm ekran kartının hızına göre oynuyor).
+
 ### Tek parça haritalar (0.20.0, 2 Ocak 2027)
 
 Eski (0.19.0 çizgileri) ve yeni haritalar, aynı kurallar, aynı tohumlar: `maps seeds=2 heroes=0+1+2+3+5+8 maps=1+...+8 assist=0.5 lag=0.5`, tek kişi, Macera, harita başına 12 tur. Avlu değişmedi, ölçülmedi.
