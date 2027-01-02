@@ -23,7 +23,7 @@ Kaynak: kullanıcının verdiği oynanış videosu (oyun baştan sona), adresi C
 
 ## 2. Şu anki durum
 
-**Yayında olan: 0.21.0** (2 Ocak 2027; yayın isteğin içindeydi: "En son bütün işin bittiğinde ajanlar ile oyunu 1,2,3,4,5 kişilik oyna ve oyunu test et ve yayınla"). 0.20.0 ile aynı odaya giremez. Kullanıcıdan henüz izlenim yok. 0.20.0'ın özeti (tek parça haritalar, geri itme, resmin üstünde bekleme süresi) notlar/gecmis.md'nin başında.
+**Yayında olan: 0.21.0** (2 Ocak 2027; yayın isteğin içindeydi: "En son bütün işin bittiğinde ajanlar ile oyunu 1,2,3,4,5 kişilik oyna ve oyunu test et ve yayınla"). Yayındaki 0.20.0 kendini gerçek GitHub'dan 27 saniyede buna güncelledi (3 MB). 0.20.0 ile aynı odaya giremez. Kullanıcıdan henüz izlenim yok. 0.20.0'ın özeti (tek parça haritalar, geri itme, resmin üstünde bekleme süresi) notlar/gecmis.md'nin başında.
 
 **İstek:** "Savaşçı'yı da Büyücü'yü de aldığımda hemen hemen aynı skilleri alıp aynı pasiflerle birleştiriyoruz, sıkıcı." Boss'lardan düşen taşlar envantere gelsin, turdan önce E ve R'ye üçer taş takılsın, 20 farklı taş olsun; seçim ekranı kahramanın ayrıntılarını, artılarını ve eksilerini göstersin; yetenek hasarı ve fiziksel hasar ayrı olsun. Kaynak: <https://www.youtube.com/watch?v=InrwbwqMMz4>, <https://shapeofdreams.web.app/>.
 
