@@ -41,7 +41,7 @@ const DATA := {
 		"says": "{seconds} sn boyunca yetenek hasarın {share%} artar"},
 	&"obsidian": {"group": Group.HARM, "tone": Color(0.5, 0.47, 0.66), "e": {"share": 0.3}, "r": {"share": 0.4}, "grow": ["share"],
 		"says": "Canı yarının altına inmiş düşmana {share%} fazla vurur"},
-	&"garnet": {"group": Group.HARM, "tone": Color(0.86, 0.2, 0.42), "e": {"share": 0.3}, "r": {"share": 0.4}, "grow": ["share"],
+	&"garnet": {"group": Group.HARM, "tone": Color(0.86, 0.2, 0.42), "e": {"share": 0.6}, "r": {"share": 0.8}, "grow": ["share"],
 		"says": "Seçkinlere, Kara Şövalye'ye ve krala {share%} fazla vurur"},
 	&"moonstone": {"group": Group.HARM, "tone": Color(0.78, 0.86, 1.0), "e": {"share": 0.26}, "r": {"share": 0.34}, "grow": ["share"],
 		"says": "Yavaşlamış, donmuş ya da tutulmuş düşmana {share%} fazla vurur"},

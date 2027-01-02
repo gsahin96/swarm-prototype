@@ -3565,7 +3565,7 @@ func test_stones_of_harm() -> void:
 	var plain: float = hit.call([], false, EnemyTypes.BRUTE)
 	check(plain > 100.0 and is_equal_approx(hit.call([], true, EnemyTypes.BRUTE), plain), "without stones it is always the same")
 	check(absf(hit.call([&"obsidian"], true, EnemyTypes.BRUTE) / plain - 1.4) < 0.001 and is_equal_approx(hit.call([&"obsidian"], false, EnemyTypes.BRUTE), plain), "obsidian: harder on the wounded")
-	check(absf(hit.call([&"garnet"], false, EnemyTypes.ELITE) / hit.call([], false, EnemyTypes.ELITE) - 1.4) < 0.001 and is_equal_approx(hit.call([&"garnet"], false, EnemyTypes.BRUTE), plain), "garnet: harder on giants")
+	check(absf(hit.call([&"garnet"], false, EnemyTypes.ELITE) / hit.call([], false, EnemyTypes.ELITE) - 1.8) < 0.001 and is_equal_approx(hit.call([&"garnet"], false, EnemyTypes.BRUTE), plain), "garnet: harder on giants")
 	check(absf(hit.call([&"onyx"], false, EnemyTypes.BRUTE) / plain - 1.38) < 0.001, "onyx: harder on everybody")
 	var s := with_stones(Hero.MAGE, [], [&"onyx"])
 	use(s, true)
@@ -3809,14 +3809,14 @@ func test_what_stones_gave() -> void:
 		return s
 	var bare: RunSim = one.call(Hero.MAGE, [], [], true)
 	var ice := bare.horde.tally[Arsenal.index(&"ice")]
-	for row: Array in [[&"obsidian", 0.4], [&"garnet", 0.4], [&"moonstone", 0.34], [&"onyx", 0.38], [&"amethyst", 0.25]]:
+	for row: Array in [[&"obsidian", 0.4], [&"garnet", 0.8], [&"moonstone", 0.34], [&"onyx", 0.38], [&"amethyst", 0.25]]:
 		var s: RunSim = one.call(Hero.MAGE, [], [row[0]], true)
 		var more := s.horde.tally[Arsenal.index(&"ice")] - ice
 		check(absf(more / ice - row[1]) < 0.01 and absf(Sockets.gave(s, 0, row[0]) - more) < more * 0.01, "%s gave %.0f and says %.0f" % [row[0], more, Sockets.gave(s, 0, row[0])])
 	# Two at once: each is credited with what would be missing without it, and none with more than there was.
 	var both: RunSim = one.call(Hero.MAGE, [], [&"onyx", &"garnet"], true)
 	var all := both.horde.tally[Arsenal.index(&"ice")]
-	check(absf(Sockets.gave(both, 0, &"onyx") - all * (1.0 - 1.0 / 1.38)) < all * 0.01 and absf(Sockets.gave(both, 0, &"garnet") - all * (1.0 - 1.0 / 1.4)) < all * 0.01, "two stones on one blow")
+	check(absf(Sockets.gave(both, 0, &"onyx") - all * (1.0 - 1.0 / 1.38)) < all * 0.01 and absf(Sockets.gave(both, 0, &"garnet") - all * (1.0 - 1.0 / 1.8)) < all * 0.01, "two stones on one blow")
 	# More than a creature has left is nobody's merit.
 	var weak := with_stones(Hero.MAGE, [], [&"onyx"])
 	weak.horde.spawn(EnemyTypes.GRUNT, Vector2(3, 0), 5.0)
