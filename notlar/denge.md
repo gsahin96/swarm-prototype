@@ -10,7 +10,7 @@ Araç: `python tools/measure.py <küme>`. Kümeler: `classes`, `maps`, `levels`,
 
 **Çapa:** kullanıcının onayladığı 0.6.0, bot ile 0.65'te büyücüde ortanca 6:13 (12 turda 1 zafer), okçuda 6:48 (0 zafer), savaşçıda 9:18 (11'de 2).
 
-### Geri itme denemesi (2 Ocak 2027, `geri-itme` dalı)
+### Geri itme (0.20.0, 2 Ocak 2027)
 
 Aynı tohumlar, aynı botlar (`lag=0.3`), Macera, dokuz harita; birinci oyuncu tura 5. kademe çanla başlar, yani etkisi olabildiğince büyük. Eski çan (6 m kısa itme) ile yenisi (savurma):
 

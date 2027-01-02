@@ -86,6 +86,7 @@ func _initialize() -> void:
 	await _tips(room)
 	await _past(room)
 	await _tab()
+	await _cooldowns()
 	await _clock()
 	room.hide()                     # its texts must not be counted among those of the run
 	await _fallen()
@@ -234,6 +235,8 @@ func _tab() -> void:
 					if r.intersects(boxes[i]):
 						over.append("%s over %s" % [boxes[i], r])
 			check(over.is_empty(), "%s: %s" % [called, over])
+			for id in Arsenal.PASSIVES:
+				check(Look.spots.any(func(s: Array) -> bool: return s[1] == id and Rect2(24, 96, 364, 656).encloses(s[0])), "%s: %s lies in the list of evolutions" % [called, id])
 			for id: StringName in BuildPanel.NUMBERS:
 				var said := Tip.about(sim, 0, id, 0)
 				check(Look.spots.any(func(s: Array) -> bool: return s[1] == id) and said["title"] == BuildPanel.NUMBERS[id]["name"] and str(said["text"]).length() > 20, "%s: the cursor explains %s" % [called, id])
@@ -277,6 +280,86 @@ func _sure() -> void:
 			check(Look.written.size() >= 3 and out.is_empty() and over.is_empty(), "the question before leaving, %dx%d: %s %s" % [size.x, size.y, out, over])
 			Look.written = null
 	layer.queue_free()
+
+
+## Every weapon that takes its time, and E and R, say on their picture how many seconds are left, and it is true.
+func _cooldowns() -> void:
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	var hud := Hud.new()
+	layer.add_child(hud)
+	hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	hud.names = ["Al", "Ayşe"]
+	var sim := RunSim.new(1, [Hero.MONK, Hero.MAGE])
+	sim.time = 100.0
+	var p := sim.players[0]
+	for id: StringName in [&"bell", &"daggers", &"icearmor", &"frost"]:
+		Upgrades.apply(p, id)
+	p.level = 20
+	p.haste = 1.25
+	p.gear_wait[&"bell"] = 45.0
+	p.gear_wait[&"daggers"] = 1.0
+	p.gear_wait[&"icearmor"] = 10.0
+	p.gear_wait[&"frost"] = 0.1
+	p.ult_wait = 50.0
+	p.skill_wait = 4.0
+	p.charges = 1
+	sim.players[1].level = 20
+	sim.players[1].ult_wait = 31.0
+	sim.players[1].skill_wait = 2.0
+	hud.sim = sim
+	for tab: bool in [false, true]:
+		hud.details = tab
+		for size in SCREENS:
+			for iced: bool in [false, true]:
+				p.ice_ready = iced
+				hud.size = size
+				hud.queue_redraw()
+				await process_frame
+				Look.written = []
+				hud.queue_redraw()
+				await process_frame
+				await process_frame
+				var all := []
+				for n in range(Look.written.size() - 1, -1, -1):    # the last painting: there may have been several by now
+					if Look.written[n][2] == hud and Look.written[n] not in all:
+						all.push_front(Look.written[n])
+				Look.written = null
+				var on := func(whose: int, id: StringName) -> Array:
+					var at: Array = Look.spots.filter(func(s: Array) -> bool: return s[1] == id and s[3] == whose and (s[0] as Rect2).size.x < 70.0)
+					return [] if at.is_empty() else all.filter(func(w: Array) -> bool: return (at[0][0] as Rect2).has_point((w[0] as Rect2).get_center())).map(func(w: Array) -> String: return w[1])
+				var called := "%dx%d%s" % [size.x, size.y, ", Tab" if tab else ""]
+				var want := {&"bell": ["36", "1"], &"daggers": ["1"], &"icearmor": ["1"] if iced else ["8", "1"], &"frost": ["1"], Arsenal.HERO_SKILL[Hero.MONK]: ["4", "E"], Arsenal.HERO_ULT[Hero.MONK]: ["40", "R"]}
+				for id: StringName in want:
+					check(on.call(0, id) == want[id], "%s: %s says %s, not %s" % [called, id, want[id], on.call(0, id)])
+				if tab:
+					check(on.call(1, Arsenal.HERO_ULT[Hero.MAGE]) == ["31", "R"] and on.call(1, Arsenal.HERO_SKILL[Hero.MAGE]) == ["2", "E"], "%s: so do the friend's E and R: %s" % [called, [on.call(1, Arsenal.HERO_ULT[Hero.MAGE]), on.call(1, Arsenal.HERO_SKILL[Hero.MAGE])]])
+				var mine: Array = all.filter(func(w: Array) -> bool: return Rect2(size.x * 0.5 - 245.0, size.y - 120.0, 540, 62).encloses(w[0]))
+				var over := []
+				for i in mine.size():
+					for j in i:
+						if (mine[i][0] as Rect2).intersects(mine[j][0]):
+							over.append([mine[i], mine[j]])
+				check(over.is_empty(), "%s: no figure lies on another: %s" % [called, over])
+	# And what it says comes true, for R also with the rune that makes it quicker.
+	p.ranks[&"echo"] = 1
+	p.ult_wait = 27.0
+	check(is_equal_approx(p.recovery(), 1.25 * 1.35), "the rune makes E and R recover quicker")
+	sim.tick([PlayerCommand.new(), PlayerCommand.new()] as Array[PlayerCommand])
+	check(absf(27.0 / 1.6875 - p.ult_wait / p.recovery() - RunSim.TICK) < 0.001, "a tick is a tick off what R says")
+	sim.tides = false
+	sim.spawn_budget = -1e6
+	var ticks := 0
+	var said := Look.pause_left(p, &"bell")
+	while sim.warnings_bell.is_empty() and ticks < 60 * 60:
+		for one in sim.players:
+			one.hp = one.max_hp
+			one.xp = 0                      # nobody stops to choose a card
+		sim.tick([PlayerCommand.new(), PlayerCommand.new()] as Array[PlayerCommand])
+		ticks += 1
+	check(absf(ticks / 60.0 - said) < 0.3, "the bell rings when it said: %.1f and %.1f s" % [said, ticks / 60.0])
+	layer.queue_free()
+	await process_frame
 
 
 ## What stands under the clock in a wave, in the pause after it and before the king: nothing over anything else.

@@ -204,6 +204,39 @@ static func slot(c: CanvasItem, r: Rect2, id: StringName, rank: int, show_rank :
 		words(c, Vector2(r.get_center().x, r.end.y + r.size.y * 0.06), str(rank), int(r.size.y * 0.42), TEXT)
 
 
+## A weapon that goes off less often than this (in seconds, at its first rank) writes on its picture how long it still needs.
+## With the quicker ones the figure would only flicker.
+const SLOW := 2.0
+
+
+## Seconds until this weapon goes off again. 0: it is ready, it is at work, or it is a quick one.
+static func pause_left(p: PlayerState, id: StringName) -> float:
+	if float(Arsenal.LIST[id].get("base", {}).get("every", 0.0)) < SLOW or (id == &"icearmor" and p.ice_ready):
+		return 0.0
+	var wait: float = p.gear_wait.get(id, 0.0)
+	return wait / p.haste if wait > 0.2 else 0.0            # 0.2: nobody was near, it looks again all the time (Gear.tick)
+
+
+## The shade that sinks while something recovers, and the seconds it still needs.
+static func cooling(c: CanvasItem, r: Rect2, share: float, seconds: float, px: int, dark := 0.72, tenths := false) -> void:
+	c.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * clampf(share, 0.0, 1.0))), Color(0, 0, 0, dark))
+	words(c, r.get_center() + Vector2(0, px * 0.37), ("%.1f" % seconds).replace(".", ",") if tenths and seconds < 1.0 else str(ceili(seconds)), px, TEXT)
+
+
+## A weapon in the fight: the seconds it still needs in the middle, its rank small and golden in the corner, where the star of
+## the evolved ones is. Two white figures one above the other could not be told apart.
+static func weapon(c: CanvasItem, r: Rect2, p: PlayerState, id: StringName) -> void:
+	var rank := p.rank(id)
+	slot(c, r, id, rank, false)
+	var left := pause_left(p, id)
+	if left > 0.0:
+		cooling(c, r, left * p.haste / float(Arsenal.stats(id, rank)["every"]), left, int(r.size.y * 0.46), 0.55)
+	if rank >= Arsenal.EVOLVED:
+		star(c, r.end - Vector2(7, 7), r.size.x * 0.2, GOLD)
+	else:
+		words(c, r.end - Vector2(4, 4), str(rank), int(r.size.y * 0.3), GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
 static func star(c: CanvasItem, at: Vector2, r: float, tint: Color) -> void:
 	var p := PackedVector2Array()
 	for n in 10:

@@ -601,7 +601,7 @@ func _hero_panel(foot: Vector2, p: PlayerState) -> void:
 	for i in Arsenal.WEAPON_SLOTS:
 		var r := Rect2(left + 286 + i * 66.0, y, 58, 58)
 		if i < p.weapons.size():
-			Look.slot(self, r, p.weapons[i], p.rank(p.weapons[i]))
+			Look.weapon(self, r, p, p.weapons[i])
 		else:
 			Look.slot(self, r, &"", 0)
 	# Health and experience.
@@ -623,7 +623,7 @@ func _ability(r: Rect2, key: String, id: StringName, p: PlayerState, wait: float
 	if key == "E" and p.charge_top > 1:
 		# Several uses are saved up: a light for each; the shade is only for the next one.
 		if p.charges < p.charge_top:
-			draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * clampf(wait / cooldown, 0.0, 1.0))), Color(0, 0, 0, 0.72 if p.charges == 0 else 0.45))
+			Look.cooling(self, r, wait / cooldown, wait / p.recovery(), 27 if p.charges == 0 else 21, 0.72 if p.charges == 0 else 0.45, p.charges == 0)
 		if p.charges > 0:
 			draw_rect(r, Color(GOLD, 0.6 + 0.4 * sin(age * 5.0)), false, 3.0)
 		for n in p.charge_top:
@@ -637,9 +637,7 @@ func _ability(r: Rect2, key: String, id: StringName, p: PlayerState, wait: float
 		draw_texture_rect(Look.icon("locked"), r.grow(-16), false, DIM)
 		_text(Vector2(r.get_center().x, r.end.y - 5), "Sv %d" % PlayerState.ULT_LEVEL, 15, DIM)
 	elif wait > 0.0:
-		draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * clampf(wait / cooldown, 0.0, 1.0))), Color(0, 0, 0, 0.72))
-		var secs := wait / p.haste
-		_text(r.get_center() + Vector2(0, 10), str(ceili(secs)) if secs >= 1.0 else ("%.1f" % secs).replace(".", ","), 27, TEXT)
+		Look.cooling(self, r, wait / cooldown, wait / p.recovery(), 27, 0.72, true)
 	else:
 		draw_rect(r, Color(GOLD, 0.6 + 0.4 * sin(age * 5.0)), false, 3.0)
 	_text(r.position + Vector2(11, 17), key, 17, TEXT if open else DIM)

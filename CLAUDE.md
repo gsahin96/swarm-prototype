@@ -40,6 +40,8 @@ Kullanıcı 31 Aralık 2026'da söyledi: bilgisayarında **Blender, Cascadeur ve
 - Swarm'daki her mekaniğin bizdeki karşılığı [analiz.md](analiz.md) içinde. Bir mekanik eklemeden önce oraya bak, ekleyince güncelle.
 - Sesler `tools/make_sounds.py` ile üretilir, elle ses dosyası koyma. Hangi olayın hangi sesi çaldığı `view/sounds.gd`.
 - Hasar veren yeni bir şey `RunSim.tick` içinde `_collect_deaths`'ten önce çalışmalı, yoksa öldürdükleri sayılmaz. Kartların değiştirmediği başlangıç değerleri `sim/player_state.gd` ve `sim/*_hero.gd` içinde.
+- **Geri itme** (0.20.0, kullanıcı beğendi): düşmanı yerinden savuran büyük vuruş `Horde.hurl()` ile olur (halka için `damage_wave()`). Kullanıcının kuralı: her düşman ömründe bir kez savrulur, boss'lar hiç (`EnemyTypes.THROW` 0). Uçan ya da yatan düşman (`clip == Horde.THROWN`) vurmaz ve itilmez; devlere yeni bir hamle yazarken bunu da denetle.
+- **Bekleme süresi resmin üstünde yazar** (kullanıcı istedi): savaştaki silah kutusu `Look.weapon()`, kararma ve saniye `Look.cooling()`. E ve R'nin dolma hızı `p.recovery()`'dir, yalnızca `p.haste` değil. Yeni silahın `every` değeri 2 saniyeden uzunsa kendiliğinden sayı gösterir.
 - Oyuncunun verdiği hasar `RunSim.blast()` ya da `blow()` üzerinden geçer (kudret, kritik, hasar dökümü). Oyunculara vuran alan saldırısı `add_strike()` ya da `add_line()` ile önce yerde gösterilir.
 - Oyuncuya vuran her şey `hurt_player(oyuncu, miktar, bare, sebep)` üzerinden geçer ve sebebini söyler; sebebin adı `data/perils.gd` içinde olmalı ("Seni düşüren: ..."). Zırhın işe yaramadığı hasarda `bare` verilir, zırh elle eklenmez. Yaratıkların genel gücü `data/difficulty.gd` içinde: `HEALTH` ve `BLOWS` (`bare` hasara işlemez). Testte tam bir sayı vurdurmak için `struck()`.
 - Haritadan gelen hasarın (mühür, fıçı, Mancınık, Komutan) da bir sahibi ve adı vardır: `horde.source` vurmadan hemen önce yazılır, `0. oyuncu` kimsenin yerine geçmez.
@@ -111,6 +113,7 @@ Godot PATH'te değil:
 | Efektlere bakma (pencereyle) | `--windowed --resolution 1280x960 --script res://tools/preview_fx.gd -- <klasör> [map=0] [fire meteor ...]` |
 | Bir kahramanın bütün hareketleri (pencereyle) | `--script res://tools/preview_motion.gd -- <klasör> [back] monk bard` |
 | Yeni sınıfların E ve R'si, sade ve evrimli (pencereyle) | `--windowed --resolution 1280x900 --script res://tools/preview_class.gd -- <klasör> [map=0] paladin` |
+| Kıyamet Çanı'nın sürüyü savurması (pencereyle) | `--windowed --resolution 1280x720 --script res://tools/preview_hurl.gd -- <resim.png> [map=0] [dead] [twice] [near] [people=2]` |
 | Canavarların ölümü (pencereyle) | `--script res://tools/preview_deaths.gd -- <resim.png> grunt brute` |
 | Kral dövüşü, her şart ve hamle (pencereyle) | `--windowed --resolution 1600x900 --script res://tools/preview_throne.gd -- <klasör> map=4 [people=3] [here rite0 move3 done cross]` |
 | Yeni haritaların dev yapıları ve kenardan gelen sürü (pencereyle) | `--script res://tools/preview_structures.gd -- <klasör> [4 5 6 7 8]` |

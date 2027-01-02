@@ -661,7 +661,7 @@ func _tick_player(slot: int, c: PlayerCommand) -> void:
 		Gear.tick(self, slot)
 	p.thorns_wait = maxf(p.thorns_wait - TICK, 0.0)
 	p.bolt_wait -= TICK * hero.pace(p)
-	var recover := TICK * p.haste * (1.35 if p.ranks.has(&"echo") else 1.0)
+	var recover := TICK * p.recovery()
 	p.skill_wait = maxf(p.skill_wait - recover, 0.0)
 	p.ult_wait = maxf(p.ult_wait - recover, 0.0)
 	var to_aim := c.aim - p.pos

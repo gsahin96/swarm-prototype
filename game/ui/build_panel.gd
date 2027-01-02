@@ -71,7 +71,7 @@ static func _evolutions(c: Control, at: Vector2, p: PlayerState) -> void:
 	Look.words(c, at + Vector2(182, 34), "Evrimler", 25, Look.GOLD, HORIZONTAL_ALIGNMENT_CENTER, Look.title())
 	for n in Arsenal.PASSIVES.size():
 		var id := Arsenal.PASSIVES[n]
-		var y := at.y + 50 + n * 50.0
+		var y := at.y + 50 + n * 46.0
 		var own := p.rank(id)
 		var r := Rect2(at.x + 14, y, 42, 42)
 		Look.note(c, Rect2(at.x + 14, y, 190, 42), id, own)
@@ -138,8 +138,8 @@ static func _friend(c: Control, box: Rect2, p: PlayerState, called: String) -> v
 	var at := box.position
 	Look.panel(c, box, 12.0, Color(Look.PANEL, 0.94))
 	Look.words(c, at + Vector2(16, 28), "%s  ·  %s  ·  Sv %d" % [called, HeroInfo.LIST[p.hero]["name"], p.level], 18, HeroInfo.LIST[p.hero]["tone"], HORIZONTAL_ALIGNMENT_LEFT)
-	_skill(c, Rect2(at + Vector2(16, 40), Vector2(44, 44)), "E", Arsenal.HERO_SKILL[p.hero], p, p.skill_wait / p.skill_cooldown if p.charges == 0 or p.charge_top == 1 else 0.0, true)
-	_skill(c, Rect2(at + Vector2(66, 40), Vector2(44, 44)), "R", Arsenal.HERO_ULT[p.hero], p, p.ult_wait / p.ult_cooldown, p.level >= PlayerState.ULT_LEVEL)
+	_skill(c, Rect2(at + Vector2(16, 40), Vector2(44, 44)), "E", Arsenal.HERO_SKILL[p.hero], p, p.skill_wait if p.charges == 0 or p.charge_top == 1 else 0.0, p.skill_cooldown, true)
+	_skill(c, Rect2(at + Vector2(66, 40), Vector2(44, 44)), "R", Arsenal.HERO_ULT[p.hero], p, p.ult_wait, p.ult_cooldown, p.level >= PlayerState.ULT_LEVEL)
 	c.draw_line(at + Vector2(118, 44), at + Vector2(118, 80), Look.EDGE, 2.0)
 	kit(c, at + Vector2(126, 40), p, 44.0, false, -110.0)
 
@@ -170,14 +170,14 @@ static func eye(c: CanvasItem, mid: Vector2, px: float, tone: Color, open: bool)
 		c.draw_line(mid + Vector2(-px, px * 0.8), mid + Vector2(px, -px * 0.8), Look.RED, 2.5, true)
 
 
-## E or R of a friend: its rank, and a shade that sinks while it recovers.
-static func _skill(c: Control, r: Rect2, key: String, id: StringName, p: PlayerState, wait: float, open: bool) -> void:
-	Look.slot(c, r, id, p.rank(id), open)
+## E or R of a friend: its rank, or a shade that sinks while it recovers and the seconds left.
+static func _skill(c: Control, r: Rect2, key: String, id: StringName, p: PlayerState, wait: float, cooldown: float, open: bool) -> void:
+	Look.slot(c, r, id, p.rank(id), open and wait <= 0.0)
 	if not open:
 		c.draw_rect(r, Color(0, 0, 0, 0.75))
 		c.draw_texture_rect(Look.icon("locked"), r.grow(-13), false, Look.DIM)
 	elif wait > 0.0:
-		c.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * clampf(wait, 0.0, 1.0))), Color(0, 0, 0, 0.6))
+		Look.cooling(c, r, wait / cooldown, wait / p.recovery(), 21, 0.6)
 	Look.words(c, r.position + Vector2(9, 14), key, 15, Look.TEXT if open else Look.DIM)
 
 

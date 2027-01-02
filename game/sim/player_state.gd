@@ -430,6 +430,11 @@ func shelter(seconds: float, from: StringName, by: int) -> void:
 		safe_by = by
 
 
+## How much quicker than written E and R recover.
+func recovery() -> float:
+	return haste * (1.35 if ranks.has(&"echo") else 1.0)
+
+
 func xp_needed() -> int:
 	var l := level - 1
 	return 5 + 4 * l + int(0.6 * l * l)
