@@ -2071,6 +2071,36 @@ func test_barbarian() -> void:
 	check(absf(p.pos.x - 6.0) < 0.5 and s.horde.hp[foe] < 1e6, "he lands where the cursor was and the ground breaks (%.1f m)" % p.pos.x)
 
 
+## The mage's dead leave in their own way: light from the missiles, thrown out of the crater and burning from the meteor.
+func test_mage_deaths() -> void:
+	var s := quiet_sim()
+	var h := s.horde
+	s.players[0].bolt_damage = 0.0
+	s.spawn_budget = -1e6
+	var sign := func(i: int) -> float: return fposmod(h.buffers[i / Horde.SEG][(i % Horde.SEG) * Horde.STRIDE + 16], 1.0)
+	var at := Vector2(6, 0)
+	var who: Array[int] = []
+	for k in 6:
+		who.append(h.spawn([EnemyTypes.GRUNT, EnemyTypes.RUNNER][k % 2], at + Exact.from_angle(k * 1.05) * 1.2, 5.0))
+	var tough := h.spawn(EnemyTypes.BRUTE, at + Vector2(0, 2.0), 1e6)
+	var light := h.spawn(EnemyTypes.GRUNT, Vector2(-8, 0), 5.0)
+	var plain := h.spawn(EnemyTypes.GRUNT, Vector2(-8, 4), 5.0)
+	h._build_grid()
+	h.source = Arsenal.index(&"missiles")
+	h.damage(light, 50.0, Vector2.ZERO, 0)
+	h.source = Arsenal.index(&"frost")
+	h.damage(plain, 50.0, Vector2.ZERO, 0)
+	check(sign.call(light) == 0.125 and sign.call(plain) == 0.0, "a missile turns him into light, others lie down %s %s" % [sign.call(light), sign.call(plain)])
+	var near := who.map(func(i: int) -> float: return Vector2(h.px[i], h.pz[i]).distance_to(at))
+	s.meteors.append({"at": at, "lands": 0.0, "radius": 3.0, "damage": 200.0, "by": 0})
+	s.tick(idle())
+	check(who.all(func(i: int) -> bool: return h.state[i] == Horde.DYING and sign.call(i) == 0.75), "the meteor throws whom it kills, and he burns %s" % [who.map(sign)])
+	check(h.state[tough] == Horde.ALIVE and sign.call(tough) == 0.0 and h.lands[tough] == 0.0, "whoever lives stays where he is")
+	for k in 30:
+		s.tick(idle())
+	check(range(6).all(func(n: int) -> bool: return h.state[who[n]] != Horde.DYING or Vector2(h.px[who[n]], h.pz[who[n]]).distance_to(at) > near[n] + 1.0), "out of the crater")
+
+
 ## Auto aim with a weapon that takes its time: he turns while he lifts it, and never in the middle of the blow.
 func test_heavy_auto_aim() -> void:
 	var s := RunSim.new(7, [Hero.BARBARIAN])

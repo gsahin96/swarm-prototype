@@ -87,9 +87,9 @@ void vertex() {
 	float dead = horde_time - INSTANCE_CUSTOM.z;
 	lit = end == 1.0 ? smoothstep(0.0, 0.22, dead) : 0.0;
 	burnt = end == 2.0 ? smoothstep(0.0, 0.12, dead) : 0.0;
-	glows = burnt * exp(-max(dead, 0.0) * 1.5);
+	glows = burnt * exp(-max(dead, 0.0) * 2.2);
 	if (end == 2.0 && thrown) {
-		gone = smoothstep(0.5, 0.92, dead / hurl_time);
+		gone = smoothstep(0.4, 0.8, dead / hurl_time);
 	}
 	if (end == 1.0 && !thrown) {
 		gone = smoothstep(0.1, 0.8, dead / death_time);          // he does not lie there first
@@ -211,7 +211,7 @@ void fragment() {
 		}
 	}
 	vec3 spark = mix(ember, vec3(0.42, 0.78, 1.0), lit);
-	vec3 c = mix(mix(tint, tint * 0.2, burnt), mix(vec3(0.25, 0.6, 0.95), vec3(0.16, 0.38, 0.62), fray.z), ice * chill);
+	vec3 c = mix(mix(tint, tint * 0.1 + vec3(0.02, 0.015, 0.012), burnt), mix(vec3(0.25, 0.6, 0.95), vec3(0.16, 0.38, 0.62), fray.z), ice * chill);
 	// A blow makes them flare up in their own colour instead of turning into white shapes.
 	ALBEDO = mix(c, vec3(1.0, 0.93, 0.82), flash * 0.3);
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
@@ -219,7 +219,7 @@ void fragment() {
 			+ rim_tint * edge * rim + vec3(0.1, 0.4, 0.8) * (edge + 0.25) * ice * chill * mix(1.07, 0.4, fray.z)
 			+ spark * mix(1.7, 0.7, fray.z) * smoothstep(0.11 + 0.1 * lit, 0.02, left)
 			+ vec3(0.2, 0.5, 0.95) * lit * (0.25 + edge) * mix(1.0, 0.45, fray.z)
-			+ vec3(1.0, 0.42, 0.05) * glows * (pow(1.0 - abs(lump(spot * 6.0) * 2.0 - 1.0), 7.0) * 1.5 + edge * 0.8) * mix(1.0, 0.5, fray.z);
+			+ vec3(1.0, 0.42, 0.05) * glows * (pow(1.0 - abs(lump(spot * 5.0) * 2.0 - 1.0), 22.0) * 0.9 + edge * 0.45) * mix(1.0, 0.5, fray.z);
 	ROUGHNESS = mix(0.8, 0.2, ice);
 	SPECULAR = 0.3;
 }
